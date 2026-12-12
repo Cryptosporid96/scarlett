@@ -13,7 +13,7 @@
         { "type": "layer", "column": 0, "children": [
           { "type": "shape", "fill": "surfaceSunken", "opacity": 0.72, "radius": "radiusLarge" },
           { "type": "list", "id": "games", "margin": [8, 8, 8, 8], "spacing": 6, "items": "home.games", "selected": "home.selected",
-            "itemTemplate": "game-list-row", "previous": "home.previous", "next": "home.next", "activate": "home.open", "y": "home.close",
+            "itemTemplate": "game-list-row", "previous": "home.previous", "next": "home.next", "activate": "home.open", "x": "home.close", "y": "home.suspend",
             "right": "buttons",
             "trailing": { "type": "grid", "margin": [12, 14, 12, 14], "children": [
               { "type": "text", "text": "Full library", "size": "body", "weight": "semiBold", "color": "textStrong" } ] } },
@@ -30,7 +30,7 @@
           { "type": "stack", "row": 2, "when": { "feed": "home.quick-resume.placement", "is": "strip" }, "children": [
             { "type": "carousel", "id": "strip", "spacing": 12, "items": "home.quick-resume", "selected": "home.quick-resume.selected",
               "tile": "game-carousel-tile", "previous": "home.quick-resume.previous", "next": "home.quick-resume.next",
-              "activate": "home.quick-resume.open", "x": "home.quick-resume.close", "y": "home.quick-resume.close", "when": { "feed": "home.quick-resume" },
+              "activate": "home.quick-resume.open", "x": "home.quick-resume.close", "y": "home.quick-resume.suspend", "when": { "feed": "home.quick-resume" },
               "up": "buttons", "left": "games", "back": "games" } ] },
           { "type": "part", "name": "home.quickResume.dock", "id": "dock", "row": 3, "alignX": "left", "width": 420, "up": "buttons", "left": "games", "back": "games" } ] }
       ]

@@ -188,7 +188,7 @@ namespace Scarlett.Surfaces
             // Home's own shelves (home.shelf); the model and the strip ask the registry which of them show.
             HomeShelves.Register(registry);
             _model = new HomeViewModel(HomeFeed.QuickResumeGames, () => LibraryService.Recent, () => SettingsStore.Data.RecentCount,
-                () => HomeFeed.Placement, registry, g => _ = PlayByStateAsync(g), CloseGameWithWarning, host.OpenLibrary);
+                () => HomeFeed.Placement, registry, g => _ = PlayByStateAsync(g), CloseGameWithWarning, SuspendFromHome, host.OpenLibrary);
 
             // Set here rather than with x:Bind in XAML: x:Bind applies at Loading and would undo the running game's
             // green that UpdatePlayButton may already have set by then.
@@ -363,9 +363,20 @@ namespace Scarlett.Surfaces
 
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
-            if (StripHasCursor) { hints.Add(("A", PlayLabel.Text)); hints.Add(("Y", L10n.Get("CloseGame"))); return; }
-            hints.Add(("A", _model.OnGame ? PlayLabel.Text : "Open"));
-            if (_model.Selected is Game selected && HomeFeed.RunState(selected) != GameRunState.Closed) hints.Add(("Y", L10n.Get("CloseGame")));
+            Game? game;
+            if (StripHasCursor)
+            {
+                hints.Add(("A", PlayLabel.Text));
+                game = _model.QuickResumeIndex < _model.QuickResume.Count ? _model.QuickResume[_model.QuickResumeIndex] : null;
+            }
+            else
+            {
+                hints.Add(("A", _model.OnGame ? PlayLabel.Text : "Open"));
+                game = _model.Selected;
+            }
+            if (game == null) return;
+            if (HomeFeed.RunState(game) != GameRunState.Closed) hints.Add(("X", L10n.Get("CloseGame")));
+            if (CanSuspend(game)) hints.Add(("Y", L10n.Get("Suspend")));
         }
 
         public void RefreshFocus()
@@ -1082,8 +1093,10 @@ namespace Scarlett.Surfaces
                     break;
                 case PadButton.A:
                     _model.Run(HomeViewModel.Open); break; // the game by its state, or the Library from the "Full library" tile
-                case PadButton.Y:
+                case PadButton.X:
                     _model.Run(HomeViewModel.Close); break;
+                case PadButton.Y:
+                    _model.Run(HomeViewModel.Suspend); break;
                 case PadButton.Up:
                     _host.Leave(b); break; // the strip, the hero's buttons on a game, otherwise the header
             }
@@ -1098,8 +1111,10 @@ namespace Scarlett.Surfaces
                 case PadButton.Right when index == 0 && OptionsButton.Visibility == Visibility.Visible: _host.MoveCursor(_regions.Buttons, 1); break;
                 // Off the buttons by the layout's moves: the panel, the header, the strip or the row.
                 case PadButton.Left or PadButton.Right or PadButton.Up or PadButton.Down or PadButton.B: _host.Leave(b); break;
-                case PadButton.Y when HeroGame is Game closing:
+                case PadButton.X when HeroGame is Game closing:
                     CloseGameWithWarning(closing); break;
+                case PadButton.Y when HeroGame is Game suspending:
+                    SuspendFromHome(suspending); break;
                 case PadButton.A:
                     if (index != 0) _host.OpenOptions();
                     else if (HeroGame is Game hg) _ = PlayByStateAsync(hg);
@@ -1783,8 +1798,8 @@ namespace Scarlett.Surfaces
                         break;
                     case PadButton.Left or PadButton.B: _host.Leave(b); break;
                     case PadButton.A: StripActivate(); break;
-                    case PadButton.Y: StripClose(); break;
-                    case PadButton.X: StripForceClose(); break;
+                    case PadButton.X: StripClose(); break;
+                    case PadButton.Y: StripSuspend(); break;
                 }
                 return true;
             }
@@ -1798,18 +1813,42 @@ namespace Scarlett.Surfaces
                     break;
                 case PadButton.Up or PadButton.Down or PadButton.B: _host.Leave(b); break;
                 case PadButton.A: StripActivate(); break;
-                case PadButton.Y: StripClose(); break;
-                case PadButton.X: StripForceClose(); break;
+                case PadButton.X: StripClose(); break;
+                case PadButton.Y: StripSuspend(); break;
             }
             return true;
         }
 
         private void StripActivate() => _model.Run(HomeViewModel.QuickResumeOpen);
 
-        private void StripForceClose() => StripClose();
-
-        /// <summary>Y: close the game right away (running or suspended), after a warning about unsaved progress.</summary>
+        /// <summary>X: close the card's game right away (running or suspended), after a warning about unsaved progress.</summary>
         private void StripClose() => _model.Run(HomeViewModel.QuickResumeClose);
+
+        /// <summary>Y: suspend the card's game when it is the one running in the background.</summary>
+        private void StripSuspend() => _model.Run(HomeViewModel.QuickResumeSuspend);
+
+        /// <summary>Y suspends this game: a library game running in the background, not yet in Quick Resume. Apps aren't held by Quick Resume.</summary>
+        private static bool CanSuspend(Game g) => !g.IsApp && HomeFeed.RunState(g) == GameRunState.Running;
+
+        /// <summary>
+        /// Suspend a game running in the background into Quick Resume, as Quick access's Suspend does: frozen and paged out,
+        /// marked paused when Scarlett paused it on the way Home. Home then shows it in Quick Resume, with a toast saying how
+        /// much memory it freed. Does nothing for a game that isn't running or is already suspended.
+        /// </summary>
+        private void SuspendFromHome(Game g)
+        {
+            if (!CanSuspend(g)) return;
+            bool paused = _feed.PausedKey == g.Key;
+            var error = QuickResume.Suspend(g, paused);
+            if (error != null) { _host.ShowToast(L10n.Format("CantSuspend0", error), NoticeKind.Error); return; }
+            if (paused) _feed.PausedKey = null;
+            DebugLogger.Log($"[Home] suspended {g.Name} from Home");
+            RefreshQuickResumeUi();
+            var freed = QuickResume.Games.FirstOrDefault(x => x.Key == g.Key)?.FreedBytes ?? 0;
+            _host.ShowToast(freed > 0
+                ? L10n.Format("0Suspended1GBOfMemoryFreed", g.Name, freed / 1073741824.0)
+                : L10n.Format("0Suspended", g.Name));
+        }
 
         /// <summary>Close a running or suspended game right away, after a warning about unsaved progress.</summary>
         private void CloseGameWithWarning(Game g)

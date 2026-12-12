@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **X closes a game on Home, Y suspends it.** Y used to close a game on Home; it now suspends it. On a game running in
+  the background, in the row, on its Play and Options buttons or in the Quick Resume strip or panel, X closes it, with
+  the same warning as before, and Y suspends it into Quick Resume, as Quick access's Suspend does. A game already
+  suspended can only be closed. The hints at the bottom show X Close game and Y Suspend only while each one applies.
+  Themes that draw Home's row bind X to `home.close` and Y to the new `home.suspend` (and `home.quick-resume.suspend`
+  for Quick Resume's cards); a theme that still binds Y to `home.close` on the row no longer passes the theme check.
+
 - **Quick access shows four tabs at a time.** With more tabs than that (plugin tabs after the built-in ones), the tab
   bar moves along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way; a tap
   on a chevron moves one tab. Plugins can now add up to six tabs in all.

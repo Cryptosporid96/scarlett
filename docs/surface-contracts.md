@@ -60,12 +60,14 @@ Actions:
 | `home.previous`, `home.next` | | Move along the row. | Yes |
 | `home.select` | place (int) | Pick a tile (pointer, touch). | No |
 | `home.open` | | Play or resume the game picked, or open the Library from Full library. | Yes |
-| `home.close` | | Close the game picked, running or in Quick Resume, after a warning about unsaved progress. | Yes |
+| `home.close` | | Close the game picked, running or in Quick Resume, after a warning about unsaved progress (X). | Yes |
+| `home.suspend` | | Suspend the game picked into Quick Resume while it runs in the background (Y); nothing for any other. | No |
 | `home.library` | | Open the Library. | Yes |
 | `home.quick-resume.previous`, `home.quick-resume.next` | | Move along the strip or panel. | Yes, with the strip or panel |
 | `home.quick-resume.select` | place (int) | Pick a card. | No |
 | `home.quick-resume.open` | | Resume the card's game. | Yes, with the strip or panel |
 | `home.quick-resume.close` | | Close the card's game. | Yes, with the strip or panel |
+| `home.quick-resume.suspend` | | Suspend the card's game while it runs in the background; nothing once it is suspended. | No |
 
 Focus IDs: a game's key, or `home:library` for the Full library tile.
 

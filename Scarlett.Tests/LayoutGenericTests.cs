@@ -347,7 +347,7 @@ namespace Scarlett.Tests
 
         private const string Row = """
             { "type": "carousel", "id": "row", "items": "home.games", "previous": "home.previous", "next": "home.next",
-              "activate": "home.open", "y": "home.close", "tile": "home-tile", "up": "hero" }
+              "activate": "home.open", "x": "home.close", "y": "home.suspend", "tile": "home-tile", "up": "hero" }
             """;
 
         [Fact]

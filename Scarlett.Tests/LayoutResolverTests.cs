@@ -175,7 +175,7 @@ namespace Scarlett.Tests
                 { "surface": "home", "variants": { "default": { "type": "grid", "focus": { "start": "row" }, "children": [
                   { "type": "part", "name": "home.hero.buttons", "id": "hero", "margin": ["homeRow.rowLeft", "homeRow.tileGap"], "down": "row" },
                   { "type": "carousel", "id": "row", "items": "home.games", "previous": "home.previous", "next": "home.next",
-                    "activate": "home.open", "y": "home.close", "tile": "home-tile", "up": "hero" } ] } } }
+                    "activate": "home.open", "x": "home.close", "y": "home.suspend", "tile": "home-tile", "up": "hero" } ] } } }
                 """;
             var defaults = new MemoryPackageFiles(new Dictionary<string, string>
             {
