@@ -237,7 +237,7 @@ namespace Scarlett.Services.Power
             if (!HardwareSupported) return;
             _timer = dispatcher.CreateTimer();
             _timer.Interval = TimeSpan.FromSeconds(2);
-            _timer.Tick += (_, _) => Tick();
+            _timer.Tick += (_, _) => { Tick(); WatchLimit(); };
             _timer.Start();
             Windows.System.Power.PowerManager.PowerSupplyStatusChanged += (_, _) =>
                 dispatcher.TryEnqueue(() => { _applied = -1; Tick(); });
@@ -301,7 +301,7 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>The backend finished writing a limit later than it was asked to: count the re-check interval from now.</summary>
-        internal static void MarkApplied() => _lastApply = DateTime.UtcNow;
+        internal static void MarkApplied() => _lastApply = _limitSince = DateTime.UtcNow;
 
         /// <summary>Switch who controls power. Taking over stops the software that has it (admin prompt); handing back restarts it.</summary>
         public static Task<bool> SetScarlettControlAsync(bool scarlett) => SwitchControlAsync(scarlett ? null : HandBackTarget);
@@ -740,6 +740,15 @@ namespace Scarlett.Services.Power
             return b == p ? Describe(b) : $"{B(b)} {L10n.Get("OnBatteryLower")} · {B(p)} {L10n.Get("PluggedInLower")}";
         }
 
+        /// <summary>
+        /// The whole device's draw as the power rows show it, beside the limit Scarlett applies when it controls power:
+        /// "Limit 13 W · device 21.4 W", else "21.4 W". Null without a reading (plugged in). UI thread.
+        /// </summary>
+        internal static string? DrawText(double? draw) =>
+            draw is not double d ? null
+            : ScarlettControl && Supported && _applied > 0 ? L10n.Format("Limit0Device1", _applied, d.ToString("0.0"))
+            : $"{d:0.0} W";
+
         /// <summary>Whole-device power draw from the battery sensor (only while on battery).</summary>
         public static double? SystemDrawWatts
         {
@@ -875,7 +884,102 @@ namespace Scarlett.Services.Power
             _lastApply = DateTime.UtcNow;
             if (changed)
             {
+                _limitSince = DateTime.UtcNow;
+                // A finding about another limit says nothing about this one.
+                if (LimitNotHolding is { } finding && finding.Limit != target) LimitNotHolding = null;
                 DebugLogger.Log($"[Power] {(ForegroundGame?.Name ?? "default")} {SourceName(source)}: {Describe(target)}");
+                Changed?.Invoke();
+            }
+        }
+
+        // ── Is the limit held? ──────────────────────────────────────────
+
+        /// <summary>When the limit applied (or its mode or power source) last changed, or a mode switch finished.</summary>
+        private static DateTime _limitSince = DateTime.UtcNow;
+        private static readonly LimitHold Hold = new();
+        private static int _holdSampling;
+        private static PerformanceCounter? _apuCounter;
+        private static bool _apuCounterMissing;
+
+        /// <summary>
+        /// The limit Scarlett writes was found not to hold (LimitHold): what was drawn instead, for the Performance card
+        /// to say. Null until then, after a window where it held, and when the limit changes.
+        /// </summary>
+        internal static LimitVerdict? LimitNotHolding { get; private set; }
+
+        /// <summary>
+        /// Every 2 s (UI thread): whether the limit written is held, on the Allys while Scarlett controls power and a game
+        /// is in front on battery. The readings are taken off the UI thread (the energy meter's first read can be slow).
+        /// Not on the Legion Go: its power goes through Lenovo's own modes, and whether Windows' APU meter reads the same
+        /// there is unchecked.
+        /// </summary>
+        private static void WatchLimit()
+        {
+            if (Backend is not AllyPower backend) return;
+            var now = DateTime.UtcNow;
+            bool eligible = Supported && ScarlettControl && !backend.Busy && _applied > 0 && _overrideWatts == null
+                && Source == PowerSource.Battery && ForegroundGame != null && !GameSession.IsForeground(App.MainHwnd);
+            if (!eligible)
+            {
+                lock (Hold) Hold.Reset();
+                return;
+            }
+            if (Interlocked.Exchange(ref _holdSampling, 1) == 1) return;
+            int limit = _applied;
+            var since = _limitSince;
+            var ui = _gameDispatcher;
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    var sample = new DrawSample(now, limit, since, true, ApuWatts(), SystemDrawWatts);
+                    LimitVerdict? verdict;
+                    lock (Hold) verdict = Hold.Add(sample);
+                    if (verdict is { } v) ui?.TryEnqueue(() => OnLimitVerdict(v));
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Power] limit check failed: {ex.Message}"); }
+                finally { Volatile.Write(ref _holdSampling, 0); }
+            });
+        }
+
+        /// <summary>The APU's power from Windows' energy meter (W), or null where it has none. Off the UI thread.</summary>
+        private static double? ApuWatts()
+        {
+            if (_apuCounterMissing) return null;
+            try
+            {
+                _apuCounter ??= new PerformanceCounter("Energy Meter", "Power", "apu power", readOnly: true);
+                return _apuCounter.NextValue() / 1000.0;
+            }
+            catch (Exception ex)
+            {
+                _apuCounterMissing = true;
+                _apuCounter = null;
+                DebugLogger.Log($"[Power] no APU power reading ({ex.Message}): the limit check uses the whole device's draw");
+                return null;
+            }
+        }
+
+        private static void OnLimitVerdict(LimitVerdict verdict)
+        {
+            // A verdict about a limit no longer applied says nothing.
+            if (verdict.Limit != _applied) return;
+            string what = verdict.Kind == DrawKind.Apu ? "the APU" : "the whole device";
+            if (!verdict.Holding)
+            {
+                bool first = LimitNotHolding is not { } had || had.Limit != verdict.Limit;
+                LimitNotHolding = verdict;
+                if (first)
+                {
+                    DebugLogger.Log($"[Power] the {verdict.Limit} W limit isn't holding: {what} averaged {verdict.Average:0.0} W over "
+                        + $"{LimitHold.Window.TotalSeconds:0} s ({verdict.Samples} samples); last write: {_lastLimitWrite?.Describe() ?? "none seen"}");
+                    Changed?.Invoke();
+                }
+            }
+            else if (LimitNotHolding != null)
+            {
+                LimitNotHolding = null;
+                DebugLogger.Log($"[Power] the {verdict.Limit} W limit is holding again: {what} averaged {verdict.Average:0.0} W");
                 Changed?.Invoke();
             }
         }

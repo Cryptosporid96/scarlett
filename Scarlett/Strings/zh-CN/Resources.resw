@@ -1326,7 +1326,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="PowerDrawNow" xml:space="preserve">
-    <value>当前功耗</value>
+    <value>整机功耗</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="PowerDrawNowDescription" xml:space="preserve">
@@ -7357,7 +7357,7 @@ X / Y · X / Y
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="NowDrawing0" xml:space="preserve">
-    <value>当前功耗 {0} W</value>
+    <value>整机功耗 {0} W</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="PerformanceShort" xml:space="preserve">
@@ -9013,5 +9013,14 @@ X / Y · X / Y
   <data name="GamesCloseWithoutSaving0" xml:space="preserve">
     <value>{0} 会直接关闭而不保存。上次存档之后的进度都会丢失。</value>
     <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
+  </data>
+  <data name="Limit0Device1" xml:space="preserve">
+    <value>限制 {0} W · 整机 {1} W</value>
+  </data>
+  <data name="LimitNotHoldingApu01" xml:space="preserve">
+    <value>固件没有保持 {0} W 的限制：过去 30 秒内 APU 平均功耗为 {1} W。</value>
+  </data>
+  <data name="LimitNotHoldingDevice01" xml:space="preserve">
+    <value>固件没有保持 {0} W 的限制：过去 30 秒内整机平均功耗为 {1} W。</value>
   </data>
 </root>

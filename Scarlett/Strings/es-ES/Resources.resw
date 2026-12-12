@@ -339,7 +339,7 @@
   <data name="Position" xml:space="preserve"><value>Posición</value></data>
   <data name="PositionDescription" xml:space="preserve"><value>Dónde aparecen los juegos suspendidos. Fila los pone al principio de la estantería. Franja los coloca sobre Sigue jugando. Panel los pone junto a la imagen del juego.</value></data>
   <data name="Power" xml:space="preserve"><value>Energía</value></data>
-  <data name="PowerDrawNow" xml:space="preserve"><value>Consumo actual</value></data>
+  <data name="PowerDrawNow" xml:space="preserve"><value>Consumo de todo el dispositivo</value></data>
   <data name="PowerDrawNowDescription" xml:space="preserve"><value>Todo el dispositivo, según el sensor de la batería (solo sin enchufar)</value></data>
   <data name="PowerLimits" xml:space="preserve"><value>Límites de potencia</value></data>
   <data name="PowerUnavailableNoAsusDriver" xml:space="preserve"><value>No disponible: falta el controlador de sistema de ASUS. Reinstala Armoury Crate para recuperarlo.</value></data>
@@ -1844,7 +1844,7 @@
   <data name="TopBar" xml:space="preserve"><value>Barra superior</value></data>
   <data name="SideRail" xml:space="preserve"><value>Columna lateral</value></data>
   <data name="Adjust" xml:space="preserve"><value>Ajustar</value></data>
-  <data name="NowDrawing0" xml:space="preserve"><value>Consumiendo ahora {0} W</value></data>
+  <data name="NowDrawing0" xml:space="preserve"><value>Todo el dispositivo consume {0} W</value></data>
   <data name="PerformanceShort" xml:space="preserve"><value>Rend.</value></data>
   <data name="AutomaticShort" xml:space="preserve"><value>Auto</value></data>
   <data name="TriggerTest" xml:space="preserve"><value>Prueba de gatillos</value></data>
@@ -2788,5 +2788,14 @@
   <data name="GamesCloseWithoutSaving0" xml:space="preserve">
     <value>{0} se cierran sin guardar. Se pierde todo lo hecho desde tu último guardado.</value>
     <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
+  </data>
+  <data name="Limit0Device1" xml:space="preserve">
+    <value>Límite {0} W · dispositivo {1} W</value>
+  </data>
+  <data name="LimitNotHoldingApu01" xml:space="preserve">
+    <value>El firmware no mantiene el límite de {0} W: la APU consumió {1} W de media en los últimos 30 segundos.</value>
+  </data>
+  <data name="LimitNotHoldingDevice01" xml:space="preserve">
+    <value>El firmware no mantiene el límite de {0} W: todo el dispositivo consumió {1} W de media en los últimos 30 segundos.</value>
   </data>
 </root>

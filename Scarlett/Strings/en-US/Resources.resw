@@ -1326,7 +1326,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="PowerDrawNow" xml:space="preserve">
-    <value>Power draw now</value>
+    <value>Whole device draw</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="PowerDrawNowDescription" xml:space="preserve">
@@ -7352,7 +7352,7 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="NowDrawing0" xml:space="preserve">
-    <value>Now drawing {0} W</value>
+    <value>Whole device draws {0} W</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="PerformanceShort" xml:space="preserve">
@@ -9010,5 +9010,17 @@
   <data name="GamesCloseWithoutSaving0" xml:space="preserve">
     <value>{0} close without saving. Anything since your last save is lost.</value>
     <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
+  </data>
+  <data name="Limit0Device1" xml:space="preserve">
+    <value>Limit {0} W · device {1} W</value>
+    <comment>Power rows — the limit Scarlett applies beside the whole device's draw ({0} limit W, {1} draw W)</comment>
+  </data>
+  <data name="LimitNotHoldingApu01" xml:space="preserve">
+    <value>The firmware isn’t keeping the {0} W limit: the APU drew {1} W on average over the last 30 seconds.</value>
+    <comment>In-game menu, Power card — the limit check found the APU over the limit ({0} limit W, {1} average W)</comment>
+  </data>
+  <data name="LimitNotHoldingDevice01" xml:space="preserve">
+    <value>The firmware isn’t keeping the {0} W limit: the whole device drew {1} W on average over the last 30 seconds.</value>
+    <comment>In-game menu, Power card — the limit check found the whole device over the limit ({0} limit W, {1} average W)</comment>
   </data>
 </root>
