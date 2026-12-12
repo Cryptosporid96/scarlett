@@ -191,7 +191,7 @@ namespace Scarlett.Tests
         public void ADriverWithoutAVersionIsNotListed()
         {
             var sensor = new InstalledDevice(@"ACPI\AMDI0080\0", "AMD Sensor Fusion Hub", "SENSOR", "1.1.0.30", new[] { @"ACPI\AMDI0080" });
-            var versionless = new DriverPackage(DriverSource.WindowsUpdate, DriverKind.Other, "Some Driver Update (Beta)", "", null, null, null, 1, "", false, new[] { @"acpimdi0080" }, UpdateId: Guid.Empty.ToString());
+            var versionless = new DriverPackage(DriverSource.WindowsUpdate, DriverKind.Other, "Some Driver Update (Beta)", "", null, null, null, 1, "", false, new[] { @"acpi\amdi0080" }, UpdateId: Guid.Empty.ToString());
             Assert.Empty(DriverMatching.Match(new[] { versionless }, new[] { sensor }));
             var dated = versionless with { Version = "1.1.0.37" };
             Assert.Single(DriverMatching.Match(new[] { dated }, new[] { sensor })); // hardware IDs match whatever their case
