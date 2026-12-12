@@ -866,8 +866,13 @@ namespace Scarlett.Pages
             var hints = new List<(string, string)>();
             if (InContent && CursorOnSearch)
             {
-                hints.Add(SearchEditing ? ("A", L10n.Get("Done")) : ("A", L10n.Get("Type")));
-                hints.Add(("B", L10n.Get("BackToGames")));
+                // With the touch keyboard up, A types on it and B is Done (see CatalogSearchInput).
+                if (SearchEditing && SearchKeyboardUp()) hints.Add(("B", L10n.Get("Done")));
+                else
+                {
+                    hints.Add(SearchEditing ? ("A", L10n.Get("Done")) : ("A", L10n.Get("Type")));
+                    hints.Add(("B", L10n.Get("BackToGames")));
+                }
             }
             else ShowingTab.AddHints(hints);
             hints.Add(("≡", L10n.Get("Options")));

@@ -9,6 +9,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Armoury Crate each time the handheld starts or wakes, so with Scarlett in control of the device it stayed dark.
   Scarlett now switches it on at those moments itself, and turns it off with the screen in download mode. To keep it
   off, turn off **Settings → System → Xbox button light**. Reported by Callum on Discord.
+- **Typing in search with the controller.** Docked with a controller, the touch keyboard came up on a search bar
+  but went away as soon as you started typing. While the keyboard is up, Scarlett now leaves the controller to it
+  (B finishes the search), keeps the search box from losing its place, and, docked, brings the keyboard back if
+  Windows closes it while you type. On the device's own screen, Scarlett now also opens the keyboard itself when
+  Windows says it will show it and then doesn't. Reported by JuJoAr on Discord.
 - **Themes, first part: Settings → Extensions.** A Themes page lists Scarlett Default and any theme you import from a
   `.scarlett-theme` file (through Scarlett's own file browser, so it works with a controller, or by opening the file).
   Each theme shows its version, who made it and any problems it has, with **Apply**,
