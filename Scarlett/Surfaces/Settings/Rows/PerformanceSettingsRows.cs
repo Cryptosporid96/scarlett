@@ -231,13 +231,13 @@ namespace Scarlett.Surfaces
             }
             memory.Refresh();
             _videoMemoryShown = VideoMemoryShownKey(memory);
-            if (!memory.Available) return null;
+            if (!memory.Available) return memory.UnavailableReasonKey != null ? memory : null;
             _videoMemoryFirstRead ??= memory.StoredMb;
             return memory;
         }
 
         private static string VideoMemoryShownKey(Services.Devices.IGraphicsMemory memory) =>
-            memory.Available ? string.Join(",", memory.ChoicesMb) : "";
+            memory.Available ? string.Join(",", memory.ChoicesMb) : memory.UnavailableReasonKey ?? "";
 
         /// <summary>
         /// Video memory: the sizes the firmware offers, the one stored for the next start ticked (none while it reads as
@@ -246,6 +246,14 @@ namespace Scarlett.Surfaces
         /// </summary>
         private PadRow VideoMemoryRow(Services.Devices.IGraphicsMemory memory)
         {
+            // A device known to have it that can't be asked yet (a Legion's older helper): the row says what it needs.
+            if (!memory.Available)
+                return new()
+                {
+                    Label = L10n.Get("VideoMemory"), Glyph = "\uE950",
+                    Detail = L10n.Get("VideoMemoryDescription"),
+                    Blocked = () => memory.UnavailableReasonKey is { } reason ? L10n.Get(reason) : null,
+                };
             var sizes = memory.ChoicesMb.ToArray();
             string? Note()
             {

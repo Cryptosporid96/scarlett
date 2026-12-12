@@ -17,6 +17,7 @@ namespace Scarlett.Services.Devices
         internal LegionHandheld(LegionModel model)
         {
             _model = model;
+            GraphicsMemory = new LegionGraphicsMemory(model);
             Thermal = new LegionThermal(model);
             Sensors = new LegionSensors(model);
             PowerLevels = new LegionPowerLevels(model);
@@ -28,7 +29,7 @@ namespace Scarlett.Services.Devices
         public string? OemSoftware => "Legion Space";
         public IThermalControl? Thermal { get; }
         public IChargeLimit? ChargeLimit { get; } = new LegionChargeLimit();
-        public IGraphicsMemory? GraphicsMemory { get; } = new LegionGraphicsMemory();
+        public IGraphicsMemory? GraphicsMemory { get; }
         public ISensorReadings? Sensors { get; }
         public IControllerPower? ControllerPower => LegionControllerPower.For(_model);
         public IPowerButton? PowerButton => LegionPowerButton.For(_model);

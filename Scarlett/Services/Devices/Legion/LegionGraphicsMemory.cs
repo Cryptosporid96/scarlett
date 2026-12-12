@@ -33,8 +33,15 @@ namespace Scarlett.Services.Devices
         /// <summary>The last read as logged, so a read that found the same is not logged again.</summary>
         private string? _logged;
 
-        internal LegionGraphicsMemory()
+        /// <summary>
+        /// The model's BIOS is known to have the setting (traced on a Go 2): until the firmware can be asked, the row shows
+        /// there, blocked, saying what it needs. Other models show it only once their firmware answers with the list.
+        /// </summary>
+        private readonly bool _knownToHave;
+
+        internal LegionGraphicsMemory(LegionModel model)
         {
+            _knownToHave = model.Id == "legion-go-2";
             // Read as soon as the firmware can be asked, so the row is there when Settings opens.
             LegionLink.Reachable += Refresh;
         }
@@ -54,6 +61,20 @@ namespace Scarlett.Services.Devices
             {
                 if (!Usable) return false;
                 lock (_gate) return _known && _choices.Count > 0;
+            }
+        }
+
+        /// <summary>
+        /// On a model known to have the setting, while it can't be asked: Scarlett doesn't control the device, or its helper
+        /// is older than the one that takes "vram" (choosing Scarlett again under Performance control renews it).
+        /// </summary>
+        public string? UnavailableReasonKey
+        {
+            get
+            {
+                if (!_knownToHave || LegionLink.Kind == LegionLinkKind.Preview || Available) return null;
+                if (!PowerService.ScarlettControl) return "NeedsScarlettPerformanceControl";
+                return LegionLink.UnavailableReasonKeyFor(LegionHelperProtocol.VideoMemoryVersion);
             }
         }
 
@@ -78,7 +99,12 @@ namespace Scarlett.Services.Devices
         /// <summary>Read the list and the stored index again, on the firmware queue; <see cref="Changed"/> when the answer differs.</summary>
         public void Refresh()
         {
-            if (!Usable || Interlocked.Exchange(ref _reading, 1) != 0) return;
+            if (!Usable)
+            {
+                Log($"not asked: {(PowerService.ScarlettControl ? LegionLink.UnavailableReasonKeyFor(LegionHelperProtocol.VideoMemoryVersion) ?? LegionLink.Kind.ToString() : "Scarlett doesn't control the device")}");
+                return;
+            }
+            if (Interlocked.Exchange(ref _reading, 1) != 0) return;
             LegionLink.Queue(() =>
             {
                 try { Take(LegionLink.Call(LegionVideoMemory.Request(null))); }

@@ -107,6 +107,11 @@ namespace Scarlett.Services.Devices
         /// <summary>Read the sizes offered and the stored one again (where the firmware answers off the calling thread, in the background).</summary>
         void Refresh();
         /// <summary>
+        /// Why a device known to have the setting can't offer it now (a resource key: the row shows, blocked, with it), or
+        /// null: the row then shows only while <see cref="Available"/>.
+        /// </summary>
+        string? UnavailableReasonKey => null;
+        /// <summary>
         /// What <see cref="Available"/>, <see cref="ChoicesMb"/> or <see cref="StoredMb"/> say changed after a read that
         /// finished in the background (any thread). Never raised where every read is done on the calling thread.
         /// </summary>
