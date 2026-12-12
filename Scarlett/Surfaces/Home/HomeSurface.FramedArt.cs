@@ -155,20 +155,21 @@ namespace Scarlett.Surfaces
             slide.TintTop.Color = Colors.Transparent;
             FitHero();
 
+            long asked = System.Diagnostics.Stopwatch.GetTimestamp();
             var tone = ArtTones.GetAsync(path); // sampled off the UI thread, once per file
-            var picture = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
-            var opened = new System.Threading.Tasks.TaskCompletionSource<bool>();
-            picture.ImageOpened += (_, _) => opened.TrySetResult(true);
-            picture.ImageFailed += (_, _) => opened.TrySetResult(false);
-            slide.Card.Background = new ImageBrush { ImageSource = picture, Stretch = Stretch.UniformToFill };
-
-            bool open = await opened.Task;
+            // Decoded in full before the slide shows: a BitmapImage is "opened" before it is decoded, and a slide faded in
+            // then showed its dark background without the art for the first frames, a dark wash over the last game.
+            var (picture, pixelWidth, pixelHeight) = await DecodeFramedArtAsync(path);
             if (slide.Path != path) return;
-            if (open && picture.PixelHeight > 0)
+            slide.Card.Background = picture != null ? new ImageBrush { ImageSource = picture, Stretch = Stretch.UniformToFill } : null;
+            if (pixelHeight > 0)
             {
-                slide.Aspect = (double)picture.PixelWidth / picture.PixelHeight;
+                slide.Aspect = (double)pixelWidth / pixelHeight;
                 FitHero();
             }
+            // One frame drawn with the art in place (still hidden) before the fade starts.
+            await NextFrameAsync();
+            if (slide.Path != path) return;
             // The tint fades in with the art rather than after it: a tone not sampled yet is waited for briefly.
             await System.Threading.Tasks.Task.WhenAny(tone, System.Threading.Tasks.Task.Delay(HomeFramedArt.TintWaitMs));
             if (slide.Path != path) return;
@@ -177,6 +178,8 @@ namespace Scarlett.Surfaces
             slide.Root.OpacityTransition = _framedFade;
             slide.Root.Opacity = 1;
             slide.Shown = true;
+            DebugLogger.Log(FormattableString.Invariant(
+                $"[Home] framed art: fading in over {(last.Shown ? "the last game" : "nothing")} after {System.Diagnostics.Stopwatch.GetElapsedTime(asked).TotalMilliseconds:F0} ms ({(picture != null ? $"{pixelWidth}x{pixelHeight}" : "no picture")}, tint {(tone.IsCompletedSuccessfully ? "ready" : "late")})"));
             if (!tone.IsCompleted)
             {
                 var late = await tone;
@@ -185,6 +188,60 @@ namespace Scarlett.Surfaces
         }
 
         private readonly ScalarTransition _framedFade = new() { Duration = Motion.Slow };
+
+        /// <summary>
+        /// The picture at <paramref name="path"/> decoded (at most 1920 wide) into a source that draws at once, with its
+        /// own pixel size; nothing when it can't be read.
+        /// </summary>
+        private static async System.Threading.Tasks.Task<(SoftwareBitmapSource? Picture, int Width, int Height)> DecodeFramedArtAsync(string path)
+        {
+            try
+            {
+                var bitmap = await System.Threading.Tasks.Task.Run(async () =>
+                {
+                    var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(path);
+                    using var stream = await file.OpenReadAsync();
+                    var decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
+                    uint width = decoder.OrientedPixelWidth, height = decoder.OrientedPixelHeight;
+                    var transform = new Windows.Graphics.Imaging.BitmapTransform();
+                    if (width > 1920 && height > 0)
+                    {
+                        transform.ScaledWidth = 1920;
+                        transform.ScaledHeight = (uint)Math.Max(1, Math.Round(height * 1920.0 / width));
+                        transform.InterpolationMode = Windows.Graphics.Imaging.BitmapInterpolationMode.Fant;
+                    }
+                    var decoded = await decoder.GetSoftwareBitmapAsync(Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8,
+                        Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied, transform,
+                        Windows.Graphics.Imaging.ExifOrientationMode.RespectExifOrientation, Windows.Graphics.Imaging.ColorManagementMode.DoNotColorManage);
+                    return (decoded, (int)width, (int)height);
+                });
+                var source = new SoftwareBitmapSource();
+                await source.SetBitmapAsync(bitmap.decoded);
+                bitmap.decoded.Dispose();
+                return (source, bitmap.Item2, bitmap.Item3);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Home] framed art: couldn't decode {System.IO.Path.GetFileName(path)}: {ex.Message}");
+                return (null, 0, 0);
+            }
+        }
+
+        /// <summary>Completes once XAML has drawn the next frame.</summary>
+        private static System.Threading.Tasks.Task NextFrameAsync()
+        {
+            var drawn = new System.Threading.Tasks.TaskCompletionSource();
+            EventHandler<object>? handler = null;
+            int frames = 0;
+            handler = (_, _) =>
+            {
+                if (++frames < 2) return; // the frame after the one the art was set in
+                CompositionTarget.Rendering -= handler;
+                drawn.TrySetResult();
+            };
+            CompositionTarget.Rendering += handler;
+            return drawn.Task;
+        }
 
         /// <summary>Takes <paramref name="slide"/> off screen with no fade: it is under the shown slide, or out of date.</summary>
         private static void HideAtOnce(FramedSlide slide)
