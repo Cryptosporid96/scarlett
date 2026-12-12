@@ -12,14 +12,24 @@ namespace Scarlett.Services
     ///
     /// InputPane.TryShow follows Windows' own rule for when the touch keyboard may appear, and it can say yes without
     /// showing anything: docked to a TV with an external controller the keyboard stayed closed although TryShow
-    /// succeeded. So, docked, Show looks again a moment later and opens the keyboard with its toggle (as the taskbar's
-    /// keyboard button does, which ignores that rule) when it still isn't there. A keyboard Scarlett opened that way is
-    /// closed the same way if InputPane.TryHide leaves it up.
+    /// succeeded. So Show looks again a moment later and opens the keyboard with its toggle (as the taskbar's keyboard
+    /// button does, which ignores that rule) when it still isn't there. A keyboard Scarlett opened that way is closed the
+    /// same way if InputPane.TryHide leaves it up.
     ///
     /// The toggle closes a keyboard that is up, so that second look is risky wherever it can miss one. On the ROG Xbox
     /// Ally X's own screen the keyboard came up and closed again a moment later, which is what the toggle would do to a
-    /// keyboard the look missed. There TryShow's yes is trusted as it was before, and docked the look also counts the
-    /// input pane saying the keyboard showed or covers part of the window.
+    /// keyboard the look missed, so from 0.2.3 TryShow's yes was trusted on the device's own screen. That left nothing to
+    /// fall back on when Windows said yes and showed nothing there too (Legion Go 2, 2026-12-12, after a wake with an
+    /// external pad just connected). The look now also asks Windows' framework input pane, which saw the keyboard on the
+    /// Go 2's screen where the input pane and the keyboard window said it wasn't there, so it is made on every screen.
+    /// Unverified on the Ally X: if the look still misses its keyboard there, the old "comes up and closes again" returns.
+    ///
+    /// Docked to a monitor (Legion Go 2, 2026-12-12) Windows showed the keyboard within 0.4–0.7 s or not at all: waiting
+    /// up to 1.5 s for it never once caught a late one and only made Y slow, so Show looks every 100 ms for 0.5 s. A
+    /// keyboard opened with the toggle there floats and is seen by none of the looks, so until Scarlett hides it again
+    /// it counts as up (Up, with Assumed set): a keyboard closed with its own close key in the meantime still counts as
+    /// up until Scarlett is told otherwise (Forget): the search bar does that on the first controller press it gets, as
+    /// the keyboard has the controller while it is up.
     ///
     /// Windows closes the touch keyboard when a key of a hardware keyboard is let go (seen in a Windows 11 VM,
     /// 2026-12-11: a real F13 press and release closed it, keys sent with SendInput did not, and the key going down alone
@@ -29,8 +39,10 @@ namespace Scarlett.Services
     /// </summary>
     internal static class OnScreenKeyboard
     {
-        /// <summary>How long Windows gets to bring the keyboard up (or take it down) before Scarlett looks.</summary>
+        /// <summary>How long Windows gets to take the keyboard down before Scarlett looks.</summary>
         private const int CheckAfterMs = 400;
+        /// <summary>How often Scarlett looks for a keyboard Windows agreed to show, and how long Windows gets to show it.</summary>
+        private const int WatchEveryMs = 100, ShowWithinMs = 500;
 
         /// <summary>Bumped by every Show and Hide, so a late look acts only for the latest request.</summary>
         private static int _request;
@@ -69,13 +81,45 @@ namespace Scarlett.Services
                 OpenWithToggle(pane, request, "Windows refused to show it");
                 return;
             }
-            // Windows agreeing and showing nothing was only seen docked; on the device's own screen it shows the keyboard.
-            if (BuiltInDisplay.Contains(App.MainHwnd)) return;
-            Later(() =>
+            WatchForShow(pane, request);
+        }
+
+        /// <summary>
+        /// Looks every <see cref="WatchEveryMs"/> for the keyboard Windows agreed to show, and opens it with the toggle if
+        /// nothing has come up within <see cref="ShowWithinMs"/>. A keyboard seen late is logged, to learn how late it gets.
+        /// </summary>
+        private static void WatchForShow(InputPane? pane, int request)
+        {
+            var queue = DispatcherQueue.GetForCurrentThread();
+            if (queue == null) return;
+            long started = Environment.TickCount64;
+            var timer = queue.CreateTimer();
+            timer.Interval = TimeSpan.FromMilliseconds(WatchEveryMs);
+            timer.IsRepeating = true;
+            timer.Tick += (t, _) =>
             {
-                if (request != _request || Showing(pane, request, out string how)) return;
-                OpenWithToggle(pane, request, $"Windows agreed to show it but it isn't there ({how})");
-            });
+                try
+                {
+                    if (request != _request) { t.Stop(); return; }
+                    long waited = Environment.TickCount64 - started;
+                    if (Showing(pane, request, out string how))
+                    {
+                        t.Stop();
+                        if (waited > CheckAfterMs) DebugLogger.Log($"[Keyboard] Windows showed it after {waited} ms");
+                        return;
+                    }
+                    if (waited < ShowWithinMs) return;
+                    t.Stop();
+                    string screen = BuiltInDisplay.Contains(App.MainHwnd) ? "device screen" : "external display";
+                    OpenWithToggle(pane, request, $"Windows agreed to show it but it isn't there after {waited} ms ({screen}; {how})");
+                }
+                catch (Exception ex)
+                {
+                    t.Stop();
+                    DebugLogger.Log($"[Keyboard] check failed: {ex.Message}");
+                }
+            };
+            timer.Start();
         }
 
         public static void Hide()
@@ -194,6 +238,21 @@ namespace Scarlett.Services
         /// <summary>Whether anything says the keyboard is up: the input pane (now, or by its Showing event since the request) or its window.</summary>
         private static bool Showing(InputPane? pane, int request, out string how)
         {
+            bool up = Up(pane, out how);
+            bool showed = _paneShowedFor == request;
+            how = $"showed {showed}, {how}";
+            return up || showed;
+        }
+
+        /// <summary>
+        /// Whether the touch keyboard is up now, by Scarlett's window's input pane, Windows' framework input pane, the
+        /// keyboard's own window, or Scarlett having opened it with the toggle and not hidden it since (none of the others
+        /// saw such a keyboard docked). If all of them miss it, callers act as if it were closed. UI thread.
+        /// </summary>
+        public static bool Up(out string how) => Up(Pane(), out how);
+
+        private static bool Up(InputPane? pane, out string how)
+        {
             bool visible = false, covering = false;
             try
             {
@@ -201,10 +260,57 @@ namespace Scarlett.Services
                 covering = pane is { OccludedRect: { Width: > 0, Height: > 0 } };
             }
             catch { }
-            bool showed = _paneShowedFor == request;
+            string screen = ScreenCovered(out bool covered);
             bool window = WindowShowing(out how);
-            how = $"input pane visible {visible}, covering {covering}, showed {showed}, {how}";
-            return visible || covering || showed || window;
+            how = $"input pane visible {visible}, covering {covering}, {screen}, {how}, opened with the toggle {_toggledOpen}";
+            bool seen = visible || covering || covered || window;
+            Assumed = !seen && _toggledOpen;
+            return seen || _toggledOpen;
+        }
+
+        /// <summary>The last <see cref="Up"/> said yes only because Scarlett opened the keyboard with the toggle: nothing saw it.</summary>
+        public static bool Assumed { get; private set; }
+
+        /// <summary>A keyboard opened with the toggle is known to be gone (closed by its own keys, unseen): it no longer counts as up.</summary>
+        public static void Forget(string why)
+        {
+            if (!_toggledOpen) return;
+            _toggledOpen = false;
+            Assumed = false;
+            DebugLogger.Log($"[Keyboard] the keyboard opened with the toggle is taken as closed: {why}");
+        }
+
+        /// <summary>Each thread that asks has its own framework input pane (a COM object; false once it couldn't be made).</summary>
+        [ThreadStatic] private static IFrameworkInputPane? _frameworkPane;
+        [ThreadStatic] private static bool _frameworkPaneFailed;
+
+        /// <summary>
+        /// The part of the screen the touch keyboard covers, by Windows' framework input pane: empty while it is hidden.
+        /// In a Windows 11 VM (2026-12-11) this was right where the keyboard window look found nothing. Any thread.
+        /// </summary>
+        private static string ScreenCovered(out bool covered)
+        {
+            covered = false;
+            if (_frameworkPaneFailed) return "framework pane unavailable";
+            try
+            {
+                if (_frameworkPane == null)
+                {
+                    var type = Type.GetTypeFromCLSID(new Guid("D5120AA3-46BA-44C5-822D-CA8092C1FC72"));
+                    _frameworkPane = type == null ? null : Activator.CreateInstance(type) as IFrameworkInputPane;
+                    if (_frameworkPane == null) { _frameworkPaneFailed = true; return "framework pane unavailable"; }
+                }
+                int hr = _frameworkPane.Location(out var r);
+                if (hr != 0) return $"framework pane failed 0x{hr:X8}";
+                covered = r.Right > r.Left && r.Bottom > r.Top;
+                return covered ? $"framework pane {r.Left},{r.Top} to {r.Right},{r.Bottom}" : "framework pane empty";
+            }
+            catch (Exception ex)
+            {
+                _frameworkPaneFailed = true;
+                _frameworkPane = null;
+                return "framework pane unavailable: " + ex.Message;
+            }
         }
 
         /// <summary>Runs on the UI thread a moment from now; Show and Hide are called from it.</summary>
@@ -237,7 +343,7 @@ namespace Scarlett.Services
         /// </summary>
         public static bool WindowShowing(out string how)
         {
-            string pane = PaneLocation(out bool covering);
+            string pane = ScreenCovered(out bool covering);
             if (covering) { how = pane; return true; }
             try
             {
@@ -263,36 +369,6 @@ namespace Scarlett.Services
             {
                 how = $"{pane}, window can't be read: {ex.Message}";
                 return false;
-            }
-        }
-
-        /// <summary>Each thread that asks has its own framework input pane (a COM object; false once it couldn't be made).</summary>
-        [ThreadStatic] private static IFrameworkInputPane? _frameworkPane;
-        [ThreadStatic] private static bool _frameworkPaneFailed;
-
-        /// <summary>The rectangle the touch keyboard covers, by Windows' framework input pane: covering when it isn't empty.</summary>
-        private static string PaneLocation(out bool covering)
-        {
-            covering = false;
-            if (_frameworkPaneFailed) return "input pane unavailable";
-            try
-            {
-                if (_frameworkPane == null)
-                {
-                    var type = Type.GetTypeFromCLSID(new Guid("D5120AA3-46BA-44C5-822D-CA8092C1FC72"));
-                    _frameworkPane = type == null ? null : Activator.CreateInstance(type) as IFrameworkInputPane;
-                    if (_frameworkPane == null) { _frameworkPaneFailed = true; return "input pane unavailable"; }
-                }
-                int hr = _frameworkPane.Location(out var r);
-                if (hr != 0) return $"input pane location failed 0x{hr:X8}";
-                covering = r.Right > r.Left && r.Bottom > r.Top;
-                return covering ? $"input pane covers {r.Left},{r.Top} to {r.Right},{r.Bottom}" : "input pane covers nothing";
-            }
-            catch (Exception ex)
-            {
-                _frameworkPaneFailed = true;
-                _frameworkPane = null;
-                return "input pane unavailable: " + ex.Message;
             }
         }
 
