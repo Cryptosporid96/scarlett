@@ -27,6 +27,9 @@ namespace Scarlett.Services
     /// Both are applied again, while the rules say hidden, whenever Scarlett comes to the front (<see cref="LauncherFront"/>),
     /// one of its overlay windows is shown (<see cref="WindowShown"/>), a controller press reaches it and after gyro
     /// movement: the state alone isn't enough, as the pointer moves and changes owner without the state changing.
+    /// A controller press that finds the pointer where the last re-hide parked it, and Windows not drawing it, has nothing
+    /// to bring in line and stops at that one look (<see cref="StillSettled"/>): presses and stick repeats come many times
+    /// a second, and the full re-hide is about eight Windows calls each.
     /// UI thread, except <see cref="GyroMoved"/>.
     /// </summary>
     internal static class PointerHider
@@ -51,6 +54,13 @@ namespace Scarlett.Services
         private static int _hideCalls;
         private static long _quietLoggedAt = long.MinValue;
         private static bool _stopped;
+        /// <summary>
+        /// Where the last re-hide left the pointer parked, with this thread's ShowCursor count below 0: nothing more for a
+        /// controller press to do while the pointer is still there and not drawn. Set by <see cref="Apply"/> only (cleared
+        /// first by every Apply, by showing, by a game coming to the front and on <see cref="Stop"/>).
+        /// </summary>
+        private static (int X, int Y)? _settledAt;
+        private static readonly int CursorInfoSize = Marshal.SizeOf<CursorInfo>();
 
         /// <summary>Start with the UI thread's dispatcher (MainWindow).</summary>
         internal static void Init(DispatcherQueue dispatcher) => _dispatcher = dispatcher;
@@ -67,7 +77,21 @@ namespace Scarlett.Services
         internal static void ControllerUsed()
         {
             if (_dispatcher is { HasThreadAccess: false } dispatcher) { dispatcher.TryEnqueue(ControllerUsed); return; }
-            Apply(Rules.Controller(), "controller", quiet: true);
+            bool changed = Rules.Controller();
+            if (!changed && StillSettled()) return;
+            Apply(changed, "controller", quiet: true);
+        }
+
+        /// <summary>
+        /// The pointer is still hidden and parked as the last re-hide left it: where it was parked, the rules still taking
+        /// it as parked there, and Windows not drawing it. One Windows call. Anything else (moved by a mouse, gyro or a game,
+        /// drawn because its owner changed) gets the full re-hide.
+        /// </summary>
+        private static bool StillSettled()
+        {
+            if (_stopped || !Rules.Hidden || _settledAt is not { } spot || !Rules.IsParkedAt(spot.X, spot.Y)) return false;
+            var info = new CursorInfo { Size = CursorInfoSize };
+            return GetCursorInfo(ref info) && (info.Flags & CursorShowing) == 0 && info.Position.X == spot.X && info.Position.Y == spot.Y;
         }
 
         /// <summary>
@@ -78,7 +102,11 @@ namespace Scarlett.Services
         internal static void LauncherFront(bool inFront)
         {
             _launcherInFront = inFront;
-            if (!inFront) return;
+            if (!inFront)
+            {
+                _settledAt = null;
+                return;
+            }
             Apply(Rules.CameToFront(Volatile.Read(ref _gyroAt)), "Scarlett in front", quiet: false);
         }
 
@@ -111,6 +139,7 @@ namespace Scarlett.Services
         internal static void Stop()
         {
             _stopped = true;
+            _settledAt = null;
             RestoreCount();
             _hidden = false;
         }
@@ -143,6 +172,7 @@ namespace Scarlett.Services
         private static void Apply(bool changed, string why, bool quiet)
         {
             if (_stopped) return;
+            _settledAt = null;
             if (!Rules.Hidden)
             {
                 _hidden = false;
@@ -156,7 +186,8 @@ namespace Scarlett.Services
             bool visibleBefore = PointerVisible();
             int callsBefore = _hideCalls;
             int count = LowerCount();
-            bool moved = Park(out string parking, out bool skipped);
+            bool moved = Park(out string parking, out bool skipped, out var parkedAt);
+            if (count < 0 && parkedAt is { } spot) _settledAt = spot;
             bool countChanged = _hideCalls != callsBefore;
             if (!changed && !moved && !countChanged)
             {
@@ -171,11 +202,13 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Move the pointer to the parking corner of the screen Scarlett is on, only while one of Scarlett's windows is the
-        /// foreground window. True when it was moved; <paramref name="what"/> says what happened, for the log.
+        /// foreground window. True when it was moved; <paramref name="what"/> says what happened, for the log, and
+        /// <paramref name="at"/> where it is parked (null when it isn't, or didn't get all the way to the corner).
         /// </summary>
-        private static bool Park(out string what, out bool skipped)
+        private static bool Park(out string what, out bool skipped, out (int X, int Y)? at)
         {
             skipped = true;
+            at = null;
             var front = GetForegroundWindow();
             if (front == IntPtr.Zero || GetWindowThreadProcessId(front, out uint process) == 0 || process != (uint)Environment.ProcessId)
             {
@@ -199,6 +232,7 @@ namespace Scarlett.Services
             if (from.X == x && from.Y == y)
             {
                 Rules.Parked(x, y);
+                at = (x, y);
                 what = $"already parked at {x},{y}";
                 return false;
             }
@@ -208,8 +242,10 @@ namespace Scarlett.Services
                 return false;
             }
             // Where it really went (a pointer still confined by a game's ClipCursor stops at that rectangle's edge).
-            if (GetCursorPos(out var at)) (x, y) = (at.X, at.Y);
+            var spot = (x, y);
+            if (GetCursorPos(out var went)) (x, y) = (went.X, went.Y);
             Rules.Parked(x, y);
+            if ((x, y) == spot) at = spot; // held short of the corner, it is parked again at the next chance
             what = $"parked at {x},{y} from {from.X},{from.Y}";
             return true;
         }
@@ -247,7 +283,7 @@ namespace Scarlett.Services
         /// <summary>Whether Windows draws the pointer now (whichever thread's count applies, and touch suppression).</summary>
         private static bool PointerVisible()
         {
-            var info = new CursorInfo { Size = Marshal.SizeOf<CursorInfo>() };
+            var info = new CursorInfo { Size = CursorInfoSize };
             return GetCursorInfo(ref info) && (info.Flags & CursorShowing) != 0;
         }
 

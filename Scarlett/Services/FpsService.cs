@@ -34,7 +34,7 @@ namespace Scarlett.Services
         private static readonly string[] Ignore =
         {
             "dwm.exe", "Scarlett.exe", "GameBar.exe", "ScarlettWidget.exe", "explorer.exe", "ShellExperienceHost.exe", "StartMenuExperienceHost.exe",
-            "msedgewebview2.exe", "msedge.exe", "TextInputHost.exe", "SearchHost.exe", "steamwebhelper.exe", "EpicWebHelper.exe", "XboxPcApp.exe", "GameBarFTServer.exe",
+            "msedgewebview2.exe", "msedge.exe", "TextInputHost.exe", "SearchHost.exe", "steamwebhelper.exe", "EpicWebHelper.exe", "XboxPcApp.exe", "XboxPcAppCE.exe", "GameBarFTServer.exe",
         };
 
         private const string PerfLogUsers = FpsSetup.PerfLogUsers;

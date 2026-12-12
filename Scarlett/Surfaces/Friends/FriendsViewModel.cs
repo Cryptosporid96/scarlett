@@ -148,15 +148,16 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Everything the page shows, as it shows it: the page is rebuilt when this changes. Each friend in the page's
-        /// order with what is drawn of them, a time as the words <paramref name="ago"/> gives it ("5 minutes ago",
-        /// "yesterday"). With the clock's minute and the exact times in it, as before, the page was built again on
-        /// nearly every visit: 50–140 ms, and as long again to draw, at low power.
+        /// What the page is built from: each friend in the page's order with what is drawn of them, but not their times.
+        /// The page is rebuilt when this changes. Times only change the words of a line ("5 minutes ago", "yesterday"),
+        /// which the page sets in place: with the words of the times in it, a visit a minute or more after the last
+        /// rebuilt the whole page (50–140 ms, and as long again to draw, at low power). A time that moves a friend
+        /// still changes it, through the order.
         /// </summary>
-        public string ContentKey(Func<DateTimeOffset, string> ago)
+        public string ContentKey()
         {
             var (playing, online, offline) = Arrange();
-            string Shown(Person p) => $"{p.Key}|{p.Name}|{p.Avatar}|{p.Online}|{p.Game}|{p.LastGame}|{(p.LastSeen is DateTimeOffset seen ? ago(seen) : "")}";
+            static string Shown(Person p) => $"{p.Key}|{p.Name}|{p.Avatar}|{p.Online}|{p.Game}|{p.LastGame}";
             return $"{Filter}|{_people().Count}|{playing.Count}|{online.Count}\n{string.Join("\n", playing.Concat(online).Concat(offline).Select(Shown))}";
         }
 

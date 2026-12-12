@@ -8105,6 +8105,10 @@ Menu · M    Exibir · V</value>
     <value>Metadados do LaunchBox atualizados · {0} jogos</value>
     <comment>LibrarySettingsRows.cs — success toast; {0} is the number of indexed games</comment>
   </data>
+  <data name="Metadata" xml:space="preserve">
+    <value>Metadados</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library section for optional game metadata sources</comment>
+  </data>
   <data name="UpdateLaunchBoxMetadata" xml:space="preserve">
     <value>Atualizar banco de dados do LaunchBox</value>
     <comment>LibrarySettingsRows.cs — Settings → Library action to download and index Metadata.zip</comment>
@@ -8468,5 +8472,25 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="RemoveThemeInUseLive01" xml:space="preserve">
     <value>Remover {0}? Isso não pode ser desfeito. O Scarlett passa a usar {1} na hora.</value>
+  </data>
+  <data name="XboxAppOpened0Page" xml:space="preserve">
+    <value>O app Xbox abriu a página de {0}</value>
+    <comment>LaunchMonitor.cs — {0} is the game's name</comment>
+  </data>
+  <data name="XboxAppInsteadOfGame" xml:space="preserve">
+    <value>O Xbox não iniciou o jogo sozinho e abriu a página dele no app Xbox. Mostre-a para iniciar o jogo por lá.</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="NoAchievementsForThisGame" xml:space="preserve">
+    <value>Este jogo não tem conquistas para mostrar.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the card's Achievements tab: shown when the game in front has none, or no game is in front</comment>
+  </data>
+  <data name="OnBatteryLower" xml:space="preserve">
+    <value>na bateria</value>
+    <comment>PowerService.SourceName — short suffix after a wattage, e.g. "17 W on battery"</comment>
+  </data>
+  <data name="PluggedInLower" xml:space="preserve">
+    <value>na tomada</value>
+    <comment>PowerService.SourceName — short suffix after a wattage, e.g. "25 W plugged in"</comment>
   </data>
 </root>

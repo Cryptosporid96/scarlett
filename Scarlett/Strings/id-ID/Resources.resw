@@ -8366,4 +8366,12 @@
   <data name="RemoveThemeInUseLive01" xml:space="preserve">
     <value>Hapus {0}? Ini tidak dapat dibatalkan. Scarlett langsung beralih ke {1}.</value>
   </data>
+  <data name="XboxAppOpened0Page" xml:space="preserve">
+    <value>Aplikasi Xbox membuka halaman {0}</value>
+    <comment>LaunchMonitor.cs — {0} is the game's name</comment>
+  </data>
+  <data name="XboxAppInsteadOfGame" xml:space="preserve">
+    <value>Xbox tidak memulai game itu sendiri dan malah membuka halamannya di aplikasi Xbox. Tampilkan untuk memulai game dari sana.</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
 </root>

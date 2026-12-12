@@ -175,6 +175,12 @@ namespace Scarlett.Models
         public int DefaultWatts { get; set; }
         /// <summary>Where Epic games are installed by Scarlett (Legendary). Null = C:\Games\Epic.</summary>
         public string? EpicInstallPath { get; set; }
+        /// <summary>
+        /// GOG games start through GOG Galaxy (Settings → Library → GOG): Galaxy starts them, syncs their cloud saves
+        /// and checks their updates first. Off (the default): the game's own program starts, as it always did. Needs
+        /// Galaxy installed; without it games start directly either way (GogGalaxy).
+        /// </summary>
+        public bool LaunchGogViaGalaxy { get; set; }
         /// <summary>Battery charge limit (%) set from the Command Center widget.</summary>
         public int? ChargeLimit { get; set; }
         /// <summary>

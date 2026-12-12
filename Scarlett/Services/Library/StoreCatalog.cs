@@ -324,7 +324,13 @@ namespace Scarlett.Services.Library
 
         // ── helpers ─────────────────────────────────────────────────────
 
-        private static async Task<List<StoreItem>> Cached(string name, bool force, Func<Task<List<StoreItem>>> fetch)
+        // All of it on a pool thread: the file is read and parsed there rather than in the caller's continuation, which
+        // for the Game Pass tab and the Store is the UI thread (the Game Pass catalog is several hundred games with their
+        // descriptions, one frame's worth of parsing and more on a handheld). Callers still resume where they awaited.
+        private static Task<List<StoreItem>> Cached(string name, bool force, Func<Task<List<StoreItem>>> fetch) =>
+            Task.Run(() => CachedCore(name, force, fetch));
+
+        private static async Task<List<StoreItem>> CachedCore(string name, bool force, Func<Task<List<StoreItem>>> fetch)
         {
             var file = Path.Combine(CacheDir, name + ".json");
             if (!force && File.Exists(file) && DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < CacheTtl)

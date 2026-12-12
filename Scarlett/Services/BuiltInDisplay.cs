@@ -5,7 +5,8 @@ namespace Scarlett.Services
 {
     /// <summary>
     /// Whether a window is on the device's own screen (not a TV or monitor). The tour only points at the handheld's
-    /// physical buttons from the built-in screen: on an external display, "over there" means nothing.
+    /// physical buttons from the built-in screen: on an external display, "over there" means nothing. A handheld fits
+    /// its screens to an external display (see <see cref="InterfaceScale"/>).
     /// </summary>
     internal static class BuiltInDisplay
     {
@@ -14,40 +15,78 @@ namespace Scarlett.Services
         private const uint TechInternal = 0x80000000, TechDisplayPortEmbedded = 11, TechUdiEmbedded = 13;
 
         /// <summary>True when the window's monitor is an internal panel. False when unsure.</summary>
-        public static bool Contains(IntPtr hwnd)
+        public static bool Contains(IntPtr hwnd) => Internal(hwnd) == true;
+
+        /// <summary>True when the window's monitor is known to be an external one (a monitor or TV). False when unsure.</summary>
+        public static bool IsExternal(IntPtr hwnd) => Internal(hwnd) == false;
+
+        // The last monitor looked up (its device name and rectangle) and what it was. Layout asks on every measure of
+        // the window's root, so the display configuration is only queried again when the window is on another monitor
+        // or that monitor changed size (docked, undocked, another mode).
+        private static readonly object CacheLock = new();
+        private static (string Device, int L, int T, int R, int B)? _cachedMonitor;
+        private static bool? _cachedInternal;
+
+        /// <summary>Whether the window's monitor is an internal panel: null when it can't be told.</summary>
+        private static bool? Internal(IntPtr hwnd)
         {
+            if (hwnd == IntPtr.Zero) return null;
             try
             {
                 var monitor = new MonitorInfoEx { Size = Marshal.SizeOf<MonitorInfoEx>() };
-                if (!GetMonitorInfo(MonitorFromWindow(hwnd, MonitorDefaultToNearest), ref monitor)) return false;
-
-                if (GetDisplayConfigBufferSizes(QdcOnlyActivePaths, out uint pathCount, out uint modeCount) != 0) return false;
-                var paths = new byte[pathCount * PathSize];
-                var modes = new byte[modeCount * ModeSize];
-                if (QueryDisplayConfig(QdcOnlyActivePaths, ref pathCount, paths, ref modeCount, modes, IntPtr.Zero) != 0) return false;
-
-                for (int i = 0; i < pathCount; i++)
+                if (!GetMonitorInfo(MonitorFromWindow(hwnd, MonitorDefaultToNearest), ref monitor)) return null;
+                var key = (monitor.Device, monitor.L1, monitor.T1, monitor.R1, monitor.B1);
+                lock (CacheLock)
                 {
-                    int at = i * PathSize;
-                    var name = new SourceDeviceName
-                    {
-                        Type = GetSourceName,
-                        Size = Marshal.SizeOf<SourceDeviceName>(),
-                        AdapterLow = BitConverter.ToUInt32(paths, at),
-                        AdapterHigh = BitConverter.ToInt32(paths, at + 4),
-                        Id = BitConverter.ToUInt32(paths, at + 8),
-                    };
-                    if (DisplayConfigGetDeviceInfo(ref name) != 0) continue;
-                    if (!string.Equals(name.GdiName, monitor.Device, StringComparison.OrdinalIgnoreCase)) continue;
-                    uint technology = BitConverter.ToUInt32(paths, at + 20 + 16); // targetInfo.outputTechnology
-                    if (technology is TechInternal or TechDisplayPortEmbedded or TechUdiEmbedded) return true;
+                    if (_cachedMonitor == key) return _cachedInternal;
                 }
+                bool? found = Query(monitor.Device);
+                DebugLogger.Log($"[Display] {monitor.Device} ({monitor.R1 - monitor.L1}x{monitor.B1 - monitor.T1}) is "
+                    + (found switch { true => "the built-in screen", false => "an external display", _ => "not found among the active displays" }));
+                lock (CacheLock)
+                {
+                    _cachedMonitor = key;
+                    _cachedInternal = found;
+                }
+                return found;
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Display] built-in check failed: {ex.Message}");
+                return null;
             }
-            return false;
+        }
+
+        /// <summary>
+        /// Whether the GDI display <paramref name="device"/> shows on an internal panel: null when it isn't among the
+        /// active paths. A duplicated desktop shows one source on several targets: any internal one makes it the built-in screen.
+        /// </summary>
+        private static bool? Query(string device)
+        {
+            if (GetDisplayConfigBufferSizes(QdcOnlyActivePaths, out uint pathCount, out uint modeCount) != 0) return null;
+            var paths = new byte[pathCount * PathSize];
+            var modes = new byte[modeCount * ModeSize];
+            if (QueryDisplayConfig(QdcOnlyActivePaths, ref pathCount, paths, ref modeCount, modes, IntPtr.Zero) != 0) return null;
+
+            bool? found = null;
+            for (int i = 0; i < pathCount; i++)
+            {
+                int at = i * PathSize;
+                var name = new SourceDeviceName
+                {
+                    Type = GetSourceName,
+                    Size = Marshal.SizeOf<SourceDeviceName>(),
+                    AdapterLow = BitConverter.ToUInt32(paths, at),
+                    AdapterHigh = BitConverter.ToInt32(paths, at + 4),
+                    Id = BitConverter.ToUInt32(paths, at + 8),
+                };
+                if (DisplayConfigGetDeviceInfo(ref name) != 0) continue;
+                if (!string.Equals(name.GdiName, device, StringComparison.OrdinalIgnoreCase)) continue;
+                uint technology = BitConverter.ToUInt32(paths, at + 20 + 16); // targetInfo.outputTechnology
+                if (technology is TechInternal or TechDisplayPortEmbedded or TechUdiEmbedded) return true;
+                found = false;
+            }
+            return found;
         }
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]

@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Scarlett.Theming;
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Windows.Foundation;
 
@@ -26,6 +27,14 @@ namespace Scarlett.Controls
         private readonly CompositionPropertySet _edges;
         private FrameworkElement? _at;
         private float _center;
+        // Where each tab's middle is along the host, as last measured: finding it walks the tree from the tab up, on every
+        // tab switch. Invalidation: a move without the slide (the first placing, and every layout of the tabs, which
+        // ShellPage places from TabStrip.SizeChanged) measures the tab again and forgets the others.
+        private readonly Dictionary<FrameworkElement, float> _centers = new();
+        // The edges' moves, made once and started again on each change: an animation is a template that the compositor
+        // copies as it starts, so setting its end for the next move leaves a running one alone.
+        private ScalarKeyFrameAnimation? _lead, _trail;
+        private CompositionEasingFunction? _leadEase, _trailEase;
 
         /// <summary>Draws the dot in <paramref name="host"/>, a canvas as wide as the tabs and <see cref="Size"/> high.</summary>
         internal TabDot(Canvas host)
@@ -60,11 +69,18 @@ namespace Scarlett.Controls
         /// </summary>
         internal void Move(FrameworkElement tab, bool animate)
         {
-            if (tab.ActualWidth <= 0) return;
-            Point mid;
-            try { mid = tab.TransformToVisual(_host).TransformPoint(new Point(tab.ActualWidth / 2, 0)); }
-            catch (ArgumentException) { return; } // not in the same tree (yet)
-            float center = (float)mid.X, left = center - Size / 2, right = center + Size / 2;
+            if (!animate) _centers.Clear();
+            if (!_centers.TryGetValue(tab, out float center))
+            {
+                double width = tab.ActualWidth;
+                if (width <= 0) return;
+                Point mid;
+                try { mid = tab.TransformToVisual(_host).TransformPoint(new Point(width / 2, 0)); }
+                catch (ArgumentException) { return; } // not in the same tree (yet)
+                center = (float)mid.X;
+                _centers[tab] = center;
+            }
+            float left = center - Size / 2, right = center + Size / 2;
             bool slide = animate && _at != null && !ReferenceEquals(_at, tab);
             _at = tab;
             // A move under way stops where it is (StopAnimation keeps the current value) and the next starts from there.
@@ -80,11 +96,12 @@ namespace Scarlett.Controls
             bool toRight = center > _center;
             _center = center;
             var compositor = _edges.Compositor;
-            var lead = compositor.CreateScalarKeyFrameAnimation();
-            lead.InsertKeyFrame(1, toRight ? right : left, compositor.CreateCubicBezierEasingFunction(new(0.3f, 0f), new(0.1f, 1f)));
+            var lead = _lead ??= compositor.CreateScalarKeyFrameAnimation();
+            // A key frame put in at the same place takes the place of the one there.
+            lead.InsertKeyFrame(1, toRight ? right : left, _leadEase ??= compositor.CreateCubicBezierEasingFunction(new(0.3f, 0f), new(0.1f, 1f)));
             lead.Duration = Lead;
-            var trail = compositor.CreateScalarKeyFrameAnimation();
-            trail.InsertKeyFrame(1, toRight ? left : right, compositor.CreateCubicBezierEasingFunction(new(0.45f, 0f), new(0.15f, 1f)));
+            var trail = _trail ??= compositor.CreateScalarKeyFrameAnimation();
+            trail.InsertKeyFrame(1, toRight ? left : right, _trailEase ??= compositor.CreateCubicBezierEasingFunction(new(0.45f, 0f), new(0.15f, 1f)));
             trail.Duration = Trail;
             trail.DelayTime = TrailDelay;
             _edges.StartAnimation(toRight ? "R" : "L", lead);

@@ -103,7 +103,7 @@ namespace Scarlett.Surfaces
                     Value = () => AppLanguage.Override is { Length: > 0 } tag ? AppLanguage.Name(tag) : L10n.Get("WindowsDefaultLanguage"),
                     Invoke = OpenLanguagePage },
                 new() { Label = L10n.Get("InterfaceSize"), Glyph = "",
-                    Detail = DeviceProfile.IsLivingRoom ? L10n.Get("InterfaceSizeLivingRoomDescription") : L10n.Get("InterfaceSizeDescription"),
+                    Detail = InterfaceScale.Fits(App.MainHwnd) ? L10n.Get("InterfaceSizeLivingRoomDescription") : L10n.Get("InterfaceSizeDescription"),
                     Value = () => $"{d.InterfaceSize}%", Stepper = true,
                     Adjust = dir => { d.InterfaceSize = InterfaceScale.Step(d.InterfaceSize, dir); Saved(nameof(d.InterfaceSize)); } },
                 new() { Label = L10n.Get("SettingsLayout"), Glyph = "", Detail = L10n.Get("SettingsLayoutDescription"),

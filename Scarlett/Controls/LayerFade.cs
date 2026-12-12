@@ -28,6 +28,12 @@ namespace Scarlett.Controls
         private bool _fadingOut;
         // Counts the changes: a fade out that ends after the layer was asked for again leaves it visible.
         private int _change;
+        // The fades, the slide and their easing, made once and started again on each change: an animation is a template
+        // that the compositor copies as it starts, so setting the slide's end for the next change leaves a running one
+        // alone. Making them anew cost every tab switch a dozen calls into the compositor for each layer that moved.
+        private ScalarKeyFrameAnimation? _fadeIn, _fadeOut;
+        private Vector3KeyFrameAnimation? _slide;
+        private CompositionEasingFunction? _ease;
 
         /// <param name="aside">Where the layer rests while hidden, from its place when shown.</param>
         /// <param name="away">Called when the layer has faded out and is off the screen.</param>
@@ -72,8 +78,14 @@ namespace Scarlett.Controls
                 _visual.IsVisible = true;
                 _away = false;
             }
-            var fade = compositor.CreateScalarKeyFrameAnimation();
-            fade.InsertKeyFrame(1, shown ? 1 : 0, Ease(compositor));
+            var fade = shown ? _fadeIn : _fadeOut;
+            if (fade == null)
+            {
+                fade = compositor.CreateScalarKeyFrameAnimation();
+                fade.InsertKeyFrame(1, shown ? 1 : 0, Ease(compositor));
+                if (shown) _fadeIn = fade;
+                else _fadeOut = fade;
+            }
             fade.Duration = AtLeastOne(duration);
             var batch = shown ? null : compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
             _visual.StartAnimation("Opacity", fade);
@@ -102,14 +114,15 @@ namespace Scarlett.Controls
                 return;
             }
             var compositor = _visual.Compositor;
-            var slide = compositor.CreateVector3KeyFrameAnimation();
+            var slide = _slide ??= compositor.CreateVector3KeyFrameAnimation();
+            // A key frame put in at the same place takes the place of the one there.
             slide.InsertKeyFrame(1, to, Ease(compositor));
             slide.Duration = AtLeastOne(duration);
             _visual.StartAnimation("Translation", slide);
         }
 
-        private static CompositionEasingFunction Ease(Compositor compositor) =>
-            compositor.CreateCubicBezierEasingFunction(new(0.2f, 0f), new(0f, 1f));
+        private CompositionEasingFunction Ease(Compositor compositor) =>
+            _ease ??= compositor.CreateCubicBezierEasingFunction(new(0.2f, 0f), new(0f, 1f));
 
         private static TimeSpan AtLeastOne(TimeSpan duration) =>
             duration < TimeSpan.FromMilliseconds(1) ? TimeSpan.FromMilliseconds(1) : duration;

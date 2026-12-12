@@ -25,6 +25,25 @@ namespace Scarlett.Theming
         public static SolidColorBrush Paint(Color color) => new(color);
         /// <summary>A new brush of the color at the given opacity.</summary>
         public static SolidColorBrush PaintAlpha(Color color, int alpha) => new(Alpha(color, alpha));
+
+        /// <summary>
+        /// One brush per color, shared, for templates that only ever draw with it (a cover grid's tiles): a tile made again
+        /// for another game takes the same brush instead of a new one each time, at every step through the grid. Never
+        /// change a shared brush; use <see cref="Paint"/> for a brush of your own. Kept by color value, so a theme's new
+        /// color gets a brush of its own, and per UI thread, as brushes belong to the thread that made them.
+        /// </summary>
+        public static SolidColorBrush SharedPaint(Color color)
+        {
+            var brushes = _sharedBrushes ??= new();
+            if (!brushes.TryGetValue(color, out var brush)) brushes[color] = brush = new SolidColorBrush(color);
+            return brush;
+        }
+
+        /// <summary>A shared brush (<see cref="SharedPaint"/>) of the color at the given opacity.</summary>
+        public static SolidColorBrush SharedPaintAlpha(Color color, int alpha) => SharedPaint(Alpha(color, alpha));
+
+        [ThreadStatic] private static System.Collections.Generic.Dictionary<Color, SolidColorBrush>? _sharedBrushes;
+
         /// <summary>The transparent color, for gradient ends and "no fill". Not a theme token.</summary>
         public static Color Clear => Microsoft.UI.Colors.Transparent;
 

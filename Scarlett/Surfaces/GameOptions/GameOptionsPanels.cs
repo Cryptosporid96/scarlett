@@ -70,6 +70,11 @@ namespace Scarlett.Surfaces
             _textEntry = textEntry;
             _addGame = addGame;
             _controlSwitch = controlSwitch;
+            // ≡ Options' panel is built ahead while Scarlett is idle after start (Warm), and again after its look changed.
+            _dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+            Scarlett.Theming.Palette.Changed += OptionsLookChanged;
+            PadFace.Changed += OptionsLookChanged;
+            _host.WarmSoon(this);
         }
 
         /// <summary>
@@ -78,29 +83,61 @@ namespace Scarlett.Surfaces
         /// </summary>
         internal void OpenOptions()
         {
+            // The developer frame probe's laps (panel:options:*): the press, and its parts.
+            long pressAt = FrameProbe.Stamp(), lap = pressAt;
+            if (OptionsTarget() is not { } found) return; // nothing selected (e.g. the "Full library" tile): ≡ is game-only
+            var (target, title) = found;
+            var rows = OptionsRows(target);
+            lap = OptionsLap("panel:options:rows", lap);
+            // The panel last built (or built ahead) when its rows would come out the same; otherwise a new one.
+            var p = ReusableOptionsPanel(rows, title);
+            if (p != null) lap = OptionsLap("panel:options:reused", lap);
+            else
+            {
+                p = NewOptionsPanel(rows, title);
+                lap = OptionsLap("panel:options:panel", lap);
+            }
+            _host.OpenPanel(p);
+            OptionsLap("panel:options:open", lap);
+            FrameProbe.AddWorkSince("panel:options", pressAt);
+        }
+
+        /// <summary>
+        /// What ≡ Options is for now, and its title: the game the game page shows, or else the one the tab has picked (a game
+        /// of the library or of a store); null when that is nothing.
+        /// </summary>
+        private (GameActionTarget Target, string Title)? OptionsTarget()
+        {
             object? focused = (object?)_gamePage.LaunchGame ?? _gamePage.VersionItem ?? _gamePage.Product?.Cheapest?.Item
                 ?? (_host.ShowingTab as IOptionsSurface)?.OptionsItem;
-            GameActionTarget target;
-            string title;
-            if (focused is Game g)
-            {
-                title = g.Name;
-                target = new(g, null, null, null);
-            }
-            else if (focused is StoreItem s)
-            {
-                title = s.Title;
-                var job = DownloadManager.Find(s);
-                target = new(null, s, InstalledFor(s), job);
-            }
-            else return; // nothing selected (e.g. the "Full library" tile): ≡ is game-only
+            if (focused is Game g) return (new(g, null, null, null), g.Name);
+            if (focused is StoreItem s) return (new(null, s, InstalledFor(s), DownloadManager.Find(s)), s.Title);
+            return null;
+        }
 
+        /// <summary>≡ Options' rows for <paramref name="target"/>: the ones that apply to it (game.action), in their order, then its details.</summary>
+        private List<PadRow> OptionsRows(GameActionTarget target)
+        {
             var rows = _contributions.Visible(ShellContributions.GameActions, target).Select(action => action.Value.Row(target)).ToList();
             rows.AddRange(OptionsDetails(target));
+            return rows;
+        }
+
+        /// <summary>A new panel for ≡ Options with <paramref name="rows"/>, kept to be shown again (<see cref="ReusableOptionsPanel"/>).</summary>
+        private PadPanel NewOptionsPanel(List<PadRow> rows, string title)
+        {
+            int epoch = System.Threading.Volatile.Read(ref _optionsEpoch);
             var p = new PadPanel(PanelSide.Right, L10n.Get("Options"), title);
             p.List.SetRows(rows);
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Close")));
-            _host.OpenPanel(p);
+            KeepOptionsPanel(p, epoch);
+            return p;
+        }
+
+        private static long OptionsLap(string name, long since)
+        {
+            FrameProbe.AddWorkSince(name, since);
+            return FrameProbe.Stamp();
         }
 
         /// <summary>The library's copy of a store game, when it is installed.</summary>

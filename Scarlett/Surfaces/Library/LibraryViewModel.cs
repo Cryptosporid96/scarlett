@@ -234,6 +234,9 @@ namespace Scarlett.Surfaces
         /// <summary>The collection registered with this ID, or null (a fixed page, or nothing).</summary>
         public LibraryCollection? Collection(string id) => _registry.Find(_point, id)?.Value;
 
+        /// <summary>The collection with this ID is one of Scarlett's own, not a plugin's (whose code runs only when the Library asks).</summary>
+        public bool IsBuiltIn(string id) => _registry.Find(_point, id)?.Owner == ContributionRegistry.ScarlettOwner;
+
         /// <summary>The next time the rail is laid out, it picks this entry (where something just added landed).</summary>
         public void ShowNext(string id) => _pending = id;
 

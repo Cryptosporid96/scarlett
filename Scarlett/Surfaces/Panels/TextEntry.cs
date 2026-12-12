@@ -49,7 +49,7 @@ namespace Scarlett.Surfaces
             p.Extra = box;
             p.List.SetRows(new[]
             {
-                new PadRow { Label = L10n.Get("TypeWithTheKeyboard"), Detail = L10n.Get("TapTheBoxToBringUpTheTouchKeyboard"), Glyph = "", Invoke = () => box.Focus(FocusState.Programmatic) },
+                new PadRow { Label = L10n.Get("TypeWithTheKeyboard"), Detail = L10n.Get("TapTheBoxToBringUpTheTouchKeyboard"), Glyph = "", Invoke = () => { box.Focus(FocusState.Programmatic); OnScreenKeyboard.Show(); } },
                 new PadRow { Label = L10n.Get("PasteFromClipboard"), Glyph = "", Invoke = async () =>
                     {
                         try
@@ -61,13 +61,14 @@ namespace Scarlett.Surfaces
                     } },
                 new PadRow { Label = L10n.Get("Save"), Glyph = "\uE74E", Invoke = () =>
                     {
+                        OnScreenKeyboard.Hide();
                         // A text box ends its lines with \r; keep plain \n so the text shows the same everywhere.
                         save(SettingsStore.Clean(multiline ? box.Text.Replace("\r\n", "\n").Replace('\r', '\n') : box.Text));
                         p.Back?.Invoke();
                         _host.ShowToast(L10n.Get("Saved"));
                     } },
                 new PadRow { Label = L10n.Get("Clear"), Glyph = "", Invoke = () => box.Text = "" },
-                new PadRow { Label = L10n.Get("Cancel"), Glyph = "", Invoke = () => p.Back?.Invoke() },
+                new PadRow { Label = L10n.Get("Cancel"), Glyph = "", Invoke = () => { OnScreenKeyboard.Hide(); p.Back?.Invoke(); } },
             });
             _settings.OpenPage(p, title, hint);
         }

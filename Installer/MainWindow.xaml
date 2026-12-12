@@ -34,7 +34,7 @@
             <DockPanel x:Name="WelcomePage">
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
                     <Button x:Name="InstallButton" Style="{StaticResource Primary}" Content="Install Scarlett" Click="OnStart" />
-                    <Button Style="{StaticResource Secondary}" Content="License" Margin="12,0,0,0" Click="OnLicense" />
+                    <Button x:Name="LicenseButton" Style="{StaticResource Secondary}" Content="License" Margin="12,0,0,0" Click="OnLicense" />
                     <TextBlock Text="Takes about a minute" Foreground="{StaticResource Faint}" FontSize="13" VerticalAlignment="Center" Margin="20,0,0,0" />
                 </StackPanel>
                 <StackPanel>
@@ -69,7 +69,7 @@
             <DockPanel x:Name="CheckPage" Visibility="Collapsed">
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
                     <Button x:Name="CheckNext" Style="{StaticResource Primary}" Content="Install" Click="OnInstall" />
-                    <Button Style="{StaticResource Secondary}" Content="Back" Margin="12,0,0,0" Click="OnBack" />
+                    <Button x:Name="BackButton" Style="{StaticResource Secondary}" Content="Back" Margin="12,0,0,0" Click="OnBack" />
                     <TextBlock x:Name="CheckHint" Foreground="{StaticResource Faint}" FontSize="13" VerticalAlignment="Center" Margin="20,0,0,0" TextWrapping="Wrap" MaxWidth="360" />
                 </StackPanel>
                 <StackPanel>
@@ -84,7 +84,7 @@
             <DockPanel x:Name="InstallPage" Visibility="Collapsed">
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" x:Name="InstallButtons" Visibility="Collapsed">
                     <Button x:Name="RetryButton" Style="{StaticResource Primary}" Content="Try again" Click="OnInstall" />
-                    <Button Style="{StaticResource Secondary}" Content="Open the log" Margin="12,0,0,0" Click="OnLog" />
+                    <Button x:Name="LogButton" Style="{StaticResource Secondary}" Content="Open the log" Margin="12,0,0,0" Click="OnLog" />
                 </StackPanel>
                 <StackPanel>
                     <TextBlock Style="{StaticResource Eyebrow}" Text="STEP 3 OF 4" />
@@ -120,7 +120,7 @@
                     <Border Background="{StaticResource Card}" CornerRadius="14" Padding="20,16" Margin="0,28,0,0">
                         <StackPanel>
                             <TextBlock Text="Pin Scarlett Command Center in Game Bar" FontSize="15.5" FontWeight="Bold" />
-                            <TextBlock Text="Press the Xbox button, open the widget menu and pin Scarlett Command Center for power modes, resolution, overlay and FSR in any game."
+                            <TextBlock Text="Press the Xbox button, open the widget menu and pin Scarlett Command Center for power modes, resolution, overlay and RSR in any game."
                                        FontSize="13.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Scarlett.Services
 {
     /// <summary>A tab of Scarlett's full-screen menu (GameMenuSurface).</summary>
-    internal enum MenuTab { Game, Performance, Controller, System }
+    internal enum MenuTab { Game, Achievements, Performance, Controller, System }
 
     /// <summary>
     /// How the menu over a game shows its tabs (ScarlettSettingsData.GameMenuLayout): along a bar at the top, or down a

@@ -94,6 +94,17 @@ namespace Scarlett.Tests
             Assert.Equal(description, a.Description);
         }
 
+        [Theory]
+        [InlineData("pt-BR", "pt-BR")]
+        [InlineData("pt", "pt-BR")]
+        [InlineData("es-ES", "es-ES")]
+        [InlineData("en", "en-US")]
+        [InlineData("zh-Hans-CN", "zh-CN")]
+        [InlineData("zh-TW", "zh-Hant")]
+        [InlineData("pt_BR", "pt-BR")]
+        [InlineData("", "en-US")]
+        public void AsksEpicInTheLanguageInUse(string tag, string locale) => Assert.Equal(locale, EpicAchievementData.Locale(tag));
+
         [Fact]
         public void NoUserCacheNoProgress()
         {

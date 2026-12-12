@@ -37,7 +37,7 @@ namespace Scarlett.Controls
                 {
                     var vid = controller.HardwareVendorId;
                     var pid = controller.HardwareProductId;
-                    if (vid == 0x045E && pid == 0x028E) real360 ??= Xbox360Pads.RealPresent();
+                    if (vid == 0x045E && pid == 0x028E) real360 ??= Xbox360Pads.ExternalCount() > 0;
                     if (ExternalControllerRules.IsOtherController(vid, pid, Handheld.IsBuiltInGamepad(vid, pid), real360 == true)
                         && Gamepad.FromGameController(controller) != null) return true;
                 }
