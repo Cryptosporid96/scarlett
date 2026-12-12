@@ -30,8 +30,9 @@
     <Compile Include="../../Scarlett/Services/PadButton.cs" Link="Services/PadButton.cs" />
   </ItemGroup>
 
-  <!-- Scarlett Default, which every theme builds on, embedded under the same names as in the app. -->
+  <!-- The official themes a theme can build on, Scarlett Default and Blades, embedded under the same names as in the app. -->
   <ItemGroup>
     <EmbeddedResource Include="../../Scarlett/Themes/scarlett.default/**/*.json" LogicalName="Scarlett.Themes.scarlett.default/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Scarlett/Themes/scarlett.blades/**/*.json" LogicalName="Scarlett.Themes.scarlett.blades/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

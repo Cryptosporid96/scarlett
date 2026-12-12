@@ -32,6 +32,22 @@ namespace Scarlett.Layout
             Numbers = numbers;
         }
 
+        /// <summary>The colors that follow a theme's <c>background</c> where the same theme doesn't set them itself.</summary>
+        public static readonly IReadOnlyList<string> FollowingBackground = new[] { "backgroundPlain", "artWash" };
+
+        /// <summary>
+        /// For one theme of a chain, after its own <paramref name="values"/> of <paramref name="section"/> are merged over
+        /// its base's: where it sets a usable <c>background</c> and not one of <see cref="FollowingBackground"/>, that one
+        /// takes its background too, so a theme that only says how dark its screens are colours every tab (the Library and
+        /// Friends sit on backgroundPlain, Game Pass and the Store on artWash) rather than keeping its base's.
+        /// </summary>
+        public static void FollowBackground(string section, IReadOnlyDictionary<string, LayoutValue> values, Dictionary<string, LayoutValue> merged)
+        {
+            if (!values.TryGetValue("background", out var background) || !Fits(section, "background", background)) return;
+            foreach (var name in FollowingBackground)
+                if (!values.ContainsKey(name)) merged[name] = background;
+        }
+
         /// <summary>Reads a theme's merged token sections, keeping the values that are valid for their token.</summary>
         public static TokenValues From(IReadOnlyDictionary<string, IReadOnlyDictionary<string, LayoutValue>> sections)
         {

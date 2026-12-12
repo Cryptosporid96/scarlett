@@ -112,6 +112,7 @@ namespace Scarlett.Layout.Rendering
         {
             ["background"] = (() => Palette.Background, v => Palette.Background = v),
             ["backgroundPlain"] = (() => Palette.BackgroundPlain, v => Palette.BackgroundPlain = v),
+            ["artWash"] = (() => Palette.ArtWash, v => Palette.ArtWash = v),
             ["surfaceSunken"] = (() => Palette.SurfaceSunken, v => Palette.SurfaceSunken = v),
             ["surface"] = (() => Palette.Surface, v => Palette.Surface = v),
             ["surfaceRaised"] = (() => Palette.SurfaceRaised, v => Palette.SurfaceRaised = v),
@@ -246,6 +247,10 @@ namespace Scarlett.Layout.Rendering
             ["achievementPopup.side"] = (() => Metrics.AchievementPopup.Side, v => Metrics.AchievementPopup.Side = v),
             ["keyPicker.keySize"] = (() => Metrics.KeyPicker.KeySize, v => Metrics.KeyPicker.KeySize = v),
             ["keyPicker.gap"] = (() => Metrics.KeyPicker.Gap, v => Metrics.KeyPicker.Gap = v),
+            ["shell.contentTop"] = (() => Metrics.Shell.ContentTop, v => Metrics.Shell.ContentTop = v),
+            ["shell.contentBottom"] = (() => Metrics.Shell.ContentBottom, v => Metrics.Shell.ContentBottom = v),
+            ["shell.bladeWidth"] = (() => Metrics.Shell.BladeWidth, v => Metrics.Shell.BladeWidth = v),
+            ["shell.bladeCurve"] = (() => Metrics.Shell.BladeCurve, v => Metrics.Shell.BladeCurve = v),
         };
 
         // The compiled values, taken as this class is first used: every write to a token goes through it, so they are

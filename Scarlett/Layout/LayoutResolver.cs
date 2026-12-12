@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Scarlett.Layout
 {
@@ -116,6 +117,15 @@ namespace Scarlett.Layout
         /// </summary>
         public bool Glides { get; init; }
 
+        /// <summary>A tabStrip's dot sits over the tabs' icons (<c>dot: above</c>) rather than under them. False for every other node.</summary>
+        public bool DotAbove { get; init; }
+
+        /// <summary>A tabStrip draws the tabs as blades along the screen's edges (<c>style: blades</c>) rather than icons in a row. False for every other node.</summary>
+        public bool Blades { get; init; }
+
+        /// <summary>A tabStrip's <c>order</c>: the built-in tabs' IDs in the order the frame shows them, or null to keep Scarlett's. Null for every other node.</summary>
+        public IReadOnlyList<string>? TabOrder { get; init; }
+
         /// <summary>The node is a region the cursor can be on.</summary>
         public bool TakesCursor { get; init; }
 
@@ -219,7 +229,7 @@ namespace Scarlett.Layout
         {
             "layer", "stack", "grid", "spacer", "part", "carousel", "tabStrip", "statusArea", "clock", "hints", "rail", "searchBar", "coverGrid",
             "shelves", "text", "image", "shape", "scroll", "button", "template", "list",
-            "padList",
+            "padList", "tabPanel",
         };
 
         /// <summary>
@@ -355,6 +365,16 @@ namespace Scarlett.Layout
                     case "template":
                         if (node.Name != null) Template(node.Name, node.File, node.Path + ".name");
                         result = result with { Template = node.Name };
+                        break;
+                    case "tabStrip":
+                        result = result with
+                        {
+                            DotAbove = node.Text("dot") == LayoutCatalog.DotAbove,
+                            Blades = node.Text("style") == LayoutCatalog.TabBlades,
+                            TabOrder = node.Properties.TryGetValue("order", out var order) && order.Kind == ValueKind.Array
+                                ? order.Items.Where(item => item.IsString).Select(item => item.Text!).ToList()
+                                : null,
+                        };
                         break;
                     case "list":
                         string? itemTemplate = node.Text("itemTemplate");

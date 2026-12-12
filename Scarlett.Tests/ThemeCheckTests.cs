@@ -15,9 +15,7 @@ namespace Scarlett.Tests
     /// </summary>
     public sealed class ThemeCheckTests
     {
-        private static readonly FolderPackageFiles ScarlettDefault = new(LayoutCatalogTests.DefaultPackageFolder());
-
-        private static IPackageFiles? Official(string id) => id == ThemeLoader.DefaultId ? ScarlettDefault : null;
+        private static IPackageFiles? Official(string id) => PackageArchiveTests.Official(id);
 
         [Theory]
         [MemberData(nameof(ThemeSchemaTests.BundledThemes), MemberType = typeof(ThemeSchemaTests))]

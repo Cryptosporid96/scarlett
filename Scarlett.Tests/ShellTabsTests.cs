@@ -116,6 +116,22 @@ namespace Scarlett.Tests
             Assert.Equal("home", ShellTabs.Step(header, NoneHidden, "home", -1));
         }
 
+        [Fact]
+        public void AFramesOrderPutsTheTabsItNamesFirstAndTheRestInTheirOwnOrder()
+        {
+            var header = Header();
+            // Blades: Home in the middle, and LB / RB step through that order, round from the ends.
+            var blades = ShellTabs.Ordered(header, tab => tab.Id, new[] { "friends", "library", "home", "game-pass", "store" });
+            Assert.Equal(new[] { "friends", "library", "home", "game-pass", "store" }, Ids(blades));
+            Assert.Equal("game-pass", ShellTabs.Step(blades, NoneHidden, "home", +1));
+            Assert.Equal("library", ShellTabs.Step(blades, NoneHidden, "home", -1));
+            Assert.Equal("friends", ShellTabs.Step(blades, NoneHidden, "store", +1));
+            // A tab the order leaves out (a plugin's page) follows in its own place among the rest; an ID with no tab is skipped.
+            Assert.Equal(new[] { "store", "home", "library", "game-pass", "friends" }, Ids(ShellTabs.Ordered(header, tab => tab.Id, new[] { "store", "news", "home" })));
+            Assert.Same(header, ShellTabs.Ordered(header, tab => tab.Id, null));
+            Assert.Same(header, ShellTabs.Ordered(header, tab => tab.Id, new string[0]));
+        }
+
         private static string[] Ids(IReadOnlyList<Contribution<string, ISet<string>>> tabs)
         {
             var ids = new string[tabs.Count];

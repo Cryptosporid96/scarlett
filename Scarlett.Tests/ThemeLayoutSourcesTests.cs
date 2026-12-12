@@ -312,5 +312,28 @@ namespace Scarlett.Tests
             Assert.Equal(scarlettDefault.Color("surface"), values.Color("surface"));
             Assert.Equal(scarlettDefault.Numbers["radiusMedium"], values.Numbers["radiusMedium"]);
         }
+
+        [Fact]
+        public void APlainBackgroundAndTheArtWashFollowAThemesOwnBackgroundUnlessItSetsThem()
+        {
+            var onlyBackground = TokenValues.From(Load(Package("""
+                { "apiVersion": 1, "colors": { "background": "#120E1A" }, "layouts": { "panel": "layouts/panel.json" } }
+                """, ("layouts/panel.json", DevFile("layouts/panel.json")))).Theme!.Tokens);
+            Assert.Equal(0xFF120E1Au, onlyBackground.Color("backgroundPlain"));
+            Assert.Equal(0xFF120E1Au, onlyBackground.Color("artWash"));
+
+            // A theme that sets one keeps it; one that doesn't set its background keeps Scarlett Default's for both.
+            var ownWash = TokenValues.From(Load(Package("""
+                { "apiVersion": 1, "colors": { "background": "#120E1A", "artWash": "#203040" }, "layouts": { "panel": "layouts/panel.json" } }
+                """, ("layouts/panel.json", DevFile("layouts/panel.json")))).Theme!.Tokens);
+            Assert.Equal(0xFF120E1Au, ownWash.Color("backgroundPlain"));
+            Assert.Equal(0xFF203040u, ownWash.Color("artWash"));
+            var scarlettDefault = TokenValues.From(Load(ThemeLoader.DefaultId).Theme!.Tokens);
+            var accentOnly = TokenValues.From(Load(Package("""
+                { "apiVersion": 1, "colors": { "accent": "#E0313B" }, "layouts": { "panel": "layouts/panel.json" } }
+                """, ("layouts/panel.json", DevFile("layouts/panel.json")))).Theme!.Tokens);
+            Assert.Equal(scarlettDefault.Color("backgroundPlain"), accentOnly.Color("backgroundPlain"));
+            Assert.Equal(scarlettDefault.Color("artWash"), accentOnly.Color("artWash"));
+        }
     }
 }

@@ -34,6 +34,8 @@ namespace Scarlett.Layout
         Duration,
         /// <summary>One of a few words.</summary>
         Word,
+        /// <summary>A list of words, each one of a few and none twice.</summary>
+        Words,
         /// <summary>Free text, shown as written.</summary>
         Text,
         /// <summary>A field of the item a template is drawn for (<see cref="LayoutCatalog.ItemFieldKinds"/>).</summary>
@@ -151,6 +153,15 @@ namespace Scarlett.Layout
 
         /// <summary>How the cursor travels inside a <c>list</c>: one ring that slides between its items, or each item lighting up.</summary>
         public const string Glide = "glide", Snap = "snap";
+
+        /// <summary>Where a tabStrip's dot under the current tab sits: under the icons (the default) or over them.</summary>
+        public const string DotBelow = "below", DotAbove = "above";
+
+        /// <summary>
+        /// How a tabStrip draws the tabs: LB, the icons and RB in a row (the default), or every tab but the open one
+        /// folded into a tall blade at the screen's edge, those before it at the left and those after it at the right.
+        /// </summary>
+        public const string TabIcons = "icons", TabBlades = "blades";
 
         /// <summary>
         /// The tokens a <c>text</c> node (and a <c>button</c>'s own text) is drawn with when it gives no <c>size</c> or
@@ -367,6 +378,11 @@ namespace Scarlett.Layout
 
         private static PropertySpec W(string name, params string[] words) => new(name, PropertyKind.Word, words);
 
+        private static PropertySpec Ws(string name, params string[] words) => new(name, PropertyKind.Words, words);
+
+        /// <summary>The built-in tabs' IDs, which a tabStrip's <c>order</c> may name (Surfaces/ShellTabs.cs).</summary>
+        public static readonly string[] TabIds = { "home", "library", "game-pass", "store", "friends" };
+
         /// <summary>The buttons a focusable node can bind: A, and optionally X, Y and ≡.</summary>
         private static readonly PropertySpec[] Buttons =
             { P("activate", PropertyKind.Action), P("x", PropertyKind.Action), P("y", PropertyKind.Action), P("menu", PropertyKind.Action) };
@@ -531,8 +547,18 @@ namespace Scarlett.Layout
             // tab strip, the clock, the status area and the hints are only the shell's own elements (LB, the tabs' icons
             // with their dot and RB; the clock; the battery; the footer's hints), drawn by the shell's code and placed by
             // its layout like a part: binding them to a feed or styling them comes later. The hints take a padding, the
-            // room they keep inside their own edges.
-            Node("tabStrip", NodeKind.Smart, false, false, Props(P("items", PropertyKind.Feed))) with { Availability = ShellOnly() },
+            // room they keep inside their own edges; the tab strip's "dot" puts the current tab's dot under the icons
+            // (below, the default) or over them (above), for a tab bar at the bottom of the screen. Its "style" draws the
+            // tabs as icons in a row (the default) or as blades along the screen's edges, with no dot. Its "order" lists the
+            // built-in tabs in the order the frame shows them and LB / RB step through them; tabs it leaves out follow in
+            // their own order. Home stays the tab Scarlett opens on wherever it is.
+            Node("tabStrip", NodeKind.Smart, false, false, Props(P("items", PropertyKind.Feed), W("dot", DotBelow, DotAbove), W("style", TabIcons, TabBlades),
+                    Ws("order", TabIds)))
+                with { Availability = ShellOnly("dot", "style", "order") },
+            // The open tab's panel: holds children as a layer does and doesn't take the cursor. Beside a blades tab strip it
+            // is as wide as the frame less one blade per other tab, and moves sideways with the blades when the tab
+            // changes; otherwise it fills its place like a layer. The shell's only.
+            Node("tabPanel", NodeKind.Smart, true, false, Props(Padding)) with { Availability = ShellOnly("padding") },
             Node("clock", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))) with { Availability = ShellOnly() },
             Node("statusArea", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))) with { Availability = ShellOnly() },
             Node("hints", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color), Padding))
@@ -856,7 +882,7 @@ namespace Scarlett.Layout
 
         private static readonly string[] ColorTokens =
         {
-            "background", "backgroundPlain", "surfaceSunken", "surface", "surfaceRaised", "surfaceFocused", "artPlaceholder", "gameBarChrome",
+            "background", "backgroundPlain", "artWash", "surfaceSunken", "surface", "surfaceRaised", "surfaceFocused", "artPlaceholder", "gameBarChrome",
             "divider", "border", "text", "textStrong", "textBody", "textSecondary", "textTertiary", "textDim", "textOnLight", "textOnAccent",
             "overlayLight", "shade", "black", "focusRing", "focusFill", "accent", "accentMuted", "accentDim", "xboxGreen", "buttonPrimary",
             "selection", "danger", "dangerText", "warning", "callout",
@@ -895,6 +921,7 @@ namespace Scarlett.Layout
             "gameMenu.quickSliderKnobSize", "gameMenu.quickSliderBarHeight",
             "achievementPopup.edge", "achievementPopup.side",
             "keyPicker.keySize", "keyPicker.gap",
+            "shell.contentTop", "shell.contentBottom", "shell.bladeWidth", "shell.bladeCurve",
         };
 
         /// <summary>Every token name with its kind.</summary>

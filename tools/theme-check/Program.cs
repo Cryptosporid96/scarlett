@@ -1,6 +1,8 @@
 using Scarlett.Layout;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 namespace Scarlett.Authoring
@@ -28,11 +30,16 @@ namespace Scarlett.Authoring
             errors, 1 when the theme has errors, and 2 when theme-check couldn't do what was asked.
             """;
 
-        /// <summary>The official themes a theme can build on, bundled in this program as they are in Scarlett.</summary>
-        private static readonly EmbeddedPackageFiles ScarlettDefault =
-            new(typeof(Program).Assembly, $"Scarlett.Themes.{ThemeLoader.DefaultId}/");
+        /// <summary>
+        /// The official themes a theme can build on, bundled in this program as they are in Scarlett and listed as
+        /// Extensions/OfficialThemes.cs lists them: Scarlett Default and Blades.
+        /// </summary>
+        private static readonly string[] OfficialIds = { ThemeLoader.DefaultId, "scarlett.blades" };
 
-        private static IPackageFiles? Official(string id) => id == ThemeLoader.DefaultId ? ScarlettDefault : null;
+        private static readonly Dictionary<string, EmbeddedPackageFiles> Bundled = OfficialIds.ToDictionary(
+            id => id, id => new EmbeddedPackageFiles(typeof(Program).Assembly, $"Scarlett.Themes.{id}/"), StringComparer.Ordinal);
+
+        private static IPackageFiles? Official(string id) => Bundled.TryGetValue(id, out var files) && files.HasFiles ? files : null;
 
         private static int Main(string[] args)
         {

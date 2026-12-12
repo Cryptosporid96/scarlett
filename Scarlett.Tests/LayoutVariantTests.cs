@@ -95,7 +95,7 @@ namespace Scarlett.Tests
             Assert.Empty(livingRoom.Problems.Select(p => p.ToString()));
             Assert.Equal(LayoutFile.DefaultVariant, handheld.Plan!.Variant);
             Assert.Equal(LayoutFile.TvVariant, livingRoom.Plan!.Variant);
-            Assert.Equal(72.0, handheld.Plan.Find("header")!.Placement.Height);
+            Assert.Equal(88.0, handheld.Plan.Find("header")!.Placement.Height);
             Assert.Equal(96.0, livingRoom.Plan.Find("header")!.Placement.Height);
             // Both variants place the whole frame and name the same regions.
             Assert.Equal(handheld.Plan.Regions.Select(r => r.Id), livingRoom.Plan.Regions.Select(r => r.Id));

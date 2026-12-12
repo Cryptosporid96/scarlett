@@ -24,7 +24,7 @@ From reading the code on main (1086e10) and the phase 4 progress in layout-rende
 | Limits | `LayoutLimits`: depth 12, 400 nodes a variant, 60 a template, 30 list items, 512 KiB a file, JSON depth 64, base chain 4, `ApiVersion` and `SchemaVersion` both exactly 1. | Archive limits are new. The loader accepts exactly one API version; phase 5 has to say how a newer Scarlett reads an older theme. |
 | Validator | `LayoutValidator`: unknown nodes, surfaces, feeds, actions, templates and tokens, parts on the wrong surface, duplicate IDs, moves to nothing, Required actions out of reach, the limits. Reports by file and JSON path with a sentence the author can act on. | Shared by import, start-up, the CLI and author mode. Phase 5 adds contrast, asset and reserved-ID checks. |
 | Tokens | `TokenValues.From` reads a theme's sections into numbers. `PackageTokens.Apply` (in `Layout/Rendering/LayoutTokens.cs`) applies only the accent family and the highlight, through `Appearance.UseThemeColors`, which wins over the player's own choices while set; every other token is logged as not applied. The statics (`Palette`, `TypeRamp`, `Shape`, `Motion`, `Metrics`) have `internal set`, and about 300 places in code and every `x:Bind` read them once, when an element is built. `TokenResources` puts a few values into the application's resources at start; only its four shared brushes follow changes. | Changing anything but the accent family means building the views again. Phase 4 step 4 part C (not started) applies every token at start-up. |
-| Bundled packages | `Scarlett/Themes/scarlett.default/` (manifest, `theme.json` with six built-in templates and no token values, `layouts/shell.json`, `layouts/home.json`), embedded as `Scarlett.Themes.scarlett.default/…`. `scarlett.dev.list-home` is embedded in Debug builds only. | The official catalog is these resources plus the second official theme. |
+| Bundled packages | `Scarlett/Themes/scarlett.default/` (manifest, `theme.json` with six built-in templates and no token values, `layouts/shell.json`, `layouts/home.json`), embedded as `Scarlett.Themes.scarlett.default/…`; Blades (`Scarlett/Themes/scarlett.blades/`, its frame only) as `Scarlett.Themes.scarlett.blades/…`. `scarlett.dev.list-home` is embedded in Debug builds only. | The official catalog is these resources. |
 | Drawing | `ShellArrangement.Arrange` draws the frame once in `ShellPage`'s constructor and loads Scarlett Default once (`ArrangedShell.ScarlettDefault`); `HomeArrangement.Arrange` draws Home from the same load; `RenderedLayout.Dispose` gives parts back their XAML places. Phase 4 steps 5 to 10 add the other screens. | Every arrangement has to take the active theme from one place instead of the embedded Scarlett Default. |
 | Development switch | Debug only: `DevPreview` reads `dev-theme` in LocalState and watches it; `ShellPage.DevTheme.cs` applies it at start and on F9 or a change to the file. Only Home is redrawn, the cursor is saved by region and focus ID and put back; the frame is always Scarlett Default's. | The proof that a layout can be swapped live. It stays a developer tool; nothing on the controller reaches it. |
 | Settings | A category is a `settings.category` contribution and its rows `settings.rows` groups, registered by a class under `Scarlett/Surfaces/Settings/Rows/` (`SettingsRowsBase.AddCategory(id, rail, hub, head)` and `AddRows`). Rail order today: Home 0 … System 1000, Updates and about 1100; hub: Home 0 … System 1100, Updates 1200. A row is a `PadRow` (label, value, detail, `Preview` drawn beside it, `OpensPage`, `Invoke`). `Saved(name)` saves and publishes `setting.changed`. | The Themes page is one more rows class. |
@@ -108,7 +108,17 @@ Importing the same archive again (same ID and hash) says it is already installed
 installed ID asks first, naming both versions, and says so when the new one is older.
 
 **Official themes** are embedded in the app as Scarlett Default is (their assets as package content), listed first
-with an Official mark, can't be removed, and update with Scarlett. Imported themes say "Publisher not verified".
+with an Official mark, can't be removed, and update with Scarlett. Imported themes say "Publisher not verified". There
+are two, listed in this order (`Extensions/OfficialThemes.cs`):
+
+- **Scarlett Default** (`scarlett.default`): every screen's layout and every token's value; every other theme builds
+  on it.
+- **Blades** (`scarlett.blades`): builds on Scarlett Default and changes only the frame. Every tab but the open one
+  folds into a tall blade at the screen's edge, and the open tab's panel sits between them (`tabStrip` with
+  `style: blades` and a `tabPanel`, theme-authoring.md, section 4). It keeps Scarlett's accent, so the player's colour
+  picks and Background choice apply as with Scarlett Default.
+
+An imported theme may build on either. theme-check bundles both, as the app does.
 
 ### 2. The Themes page in Settings
 

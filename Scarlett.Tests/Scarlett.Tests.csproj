@@ -198,6 +198,7 @@
     <Compile Include="../Scarlett/Layout/LayoutResolver.cs" Link="Layout/LayoutResolver.cs" />
     <Compile Include="../Scarlett/Layout/HomeLayout.cs" Link="Layout/HomeLayout.cs" />
     <Compile Include="../Scarlett/Layout/ShellLayout.cs" Link="Layout/ShellLayout.cs" />
+    <Compile Include="../Scarlett/Layout/TabBladeLayout.cs" Link="Layout/TabBladeLayout.cs" />
     <Compile Include="../Scarlett/Layout/LibraryLayout.cs" Link="Layout/LibraryLayout.cs" />
     <Compile Include="../Scarlett/Layout/FriendsLayout.cs" Link="Layout/FriendsLayout.cs" />
     <Compile Include="../Scarlett/Layout/GameMenuLayout.cs" Link="Layout/GameMenuLayout.cs" />

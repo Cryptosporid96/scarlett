@@ -191,7 +191,7 @@
                      comes from Scarlett Default's layout, Themes/scarlett.default/layouts/library.json: at start-up the shell moves
                      them out of here into the tree built from it (Layout/Rendering/SurfaceArrangement.cs). Each keeps its own look
                      here; the view keeps its margins. -->
-                <Grid x:Name="LibraryView" Margin="48,80,48,52">
+                <Grid x:Name="LibraryView">
                     <!-- rail: LT RT Section, then the sections with the indicator that glides to the picked one -->
                     <StackPanel x:Name="LibRailPanel" Spacing="6">
                         <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
@@ -228,7 +228,7 @@
                      Scarlett Default's layout, Themes/scarlett.default/layouts/game-pass.json: at start-up the shell moves them out
                      of here into the tree built from it (Layout/Rendering/SurfaceArrangement.cs). Each keeps its own look here; the
                      view keeps its margins. -->
-                <Grid x:Name="GamePassView" Margin="32,76,32,52">
+                <Grid x:Name="GamePassView">
                     <!-- gamepass.title -->
                     <TextBlock x:Name="GpTitleText" x:Uid="GamePassPageHeader" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.Bold}"/>
                     <!-- gamepass.count -->
@@ -256,7 +256,7 @@
                      Scarlett Default's layout, Themes/scarlett.default/layouts/store.json: at start-up the shell moves them out of
                      here into the tree built from it (Layout/Rendering/SurfaceArrangement.cs). Each keeps its own look here; the
                      view keeps its margins. -->
-                <Grid x:Name="StoreView" Margin="32,76,32,52">
+                <Grid x:Name="StoreView">
                     <!-- store.title -->
                     <TextBlock x:Name="StoreHeaderTitle" FontSize="{x:Bind t:TypeRamp.Title}" FontWeight="{x:Bind t:TypeRamp.DisplayWeight}"/>
                     <!-- store.status: what the search is doing, or what the Store is, on the title's baseline -->
@@ -283,7 +283,7 @@
                 </Grid>
 
                 <!-- ── Friends (built in FriendsSurface, arranged from layouts/friends.json) ── -->
-                <Grid x:Name="FriendsView" Margin="48,80,48,52"/>
+                <Grid x:Name="FriendsView"/>
 
                 <!-- Over the tabs' views, under everything else: takes the touches while one tab fades into another. -->
                 <Grid x:Name="TabShield" Background="Transparent" IsHitTestVisible="False"/>
@@ -300,14 +300,18 @@
             <!-- tabStrip: LB, the tabs' icons and RB -->
             <StackPanel x:Name="HeaderTabs" Orientation="Horizontal" Spacing="22">
                 <Border Style="{StaticResource PillGlyph}" Tapped="PrevTab_Tapped"><TextBlock x:Name="TabLb" Text="LB" Style="{StaticResource GlyphText}"/></Border>
-                <!-- The tabs' icons (built in ShellPage.xaml.cs), with a dot under the current one (TabDot). The dot hangs
-                     below the icons without taking room, so LB and RB stay level with them. -->
+                <!-- The tabs' icons (built in ShellPage.xaml.cs), with a dot under the current one (TabDot), or over it where
+                     the frame's tabStrip says so (HangTabDot). The dot hangs outside the icons without taking room, so LB and
+                     RB stay level with them. -->
                 <Grid x:Name="TabStripHost">
                     <StackPanel x:Name="TabStrip" Orientation="Horizontal" Spacing="18"/>
                     <Canvas x:Name="TabDotHost" Height="6" VerticalAlignment="Bottom" Margin="0,0,0,-6" IsHitTestVisible="False"/>
                 </Grid>
                 <Border Style="{StaticResource PillGlyph}" Tapped="NextTab_Tapped"><TextBlock x:Name="TabRb" Text="RB" Style="{StaticResource GlyphText}"/></Border>
             </StackPanel>
+            <!-- tabStrip with style "blades": the tabs folded into blades along the screen's edges (Controls/TabBlades.cs),
+                 placed over the frame in the tab strip's place. With no background, only the blades take touches. -->
+            <Canvas x:Name="TabBladesHost"/>
             <!-- shell.downloads -->
             <Border x:Name="DownloadIndicator" Height="36" Padding="12,0" CornerRadius="{x:Bind t:Shape.PillCorner(36)}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 26)}" BorderThickness="{x:Bind t:Shape.FocusRingThickness}" BorderBrush="Transparent"
                     Visibility="Collapsed" Tapped="DownloadIndicator_Tapped">

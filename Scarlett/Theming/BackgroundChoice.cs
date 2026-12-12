@@ -20,13 +20,13 @@ namespace Scarlett.Theming
         /// <summary>The background family: the tokens a background choice sets, and a theme's background is.</summary>
         public static readonly IReadOnlyList<string> Tokens = new[]
         {
-            "background", "backgroundPlain", "surfaceSunken", "surface", "surfaceRaised", "surfaceFocused", "artPlaceholder",
+            "background", "backgroundPlain", "artWash", "surfaceSunken", "surface", "surfaceRaised", "surfaceFocused", "artPlaceholder",
             "divider", "border",
         };
 
         // Scarlett's own values for each token of the family, in the order of Tokens (Palette.cs, Scarlett Default's
-        // theme.json): the steps every tint keeps.
-        private static readonly uint[] Steps = { 0x0A0A0A, 0x1C1C1C, 0x131313, 0x1C1C1C, 0x282828, 0x3A3A3A, 0x2C2C2C, 0x2E2E2E, 0x4A4A4A };
+        // theme.json): the steps every tint keeps. All greys but the art wash, which has a little blue of its own.
+        private static readonly uint[] Steps = { 0x0A0A0A, 0x1C1C1C, 0x16181A, 0x131313, 0x1C1C1C, 0x282828, 0x3A3A3A, 0x2C2C2C, 0x2E2E2E, 0x4A4A4A };
 
         // The steps a tint is worked out on: Scarlett's, but brighter for the outlines. Tinted at Scarlett's own steps a
         // divider and a border sat too close to the surfaces around them to be seen easily.
@@ -96,8 +96,8 @@ namespace Scarlett.Theming
             var family = new Dictionary<string, uint>(StringComparer.Ordinal);
             for (int i = 0; i < Tokens.Count; i++)
             {
-                double step = steps[i] & 0xFF, scale = step / grey;
-                family[Tokens[i]] = 0xFF000000 | Channel(step + (r - grey) * scale) << 16 | Channel(step + (g - grey) * scale) << 8 | Channel(step + (b - grey) * scale);
+                double sr = (steps[i] >> 16) & 0xFF, sg = (steps[i] >> 8) & 0xFF, sb = steps[i] & 0xFF, scale = (sr + sg + sb) / 3 / grey;
+                family[Tokens[i]] = 0xFF000000 | Channel(sr + (r - grey) * scale) << 16 | Channel(sg + (g - grey) * scale) << 8 | Channel(sb + (b - grey) * scale);
             }
             return family;
         }

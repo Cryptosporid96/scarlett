@@ -12,8 +12,11 @@ namespace Scarlett.Extensions
     /// </summary>
     internal static class OfficialThemes
     {
+        /// <summary>Blades: every tab but the open one folded into a blade at the screen's edge.</summary>
+        public const string BladesId = "scarlett.blades";
+
         /// <summary>The official themes' IDs, in the order they are listed.</summary>
-        public static readonly IReadOnlyList<string> Ids = new[] { ThemeLoader.DefaultId };
+        public static readonly IReadOnlyList<string> Ids = new[] { ThemeLoader.DefaultId, BladesId };
 
         /// <summary>How an embedded package's resources are named: this, its ID and a slash, then its path.</summary>
         public const string ResourcePrefix = "Scarlett.Themes.";

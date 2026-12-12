@@ -148,6 +148,7 @@ namespace Scarlett.Layout
                     // A value that can't be used for its token is left out, so the base's stays (it is an error, logged with the load).
                     foreach (var (name, value) in values)
                         if (TokenValues.Fits(section, name, value)) merged[name] = value;
+                    TokenValues.FollowBackground(section, values, merged);
                 }
             }
 

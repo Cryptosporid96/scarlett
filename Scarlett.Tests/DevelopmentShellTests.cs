@@ -62,7 +62,7 @@ namespace Scarlett.Tests
             Assert.Equal("layouts/shell.json", plan.File);
             Assert.All(ShellLayout.Placed(plan), placed => Assert.Equal(1, placed.Value));
             Assert.Equal(PlanAlignY.Bottom, plan.Find("header")!.Placement.AlignY);
-            Assert.Equal(72, plan.Find("header")!.Placement.Height);
+            Assert.Equal(88, plan.Find("header")!.Placement.Height);
             var hints = Assert.Single(plan.Root.DescendantsAndSelf(), n => n.Type == "hints");
             Assert.Equal((PlanAlignX.Right, PlanAlignY.Top), (hints.Placement.AlignX, hints.Placement.AlignY));
             // The same regions as Scarlett Default's frame, so a switch keeps a cursor on the header where it is.
