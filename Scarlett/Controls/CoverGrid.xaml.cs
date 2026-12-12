@@ -210,6 +210,8 @@ namespace Scarlett.Controls
         /// </summary>
         public bool WidensWithScreen { get; set; }
         private int _designColumns = 6;
+        /// <summary>The least tile width SetColumns asked for; 0 for tiles of a set shape (SetAspectColumns).</summary>
+        private double _minItemWidth = 150;
         public int Index { get; private set; }
         public IReadOnlyList<CoverItem> Items => _items;
         public CoverItem? Current => Index < _items.Count ? _items[Index] : null;
@@ -420,10 +422,10 @@ namespace Scarlett.Controls
         public void SetColumns(int columns, double minWidth, double minHeight)
         {
             _designColumns = columns;
-            ApplyColumns(ActualWidth);
             _artAspectRatio = 0;
+            _minItemWidth = minWidth;
             Layout.ItemsStretch = UniformGridLayoutItemsStretch.Fill;
-            Layout.MinItemWidth = minWidth;
+            ApplyColumns(ActualWidth);
             Layout.MinItemHeight = minHeight;
             QueuePlaceGlows();
         }
@@ -431,8 +433,8 @@ namespace Scarlett.Controls
         public void SetAspectColumns(int columns, double aspectRatio)
         {
             _designColumns = columns;
-            ApplyColumns(ActualWidth);
             _artAspectRatio = aspectRatio;
+            ApplyColumns(ActualWidth);
             Layout.ItemsStretch = UniformGridLayoutItemsStretch.None;
             SizeAspectColumns(ActualWidth);
             QueuePlaceGlows();
@@ -446,6 +448,19 @@ namespace Scarlett.Controls
             double extra = screen - InterfaceScale.DesignWidth;
             if (extra > 0 && width > extra)
                 columns += (int)Math.Round(extra / ((width - extra) / _designColumns)); // the extra width over a design column's width
+            // Tiles of a least width: as many columns as fit (GridFit), with tiles narrow enough that the layout draws
+            // exactly those, so the cursor's steps match the rows drawn. (Tiles of a set shape are sized from the columns.)
+            if (_artAspectRatio <= 0 && _minItemWidth > 0)
+            {
+                var (fit, itemWidth) = GridFit.Fit(width, columns, _minItemWidth, Layout.MinColumnSpacing);
+                if (Layout.MinItemWidth != itemWidth)
+                {
+                    Layout.MinItemWidth = itemWidth;
+                    if (fit != columns || itemWidth < _minItemWidth)
+                        DebugLogger.Log($"[CoverGrid] {width:0} wide: {fit} columns of {itemWidth:0} (asked for {columns} of {_minItemWidth:0})");
+                }
+                columns = fit;
+            }
             if (columns == Columns && Layout.MaximumRowsOrColumns == columns) return;
             Columns = columns;
             Layout.MaximumRowsOrColumns = columns;
