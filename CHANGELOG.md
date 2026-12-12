@@ -85,6 +85,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   now you can look at the list from the card. The full-screen in-game menu has the tab too, filling the screen in
   as many columns as fit. Hidden achievements stay hidden until you unlock them. Contributed by
   [hayahsc3](https://github.com/hayahsc3).
+- **Quick access opens at every press in Scarlett.** Over Home and a game's page, it often failed to open and
+  only came up after pressing again.
 - **Quick access opens over everything, as Game Bar does.** The full in-game menu is only for games in your library;
   anything else gets Quick access:
   - **Over windows that won't give up the focus** (a program running as administrator, or one that takes the focus

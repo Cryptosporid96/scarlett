@@ -85,9 +85,25 @@ namespace Scarlett.Surfaces
             // Over Home the parts last built (or built ahead, Warm) are put back when they would come out the same.
             if (ReusableQuickGame(plan) is { } last)
             {
-                ReuseQuickGameTab(last, plan);
-                MenuLap("menu:game-reused", lap);
-                return;
+                int before = _menuItems.Count;
+                try
+                {
+                    ReuseQuickGameTab(last, plan);
+                    MenuLap("menu:game-reused", lap);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    // WinUI refused a kept part (one still held somewhere): the kept parts are dropped and the tab is built
+                    // anew below, so the card still opens. Before, the whole opening failed, at every other press.
+                    DebugLogger.Log($"[GameMenu] putting the Game tab back failed, building it anew: {ex.Message}");
+                    if (last.Scroller != null) _menuBody?.Children.Remove(last.Scroller);
+                    if (_menuItems.Count > before) _menuItems.RemoveRange(before, _menuItems.Count - before);
+                    _quickGameBuild = null;
+                    _menuList = null;
+                    _menuCloseHint = null;
+                    _menuCloseHintLabel = null;
+                }
             }
             if (plan.Keep) _quickGameBuild = null; // built again below (beside a game the one over Home stays as it is)
 
@@ -173,8 +189,18 @@ namespace Scarlett.Surfaces
         /// <summary>The Game tab as last built, when <paramref name="plan"/> says it would come out the same now; otherwise null.</summary>
         private QuickGameBuild? ReusableQuickGame(QuickGamePlan plan) =>
             plan.Keep && _quickGameBuild is { } last && last.Key == plan.Key && last.Refs.SequenceEqual(plan.Refs, ReferenceEqualityComparer.Instance)
-                && last.Pending.All(arrived => arrived())
+                && last.Pending.All(arrived => arrived()) && KeptScrollersAtStart(last)
                 ? last : null;
+
+        /// <summary>
+        /// The kept build's scrollers are where a new build's would start: the tab's at the top with the column in it, the
+        /// Apps row's at its start. Scrolled, it is built anew rather than put back. Its parts are never moved into new
+        /// scrollers: a scroller out of the window keeps holding what it showed after its content is cleared, so WinUI
+        /// refused the moved parts as the card opened (on a Legion Go 2, every other opening over Home failed).
+        /// </summary>
+        private static bool KeptScrollersAtStart(QuickGameBuild last) =>
+            last.Scroller is { } scroller && ReferenceEquals(scroller.Content, last.Column) && scroller.VerticalOffset == 0
+            && (last.AppsScroller is not { } apps || apps.HorizontalOffset == 0);
 
         /// <summary>The Game tab's column, <paramref name="width"/> wide (the card's list width), its parts one under the other.</summary>
         private static StackPanel QuickGameColumn(double width) => new()
@@ -295,41 +321,25 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The Game tab's parts as last built (<see cref="QuickGameBuild"/>), put back: in a scroller at the top, its items
-        /// in the cursor's order, the Apps row at its start. The cursor's rings and the close hint are drawn after it, as
-        /// after a build (FillMenuRows: UpdateMenuFocus).
+        /// The Game tab's parts as last built (<see cref="QuickGameBuild"/>), put back: in the scroller they were last shown
+        /// in (at its start: ReusableQuickGame), taken out of the frame of the opening it was last in, its items in the
+        /// cursor's order. The cursor's rings and the close hint are drawn after it, as after a build (FillMenuRows:
+        /// UpdateMenuFocus).
         /// </summary>
         private void ReuseQuickGameTab(QuickGameBuild last, QuickGamePlan plan)
         {
             // The lines as they read now (the time since a game was suspended or last played moves on).
             foreach (var (id, line) in plan.Lines)
                 if (last.LineBlocks.TryGetValue(id, out var block) && block.Text != line) block.Text = line;
-            // The scroller it was last shown in goes back too while it is at the top and nowhere else (its tab or card was
-            // emptied since): a new one is a control whose parts are made again as it is first laid out. Otherwise the
-            // column comes out of it, into a new one at the top.
-            var scroller = last.Scroller is { } kept && kept.Parent == null && ReferenceEquals(kept.Content, last.Column) && kept.VerticalOffset == 0 ? kept : null;
-            if (scroller == null && last.Scroller != null) last.Scroller.Content = null;
+            var scroller = last.Scroller!;
+            // Still in the body of an earlier opening's frame (the frame was built anew since): out of it first.
+            if (VisualTreeHelper.GetParent(scroller) is Panel shownIn) shownIn.Children.Remove(scroller);
+            if (scroller.Parent is Panel kept) kept.Children.Remove(scroller);
             last.Column.Width = MenuListWidth;
-            // The Apps row was scrolled sideways: a new scroller for it, at its start as in a new build.
-            if (last.AppsPart != null && last.AppsStrip != null && last.AppsScroller is { } old && old.HorizontalOffset != 0)
-            {
-                int at = last.AppsPart.Children.IndexOf(old);
-                old.Content = null;
-                var fresh = QuickAppsScroller(last.AppsStrip);
-                if (at >= 0)
-                {
-                    last.AppsPart.Children.RemoveAt(at);
-                    last.AppsPart.Children.Insert(at, fresh);
-                }
-                else last.AppsPart.Children.Add(fresh);
-                last.AppsScroller = fresh;
-            }
             _menuList = last.Column;
             _menuCloseHint = last.CloseHint;
             _menuCloseHintLabel = last.CloseHintLabel;
             _menuItems.AddRange(last.Items);
-            scroller ??= QuickGameScroller(last.Column);
-            last.Scroller = scroller;
             _menuBody!.Children.Add(scroller);
         }
 
