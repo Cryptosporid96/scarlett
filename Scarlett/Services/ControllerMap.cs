@@ -617,10 +617,24 @@ namespace Scarlett.Services
         /// <summary>The button does what the default layout says in the Desktop map.</summary>
         public static bool DesktopIsDefault(GamepadInputId id) => DesktopMap.IsDefault(Desktop, id);
 
-        /// <summary>Set a button's Desktop map function (null: back to the default layout). False when it can't be changed here.</summary>
+        /// <summary>
+        /// A button's line in the Desktop map: its function there, or "Secondary function" for a back paddle in that role
+        /// (the role is the same in every map, and the paddle's own Desktop map function waits until it is removed).
+        /// </summary>
+        public static string DesktopText(GamepadInputId id) =>
+            IsSecondaryPaddle(id) ? L10n.Get("SecondaryFunction") : DesktopMapNames.Function(GetDesktop(id));
+
+        /// <summary>The button differs from the Desktop map's default layout as the picture marks it: also a paddle set to Secondary function.</summary>
+        public static bool DesktopIsChanged(GamepadInputId id) => IsSecondaryPaddle(id) || !DesktopIsDefault(id);
+
+        /// <summary>
+        /// Set a button's Desktop map function (null: back to the default layout). False when it can't be changed here.
+        /// Choosing what a back paddle itself does takes its Secondary-function role away, as in the other maps.
+        /// </summary>
         public static bool SetDesktop(GamepadInputId id, DesktopFunction? function)
         {
             if (!DesktopChangeable(id)) return false;
+            if (IsSecondaryPaddle(id)) SecondaryLayer.SetPaddle(SettingsStore.Data.SecondaryPaddles, id, false);
             ChangeDesktop(settings => DesktopMap.With(settings, id, function));
             return true;
         }
@@ -628,8 +642,11 @@ namespace Scarlett.Services
         /// <summary>X on a label of the Desktop map: these buttons back to the default layout, in one save.</summary>
         public static void ResetDesktop(IEnumerable<GamepadInputId> buttons)
         {
-            var changed = buttons.Where(id => DesktopChangeable(id) && !DesktopIsDefault(id)).ToList();
+            var changed = buttons.Where(id => DesktopChangeable(id) && DesktopIsChanged(id)).ToList();
             if (changed.Count == 0) return;
+            // A paddle set to Secondary function is back to its own function, as X does in the other maps.
+            foreach (var id in changed.Where(IsSecondaryPaddle).ToList())
+                SecondaryLayer.SetPaddle(SettingsStore.Data.SecondaryPaddles, id, false);
             ChangeDesktop(settings =>
             {
                 foreach (var id in changed) settings = DesktopMap.With(settings, id, null);

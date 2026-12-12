@@ -869,7 +869,11 @@ namespace Scarlett
                 return;
             }
             if (Services.Sleep.SleepCoordinator.Active || !SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
-            DispatcherQueue.TryEnqueue(() => RunDeviceButton(code, held: false, layer));
+            // On the Allys, whether a Secondary-function paddle goes with this click is settled here, as the click arrives:
+            // the chip reports the click when the button comes up, and by the time the UI thread runs it the paddle may be
+            // up too (GameControllerMapping.SecondaryLayerHeldForClick). A Legion button brings its own, taken as it went down.
+            bool taken = layer ?? GameControllerMapping.SecondaryLayerHeldForClick;
+            DispatcherQueue.TryEnqueue(() => RunDeviceButton(code, held: false, taken));
         }
 
         /// <summary>
@@ -965,7 +969,8 @@ namespace Scarlett
         /// <summary>
         /// Run a device button's press or hold as its map says (DeviceButtons decides, by the map in front and whether a
         /// Secondary-function paddle or back button is held: <paramref name="layer"/> as the listener saw it, or, when
-        /// null, as it is now). On the UI thread.
+        /// null, as it is now). On the UI thread. What ran is logged: a report of a button that "ignores its setting" then
+        /// shows which map applied.
         /// </summary>
         private void RunDeviceButton(byte code, bool held, bool? layer = null)
         {
@@ -976,12 +981,13 @@ namespace Scarlett
             var settings = SettingsStore.Data.DeviceButtons;
             string? context = DeviceButtonContext();
             bool quickAccess = ControllerMap.QuickAccessReplacesGameBar;
+            bool layerHeld = !held && (layer ?? GameControllerMapping.SecondaryLayerHeld);
             var function = held ? DeviceButtons.ForHold(settings, family, button, context, quickAccess)
-                : DeviceButtons.ForPress(settings, family, button, context, layer ?? GameControllerMapping.SecondaryLayerHeld, quickAccess);
+                : DeviceButtons.ForPress(settings, family, button, context, layerHeld, quickAccess);
             // Which map the press or hold went by and what it ran: a report of a button "doing nothing" can be told apart
             // from one Scarlett never heard (no "[AllyButtons] button …" line before it).
-            DebugLogger.Log($"[AllyButtons] {button} {(held ? "hold" : "press")} (map: {context ?? "global"}): "
-                + (function is { } set ? (set.IsKey ? "keys" : set.Action) : "nothing"));
+            DebugLogger.Log($"[AllyButtons] {button} {(held ? "hold" : "press")} (map: {context ?? "global"}"
+                + $"{(layerHeld ? ", secondary layer held" : "")}): {(function is { } set ? (set.IsKey ? "keys" : set.Action) : "nothing")}");
             if (function is not { } run) return;
             if (held) Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
             RunDeviceFunction(run);
@@ -1205,6 +1211,14 @@ namespace Scarlett
             // Home the menu just closes (ResumeFromMenu has no game to resume there), and the quick menu hands the game
             // its focus back.
             if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
+            // The touch keyboard from a shortcut pressed with a back paddle held (a secondary function, or the paddle's
+            // own Desktop map function) opens once the paddle is let go: Windows closes it when a hardware key comes up,
+            // and the paddle's stand-in key is one.
+            if (action == HoldShortcuts.Keyboard)
+            {
+                OnScreenKeyboard.ToggleOnceKeysAreUp(() => GameControllerMapping.StandInKeyDown);
+                return;
+            }
             CommandCenterBridge.RunAction(action);
         }
 

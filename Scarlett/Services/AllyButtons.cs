@@ -77,6 +77,12 @@ namespace Scarlett.Services
         private static WndProc? _proc; // keep the delegate alive
         private static readonly AllyButtonGestures _gestures = new();
 
+        /// <summary>
+        /// Whether a back paddle's stand-in key (by virtual-key code) came up within the last <paramref name="withinMs"/>,
+        /// as the chip's keyboard reported it. For a device button's click, asked on the listener's thread as it arrives.
+        /// </summary>
+        internal static bool StandInReleasedWithin(ushort vk, int withinMs, long now) => _gestures.StandInReleasedWithin(vk, withinMs, now);
+
         /// <summary>Act as if a button was pressed, or held (testing).</summary>
         public static void Simulate(byte code, bool held = false) => (held ? Held : Pressed)?.Invoke(code);
 
@@ -547,6 +553,8 @@ namespace Scarlett.Services
             if (!up && _loggedControllerKeys.Add(vk))
                 DebugLogger.Log($"[AllyButtons] controller key 0x{vk:X2} (make 0x{(ushort)Marshal.ReadInt16(buf, header):X2}) first seen"
                     + (AllyButtonGestures.HoldButtonForKey(vk) is { } held ? $": hold of button {held}" : ""));
+            // A back paddle's stand-in key: when it comes up is kept for a device button let go together with the paddle.
+            _gestures.StandInKey(vk, up, Environment.TickCount64);
             var gesture = _gestures.Key(vk, up, Environment.TickCount64, HasHoldShortcut);
             if (gesture == null && !up && AllyButtonGestures.HoldButtonForKey(vk) is { } button)
                 DebugLogger.Log($"[AllyButtons] button {button} held (key 0x{vk:X2}): ignored, "

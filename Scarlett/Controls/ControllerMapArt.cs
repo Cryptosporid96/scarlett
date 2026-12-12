@@ -101,7 +101,7 @@ namespace Scarlett.Controls
         /// <summary>The changed buttons of what the picture page edits now: the Desktop map's (against its default layout), or <see cref="MappedButtons"/> of the map being edited.</summary>
         public static HashSet<GamepadInputId> MappedNow() =>
             ControllerMap.EditingDesktop
-                ? DesktopMap.Buttons.Where(id => ControllerMap.Exists(id) && !ControllerMap.DesktopIsDefault(id)).ToHashSet()
+                ? DesktopMap.Buttons.Where(id => ControllerMap.Exists(id) && ControllerMap.DesktopIsChanged(id)).ToHashSet()
                 : MappedButtons(ControllerMap.PadMap);
 
         private ControllerMapArt(DeviceProfile device, ISet<GamepadInputId> selected, ISet<GamepadInputId> mapped, bool paddles, Action? changed)

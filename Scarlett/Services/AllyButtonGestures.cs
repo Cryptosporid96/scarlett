@@ -36,11 +36,37 @@ namespace Scarlett.Services
         // A hold's signal may repeat while the button stays down, or arrive both ways; a quiet second ends the hold.
         private const int HoldRepeatMs = 1000;
 
+        /// <summary>The keys the chip types for a back paddle that has a stand-in key (GameControllerMapping.SentinelOf).</summary>
+        internal const ushort LeftPaddleStandInKey = 0x7C /* VK_F13 */, RightPaddleStandInKey = 0x7D /* VK_F14 */;
+
         internal enum Kind { Tap, Hold }
         internal readonly record struct Gesture(Kind Kind, byte Button);
 
         // When the last hold signal of each button arrived (raised or ignored as a repeat); null: no hold going on.
         private long? _libraryHoldAt, _commandCenterHoldAt;
+
+        // When each paddle's stand-in key last came up (as the chip's keyboard reported it); long.MinValue: not yet.
+        // Written on the listener's thread, read there too when a click arrives (and from tests).
+        private long _leftStandInUpAt = long.MinValue, _rightStandInUpAt = long.MinValue;
+
+        /// <summary>A paddle's stand-in key went down or came up on the chip's keyboard. Any other key is ignored.</summary>
+        internal void StandInKey(ushort vk, bool up, long now)
+        {
+            if (vk != LeftPaddleStandInKey && vk != RightPaddleStandInKey) return;
+            ref long at = ref vk == LeftPaddleStandInKey ? ref _leftStandInUpAt : ref _rightStandInUpAt;
+            // Down again: the release before it no longer counts.
+            at = up ? now : long.MinValue;
+        }
+
+        /// <summary>
+        /// Whether a paddle's stand-in key came up within the last <paramref name="withinMs"/>: a device button let go
+        /// together with the paddle reports its click a moment after the paddle's key is up.
+        /// </summary>
+        internal bool StandInReleasedWithin(ushort vk, int withinMs, long now)
+        {
+            long at = vk == LeftPaddleStandInKey ? _leftStandInUpAt : vk == RightPaddleStandInKey ? _rightStandInUpAt : long.MinValue;
+            return at != long.MinValue && now - at >= 0 && now - at <= withinMs;
+        }
 
         /// <summary>The button (by press code) a key from the chip's keyboard holds, or null for any other key.</summary>
         internal static byte? HoldButtonForKey(ushort vk) => vk switch

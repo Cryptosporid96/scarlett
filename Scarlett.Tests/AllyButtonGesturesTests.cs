@@ -142,6 +142,39 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void APaddlesStandInKeyComingUpCountsForAShortWhile()
+        {
+            const ushort F13 = AllyButtonGestures.LeftPaddleStandInKey, F14 = AllyButtonGestures.RightPaddleStandInKey;
+            var gestures = new AllyButtonGestures();
+            // Nothing seen yet.
+            Assert.False(gestures.StandInReleasedWithin(F13, 200, 1000));
+            // Held: not a release.
+            gestures.StandInKey(F13, up: false, 1000);
+            Assert.False(gestures.StandInReleasedWithin(F13, 200, 1100));
+            // Let go: counts for the grace time, for that paddle only.
+            gestures.StandInKey(F13, up: true, 1500);
+            Assert.True(gestures.StandInReleasedWithin(F13, 200, 1500));
+            Assert.True(gestures.StandInReleasedWithin(F13, 200, 1700));
+            Assert.False(gestures.StandInReleasedWithin(F13, 200, 1701));
+            Assert.False(gestures.StandInReleasedWithin(F14, 200, 1600));
+            // Pressed again: the release before it no longer counts.
+            gestures.StandInKey(F13, up: true, 2000);
+            gestures.StandInKey(F13, up: false, 2050);
+            Assert.False(gestures.StandInReleasedWithin(F13, 200, 2100));
+        }
+
+        [Fact]
+        public void OtherKeysAreNotStandInKeys()
+        {
+            var gestures = new AllyButtonGestures();
+            gestures.StandInKey(F21, up: true, 1000);
+            gestures.StandInKey(0x41, up: true, 1000);
+            Assert.False(gestures.StandInReleasedWithin(AllyButtonGestures.LeftPaddleStandInKey, 200, 1000));
+            Assert.False(gestures.StandInReleasedWithin(AllyButtonGestures.RightPaddleStandInKey, 200, 1000));
+            Assert.False(gestures.StandInReleasedWithin(F21, 200, 1000));
+        }
+
+        [Fact]
         public void OnlyTheAllysBeforeTheXboxAllysLackAnXboxButton()
         {
             var without = AllyModel.Models.Where(model => !model.HasXboxButton).Select(model => model.Name);

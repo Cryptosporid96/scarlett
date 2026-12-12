@@ -20,6 +20,12 @@ namespace Scarlett.Services
     /// Ally X's own screen the keyboard came up and closed again a moment later, which is what the toggle would do to a
     /// keyboard the look missed. There TryShow's yes is trusted as it was before, and docked the look also counts the
     /// input pane saying the keyboard showed or covers part of the window.
+    ///
+    /// Windows closes the touch keyboard when a key of a hardware keyboard is let go (seen in a Windows 11 VM,
+    /// 2026-12-11: a real F13 press and release closed it, keys sent with SendInput did not, and the key going down alone
+    /// did not within a second). A back paddle that types its stand-in key (F13 / F14, see GameControllerMapping) is such
+    /// a keyboard, so a shortcut pressed with a paddle held opened the keyboard and letting the paddle go closed it again.
+    /// <see cref="ToggleOnceKeysAreUp"/> is the toggle for shortcuts: it opens the keyboard only after those keys are up.
     /// </summary>
     internal static class OnScreenKeyboard
     {
@@ -103,6 +109,79 @@ namespace Scarlett.Services
             catch (Exception ex) { DebugLogger.Log($"[Keyboard] toggle failed: {ex.Message}"); }
         }
 
+        /// <summary>How often a waiting shortcut looks whether the keys are up, and how long it waits for them at most.</summary>
+        private const int KeysUpPollMs = 30, KeysUpWaitMs = 10_000;
+        /// <summary>
+        /// How long after the last key came up the keyboard is opened: Windows closes it on that key coming up, and has to
+        /// have seen that first.
+        /// </summary>
+        private const int KeysUpSettleMs = 150;
+
+        /// <summary>Bumped by every <see cref="ToggleOnceKeysAreUp"/>; a wait that is no longer the latest stops.</summary>
+        private static int _shortcut;
+        private static bool _shortcutWaiting;
+
+        /// <summary>
+        /// The toggle for a button shortcut (a device button, a secondary function, a Desktop map button). A keyboard
+        /// that is up closes at once. One that isn't opens once <paramref name="keysHeld"/> says no more (the back
+        /// paddles' stand-in keys are up) and a moment has passed: Windows closes the touch keyboard when a hardware key
+        /// is let go, so opening it under a held paddle loses it again the moment the paddle is released. The shortcut
+        /// pressed again while the first press still waits takes that press back. Gives up when the keys stay down for
+        /// <see cref="KeysUpWaitMs"/>. UI thread.
+        /// </summary>
+        public static void ToggleOnceKeysAreUp(Func<bool> keysHeld)
+        {
+            int shortcut = ++_shortcut;
+            if (_shortcutWaiting)
+            {
+                // Pressed twice under the same held paddle: open, then close again. Nothing is left to do.
+                _shortcutWaiting = false;
+                DebugLogger.Log("[Keyboard] shortcut pressed again while waiting for the paddle: not opened");
+                return;
+            }
+            bool showing = WindowShowing(out string how);
+            if (showing || !keysHeld())
+            {
+                DebugLogger.Log($"[Keyboard] shortcut: {(showing ? "closing" : "opening")} ({how})");
+                Toggle();
+                return;
+            }
+            var queue = DispatcherQueue.GetForCurrentThread();
+            if (queue == null) { Toggle(); return; }
+            DebugLogger.Log($"[Keyboard] shortcut with a paddle held: opening once it is let go ({how})");
+            _shortcutWaiting = true;
+            long started = Environment.TickCount64;
+            long? upSince = null;
+            var timer = queue.CreateTimer();
+            timer.Interval = TimeSpan.FromMilliseconds(KeysUpPollMs);
+            timer.Tick += (t, _) =>
+            {
+                if (shortcut != _shortcut) { t.Stop(); return; }
+                long now = Environment.TickCount64;
+                bool held;
+                try { held = keysHeld(); }
+                catch { held = false; }
+                if (held)
+                {
+                    upSince = null;
+                    if (now - started < KeysUpWaitMs) return;
+                    t.Stop();
+                    _shortcutWaiting = false;
+                    DebugLogger.Log("[Keyboard] the paddle stayed held: not opened");
+                    return;
+                }
+                upSince ??= now;
+                if (now - upSince < KeysUpSettleMs) return;
+                t.Stop();
+                _shortcutWaiting = false;
+                // Something else may have opened it meanwhile: the toggle would close that.
+                if (WindowShowing(out string then)) { DebugLogger.Log($"[Keyboard] already up after the paddle was let go ({then})"); return; }
+                DebugLogger.Log("[Keyboard] paddle let go: opening");
+                Toggle();
+            };
+            timer.Start();
+        }
+
         /// <summary>The toggle closes an open keyboard, so it's used only once Scarlett is sure the keyboard isn't up.</summary>
         private static void OpenWithToggle(InputPane? pane, int request, string why)
         {
@@ -146,15 +225,20 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Whether the Windows touch keyboard is showing, from any thread and without Scarlett's own window: InputPane
-        /// answers only for the window it was fetched for, and IFrameworkInputPane is a COM object whose threading on the
-        /// desktop controls' output thread is unknown. So this looks at the keyboard's host window, which costs two window
-        /// lookups. On Windows 11 the keyboard lives in TextInputHost's CoreWindow ("Microsoft Text Input Application"),
-        /// which stays visible and is cloaked while the keyboard is hidden; on Windows 10 TabTip's "IPTip_Main_Window" is
-        /// visible and not disabled while it shows. Unverified on a device: callers log what it reports.
+        /// Whether the Windows touch keyboard is showing, from any thread and without Scarlett's own window (InputPane
+        /// answers only for the window it was fetched for). Asked first of Windows' framework input pane, which gives the
+        /// rectangle the keyboard covers, empty while it is hidden: in a Windows 11 VM (2026-12-11) that was right from a
+        /// program not in front, on its main thread and on a worker thread alike, where the window look below found
+        /// nothing (the keyboard's window is titled "Windows Input Experience" there and reads as cloaked shown or not).
+        /// Then the keyboard's host window, as before, for where the input pane can't be had: on Windows 11 the keyboard
+        /// lives in TextInputHost's CoreWindow ("Microsoft Text Input Application"), which stays visible and is cloaked
+        /// while the keyboard is hidden; on Windows 10 TabTip's "IPTip_Main_Window" is visible and not disabled while it
+        /// shows. Callers log what it reports.
         /// </summary>
         public static bool WindowShowing(out string how)
         {
+            string pane = PaneLocation(out bool covering);
+            if (covering) { how = pane; return true; }
             try
             {
                 var host = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Windows.UI.Core.CoreWindow", "Microsoft Text Input Application");
@@ -162,23 +246,53 @@ namespace Scarlett.Services
                 {
                     bool cloaked = DwmGetWindowAttribute(host, 14 /*DWMWA_CLOAKED*/, out int value, sizeof(int)) == 0 && value != 0;
                     bool sized = GetWindowRect(host, out var r) && r.Bottom - r.Top > 0 && r.Right - r.Left > 0;
-                    how = $"TextInputHost window: visible {IsWindowVisible(host)}, cloaked {cloaked}";
+                    how = $"{pane}, TextInputHost window: visible {IsWindowVisible(host)}, cloaked {cloaked}";
                     return IsWindowVisible(host) && !cloaked && sized;
                 }
                 var tip = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "IPTip_Main_Window", null);
                 if (tip != IntPtr.Zero)
                 {
                     bool disabled = (GetWindowLong(tip, -16 /*GWL_STYLE*/) & 0x08000000 /*WS_DISABLED*/) != 0;
-                    how = $"TabTip window: visible {IsWindowVisible(tip)}, disabled {disabled}";
+                    how = $"{pane}, TabTip window: visible {IsWindowVisible(tip)}, disabled {disabled}";
                     return IsWindowVisible(tip) && !disabled;
                 }
-                how = "no keyboard window";
+                how = $"{pane}, no keyboard window";
                 return false;
             }
             catch (Exception ex)
             {
-                how = "can't be read: " + ex.Message;
+                how = $"{pane}, window can't be read: {ex.Message}";
                 return false;
+            }
+        }
+
+        /// <summary>Each thread that asks has its own framework input pane (a COM object; false once it couldn't be made).</summary>
+        [ThreadStatic] private static IFrameworkInputPane? _frameworkPane;
+        [ThreadStatic] private static bool _frameworkPaneFailed;
+
+        /// <summary>The rectangle the touch keyboard covers, by Windows' framework input pane: covering when it isn't empty.</summary>
+        private static string PaneLocation(out bool covering)
+        {
+            covering = false;
+            if (_frameworkPaneFailed) return "input pane unavailable";
+            try
+            {
+                if (_frameworkPane == null)
+                {
+                    var type = Type.GetTypeFromCLSID(new Guid("D5120AA3-46BA-44C5-822D-CA8092C1FC72"));
+                    _frameworkPane = type == null ? null : Activator.CreateInstance(type) as IFrameworkInputPane;
+                    if (_frameworkPane == null) { _frameworkPaneFailed = true; return "input pane unavailable"; }
+                }
+                int hr = _frameworkPane.Location(out var r);
+                if (hr != 0) return $"input pane location failed 0x{hr:X8}";
+                covering = r.Right > r.Left && r.Bottom > r.Top;
+                return covering ? $"input pane covers {r.Left},{r.Top} to {r.Right},{r.Bottom}" : "input pane covers nothing";
+            }
+            catch (Exception ex)
+            {
+                _frameworkPaneFailed = true;
+                _frameworkPane = null;
+                return "input pane unavailable: " + ex.Message;
             }
         }
 
@@ -187,6 +301,16 @@ namespace Scarlett.Services
 
         [StructLayout(LayoutKind.Sequential)]
         private struct Rect { public int Left, Top, Right, Bottom; }
+
+        /// <summary>Windows' framework input pane (CLSID_FrameworkInputPane); only <see cref="Location"/> is used.</summary>
+        [ComImport, Guid("5752238B-24F0-495A-82F1-2FD593056796"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IFrameworkInputPane
+        {
+            [PreserveSig] int Advise(IntPtr window, IntPtr handler, out int cookie);
+            [PreserveSig] int AdviseWithHWND(IntPtr hwnd, IntPtr handler, out int cookie);
+            [PreserveSig] int Unadvise(int cookie);
+            [PreserveSig] int Location(out Rect rect);
+        }
 
         [DllImport("user32.dll")] private static extern IntPtr GetDesktopWindow();
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? cls, string? title);

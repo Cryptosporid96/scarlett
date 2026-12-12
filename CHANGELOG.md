@@ -97,6 +97,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **The touch keyboard opens from a controller wherever you type.** Choosing **Type a name** when renaming a game,
   or **Type with the keyboard** in other text boxes (such as launch options), now brings up the touch keyboard, and
   it goes away again on Save or Cancel. Contributed by [trubus155-bit](https://github.com/trubus155-bit).
+- **The on-screen keyboard stays open when a back paddle shortcut opens it.** Windows closes the touch keyboard the
+  moment a key on a real keyboard is let go, and a back paddle set to Secondary function is such a key to Windows, so
+  a shortcut like M1 + D-pad up (or a paddle + Armoury Crate / Library) opened the keyboard and letting the paddle go
+  closed it again. The keyboard now opens once the paddle is released. Scarlett also tells more reliably whether the
+  keyboard is up, which desktop controls use to keep their own keys out of the way while you type. Reported by
+  KingMonke90 and Oye.5ive on Discord.
+- **A back paddle + a device button is no longer missed.** The Armoury Crate, Command Center and Library buttons
+  report a press when they are let go, so their secondary function only ran if the paddle was still held at that
+  instant; let go together, the button's ordinary press ran instead. The paddle now counts for a moment after it is
+  released. Reported by KingMonke90 on Discord.
+- **Secondary function can be set from the Desktop map.** A back paddle's page in the Desktop map now offers
+  **Secondary function**, as the other maps do, and the picture shows a paddle that has the role. Suggested by
+  Oye.5ive on Discord.
 
 ## 0.2.5 (2026-12-11)
 
