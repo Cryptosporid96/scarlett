@@ -46,8 +46,11 @@ namespace Scarlett.Services
     /// turning it on by hand puts it on an on list. <see cref="CanToggle"/>: it may be turned on or off by hand (not
     /// Scarlett, Game Bar or nothing). <see cref="GameKey"/>: the key of the library game in front, which is turned on or off
     /// in <see cref="DesktopControlsSettings.OnGames"/> instead of the app lists; null for anything else.
+    /// <see cref="PointerOnly"/>: on, but only the pointer and the mouse buttons (<see cref="DesktopControls.PointerOnlySettings"/>),
+    /// over Windows' own surfaces that the controller drives itself (Start, Search, the notification centre).
     /// </summary>
-    internal readonly record struct DesktopDecision(bool On, string Reason, string? App, bool CountsAsGame, bool CanToggle, string? GameKey = null);
+    internal readonly record struct DesktopDecision(bool On, string Reason, string? App, bool CountsAsGame, bool CanToggle, string? GameKey = null,
+        bool PointerOnly = false);
 
     /// <summary>Which arrow keys a stick in arrow-keys mode holds.</summary>
     [Flags]
@@ -121,6 +124,22 @@ namespace Scarlett.Services
             "gamebar.exe", "gamebarftserver.exe", "gamebarpresencewriter.exe", "xboxgamebarwidgets.exe", "scarlettwidget.exe",
         };
 
+        /// <summary>
+        /// Windows' own surfaces that come and go over an app and that Windows drives with the controller itself: Start,
+        /// Search and the notification centre (with its calendar). Their windows are <c>Windows.UI.Core.CoreWindow</c>,
+        /// which turned desktop controls fully off, so the pointer froze the moment Start opened. Over them desktop controls
+        /// keep only the pointer and the mouse buttons (<see cref="PointerOnlySettings"/>), and Windows' controller keys are
+        /// not held back: the D-pad, A, B and the left stick work as Windows has them, without acting twice. Quick
+        /// settings (<c>ControlCenterWindow</c> in ShellHost) is a different window class and keeps full desktop controls.
+        /// </summary>
+        public static readonly IReadOnlySet<string> PointerOnlyPrograms = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "startmenuexperiencehost.exe", "searchhost.exe", "searchapp.exe", "shellexperiencehost.exe", "shellhost.exe",
+        };
+
+        /// <summary>The window class of those surfaces.</summary>
+        public const string CoreWindowClass = "Windows.UI.Core.CoreWindow";
+
         /// <summary>The lock screen's program (the secure desktop shows no foreground window at all: process 0).</summary>
         public const string LockScreen = "lockapp.exe";
 
@@ -157,6 +176,7 @@ namespace Scarlett.Services
             if (facts.WindowClass != null && SwitcherClasses.Contains(facts.WindowClass)) return Off("Task View");
             if (Contains(settings.OffApps, app)) return Off($"turned off in {app}");
             if (Contains(settings.OnApps, app)) return new(true, $"turned on in {app}", app, countsAsGame, true);
+            if (PointerOnlySurface(app, facts)) return new(true, $"{app}: pointer only, Windows drives the rest", app, countsAsGame, true, PointerOnly: true);
             if (ControllerNative(app, facts)) return Off($"{app} takes the controller itself");
             if (LikelyGame(app, facts)) return Off($"{app} is full screen, probably a game");
             return new(true, app, app, countsAsGame, true);
@@ -174,7 +194,28 @@ namespace Scarlett.Services
             settings.Enabled && Contains(settings.OnGames, gameKey);
 
         /// <summary>The last two rules of <see cref="Decide"/>: the app takes the controller itself, or looks like an unknown game.</summary>
-        public static bool RulesKeepOff(string app, DesktopFacts facts) => ControllerNative(app, facts) || LikelyGame(app, facts);
+        public static bool RulesKeepOff(string app, DesktopFacts facts) =>
+            !PointerOnlySurface(app, facts) && (ControllerNative(app, facts) || LikelyGame(app, facts));
+
+        /// <summary>One of Windows' surfaces that keep only the pointer (<see cref="PointerOnlyPrograms"/>).</summary>
+        public static bool PointerOnlySurface(string app, DesktopFacts facts) =>
+            facts.WindowClass == CoreWindowClass && PointerOnlyPrograms.Contains(app);
+
+        /// <summary>
+        /// The settings as they run over a pointer-only surface: every button that isn't a mouse function does nothing
+        /// (keys, Windows actions, View and Menu), and a stick that isn't the pointer does nothing (scrolling or arrow keys
+        /// would act on top of Windows' own stick and D-pad navigation). The pointer, its speed, aim assist and the mouse
+        /// buttons stay as set.
+        /// </summary>
+        public static DesktopControlsSettings PointerOnlySettings(DesktopControlsSettings settings)
+        {
+            var copy = settings.Copy();
+            foreach (var id in DesktopMap.Buttons)
+                if (DesktopMap.KindOf(DesktopMap.Get(settings, id)) != DesktopFunctionKind.Mouse) copy.Map[id] = DesktopMap.Nothing;
+            if (DesktopMap.StickMode(settings, left: true) != DesktopMap.StickPointer) copy.LeftStick = DesktopMap.StickNothing;
+            if (DesktopMap.StickMode(settings, left: false) != DesktopMap.StickPointer) copy.RightStick = DesktopMap.StickNothing;
+            return copy;
+        }
 
         public static bool ControllerNative(string app, DesktopFacts facts) =>
             (facts.WindowClass != null && ControllerNativeClasses.Contains(facts.WindowClass))

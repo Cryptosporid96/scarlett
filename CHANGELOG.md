@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Desktop controls in the Start menu.** Desktop controls switched fully off the moment Start opened (Windows drives
+  Start with the controller itself), so the pointer froze. Over Start, Search and the notification centre the
+  pointer and the mouse buttons now keep working, while the D-pad, A, B and the left stick are left to Windows, so
+  nothing acts twice. Quick settings keeps full desktop controls. Reported by Don_Mystery [LOFT] on Discord.
 - **The Xbox button lights up on the ROG Xbox Ally X20 with Scarlett in control.** Its light is switched on by
   Armoury Crate each time the handheld starts or wakes, so with Scarlett in control of the device it stayed dark.
   Scarlett now switches it on at those moments itself, and turns it off with the screen in download mode. To keep it
