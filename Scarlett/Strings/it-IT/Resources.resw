@@ -1959,11 +1959,11 @@
     <value>Torna alla funzione predefinita. Cancella ancha l'azione secondaria.</value>
     <comment>Controller panel — label menu, default map</comment>
   </data>  <data name="ResetThisButtonInGameDescription" xml:space="preserve">
-    <value>Questo gioco usa di nuovo il mapping predefinito per questo tasto. Le funzionalità sono uguali per tutti i giochi e saranno mantenute.</value>
+    <value>Questo gioco usa di nuovo la mappatura Nei giochi per questo tasto, anche per la funzione secondaria.</value>
     <comment>Controller panel — label menu, a game's map</comment>
   </data>
   <data name="ResetThisButtonInGamesMapDescription" xml:space="preserve">
-    <value>La mappatura Nei giochi segue di nuovo quella Globale per questo tasto. Cancella anche l'azione secondaria.</value>
+    <value>La mappatura Nei giochi segue di nuovo quella Globale per questo tasto, anche per la funzione secondaria.</value>
   
     <comment>ControllerPages.cs — Controller panel — label menu, In games map</comment></data>  <data name="ResetTheseButtons" xml:space="preserve">
     <value>Reimposta questi tasti</value>
@@ -5154,9 +5154,6 @@ Menu · M    View · V</value>
   </data>  <data name="SecondaryFunctionIsForPaddles" xml:space="preserve">
     <value>Solo un tasto posteriore può essere impostato su Funzione secondaria.</value>
     <comment>Services/ControllerMap.cs — Secondary function offered for another button</comment>
-  </data>  <data name="SecondaryIsGlobal" xml:space="preserve">
-    <value>Le funzioni secondarie sono le stesse in tutti i giochi.</value>
-    <comment>Services/ControllerMap.cs — why a secondary has no Use default</comment>
   </data>  <data name="NeedsChipRemapping" xml:space="preserve">
     <value>Scarlett non può rimappare il controller di questo dispositivo. Un tasto della tastiera funziona comunque, digitato nei giochi.</value>
     <comment>Services/ControllerMap.cs — why Controller button / Nothing aren't available</comment>
@@ -5175,9 +5172,6 @@ Menu · M    View · V</value>
   </data>  <data name="PrimaryFunction" xml:space="preserve">
     <value>Funzione primaria</value>
     <comment>Controller panel — a button's own function</comment>
-  </data>  <data name="SecondaryFunctionEveryGame" xml:space="preserve">
-    <value>Funzione secondaria · tutti i giochi</value>
-    <comment>Controller panel — section above a button's secondary function</comment>
   </data>  <data name="SetABackPaddleToSecondaryFunction" xml:space="preserve">
     <value>Imposta un tasto posteriore su Funzione secondaria per usarlo</value>
     <comment>Controller panel header — the secondary layer is off</comment>

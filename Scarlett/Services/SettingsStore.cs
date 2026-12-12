@@ -69,13 +69,16 @@ namespace Scarlett.Services
                     Write(_data);
                     DebugLogger.Log($"[Settings] the accent is one pick for every theme again: {accent}");
                 }
-                // Device button maps from before the Global map (and, on a Legion Go, before Legion L and R swapped slots).
+                // Device button maps from before the Global map (and, on a Legion Go, before Legion L and R swapped slots),
+                // or from before each map had its own secondary functions (the old ones are the Global map's now).
                 if (_data.DeviceButtons is { Version: < DeviceButtons.CurrentVersion } oldMaps)
                 {
                     bool legionGo = LegionModel.Current != null;
+                    int from = oldMaps.Version;
                     _data.DeviceButtons = DeviceButtons.Upgrade(oldMaps, legionGo);
                     Write(_data);
-                    DebugLogger.Log($"[Settings] device button maps read as Global, In games and per game{(legionGo ? ", Legion L and R swapped" : "")}");
+                    DebugLogger.Log($"[Settings] device button maps upgraded from version {from}: read as Global, In games and per game, "
+                        + $"secondary functions in the Global map{(legionGo && from < 1 ? ", Legion L and R swapped" : "")}");
                 }
                 return _data;
             }

@@ -140,6 +140,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Secondary function can be set from the Desktop map.** A back paddle's page in the Desktop map now offers
   **Secondary function**, as the other maps do, and the picture shows a paddle that has the role. Suggested by
   Oye.5ive on Discord.
+- **Secondary functions are per map, like the buttons' own functions.** Changing a button's secondary function in a
+  game's map changed it in the Global map and in every other game. Now a secondary function set in a game's map
+  applies to that game only, and can also be set to nothing there; the Global map's applies everywhere else. The
+  device buttons' secondary functions follow Global, In games and a game's or app's map, as their press and hold do.
+  Which back button holds the secondary layer is still one setting for every map. Secondary functions set before
+  this version are kept as the Global map's. Reported by TigerBeanst on Discord.
 
 ## 0.2.5 (2026-12-11)
 

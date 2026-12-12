@@ -102,13 +102,15 @@ namespace Scarlett.Services
 
     /// <summary>
     /// Everything the Controller panel needs about button mapping, so the UI never touches how it is stored. Each button
-    /// has two slots: a primary, per map (the default map, which is the Global map's gamepad side, or a game's own map
-    /// that falls back to it per button), and a secondary, global (one set for every game and outside games), performed
-    /// while a back paddle set to "Secondary function" is held. All members run on the UI thread. Writes save the settings at once and raise <see cref="Changed"/>;
-    /// the controller chip and the run-time listener (GameControllerMapping) follow on their own.
+    /// has two slots, both per map (the default map, which is the Global map's gamepad side, or a game's own map that
+    /// falls back to it per button): a primary, and a secondary performed while a back paddle set to "Secondary
+    /// function" is held. Which paddle holds the layer is one setting for every map. All members run on the UI thread.
+    /// Writes save the settings at once and raise <see cref="Changed"/>; the controller chip and the run-time listener
+    /// (GameControllerMapping) follow on their own.
     /// Storage behind it: DefaultPadRemap / GamePadRemaps (controller-button output on the chip), DefaultControllerMap /
-    /// GameControllerMaps (keyboard key or combination; 0 in a game's map = nothing here), SecondaryPaddles and
-    /// SecondaryFunctions (see <see cref="SecondaryLayer"/>).
+    /// GameControllerMaps (keyboard key or combination; 0 in a game's map = nothing here), SecondaryPaddles (the role),
+    /// SecondaryFunctions / GameSecondaryFunctions (SecondaryLayer.NothingHere in a game's map = nothing here; see
+    /// <see cref="SecondaryLayer"/>).
     /// The Desktop map (desktop controls, in apps that aren't games) is a third kind of map with an API of its own here
     /// (<see cref="EditingDesktop"/> and the Desktop members): one function per button, no secondary, stored only in
     /// DesktopControls through <see cref="DesktopMap"/>.
@@ -227,9 +229,10 @@ namespace Scarlett.Services
             map == null ? SetPrimary(null, id, ButtonFunction.Default) : UsePrimaryDefault(map, id);
 
         /// <summary>
-        /// Clear a whole map: a game's (or app's) own keys, buttons, triggers, dead zones, vibration and device buttons;
-        /// for the Global map (null) its keys, triggers, dead zones, vibration, front buttons and device buttons (the
-        /// back paddles keep their setting, as on the old page). Secondary functions are global and stay.
+        /// Clear a whole map: a game's (or app's) own keys, buttons, secondary functions, triggers, dead zones, vibration
+        /// and device buttons; for the Global map (null) its keys, secondary functions, triggers, dead zones, vibration,
+        /// front buttons and device buttons (the back paddles keep their setting, as on the old page, and so does which
+        /// paddle holds the secondary layer, which is one setting for every map).
         /// </summary>
         public static void ClearMap(Game? map)
         {
@@ -237,11 +240,13 @@ namespace Scarlett.Services
             if (map != null)
             {
                 data.GameControllerMaps.Remove(map.Key); data.GamePadRemaps.Remove(map.Key); data.GameTriggers.Remove(map.Key);
+                data.GameSecondaryFunctions.Remove(map.Key);
                 data.DeviceButtons = DeviceButtons.WithoutGame(data.DeviceButtons, map.Key);
             }
             else
             {
                 data.DefaultControllerMap.Clear();
+                data.SecondaryFunctions.Clear();
                 data.DefaultTriggers = new TriggerRange();
                 foreach (var id in data.DefaultPadRemap.Keys.Where(k => !Handheld.IsBackButton(k)).ToList()) data.DefaultPadRemap.Remove(id);
                 data.DeviceButtons = DeviceButtons.WithoutBase(data.DeviceButtons, inGames: false);
@@ -262,7 +267,7 @@ namespace Scarlett.Services
             if (data.DefaultVibration != null) data.DefaultVibration = ControllerFeel.VibrationDefault;
         }
 
-        // ------------------------------------------------------------------ secondary (global)
+        // ------------------------------------------------------------------ secondary (per map; the layer's role is global)
 
         /// <summary>
         /// The secondary layer exists on this device: chip remapping (the Allys' paddles), or back buttons of the
@@ -313,22 +318,42 @@ namespace Scarlett.Services
             return true;
         }
 
-        /// <summary>A button's secondary function: Default (none), Keyboard or WindowsAction. Kept while the layer is off.</summary>
-        public static ButtonFunction GetSecondary(GamepadInputId id)
+        /// <summary>
+        /// A button's secondary function in a map (map = null: the Global map; a game's map falls back to it per button):
+        /// Default (none), Nothing (the game's own nothing, over a secondary the Global map has), Keyboard or
+        /// WindowsAction. Kept while the layer is off.
+        /// </summary>
+        public static ButtonFunction GetSecondary(Game? map, GamepadInputId id)
         {
-            if (!SettingsStore.Data.SecondaryFunctions.TryGetValue(id, out var f) || !SecondaryLayer.IsSet(f)) return ButtonFunction.Default;
+            var (f, own) = SecondaryLayer.Of(SettingsStore.Data.SecondaryFunctions, map == null ? null : OwnSecondaries(map), id);
+            if (f == null) return ButtonFunction.Default;
+            if (SecondaryLayer.IsNothingHere(f)) return own ? ButtonFunction.None : ButtonFunction.Default;
             return KeyCombo.Key(f.Key) != 0 ? ButtonFunction.Keyboard(f.Key) : ButtonFunction.Windows(f.Action!);
         }
 
-        public static bool HasSecondary(GamepadInputId id) => GetSecondary(id).Kind != FunctionKind.Default;
+        /// <summary>The button has a secondary that does something in this map (its own, or the Global map's it follows).</summary>
+        public static bool HasSecondary(Game? map, GamepadInputId id) => GetSecondary(map, id).Kind is FunctionKind.Keyboard or FunctionKind.WindowsAction;
+
+        /// <summary>A game's map: it follows the Global map's secondary for this button (no own setting).</summary>
+        public static bool SecondaryInherited(Game? map, GamepadInputId id) => map != null && OwnSecondary(map, id) == null;
 
         /// <summary>
-        /// Set a button's secondary: Keyboard or WindowsAction; Default / Nothing clears it. Works while the layer is off
-        /// (kept, does nothing until a paddle has the role). False for paddles, ControllerButton, or without the layer.
+        /// The map sets the button's secondary itself, which is what X clears: in the Global map a secondary that does
+        /// something, in a game's map any own setting (its own nothing too).
         /// </summary>
-        public static bool SetSecondary(GamepadInputId id, ButtonFunction function)
+        public static bool SecondaryIsOwn(Game? map, GamepadInputId id) => map == null ? HasSecondary(null, id) : !SecondaryInherited(map, id);
+
+        /// <summary>
+        /// Set a button's secondary in a map: Keyboard or WindowsAction; Default / Nothing for none. In the Global map
+        /// none removes it. In a game's map a function becomes the game's own, over the Global map's; none becomes the
+        /// game's own nothing where the Global map has a secondary for the button (so the game doesn't get it), and
+        /// otherwise drops the game's own setting, as a primary set to default does. Use <see cref="UseSecondaryDefault"/>
+        /// to follow the Global map. Works while the layer is off (kept, does nothing until a paddle has the role). False
+        /// for paddles, ControllerButton, without the layer, or where the map being edited fixes the gamepad buttons.
+        /// </summary>
+        public static bool SetSecondary(Game? map, GamepadInputId id, ButtonFunction function)
         {
-            var options = Options(null, id, MapSlot.Secondary);
+            var options = Options(map, id, MapSlot.Secondary);
             if (!options.Slot.Available || !options.For(function.Kind).Available) return false;
             SecondaryFunction? value = function.Kind switch
             {
@@ -338,12 +363,30 @@ namespace Scarlett.Services
                 _ => new SecondaryFunction(),
             };
             if (value is { Key: 0, Action: null }) return false;
-            SecondaryLayer.Set(SettingsStore.Data.SecondaryFunctions, id, value);
+            var data = SettingsStore.Data;
+            if (map == null) SecondaryLayer.Set(data.SecondaryFunctions, id, value);
+            else
+            {
+                // None in a game's map only needs its own setting when the Global map gives the button a secondary.
+                if (value == null && SecondaryLayer.Of(data.SecondaryFunctions, null, id).Value != null) value = SecondaryLayer.NothingHere();
+                WriteSecondary(map, id, value);
+            }
             SettingsStore.Save();
             return true;
         }
 
-        public static bool ClearSecondary(GamepadInputId id) => SetSecondary(id, ButtonFunction.Default);
+        /// <summary>A game's map: drop its own secondary for the button so it follows the Global map ("Use default").</summary>
+        public static bool UseSecondaryDefault(Game map, GamepadInputId id)
+        {
+            if (!Options(map, id, MapSlot.Secondary).UseDefault.Available) return false;
+            WriteSecondary(map, id, null);
+            SettingsStore.Save();
+            return true;
+        }
+
+        /// <summary>X on a secondary: the Global map's is removed; a game's map follows the Global map's again.</summary>
+        public static bool ClearSecondary(Game? map, GamepadInputId id) =>
+            map == null ? SetSecondary(null, id, ButtonFunction.Default) : UseSecondaryDefault(map, id);
 
         // ------------------------------------------------------------------ capabilities
 
@@ -358,14 +401,17 @@ namespace Scarlett.Services
             if (slot == MapSlot.Secondary)
             {
                 var slotOk = !SecondaryLayerAvailable ? Availability.No("SecondaryNeedsChipRemapping")
-                    : paddle ? Availability.No("PaddlesHaveNoSecondary") : Availability.Yes;
+                    : paddle ? Availability.No("PaddlesHaveNoSecondary")
+                    // Like the primaries: the In games map and apps follow the Global map's secondaries (see PadLockedReasonKey).
+                    : PadLockedReasonKey is { } lockedHere ? Availability.No(lockedHere) : Availability.Yes;
                 if (!slotOk.Available)
                     return new SlotOptions(slotOk, null, slotOk, slotOk, slotOk, slotOk, slotOk, slotOk, slotOk, Array.Empty<GamepadInputId>(), null);
                 // A button that sends nothing in this map can't be seen pressed, so its secondary can't start there.
                 string note = GameControllerMapping.OutputOf(map, id) == GamepadInputId.Nothing ? "SecondaryNeedsAPress" : SecondaryLimitKey;
                 return new SlotOptions(Availability.Yes, SecondaryLayerActive ? null : "SecondaryInactive",
                     Availability.Yes, Availability.Yes, Availability.No(SecondaryControllerButtonReasonKey), Availability.Yes,
-                    Availability.Yes, Availability.No("SecondaryFunctionIsForPaddles"), Availability.No("SecondaryIsGlobal"),
+                    Availability.Yes, Availability.No("SecondaryFunctionIsForPaddles"),
+                    map != null ? Availability.Yes : Availability.No("UseDefaultIsForGameMaps"),
                     Array.Empty<GamepadInputId>(), note);
             }
 
@@ -480,8 +526,17 @@ namespace Scarlett.Services
             return text;
         }
 
-        /// <summary>The secondary as one line: "Nothing", "Ctrl + Shift + S", "Task View".</summary>
-        public static string SecondaryText(GamepadInputId id) => FunctionName(id, MapSlot.Secondary, GetSecondary(id));
+        /// <summary>
+        /// The secondary as one line in a map: "Nothing", "Ctrl + Shift + S", "Task View", "Task View  ·  default" (a
+        /// game's map following the Global map's).
+        /// </summary>
+        public static string SecondaryText(Game? map, GamepadInputId id)
+        {
+            var f = GetSecondary(map, id);
+            string text = FunctionName(id, MapSlot.Secondary, f);
+            if (SecondaryInherited(map, id) && f.Kind != FunctionKind.Default) text += L10n.Get("DefaultSuffixMid");
+            return text;
+        }
 
         // ------------------------------------------------------------------ maps
 
@@ -523,24 +578,29 @@ namespace Scarlett.Services
             return list;
         }
 
-        /// <summary>The game (or app) has its own keys, buttons or device buttons.</summary>
+        /// <summary>The game (or app) has its own keys, buttons, secondary functions or device buttons.</summary>
         public static bool HasOwnMap(Game game) =>
             SettingsStore.Data.GameControllerMaps.ContainsKey(game.Key) || SettingsStore.Data.GamePadRemaps.ContainsKey(game.Key)
+            || SettingsStore.Data.GameSecondaryFunctions.ContainsKey(game.Key)
             || DeviceButtons.HasGameMap(SettingsStore.Data.DeviceButtons, game.Key);
 
         /// <summary>
-        /// Buttons a map changes: a game's buttons with their own setting; the Global map's buttons that differ from
-        /// themselves (the back paddles' first-run D-pad left / right not counted). Device button slots the map sets
-        /// count too, where the device has them. The In games map: <see cref="InGamesChangeCount"/>.
+        /// Buttons and slots a map changes: a game's buttons with their own primary; the Global map's buttons that differ
+        /// from themselves (the back paddles' first-run D-pad left / right not counted). Secondary functions the map sets
+        /// itself count as one more each (a game's own nothing too), where the device has the layer, and device button
+        /// slots the map sets count too, where the device has them. The In games map: <see cref="InGamesChangeCount"/>.
         /// </summary>
         public static int ChangeCount(Game? map)
         {
             var data = SettingsStore.Data;
             int device = DeviceFamily == null ? 0 : DeviceButtons.ChangeCount(data.DeviceButtons, false, map?.Key);
+            int secondaries = !SecondaryLayerAvailable ? 0
+                : map != null ? (OwnSecondaries(map)?.Keys.Count(id => OwnSecondary(map, id) != null) ?? 0)
+                : data.SecondaryFunctions.Count(entry => !SecondaryLayer.IsPaddle(entry.Key) && SecondaryLayer.IsSet(entry.Value));
             if (map != null)
-                return device + (data.GameControllerMaps.TryGetValue(map.Key, out var keys) ? keys.Keys : Enumerable.Empty<GamepadInputId>())
+                return device + secondaries + (data.GameControllerMaps.TryGetValue(map.Key, out var keys) ? keys.Keys : Enumerable.Empty<GamepadInputId>())
                     .Union(data.GamePadRemaps.TryGetValue(map.Key, out var pads) ? pads.Keys : Enumerable.Empty<GamepadInputId>()).Count();
-            return device + data.DefaultControllerMap.Where(k => k.Value != 0).Select(k => k.Key)
+            return device + secondaries + data.DefaultControllerMap.Where(k => k.Value != 0).Select(k => k.Key)
                 .Union(data.DefaultPadRemap.Where(p => !IsSeeded(p.Key, p.Value)).Select(p => p.Key)).Count();
 
             static bool IsSeeded(GamepadInputId id, GamepadInputId output) =>
@@ -702,6 +762,23 @@ namespace Scarlett.Services
             if (value is { } v && !(map == null && v == Self(id))) pads[id] = v;
             else pads.Remove(id);
             if (map != null && pads.Count == 0) settings.GamePadRemaps.Remove(map.Key);
+        }
+
+        private static Dictionary<GamepadInputId, SecondaryFunction>? OwnSecondaries(Game map) =>
+            SettingsStore.Data.GameSecondaryFunctions.TryGetValue(map.Key, out var own) ? own : null;
+
+        /// <summary>A game's own secondary for the button (a function, or SecondaryLayer.NothingHere), or null when it follows the Global map.</summary>
+        private static SecondaryFunction? OwnSecondary(Game map, GamepadInputId id) =>
+            OwnSecondaries(map) is { } own && own.TryGetValue(id, out var f) && (SecondaryLayer.IsSet(f) || SecondaryLayer.IsNothingHere(f)) ? f : null;
+
+        /// <summary>value: a function or SecondaryLayer.NothingHere; null = remove (follow the Global map). Does not save.</summary>
+        private static void WriteSecondary(Game map, GamepadInputId id, SecondaryFunction? value)
+        {
+            var settings = SettingsStore.Data;
+            if (!settings.GameSecondaryFunctions.TryGetValue(map.Key, out var own))
+                settings.GameSecondaryFunctions[map.Key] = own = new Dictionary<GamepadInputId, SecondaryFunction>();
+            SecondaryLayer.Set(own, id, value, gameMap: true);
+            if (own.Count == 0) settings.GameSecondaryFunctions.Remove(map.Key);
         }
 
         /// <summary>key: a KeyCombo value; 0 = nothing in this game's map; null = remove (follow the default). Does not save.</summary>

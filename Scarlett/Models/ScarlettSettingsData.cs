@@ -136,12 +136,24 @@ namespace Scarlett.Models
         public Scarlett.Services.Devices.LegionControllerSettings? LegionController { get; set; }
         /// <summary>
         /// Back paddles set to "Secondary function" (BackLeft / BackRight): while one is held, the other buttons perform
-        /// their <see cref="SecondaryFunctions"/>. One layer for every game and outside games. A paddle in the role keeps
-        /// its own primary stored but paused. Empty: the secondary layer is off (secondaries are kept but do nothing).
+        /// their secondary function in the map in front (<see cref="SecondaryFunctions"/>, or a game's own in
+        /// <see cref="GameSecondaryFunctions"/>). The role is one for every game and outside games. A paddle in the role
+        /// keeps its own primary stored but paused. Empty: the secondary layer is off (secondaries are kept but do nothing).
         /// </summary>
         public List<GamepadInputId> SecondaryPaddles { get; set; } = new();
-        /// <summary>A button's secondary function (see <see cref="SecondaryFunction"/>), global. Buttons without one have no entry.</summary>
+        /// <summary>
+        /// A button's secondary function (see <see cref="SecondaryFunction"/>) in the Global map: what it does outside
+        /// games and in every game without its own. Buttons without one have no entry. Values saved before secondaries
+        /// were per map are these.
+        /// </summary>
         public Dictionary<GamepadInputId, SecondaryFunction> SecondaryFunctions { get; set; } = new();
+        /// <summary>
+        /// Games' own secondary functions, by game key, each over <see cref="SecondaryFunctions"/> per button (as
+        /// <see cref="GameControllerMaps"/> is over <see cref="DefaultControllerMap"/>). An entry with the action "none"
+        /// (SecondaryLayer.NothingHere) is the game's own nothing, which hides the Global map's; a button without an
+        /// entry follows the Global map. A game with no entries has no map here.
+        /// </summary>
+        public Dictionary<string, Dictionary<GamepadInputId, SecondaryFunction>> GameSecondaryFunctions { get; set; } = new();
         /// <summary>
         /// Read-only: back button shortcuts as an unreleased build saved them (back → other button → key value). Moved
         /// into <see cref="SecondaryPaddles"/> / <see cref="SecondaryFunctions"/> on load (SecondaryLayer.Migrate) and
@@ -291,7 +303,7 @@ namespace Scarlett.Models
         public bool QuickAccessReplacesGameBar { get; set; }
         /// <summary>
         /// What the device buttons do (the Ally's Command Center / Armoury Crate / Library, the Legion Go's Legion L and
-        /// R): press and hold per map, one secondary per button (see <see cref="Scarlett.Services.DeviceButtons"/>).
+        /// R): press, hold and secondary function per map (see <see cref="Scarlett.Services.DeviceButtons"/>).
         /// Null: everything at its default. Replaced as a whole, never changed in place.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

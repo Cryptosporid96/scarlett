@@ -5702,10 +5702,6 @@ Menu · M    Exibir · V</value>
     <value>Só um botão traseiro pode ser definido como Função secundária.</value>
     <comment>Services/ControllerMap.cs — Secondary function offered for another button</comment>
   </data>
-  <data name="SecondaryIsGlobal" xml:space="preserve">
-    <value>As funções secundárias são iguais em todos os jogos.</value>
-    <comment>Services/ControllerMap.cs — why a secondary has no Use default</comment>
-  </data>
   <data name="NeedsChipRemapping" xml:space="preserve">
     <value>O Scarlett não consegue remapear o controle deste dispositivo. Uma tecla do teclado ainda funciona, digitada nos jogos.</value>
     <comment>Services/ControllerMap.cs — why Controller button / Nothing aren't available</comment>
@@ -5741,10 +5737,6 @@ Menu · M    Exibir · V</value>
   <data name="0SecondaryFunction" xml:space="preserve">
     <value>{0} · Função secundária</value>
     <comment>Controller panel — assign page title, {0} = button</comment>
-  </data>
-  <data name="SecondaryFunctionEveryGame" xml:space="preserve">
-    <value>Função secundária · todos os jogos</value>
-    <comment>Controller panel — section above a button's secondary function</comment>
   </data>
   <data name="SetABackPaddleToSecondaryFunction" xml:space="preserve">
     <value>Defina um botão traseiro como Função secundária para usar</value>
@@ -5979,11 +5971,11 @@ Menu · M    Exibir · V</value>
     <comment>Controller panel — label menu, default map</comment>
   </data>
   <data name="ResetThisButtonInGameDescription" xml:space="preserve">
-    <value>Este jogo volta a seguir o mapa Em jogos para este botão. As funções secundárias são iguais em todos os jogos e permanecem.</value>
+    <value>Este jogo volta a seguir o mapa Em jogos para este botão, inclusive na função secundária.</value>
     <comment>Controller panel — label menu, a game's map</comment>
   </data>
   <data name="ResetThisButtonInGamesMapDescription" xml:space="preserve">
-    <value>O mapa Em jogos volta a seguir o mapa Global para este botão. A função secundária também é apagada.</value>
+    <value>O mapa Em jogos volta a seguir o mapa Global para este botão, inclusive na função secundária.</value>
   </data>
   <data name="ResetTheseButtons" xml:space="preserve">
     <value>Redefinir estes botões</value>

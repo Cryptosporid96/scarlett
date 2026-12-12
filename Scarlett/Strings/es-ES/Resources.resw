@@ -1437,7 +1437,6 @@
   <data name="SecondaryNeedsAPress" xml:space="preserve"><value>Este botón no envía nada aquí, así que Scarlett no puede ver que se pulsa: su función secundaria solo funciona donde envía un botón del mando.</value></data>
   <data name="SecondaryControllerButtonUnavailable" xml:space="preserve"><value>Aún no disponible: Scarlett no puede enviar otro botón del mando como función secundaria.</value></data>
   <data name="SecondaryFunctionIsForPaddles" xml:space="preserve"><value>Solo un botón trasero se puede poner en Función secundaria.</value></data>
-  <data name="SecondaryIsGlobal" xml:space="preserve"><value>Las funciones secundarias son iguales en todos los juegos.</value></data>
   <data name="NeedsChipRemapping" xml:space="preserve"><value>Scarlett no puede reasignar el mando de este dispositivo. Una tecla del teclado sigue funcionando, escrita en los juegos.</value></data>
   <data name="WindowsActionsAreSecondaryOnly" xml:space="preserve"><value>Las acciones de Windows pueden ser funciones secundarias.</value></data>
   <data name="UseDefaultIsForGameMaps" xml:space="preserve"><value>Solo el mapa de un juego puede seguir al mapa predeterminado.</value></data>
@@ -1447,7 +1446,6 @@
   <data name="PrimaryFunction" xml:space="preserve"><value>Función principal</value></data>
   <data name="0PrimaryFunction" xml:space="preserve"><value>{0} · Función principal</value></data>
   <data name="0SecondaryFunction" xml:space="preserve"><value>{0} · Función secundaria</value></data>
-  <data name="SecondaryFunctionEveryGame" xml:space="preserve"><value>Función secundaria · todos los juegos</value></data>
   <data name="SetABackPaddleToSecondaryFunction" xml:space="preserve"><value>Pon un botón trasero en Función secundaria para usarla</value></data>
   <data name="SecondaryFunctionHold0" xml:space="preserve"><value>Función secundaria: mantén {0}</value></data>
   <data name="SecondaryFunctionHoldEither" xml:space="preserve"><value>Función secundaria: mantén M1 o M2</value></data>
@@ -1504,8 +1502,8 @@
   <data name="Reset0" xml:space="preserve"><value>¿Restablecer {0}?</value></data>
   <data name="ResetThisButton" xml:space="preserve"><value>Restablecer este botón</value></data>
   <data name="ResetThisButtonDescription" xml:space="preserve"><value>Vuelve a lo que hace por defecto. Su función secundaria también se borra.</value></data>
-  <data name="ResetThisButtonInGameDescription" xml:space="preserve"><value>Este juego vuelve a seguir el mapa En juegos para este botón. Las funciones secundarias son iguales en todos los juegos y se mantienen.</value></data>
-  <data name="ResetThisButtonInGamesMapDescription" xml:space="preserve"><value>El mapa En juegos vuelve a seguir el mapa Global para este botón. Su función secundaria también se borra.</value></data>
+  <data name="ResetThisButtonInGameDescription" xml:space="preserve"><value>Este juego vuelve a seguir el mapa En juegos para este botón, también en su función secundaria.</value></data>
+  <data name="ResetThisButtonInGamesMapDescription" xml:space="preserve"><value>El mapa En juegos vuelve a seguir el mapa Global para este botón, también en su función secundaria.</value></data>
   <data name="ResetTheseButtons" xml:space="preserve"><value>Restablecer estos botones</value></data>
   <data name="PausedFunction0" xml:space="preserve"><value>Guardado para más tarde: {0}</value></data>
   <data name="SetLeftPaddleToSecondaryFunction" xml:space="preserve"><value>Poner M2 en Función secundaria</value></data>

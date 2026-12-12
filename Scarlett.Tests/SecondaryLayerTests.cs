@@ -9,6 +9,7 @@ namespace Scarlett.Tests
 {
     [JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true)]
     [JsonSerializable(typeof(Dictionary<GamepadInputId, SecondaryFunction>))]
+    [JsonSerializable(typeof(Dictionary<string, Dictionary<GamepadInputId, SecondaryFunction>>))]
     [JsonSerializable(typeof(List<GamepadInputId>))]
     internal partial class SecondaryJsonContext : JsonSerializerContext { }
 
@@ -157,6 +158,96 @@ namespace Scarlett.Tests
             Assert.True(SecondaryLayer.Migrate(new() { [GamepadInputId.BackLeft] = new() }, paddles, secondaries));
             Assert.Empty(paddles);
             Assert.Empty(secondaries);
+        }
+
+        // ── Per map: a game's own over the Global map's ──
+
+        [Fact]
+        public void AGamesOwnSecondaryWinsOverGlobalPerButton()
+        {
+            var global = Secondaries();
+            var own = new Dictionary<GamepadInputId, SecondaryFunction> { [GamepadInputId.RB] = new SecondaryFunction { Key = F12 } };
+
+            var (rb, rbOwn) = SecondaryLayer.Of(global, own, GamepadInputId.RB);
+            Assert.Equal(F12, rb!.Key);
+            Assert.True(rbOwn);
+            // Buttons the game doesn't set follow the Global map.
+            var (a, aOwn) = SecondaryLayer.Of(global, own, GamepadInputId.A);
+            Assert.Equal(HoldShortcuts.TaskView, a!.Action);
+            Assert.False(aOwn);
+            // Outside games (no own map) the Global map's.
+            Assert.Equal(CtrlShiftH, SecondaryLayer.Of(global, null, GamepadInputId.RB).Value!.Key);
+
+            var effect = SecondaryLayer.InEffect(global, own);
+            Assert.Equal(3, effect.Count);
+            Assert.Equal(F12, effect[GamepadInputId.RB].Key);
+            Assert.Equal(HoldShortcuts.TaskView, effect[GamepadInputId.A].Action);
+            // The Global map itself is left as it was.
+            Assert.Equal(CtrlShiftH, global[GamepadInputId.RB].Key);
+        }
+
+        [Fact]
+        public void AGamesOwnNothingHidesGlobalsAndMakesNoChord()
+        {
+            var global = Secondaries();
+            var own = new Dictionary<GamepadInputId, SecondaryFunction> { [GamepadInputId.A] = SecondaryLayer.NothingHere() };
+
+            var (a, aOwn) = SecondaryLayer.Of(global, own, GamepadInputId.A);
+            Assert.True(aOwn);
+            Assert.True(SecondaryLayer.IsNothingHere(a));
+            Assert.False(SecondaryLayer.IsSet(a));
+            var effect = SecondaryLayer.InEffect(global, own);
+            Assert.False(effect.ContainsKey(GamepadInputId.A));
+            Assert.Equal(2, effect.Count);
+            // Built straight from the game's map, the nothing is skipped too.
+            Assert.Empty(SecondaryLayer.Build(own, Itself));
+            Assert.Equal(2, SecondaryLayer.Build(effect, Itself).Count);
+        }
+
+        [Fact]
+        public void AGameEntryThisVersionCantReadFollowsGlobal()
+        {
+            var global = Secondaries();
+            var own = new Dictionary<GamepadInputId, SecondaryFunction> { [GamepadInputId.A] = new SecondaryFunction { Action = "teleport" } };
+            var (a, aOwn) = SecondaryLayer.Of(global, own, GamepadInputId.A);
+            Assert.False(aOwn);
+            Assert.Equal(HoldShortcuts.TaskView, a!.Action);
+            // Nothing in either map: none.
+            var none = SecondaryLayer.Of(new Dictionary<GamepadInputId, SecondaryFunction>(), new Dictionary<GamepadInputId, SecondaryFunction>(), GamepadInputId.B);
+            Assert.Null(none.Value);
+            Assert.False(none.Own);
+        }
+
+        [Fact]
+        public void OnlyAGamesMapKeepsNothingHere()
+        {
+            var global = new Dictionary<GamepadInputId, SecondaryFunction>();
+            SecondaryLayer.Set(global, GamepadInputId.A, SecondaryLayer.NothingHere());
+            Assert.Empty(global);
+
+            var own = new Dictionary<GamepadInputId, SecondaryFunction>();
+            SecondaryLayer.Set(own, GamepadInputId.A, SecondaryLayer.NothingHere(), gameMap: true);
+            Assert.True(SecondaryLayer.IsNothingHere(own[GamepadInputId.A]));
+            SecondaryLayer.Set(own, GamepadInputId.A, new SecondaryFunction { Key = F12 }, gameMap: true);
+            Assert.Equal(F12, own[GamepadInputId.A].Key);
+            // A paddle has none in any map; null removes the game's own (it follows Global again).
+            SecondaryLayer.Set(own, GamepadInputId.BackLeft, SecondaryLayer.NothingHere(), gameMap: true);
+            SecondaryLayer.Set(own, GamepadInputId.A, null, gameMap: true);
+            Assert.Empty(own);
+        }
+
+        [Fact]
+        public void AGamesNothingHereRoundTripsThroughSourceGeneratedJson()
+        {
+            var games = new Dictionary<string, Dictionary<GamepadInputId, SecondaryFunction>>
+            {
+                ["steam:620"] = new() { [GamepadInputId.A] = SecondaryLayer.NothingHere(), [GamepadInputId.RB] = new SecondaryFunction { Key = F12 } },
+            };
+            var json = JsonSerializer.Serialize(games, SecondaryJsonContext.Default.DictionaryStringDictionaryGamepadInputIdSecondaryFunction);
+            var back = JsonSerializer.Deserialize(json, SecondaryJsonContext.Default.DictionaryStringDictionaryGamepadInputIdSecondaryFunction)!;
+            Assert.True(SecondaryLayer.IsNothingHere(back["steam:620"][GamepadInputId.A]));
+            Assert.Equal(F12, back["steam:620"][GamepadInputId.RB].Key);
+            Assert.False(SecondaryLayer.InEffect(Secondaries(), back["steam:620"]).ContainsKey(GamepadInputId.A));
         }
 
         [Fact]

@@ -6820,10 +6820,6 @@
     <value>Hanya tombol dayung belakang yang dapat diatur menjadi Fungsi sekunder.</value>
     <comment>Services/ControllerMap.cs — Secondary function offered for another button</comment>
   </data>
-  <data name="SecondaryIsGlobal" xml:space="preserve">
-    <value>Fungsi sekunder berlaku sama di semua game.</value>
-    <comment>Services/ControllerMap.cs — why a secondary has no Use default</comment>
-  </data>
   <data name="NeedsChipRemapping" xml:space="preserve">
     <value>Scarlett tidak dapat memetakan ulang kontroler perangkat ini. Tombol keyboard tetap berfungsi dan diketikkan di dalam game.</value>
     <comment>Services/ControllerMap.cs — why Controller button / Nothing aren't available</comment>
@@ -6859,10 +6855,6 @@
   <data name="0SecondaryFunction" xml:space="preserve">
     <value>{0} · Fungsi sekunder</value>
     <comment>Controller panel — assign page title, {0} = button</comment>
-  </data>
-  <data name="SecondaryFunctionEveryGame" xml:space="preserve">
-    <value>Fungsi sekunder · semua game</value>
-    <comment>Controller panel — section above a button's secondary function</comment>
   </data>
   <data name="SetABackPaddleToSecondaryFunction" xml:space="preserve">
     <value>Atur tombol dayung belakang menjadi Fungsi sekunder untuk menggunakannya</value>
@@ -6917,7 +6909,7 @@
     <comment>Controller panel — label menu, default map</comment>
   </data>
   <data name="ResetThisButtonInGameDescription" xml:space="preserve">
-    <value>Game ini akan kembali mengikuti pemetaan Di dalam game untuk tombol ini. Fungsi sekunder berlaku sama di semua game dan tetap dipertahankan.</value>
+    <value>Game ini akan kembali mengikuti pemetaan Di dalam game untuk tombol ini, termasuk fungsi sekundernya.</value>
     <comment>Controller panel — label menu, a game's map</comment>
   </data>
   <data name="ResetTheseButtons" xml:space="preserve">

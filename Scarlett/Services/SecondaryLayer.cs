@@ -12,7 +12,9 @@ namespace Scarlett.Services
     /// controller, presses the keys and runs the actions. It grew out of the unreleased "back button shortcuts" (a back
     /// button held with another button sends keys) and keeps their mechanism: a paddle in the role has the controller
     /// chip type F13 / F14, which is the only sign Scarlett gets that it is held, and the other button is read through
-    /// XInput. Kept free of Windows calls so it can be tested.
+    /// XInput. The functions are per map, like the buttons' own: the Global map's (ScarlettSettingsData.SecondaryFunctions)
+    /// everywhere, and a game's own (GameSecondaryFunctions) over them per button while that game is in front
+    /// (<see cref="InEffect"/>). The paddles' role is one for every map. Kept free of Windows calls so it can be tested.
     /// Known limit: Scarlett sits beside the controller, not between it and the game, so the button's own press still
     /// reaches the game (or app) while the paddle is held; only the button's ordinary keyboard key is replaced.
     /// </summary>
@@ -30,6 +32,41 @@ namespace Scarlett.Services
         public static bool IsKnownAction(string? action) =>
             action != null && action != HoldShortcuts.Nothing && Array.IndexOf(HoldShortcuts.Actions, action) >= 0;
 
+        /// <summary>
+        /// A game's own "nothing here": the button has no secondary in that game, whatever the Global map gives it. Only
+        /// a game's map keeps one (the Global map's nothing is no entry), stored as the action "none" so it is read back
+        /// the same; it is never <see cref="IsSet"/>, so it makes no chord.
+        /// </summary>
+        public static SecondaryFunction NothingHere() => new() { Action = HoldShortcuts.Nothing };
+
+        /// <summary>Whether a value is a game's own <see cref="NothingHere"/>.</summary>
+        public static bool IsNothingHere(SecondaryFunction? f) => f != null && KeyCombo.Key(f.Key) == 0 && f.Action == HoldShortcuts.Nothing;
+
+        /// <summary>
+        /// A button's secondary in a game: the game's own entry when it has one (a function, or <see cref="NothingHere"/>),
+        /// else the Global map's. Own: whether it came from the game's map. Value null: none anywhere. A game's entry
+        /// this version can't read counts as none of its own, so the button follows Global.
+        /// </summary>
+        public static (SecondaryFunction? Value, bool Own) Of(IReadOnlyDictionary<GamepadInputId, SecondaryFunction> global,
+            IReadOnlyDictionary<GamepadInputId, SecondaryFunction>? own, GamepadInputId button)
+        {
+            if (own != null && own.TryGetValue(button, out var mine) && (IsSet(mine) || IsNothingHere(mine))) return (mine, true);
+            return (global.TryGetValue(button, out var shared) && IsSet(shared) ? shared : null, false);
+        }
+
+        /// <summary>
+        /// The secondaries in effect in a game (own: its map's entries, null for none or outside games): the Global map's,
+        /// with the game's own over them per button. A button the game sets to <see cref="NothingHere"/> is left out.
+        /// </summary>
+        public static Dictionary<GamepadInputId, SecondaryFunction> InEffect(IReadOnlyDictionary<GamepadInputId, SecondaryFunction> global,
+            IReadOnlyDictionary<GamepadInputId, SecondaryFunction>? own)
+        {
+            var effect = new Dictionary<GamepadInputId, SecondaryFunction>();
+            foreach (var button in global.Keys.Concat(own?.Keys ?? Enumerable.Empty<GamepadInputId>()).Distinct())
+                if (Of(global, own, button).Value is { } f && IsSet(f)) effect[button] = f;
+            return effect;
+        }
+
         /// <summary>Whether at least one paddle is set to Secondary function (the layer is on).</summary>
         public static bool HasPaddle(IReadOnlyCollection<GamepadInputId> paddles) => paddles.Any(IsPaddle);
 
@@ -44,21 +81,26 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Set or (null / nothing in it) remove a button's secondary function. Paddles can't have one, and a value
-        /// holding both a key and an action keeps only the key.
+        /// holding both a key and an action keeps only the key. <paramref name="gameMap"/>: the secondaries are a game's
+        /// own, where <see cref="NothingHere"/> is kept (it hides the Global map's); elsewhere it removes the entry too.
         /// </summary>
-        public static void Set(Dictionary<GamepadInputId, SecondaryFunction> secondaries, GamepadInputId button, SecondaryFunction? value)
+        public static void Set(Dictionary<GamepadInputId, SecondaryFunction> secondaries, GamepadInputId button, SecondaryFunction? value,
+            bool gameMap = false)
         {
             if (IsPaddle(button) || button == GamepadInputId.Nothing) return;
             if (value != null && KeyCombo.Key(value.Key) != 0)
                 secondaries[button] = new SecondaryFunction { Key = value.Key };
             else if (value != null && IsKnownAction(value.Action))
                 secondaries[button] = new SecondaryFunction { Action = value.Action };
+            else if (gameMap && IsNothingHere(value))
+                secondaries[button] = NothingHere();
             else secondaries.Remove(button);
         }
 
         /// <summary>
-        /// The chords to watch for. maskOf gives the XInput bit a button shows up as in the current map (0: it can't be
-        /// seen, for example a button set to send nothing there), so those are skipped.
+        /// The chords to watch for, from the secondaries of the map in front (<see cref="InEffect"/>). maskOf gives the
+        /// XInput bit a button shows up as in the current map (0: it can't be seen, for example a button set to send
+        /// nothing there), so those are skipped, as is a game's <see cref="NothingHere"/>.
         /// </summary>
         public static List<Chord> Build(IReadOnlyDictionary<GamepadInputId, SecondaryFunction> secondaries, Func<GamepadInputId, uint> maskOf)
         {
