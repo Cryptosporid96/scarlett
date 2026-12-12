@@ -492,7 +492,7 @@ namespace Scarlett.Layout
                     ["home"] = new Dictionary<string, string?>(StringComparer.Ordinal)
                     {
                         ["items"] = "home.games", ["selected"] = "home.selected", ["previous"] = "home.previous", ["next"] = "home.next",
-                        ["activate"] = "home.open", ["y"] = "home.close", ["tile"] = "home-tile",
+                        ["activate"] = "home.open", ["x"] = "home.close", ["y"] = "home.suspend", ["tile"] = "home-tile",
                     },
                 },
             },
@@ -599,6 +599,7 @@ namespace Scarlett.Layout
         private static readonly string[] QuickResumeActions =
         {
             "home.quick-resume.previous", "home.quick-resume.next", "home.quick-resume.select", "home.quick-resume.open", "home.quick-resume.close",
+            "home.quick-resume.suspend",
         };
 
         private static readonly string[] GamePageFeeds =
@@ -654,18 +655,20 @@ namespace Scarlett.Layout
                 new[]
                 {
                     Required("home.previous"), Required("home.next"), Place("home.select"), Required("home.open"), Required("home.close"),
-                    Required("home.library"),
+                    Optional("home.suspend"), Required("home.library"),
                     // Required with the strip or the panel: while either Quick Resume part is in the layout.
                     new ActionSpec("home.quick-resume.previous", true, QuickResumeParts),
                     new ActionSpec("home.quick-resume.next", true, QuickResumeParts),
                     Place("home.quick-resume.select"),
                     new ActionSpec("home.quick-resume.open", true, QuickResumeParts),
                     new ActionSpec("home.quick-resume.close", true, QuickResumeParts),
+                    Optional("home.quick-resume.suspend"),
                 },
                 Part(QuickResumeDock, true, QuickResumeActions),
                 Part("home.hero.source"), Part("home.hero.title"), Part("home.hero.meta"), Part("home.hero.friends"),
-                // Play (or Resume) and Options: A plays or opens the Library from the Full library tile, Y closes the game.
-                Part("home.hero.buttons", true, "home.open", "home.close", "home.library"),
+                // Play (or Resume) and Options: A plays or opens the Library from the Full library tile, X closes the game and
+                // Y suspends it while it runs.
+                Part("home.hero.buttons", true, "home.open", "home.close", "home.suspend", "home.library"),
                 Part("home.hero.stats"),
                 Part(QuickResumeStrip, true, QuickResumeActions),
                 Part("home.jumpLabel"), Part("home.empty")),

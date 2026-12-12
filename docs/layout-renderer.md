@@ -156,7 +156,7 @@ variants (by screen shape) can be added later without breaking a layout that has
             "up": { "id": "buttons", "when": { "feed": "home.on-game" } }, "down": "row", "back": "row" },
           { "type": "part", "name": "home.jumpLabel", "margin": [64, 0, 0, 0] },
           { "type": "carousel", "id": "row", "height": 232, "items": "home.games", "selected": "home.selected",
-            "previous": "home.previous", "next": "home.next", "activate": "home.open", "y": "home.close", "tile": "home-tile",
+            "previous": "home.previous", "next": "home.next", "activate": "home.open", "x": "home.close", "y": "home.suspend", "tile": "home-tile",
             "up": ["strip", { "id": "buttons", "when": { "feed": "home.on-game" } }] } ] },
         { "type": "part", "name": "home.empty", "align": "center" }
       ]
@@ -169,7 +169,7 @@ This is the package's `layouts/home.json` (`Scarlett/Themes/scarlett.default/`),
 ShellPage.xaml had: the `layer` is `HomeView`'s single cell, with the Quick Resume panel, the hero, the bottom stack
 and the empty text back to front. Quick Resume is two parts, the strip and the panel (the dock); each shows itself
 only when the player's Quick Resume setting picks it, so the layout places both and needs no `when`. The hero's
-buttons carry `home.open`, `home.close` and `home.library` themselves (A on the Full library tile opens the
+buttons carry `home.open`, `home.close`, `home.suspend` and `home.library` themselves (A on the Full library tile opens the
 Library), and each Quick Resume part carries Quick Resume's actions. The parts keep their own look in the XAML (the
 source pill's and the title box's heights among it: Home's code sizes the title box itself on a short screen); what
 placed them is now the layout's.
@@ -1116,7 +1116,7 @@ written from it in step 11 is [theme-authoring.md](theme-authoring.md). In short
 | `spacer` | no | no | |
 | `button` | yes (its content) | yes | `activate`, `x`, `y`, `menu`, `text`, `radius` (the highlight's ring follows it) |
 | `template` | no | no | `data` (a feed); the template is its `name` |
-| `carousel` | no | yes | `items`, `selected`, `tile`, `spacing`, `focusScale`, `previous`, `next`, `activate`, `x`, `y`, `menu`. On Home with `items` `home.games` (or none) it is Home's own row (`LayoutCatalog.IsHomeRow`), with only Home's values: `selected` `home.selected`, `previous` `home.previous`, `next` `home.next`, `activate` `home.open`, `y` `home.close`, `tile` `home-tile`; anything else is an error that says it isn't available yet. Anywhere else it is drawn from its `tile` (a template from JSON whose root gives its `width`) on a feed of items (`LayoutCatalog.FeedItems`: games, store games or friends, section 4), `spacing` apart, with the surface's own actions, which must take nothing or its item (section 4); `focusScale` is the row's only. A feed that isn't one of items is an error that names those of the surface, or says it has none |
+| `carousel` | no | yes | `items`, `selected`, `tile`, `spacing`, `focusScale`, `previous`, `next`, `activate`, `x`, `y`, `menu`. On Home with `items` `home.games` (or none) it is Home's own row (`LayoutCatalog.IsHomeRow`), with only Home's values: `selected` `home.selected`, `previous` `home.previous`, `next` `home.next`, `activate` `home.open`, `x` `home.close`, `y` `home.suspend`, `tile` `home-tile`; anything else is an error that says it isn't available yet. Anywhere else it is drawn from its `tile` (a template from JSON whose root gives its `width`) on a feed of items (`LayoutCatalog.FeedItems`: games, store games or friends, section 4), `spacing` apart, with the surface's own actions, which must take nothing or its item (section 4); `focusScale` is the row's only. A feed that isn't one of items is an error that names those of the surface, or says it has none |
 | `coverGrid` | no | yes | `items`, `selected`, `tile`, `activate`, `x`, `y`, `menu`. For now only on the Library, as its grid: `items` `library.tiles`, `activate` `library.open`, `x` `library.sort.set`; anything else is an error |
 | `shelves` | no | yes | `items`, `tile`, `activate`, `x`, `y`, `menu`. For now only the Store's and Game Pass's own, as their shelves: on the Store `items` `store.sections`, `activate` `store.open`; on Game Pass `items` `gamepass.shelves`, `activate` `gamepass.open`, `x` `gamepass.all` |
 | `list` | no | yes | `items` (a feed of items, section 4), `selected` (a place), `itemTemplate` (a template from JSON), `orientation`, `spacing`, `cursor` (`glide` or `snap`: how the cursor travels along it; left out, the theme's `listCursor`), `previous`, `next`, `activate`, `x`, `y`, `menu`, and a `trailing` node drawn after the items and picked when `selected` equals the item count (Home's Full library place). At most `LayoutLimits.MaxListItems` (30) items are drawn; there is no virtualisation yet |
