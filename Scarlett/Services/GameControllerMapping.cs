@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace Scarlett.Services
 {
@@ -227,6 +228,8 @@ namespace Scarlett.Services
                         try { AllyController.Apply(null, triggers, force, feel); }
                         catch (Exception ex) { DebugLogger.Log("[Ally] trigger ranges failed: " + ex.Message); }
                     });
+                _chipOutputs = null;
+                EndSilence();
                 return;
             }
             bool desktop = _desktop && !inGame;
@@ -242,10 +245,114 @@ namespace Scarlett.Services
                 });
             LogOnce(ref _paddleLog, $"[Keys] paddles written: left {PaddleText(snapshot[GamepadInputId.BackLeft])}, "
                 + $"right {PaddleText(snapshot[GamepadInputId.BackRight])}");
+            _chipOutputs = snapshot;
             _ = System.Threading.Tasks.Task.Run(() =>
             {
                 try { AllyController.Apply(id => snapshot[id], triggers, force, feel); }
                 catch (Exception ex) { DebugLogger.Log("[Ally] mapping failed: " + ex.Message); }
+            });
+            // A hold in progress ends with the context: the buttons are written as this map has them (above), and the
+            // next poll starts keeping them back again if the paddle is still held.
+            EndSilence();
+            _silenceAsked = false;
+        }
+
+        // ------------------------------------------------------------------ keeping a button's own press back (SecondarySilence)
+
+        /// <summary>What ApplyChip last wrote to the chip for each button (null: Scarlett isn't writing it). Read by the silence writer.</summary>
+        private volatile IReadOnlyDictionary<GamepadInputId, AllyController.Output>? _chipOutputs;
+        /// <summary>The buttons kept back while the paddle is held in the map in front, and their stand-in keys.</summary>
+        private volatile IReadOnlyDictionary<GamepadInputId, ushort> _silencePlan = new Dictionary<GamepadInputId, ushort>();
+        /// <summary>The chip should have the buttons kept back (UI thread writes; the silence writer reads).</summary>
+        private volatile bool _silenceWanted;
+        /// <summary>What the silence writer last wrote: the buttons kept back, or the map.</summary>
+        private volatile bool _silenceWritten;
+        /// <summary>The silence writer is running (1), so a change is picked up by it rather than starting another.</summary>
+        private int _silenceWriter;
+        /// <summary>SecondaryKeyHook's token for the hold in progress (or the last one), ended once the chip has its map back.</summary>
+        private volatile int _silenceToken;
+        /// <summary>Whether the buttons can be kept back was asked for this press of the paddle (once per press: see UpdateSilence).</summary>
+        private bool _silenceAsked;
+        private string? _silenceBlockedLog;
+        private int _silenceLogs;
+        private const int SilenceLogBudget = 12;
+
+        /// <summary>
+        /// Keep the buttons back while a Secondary-function paddle is held, and give them back when it is let go (see
+        /// <see cref="SecondarySilence"/>). UI thread, on every poll.
+        /// </summary>
+        private void UpdateSilence(bool layerHeld)
+        {
+            if (!layerHeld) _silenceAsked = false;
+            if (layerHeld && !_silenceWanted && !_silenceAsked)
+            {
+                _silenceAsked = true;
+                var plan = _silencePlan;
+                // Asked once per press of the paddle: the frozen-game check looks at the frozen processes.
+                string? blocked = SecondarySilence.Blocked(SettingsStore.Data.SecondaryHidesOwnPress, plan.Count, _chipOutputs != null,
+                    SecondaryKeyHook.Ready, QuickResume.HasSuspendedGames);
+                if (blocked != null)
+                {
+                    if (_silenceBlockedLog != blocked && plan.Count > 0)
+                        DebugLogger.Log($"[Keys] the buttons' own presses still reach the game while the paddle is held: {blocked}");
+                    _silenceBlockedLog = blocked;
+                    _silenceWanted = false;
+                    return;
+                }
+                _silenceBlockedLog = null;
+                _silenceToken = SecondaryKeyHook.Use(plan.Values);
+                _silenceWanted = true;
+                WriteSilence();
+            }
+            else if (!layerHeld && _silenceWanted) EndSilence();
+        }
+
+        /// <summary>Give the buttons back to the map, if they are kept back. The hook keeps taking their keys until the chip has the map again.</summary>
+        private void EndSilence()
+        {
+            if (!_silenceWanted && !_silenceWritten) return;
+            _silenceWanted = false;
+            WriteSilence();
+        }
+
+        /// <summary>
+        /// Bring the chip to what <see cref="_silenceWanted"/> says, off the UI thread, one write at a time: a change
+        /// made while a write is under way is picked up when it ends, so the last one wins and the map always comes back.
+        /// Only the pairs that differ from what the chip has are written (AllyController.Apply).
+        /// </summary>
+        private void WriteSilence()
+        {
+            if (Interlocked.Exchange(ref _silenceWriter, 1) == 1) return;
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                while (true)
+                {
+                    bool want = _silenceWanted;
+                    int token = _silenceToken;
+                    var normal = _chipOutputs;
+                    try
+                    {
+                        if (normal != null)
+                        {
+                            var outputs = want ? SecondarySilence.Outputs(normal, _silencePlan, key => new AllyController.Output(GamepadInputId.Nothing, key)) : normal.ToDictionary(e => e.Key, e => e.Value);
+                            var watch = System.Diagnostics.Stopwatch.StartNew();
+                            bool ok = AllyController.Apply(id => outputs.TryGetValue(id, out var o) ? o : new AllyController.Output(id, 0));
+                            if (_silenceLogs < SilenceLogBudget)
+                            {
+                                _silenceLogs++;
+                                DebugLogger.Log(want
+                                    ? $"[Keys] kept back from the game while the paddle is held: {string.Join(", ", _silencePlan.Keys)} ({watch.ElapsedMilliseconds} ms{(ok ? "" : ", NOT WRITTEN")})"
+                                    : $"[Keys] the buttons are the map's again ({watch.ElapsedMilliseconds} ms{(ok ? "" : ", NOT WRITTEN")})");
+                            }
+                        }
+                    }
+                    catch (Exception ex) { DebugLogger.Log("[Keys] keeping the buttons back failed: " + ex.Message); }
+                    _silenceWritten = want && normal != null;
+                    // The keys stop being taken only once the chip no longer types them (a press in between would reach the game).
+                    if (!want) SecondaryKeyHook.Stop(token);
+                    Volatile.Write(ref _silenceWriter, 0);
+                    if (_silenceWanted == want || Interlocked.Exchange(ref _silenceWriter, 1) == 1) break;
+                }
             });
         }
         // ------------------------------------------------------------------ log
@@ -414,6 +521,11 @@ namespace Scarlett.Services
             if (SecondaryLayerActive)
                 _chords.AddRange(SecondaryLayer.Build(SecondariesOf(game),
                     other => Buttons.FirstOrDefault(b => b.Id == (game != null ? OutputOf(game, other) : other)).Mask));
+            // The buttons to keep back while the paddle is held (only where Scarlett writes the chip), and the hook that
+            // takes their stand-in keys, set while there are any.
+            _silencePlan = HardwareRemappingAvailable && !PowerService.ThirdPartyHasButtons && SettingsStore.Data.SecondaryHidesOwnPress
+                ? SecondarySilence.Plan(_chords, AllyController.Remappable) : new Dictionary<GamepadInputId, ushort>();
+            SecondaryKeyHook.Arm(_silencePlan.Count > 0);
             // XInput gave Scarlett nothing on the Ally, with a game in front and with Scarlett itself in front: the
             // controller's raw reports reach Scarlett either way (BackgroundGamepad, as gyro aim and desktop controls).
             BackgroundGamepad.SetMappingActive(_bindings.Count > 0 || _chords.Count > 0);
@@ -523,6 +635,7 @@ namespace Scarlett.Services
             // Either Secondary-function paddle (or both) holds the one shared layer; on a device whose back buttons hold
             // it, any of those with the role (read by AllyButtons as the controller reports them).
             bool layerHeld = _chords.Count > 0 && (HardwareRemappingAvailable ? _backsDown.Any(IsSecondaryPaddle) : AllyButtons.DeviceLayerHeld);
+            if (HardwareRemappingAvailable) UpdateSilence(layerHeld);
             uint xinput = 0, raw = 0;
             // XInput where Windows delivers it (on the Ally it gave nothing, even with Scarlett in front), OR-ed with the
             // controller's raw reports, which arrive whatever is in front. A trigger counts past half travel.
@@ -541,6 +654,8 @@ namespace Scarlett.Services
                 if (reading.RightTrigger > 0.5) raw |= 1 << 17;
             }
             uint pressed = xinput | raw;
+            // Buttons kept back from the game type stand-in keys instead, which the hook takes and reports.
+            if (_silenceWanted) pressed |= SecondarySilence.PressedMask(_chords, _silencePlan, SecondaryKeyHook.IsDown);
             LogPress(layerHeld, xinput, raw);
 
             _desired.Clear();
@@ -595,7 +710,8 @@ namespace Scarlett.Services
         /// </summary>
         private void RestoreChipForExit()
         {
-            if (!HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons || (!_chipDesktop && !BackButtons.Any(b => UsesSentinel(null, b)))) return;
+            if (!HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons
+                || (!_chipDesktop && !_silenceWanted && !_silenceWritten && !BackButtons.Any(b => UsesSentinel(null, b)))) return;
             var snapshot = AllyController.Remappable.Concat(BackButtons).Distinct().ToDictionary(id => id, id =>
             {
                 if (!AllyController.IsBackButton(id)) return new AllyController.Output(id, 0);
@@ -617,8 +733,12 @@ namespace Scarlett.Services
             BackgroundGamepad.SetMappingActive(false);
             if (_instance == this) _instance = null;
             Release();
+            // A keep-back write under way finishes first, so the one below is the chip's last.
+            _silenceWanted = false;
+            for (int i = 0; i < 50 && Volatile.Read(ref _silenceWriter) != 0; i++) Thread.Sleep(10);
             RestoreChipForExit();
             _exited = true;
+            SecondaryKeyHook.Arm(false);
         }
 
         [StructLayout(LayoutKind.Sequential)]

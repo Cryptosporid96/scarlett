@@ -294,11 +294,30 @@ namespace Scarlett.Services
         public const string SecondaryControllerButtonReasonKey = "SecondaryControllerButtonUnavailable";
 
         /// <summary>
-        /// The known limit, to state once near the layer: the button's own press still reaches the game (or app) while the
-        /// paddle is held; only its ordinary keyboard key is replaced. Where back buttons hold the layer, the same said
-        /// for them (experimental).
+        /// What the game gets while the layer is held, to state once near it: on the chip's Allys, nothing from the
+        /// buttons with a secondary while <see cref="SecondaryHidesOwnPress"/> is on, else their own press, with only
+        /// their ordinary keyboard key replaced. Where back buttons hold the layer (a Legion Go), their own press always
+        /// (experimental).
         /// </summary>
-        public static string SecondaryLimitKey => ChipRemapping ? "SecondaryOwnPressStillReachesGame" : "SecondaryBackButtonNote";
+        public static string SecondaryLimitKey => !ChipRemapping ? "SecondaryBackButtonNote"
+            : SecondaryHidesOwnPress ? "SecondaryOwnPressHidden" : "SecondaryOwnPressStillReachesGame";
+
+        /// <summary>The same for one button: the triggers can't be kept back (the chip doesn't remap them), so their own press still reaches the game.</summary>
+        public static string SecondaryLimitKeyFor(GamepadInputId id) =>
+            ChipRemapping && SecondaryHidesOwnPress && !AllyController.Remappable.Contains(id) ? "SecondaryOwnPressStillReachesGame" : SecondaryLimitKey;
+
+        /// <summary>
+        /// On the chip's Allys: while a Secondary-function paddle is held, the buttons with a secondary send nothing to the
+        /// game (SecondarySilence). Experimental, on by default, one setting for every map.
+        /// </summary>
+        public static bool SecondaryHidesOwnPress => SettingsStore.Data.SecondaryHidesOwnPress;
+
+        public static void SetSecondaryHidesOwnPress(bool on)
+        {
+            if (SettingsStore.Data.SecondaryHidesOwnPress == on) return;
+            SettingsStore.Data.SecondaryHidesOwnPress = on;
+            SettingsStore.Save();
+        }
 
         /// <summary>Paddles set to Secondary function (empty without chip remapping, where there are none to set).</summary>
         public static IReadOnlyList<GamepadInputId> SecondaryPaddles =>
@@ -407,7 +426,7 @@ namespace Scarlett.Services
                 if (!slotOk.Available)
                     return new SlotOptions(slotOk, null, slotOk, slotOk, slotOk, slotOk, slotOk, slotOk, slotOk, Array.Empty<GamepadInputId>(), null);
                 // A button that sends nothing in this map can't be seen pressed, so its secondary can't start there.
-                string note = GameControllerMapping.OutputOf(map, id) == GamepadInputId.Nothing ? "SecondaryNeedsAPress" : SecondaryLimitKey;
+                string note = GameControllerMapping.OutputOf(map, id) == GamepadInputId.Nothing ? "SecondaryNeedsAPress" : SecondaryLimitKeyFor(id);
                 return new SlotOptions(Availability.Yes, SecondaryLayerActive ? null : "SecondaryInactive",
                     Availability.Yes, Availability.Yes, Availability.No(SecondaryControllerButtonReasonKey), Availability.Yes,
                     Availability.Yes, Availability.No("SecondaryFunctionIsForPaddles"),

@@ -2081,7 +2081,7 @@
     <value>Mientras mantienes este botón, los demás botones hacen su función secundaria. Se aplica a todos los juegos.</value>
   </data>
   <data name="SecondaryBackButtonNote" xml:space="preserve">
-    <value>Experimental: en una Legion Go, los botones del mando conservan su propia pulsación, así que el juego la sigue recibiendo junto a la función secundaria.</value>
+    <value>Experimental: en una Legion Go, un botón pulsado mientras mantienes el botón trasero sigue llegando al juego como él mismo, y además se ejecuta su función secundaria.</value>
   </data>
   <data name="SecondaryFunctionHoldAnyOf0" xml:space="preserve">
     <value>Función secundaria: mantén cualquiera de {0}</value>
@@ -2715,5 +2715,14 @@
   <data name="XboxAppInsteadOfGame" xml:space="preserve">
     <value>Xbox no inició el juego por sí mismo y abrió su página en la aplicación Xbox. Muéstrala para iniciar el juego desde ahí.</value>
     <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="SecondaryHideOwnPress" xml:space="preserve">
+    <value>Ocultar al juego la pulsación propia de los botones (experimental)</value>
+  </data>
+  <data name="SecondaryHideOwnPressDescription" xml:space="preserve">
+    <value>Mientras mantienes el botón trasero, un botón con función secundaria no envía nada al juego, así que solo se ejecuta su función secundaria. Los gatillos, View y Menu siguen llegando al juego. Igual en todos los mapas.</value>
+  </data>
+  <data name="SecondaryOwnPressHidden" xml:space="preserve">
+    <value>Mientras mantienes el botón trasero, los botones con función secundaria no envían nada al juego. Solo se ejecutan sus funciones secundarias.</value>
   </data>
 </root>

@@ -148,6 +148,12 @@ namespace Scarlett.Models
         /// </summary>
         public Dictionary<GamepadInputId, SecondaryFunction> SecondaryFunctions { get; set; } = new();
         /// <summary>
+        /// While a Secondary-function paddle is held, the buttons with a secondary function in the map in front send
+        /// nothing to the game (SecondarySilence). Experimental; on unless turned off, and settings saved before it
+        /// existed read as on.
+        /// </summary>
+        public bool SecondaryHidesOwnPress { get; set; } = true;
+        /// <summary>
         /// Games' own secondary functions, by game key, each over <see cref="SecondaryFunctions"/> per button (as
         /// <see cref="GameControllerMaps"/> is over <see cref="DefaultControllerMap"/>). An entry with the action "none"
         /// (SecondaryLayer.NothingHere) is the game's own nothing, which hides the Global map's; a button without an
