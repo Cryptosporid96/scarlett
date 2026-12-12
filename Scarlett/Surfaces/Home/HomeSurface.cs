@@ -1067,7 +1067,7 @@ namespace Scarlett.Surfaces
                 front.Source = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
             front.Opacity = path != null ? 1 : 0;
             back.Opacity = 0;
-            ShowWholeArtFor(path);
+            ShowFramedArtFor(path);
         }
 
         private void HomeInput(PadButton b)
@@ -1624,9 +1624,9 @@ namespace Scarlett.Surfaces
             // puts it beside its tabs (Blades), so the art shows whole there too.
             var backdrop = HeroHost.Parent as FrameworkElement;
             double across = backdrop is { ActualWidth: > 0 } ? backdrop.ActualWidth : width;
-            // Shown whole (Blades), the art and its blur fill all of Home, and the banner's fade darkens its lower half;
-            // otherwise the banner is as tall as BannerFit makes it.
-            HeroHost.Height = _wholeArt && backdrop is { ActualHeight: > 0 } ? backdrop.ActualHeight : BannerFit.Height(across, height);
+            // Framed (Blades), the card and its tinted background fill all of Home; otherwise the banner is as tall as
+            // BannerFit makes it.
+            HeroHost.Height = _framedArt && backdrop is { ActualHeight: > 0 } ? backdrop.ActualHeight : BannerFit.Height(across, height);
 
             double top = _heroCompact ? 84 : 124, spacing = _heroCompact ? 8 : 12, logo = _heroCompact ? 92 : 120;
             double fontSize = _heroCompact ? TypeRamp.Spotlight : TypeRamp.Hero, lineHeight = _heroCompact ? 44 : 52;
@@ -1638,8 +1638,30 @@ namespace Scarlett.Surfaces
             double fromSpacing = Math.Min(shortBy / 4, spacing - 4); // four gaps between the hero's lines
             logo -= fromLogo;
 
-            HeroPanel.Margin = new Thickness(64, top - fromTop, 0, 0);
-            HeroPanel.Spacing = spacing - fromSpacing;
+            double gap = spacing - fromSpacing;
+            if (_framedArt)
+            {
+                // The logo on the card's lower left, the line and the buttons under the card. The lines under it: the meta
+                // line, the friends' line when it shows, then the buttons (46 tall, 6 below the line above them).
+                double line = HeroMeta.ActualHeight > 0 ? HeroMeta.ActualHeight : 24;
+                double under = line + (HeroFriendActivity.Visibility == Visibility.Visible ? line + gap : 0) + gap + 6 + 46;
+                var (cardWidth, cardHeight) = FitFramedArt(across, height, under);
+                double cardBottom = HomeFramedArt.Top + cardHeight;
+                // The logo sits on the card, so a small card (16:9 art held short) gets a smaller logo.
+                logo = HomeFramedArt.LogoHeight(logo, cardHeight);
+                HeroLogo.MaxWidth = HomeFramedArt.LogoWidth(cardWidth);
+                double pill = HeroSourcePill.Visibility == Visibility.Visible ? HeroSourcePill.Height + gap : 0;
+                double logoTop = cardBottom - HomeFramedArt.LogoAbove - logo;
+                HeroPanel.Margin = new Thickness(HomeFramedArt.Side + HomeFramedArt.LogoInset, logoTop - pill, 0, 0);
+                HeroMeta.Margin = new Thickness(0, HomeFramedArt.LogoAbove + HomeFramedArt.BelowCard - gap, 0, 0);
+            }
+            else
+            {
+                HeroPanel.Margin = new Thickness(64, top - fromTop, 0, 0);
+                HeroMeta.Margin = new Thickness(0);
+                HeroLogo.MaxWidth = HomeFramedArt.BannerLogoWidth;
+            }
+            HeroPanel.Spacing = gap;
             HeroLogoBox.Height = logo;
             HeroLogo.MaxHeight = logo;
             HeroTitle.FontSize = fontSize;
