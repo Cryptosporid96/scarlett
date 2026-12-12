@@ -123,7 +123,11 @@ namespace Scarlett.Controls
         public ShelfView()
         {
             _content.Children.Add(_rows);
-            _scroll.Content = _content;
+            // In a holder, so the clip below goes on the content's own visual, which the scroller moves with its holder.
+            _scroll.Content = new Grid { Children = { _content } };
+            // Scrolled, nothing is drawn above the shelves' own top: the scroller reaches GlowTop above it, and the cards'
+            // names and glows were drawn there, into the search bar. At rest the top row's glow still reaches up.
+            ScrollTopClip.Apply(_content, _scroll, GlowTop, GlowTop);
             _scroll.ViewChanged += (_, e) =>
             {
                 // Gliding up to the header brings no tile into view (the rows only leave at the bottom), so which tiles show
