@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Desktop controls in the Start menu.** Desktop controls switched fully off the moment Start opened (Windows drives
+  Start with the controller itself), so the pointer froze. Over Start, Search and the notification centre the
+  pointer and the mouse buttons now keep working, while the D-pad, A, B and the left stick are left to Windows, so
+  nothing acts twice. Quick settings keeps full desktop controls. Reported by Don_Mystery [LOFT] on Discord.
 - **Opening Armoury Crate while Scarlett controls performance.** Scarlett switches Armoury Crate's services off when
   it takes over, so Armoury Crate kept asking for administrator approval and asking again each time it was reopened.
   Now, when Armoury Crate opens, Scarlett offers to hand performance control to it (one approval, which turns its

@@ -162,6 +162,77 @@ namespace Scarlett.Tests
             Assert.False(Decide(Edge with { ProgramPath = @"C:\Moonlight\Moonlight.exe" }).On);
         }
 
+        private static readonly DesktopFacts Start = new()
+        {
+            ProcessId = 4321, ProgramPath = @"C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe",
+            WindowClass = "Windows.UI.Core.CoreWindow",
+        };
+
+        [Fact]
+        public void WindowsOwnSurfacesKeepOnlyThePointer()
+        {
+            foreach (var path in new[]
+            {
+                Start.ProgramPath!,
+                @"C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe",
+                @"C:\Windows\SystemApps\ShellExperienceHost_cw5n1h2txyewy\ShellExperienceHost.exe",
+            })
+            {
+                var d = Decide(Start with { ProgramPath = path });
+                Assert.True(d.On);
+                Assert.True(d.PointerOnly);
+                Assert.False(d.CountsAsGame);
+                Assert.True(d.CanToggle);
+            }
+        }
+
+        [Fact]
+        public void QuickSettingsKeepsFullDesktopControls()
+        {
+            var d = Decide(Start with { ProgramPath = @"C:\Windows\System32\ShellHost.exe", WindowClass = "ControlCenterWindow" });
+            Assert.True(d.On);
+            Assert.False(d.PointerOnly);
+        }
+
+        [Fact]
+        public void PointerOnlyNeedsTheirWindowClass()
+        {
+            // Another window of the same programs is not one of the surfaces.
+            Assert.False(Decide(Start with { WindowClass = "SomethingElse" }).PointerOnly);
+        }
+
+        [Fact]
+        public void TheOffAndOnListsStillDecideOverStart()
+        {
+            var off = new DesktopControlsSettings();
+            off.OffApps.Add("startmenuexperiencehost.exe");
+            Assert.False(Decide(Start, off).On);
+            var on = new DesktopControlsSettings();
+            on.OnApps.Add("startmenuexperiencehost.exe");
+            var d = Decide(Start, on);
+            Assert.True(d.On);
+            Assert.False(d.PointerOnly);
+        }
+
+        [Fact]
+        public void PointerOnlyKeepsTheMouseAndDropsTheRest()
+        {
+            var settings = new DesktopControlsSettings();
+            var only = DesktopControls.PointerOnlySettings(settings);
+            foreach (var id in DesktopMap.Buttons)
+            {
+                var kind = DesktopMap.KindOf(DesktopMap.Get(only, id));
+                if (DesktopMap.KindOf(DesktopMap.Get(settings, id)) == DesktopFunctionKind.Mouse) Assert.Equal(DesktopFunctionKind.Mouse, kind);
+                else Assert.Equal(DesktopFunctionKind.Nothing, kind);
+            }
+            Assert.Equal(DesktopFunctionKind.Mouse, DesktopMap.KindOf(DesktopMap.Get(only, GamepadInputId.RT)));
+            Assert.Equal(DesktopFunctionKind.Nothing, DesktopMap.KindOf(DesktopMap.Get(only, GamepadInputId.DPadUp)));
+            Assert.Equal(DesktopMap.StickNothing, DesktopMap.StickMode(only, left: true));
+            Assert.Equal(DesktopMap.StickPointer, DesktopMap.StickMode(only, left: false));
+            // The saved settings are left as they are.
+            Assert.Equal(DesktopFunctionKind.Key, DesktopMap.KindOf(DesktopMap.Get(settings, GamepadInputId.DPadUp)));
+        }
+
         [Fact]
         public void SteamIsADesktopAppUntilBigPictureFillsTheScreen()
         {
