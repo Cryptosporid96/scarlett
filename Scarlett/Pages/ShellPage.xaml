@@ -67,7 +67,7 @@
                         <Image x:Name="HeroB" Stretch="UniformToFill" VerticalAlignment="Top" Opacity="0"/>
                         <Rectangle Fill="{x:Bind s:BannerFit.Fade()}"/>
                     </Grid>
-                    <Rectangle>
+                    <Rectangle x:Name="HeroLegibility">
                         <Rectangle.Fill>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                 <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 224)}" Offset="0"/>
