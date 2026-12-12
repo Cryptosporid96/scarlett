@@ -5,7 +5,7 @@ done apart from what its Progress notes leave for later (`gamemenu.tile`, `hud.m
 notice; `home.shelf` came with phase 4's last step). Phase 4 has started: its design is agreed, its first three steps are built (Home is drawn from its layout, and
 in Debug builds a development theme draws Home as a list and switches with Scarlett Default while it runs) and so is
 the first two parts of step 4 (the frame around every screen is drawn from its layout, and the cursor moves by the
-layouts' named moves through one focus manager; [layout-renderer.md](layout-renderer.md)). Phases 5 and 6 aren't started.
+layouts' named moves through one focus manager; [layout-renderer.md](layout-renderer.md)). Phase 5 has started ([theme-packages.md](theme-packages.md)), and so has phase 6 ([plugins.md](plugins.md)).
 
 This document covers the refactor that has to come first, the layers it creates, what themes and plugins can
 change at each stage, and the order to ship it in. [extension-design.md](extension-design.md) covers package
@@ -245,7 +245,9 @@ The host gives a plugin:
 - `scarlett.events.on(...)`.
 - `scarlett.actions.run("game.open", id)`. `game.launch` needs its permission and always goes through Scarlett's own launch path.
 
-There's no file system access, no process launch, and no access to power, Quick Resume, accounts or tokens.
+There's no file system access, no process launch, and no access to Quick Resume, accounts or tokens. Power (TDP and
+performance mode within the device's safe range) is reachable only through the `hook.power` hook, approved on its own
+(decided 2026-12-12; [plugins.md](plugins.md)).
 
 Limits per call: time budget (for example 250 ms for UI callbacks and 10 s for background work), memory cap,
 reply size cap. A plugin that breaks a limit three times is disabled with a toast and stays disabled until the user
@@ -578,7 +580,8 @@ Branch `themes-v1`. The first phase users see.
 - Publish the authoring kit: JSON schemas, the surface contract reference, a validator that reports errors by file and field, both official themes as sample sources, **Export a copy** under a new ID, and hot reload in DevPreview.
 
 ### Phase 6: plugin runtime v1
-Branch `plugins-v1`.
+Branch `plugins-v1`. The agreed design, its API, permissions, hooks and the order of its steps are in
+[plugins.md](plugins.md); its step 1 (the runtime and a Quick access tab) is built.
 - Add the Jint host, manifest validation, the permission prompt, enable/disable/update/rollback, and payload hash bound to approval.
 - Open these contribution points: `library.collection`, `home.shelf`, `game.action`, the plugin's own settings page, `events`, `storage`, and `fetch` restricted to declared domains. Plugin content is rendered with the active theme's templates.
 - Sample plugins: Backlog Sampler (collection), "Finish next" (shelf using play time), "Open on SteamDB" (game action that opens a URL through the host).
@@ -616,4 +619,7 @@ Branch `plugins-v1`.
 
 1. ~~Plugin runtime~~: decided 2026-12-07, sandboxed JS (Jint). Per-architecture executables may come later for heavy plugins over the same JSON contract.
 2. ~~Theme scope~~: decided 2026-12-07, full layout reskins in the first theme release.
-3. Network access for plugins in v1: domain-restricted `fetch` (recommended) or none.
+3. ~~Network access for plugins in v1~~: decided 2026-12-12, domain-restricted `fetch`: https only, to the domains the
+   manifest declares, shown when the plugin is turned on ([plugins.md](plugins.md)).
+4. ~~Power for plugins~~: decided 2026-12-12, allowed through the `hook.power` hook (TDP and performance mode within the
+   device's safe range), approved on its own. This reverses principle 5's "power controls stay host-only" for that hook.

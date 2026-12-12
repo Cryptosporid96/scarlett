@@ -107,8 +107,8 @@ namespace Scarlett.Pages
             new StickLightingSettingsRows(context).Register();
             new ConnectionsSettingsRows(context, _livingRoom).Register();
             new UpdatesSettingsRows(context).Register();
-            // Themes are imported through the add-game file browser.
-            _extensionsSettings = new ExtensionsSettingsRows(context, _addGame);
+            // Themes and plugins are imported through the add-game file browser.
+            _extensionsSettings = new ExtensionsSettingsRows(context, _addGame, _session.Plugins);
             _extensionsSettings.Register();
             // A .scarlett-theme file opened from outside (step 6's file type association) opens its import page.
             Lifetime.On(() => Extensions.ActiveTheme.ImportRequested += OpenThemeFile, () => Extensions.ActiveTheme.ImportRequested -= OpenThemeFile,
@@ -217,10 +217,10 @@ namespace Scarlett.Pages
 
         private void OpenSettings() => OpenSettingsAt(null);
 
-        /// <summary>A theme file opened from outside Scarlett: Settings → Extensions, then the file's import page.</summary>
+        /// <summary>A theme or plugin file opened from outside Scarlett: Settings → Extensions, then the file's import page.</summary>
         private void OpenThemeFile(string path)
         {
-            DebugLogger.Log($"[Themes] opened from outside: {System.IO.Path.GetFileName(path)}");
+            DebugLogger.Log($"[Extensions] opened from outside: {System.IO.Path.GetFileName(path)}");
             OpenSettingsAt(new SettingsView.Position(SettingsViewModel.ExtensionsId, null, InCategory: true, new Dictionary<string, string>()));
             _extensionsSettings?.ImportFile(path);
         }

@@ -365,7 +365,7 @@ namespace Scarlett.Tests
             // A file where the version's folder goes.
             string themeFolder = Path.Combine(_root, ThemeStore.ThemesFolder, "example.midnight");
             Directory.CreateDirectory(themeFolder);
-            File.WriteAllText(Path.Combine(themeFolder, ThemeStore.VersionFolder("1.0.0", plan.Check.Files!.Hash)), "in the way");
+            File.WriteAllText(Path.Combine(themeFolder, PackageFolders.VersionFolder("1.0.0", plan.Check.Files!.Hash)), "in the way");
 
             Assert.Equal(StoreResult.Failed, store.Install(plan));
             Assert.Empty(StagingFolders());
@@ -437,8 +437,8 @@ namespace Scarlett.Tests
         public void AVersionFolderIsAlwaysASafeName(string version, string folder)
         {
             string hash = "0123abcd" + new string('0', 56);
-            Assert.Equal(folder, ThemeStore.VersionFolder(version, hash));
-            Assert.True(ThemeStore.IsVersionFolder(folder));
+            Assert.Equal(folder, PackageFolders.VersionFolder(version, hash));
+            Assert.True(PackageFolders.IsVersionFolder(folder));
         }
 
         [Theory]
@@ -446,6 +446,6 @@ namespace Scarlett.Tests
         [InlineData("1.0", "1.0.0", 0)]
         [InlineData("0.9", "1.0", -1)]
         [InlineData("1.0.0-beta", "1.0.0-alpha", 1)]
-        public void VersionsCompareByTheirParts(string a, string b, int order) => Assert.Equal(order, ThemeStore.CompareVersions(a, b));
+        public void VersionsCompareByTheirParts(string a, string b, int order) => Assert.Equal(order, PackageFolders.CompareVersions(a, b));
     }
 }

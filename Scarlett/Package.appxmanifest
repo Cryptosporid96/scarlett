@@ -84,6 +84,15 @@
             </uap:SupportedFileTypes>
           </uap:FileTypeAssociation>
         </uap:Extension>
+        <!-- And a plugin package (docs/plugins.md): its import page, which says what it may do before it is installed. -->
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="scarlett-plugin">
+            <uap:DisplayName>Scarlett plugin</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.scarlett-plugin</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
       </Extensions>
     </Application>
   </Applications>

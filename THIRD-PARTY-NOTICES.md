@@ -63,6 +63,7 @@ GoPilot is licensed **MIT**:
 | Microsoft.Gaming.XboxGameBar (Command Center widget) | Microsoft Software License Terms |
 | Microsoft.NETCore.UniversalWindowsPlatform (Command Center widget) | MIT |
 | [QRCoder](https://github.com/Shane32/QRCoder) (phone links) | MIT |
+| [Jint](https://github.com/sebastienros/jint) (runs plugins), with its parser [Acornima](https://github.com/adams85/acornima) | BSD 2-Clause (Jint), BSD 3-Clause (Acornima) |
 
 ## Downloaded at runtime, only if you use the feature
 

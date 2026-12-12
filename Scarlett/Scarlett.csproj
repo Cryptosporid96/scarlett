@@ -101,6 +101,8 @@
   <!-- The soft-edged shape of the glow behind game cards (Controls\CardGlow.cs): a blurred white square. -->
   <ItemGroup>
     <EmbeddedResource Include="Assets\CardGlow.png" LogicalName="Scarlett.CardGlow.png" />
+    <!-- The scarlett object every plugin's engine builds before its script runs (Plugins\PluginRuntime.cs). -->
+    <EmbeddedResource Include="Plugins\PluginApi.js" LogicalName="Scarlett.PluginApi.js" />
   </ItemGroup>
 
   <ItemGroup>
@@ -112,6 +114,8 @@
     <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="9.0.0" />
     <PackageReference Include="System.Management" Version="9.0.0" />
     <PackageReference Include="System.Drawing.Common" Version="9.0.0" />
+    <!-- Plugins: sandboxed JavaScript on a worker thread (docs/plugins.md). BSD-2-Clause. -->
+    <PackageReference Include="Jint" Version="4.18.2" />
   </ItemGroup>
 
 </Project>

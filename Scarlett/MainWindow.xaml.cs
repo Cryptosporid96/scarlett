@@ -753,6 +753,8 @@ namespace Scarlett
             TouchScreenInput.Stop();
             ApplyWindowsLeftEdge(takeOver: false);
             ApplyWindowsShortcuts(livingRoomMenu: false);
+            // Before the page goes: their tabs leave the menu, and their threads end at their next statement.
+            _session.Plugins.StopAll();
             ShellPageControl.CloseGameMenuWindow();
             ShellPageControl.CloseLoadingSurface();
             ShellPageControl.Deactivate();

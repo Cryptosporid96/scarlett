@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Controls;
 using Scarlett.HostApi;
+using Scarlett.Plugins;
 using Scarlett.Services;
 using System;
 using System.Threading.Tasks;
@@ -27,6 +28,8 @@ namespace Scarlett.Surfaces
             GamePassFeed = new GamePassFeed();
             StoreFeed = new StoreFeed(GamePassFeed.CatalogAsync, GamePassFeed.InstalledIds);
             LibraryFeed = new LibraryFeed();
+            // Made with the session on the UI thread; it does nothing until the shell is up and a plugin is on.
+            Plugins = new PluginHost(Contributions, DispatcherQueue.GetForCurrentThread(), () => ShowToast);
         }
 
         /// <summary>Quick Resume as Home shows it.</summary>
@@ -46,6 +49,9 @@ namespace Scarlett.Surfaces
 
         /// <summary>What Scarlett's screens and plugins contribute. A page's teardown takes Scarlett's own out; the next page registers them again.</summary>
         public ContributionRegistry Contributions { get; } = new();
+
+        /// <summary>The plugins: they and their Quick access tabs (on <see cref="Contributions"/>) outlive a rebuilt page.</summary>
+        public PluginHost Plugins { get; }
 
         private ShellNotice? _notice;
 

@@ -281,7 +281,7 @@ namespace Scarlett.Pages
                 // The menu builds its view each time it opens: its layout is resolved once here and drawn then.
                 MenuLayout = MenuArrangement.Resolve(GameMenuLayout.Surface, layouts, GameMenuLayout.Resolve, GameMenuLayout.LastResort, DispatcherQueue),
                 CardLayout = MenuArrangement.Resolve(QuickAccessLayout.Surface, layouts, QuickAccessLayout.Resolve, QuickAccessLayout.LastResort, DispatcherQueue),
-            });
+            }, session.Plugins);
             // Its pages open in Settings or on the menu; its categories are registered below.
             _controllerPages = new ControllerPages(this, _settings);
             _tour = new WelcomeTourSurface(this, _surfaces, _homeSurface, _librarySurface, _gameMenu, new WelcomeTourParts

@@ -52,6 +52,8 @@ namespace Scarlett.Pages
                 ShowSafeModePage();
                 return;
             }
+            // The plugins that are on start a few seconds from now, never on the way to the first frame (safe mode: none).
+            _session.Plugins.StartSoon();
             if (ActiveTheme.NotUsedAtStart is { } notUsed)
                 DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => ShowToast(NotUsedText(notUsed.Id, notUsed.Why), NoticeKind.Error));
         }

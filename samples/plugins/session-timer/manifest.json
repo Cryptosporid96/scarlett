@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "kind": "plugin",
+  "apiVersion": 1,
+  "id": "example.session-timer",
+  "name": "Session Timer",
+  "version": "1.0.0",
+  "author": "Scarlett",
+  "description": "How long you've played this session, with a reminder after as long as you choose.",
+  "main": "main.js",
+  "permissions": ["library.read", "quickaccess.tab"],
+  "network": []
+}

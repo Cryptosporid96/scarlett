@@ -171,10 +171,10 @@ namespace Scarlett.Extensions
             return path;
         }
 
-        /// <summary>Program and App: a <c>.scarlett-theme</c> was opened. UI thread once the shell is up; any thread before.</summary>
+        /// <summary>Program and App: a <c>.scarlett-theme</c> or <c>.scarlett-plugin</c> was opened. UI thread once the shell is up; any thread before.</summary>
         internal static void OfferImport(string path)
         {
-            DebugLogger.Log($"[Themes] opened from File Explorer: {Path.GetFileName(path)}");
+            DebugLogger.Log($"[Extensions] opened from File Explorer: {Path.GetFileName(path)}");
             if (_importRequested is { } listeners) listeners(path);
             else _pendingImport = path;
         }

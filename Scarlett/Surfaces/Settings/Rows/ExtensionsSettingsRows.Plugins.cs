@@ -1,0 +1,423 @@
+using Scarlett.Controls;
+using Scarlett.Extensions;
+using Scarlett.Layout;
+using Scarlett.Plugins;
+using Scarlett.Services;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Scarlett.Surfaces
+{
+    /// <summary>
+    /// Settings → Extensions → Plugins (docs/plugins.md): each installed plugin with whether it is on, Import a plugin,
+    /// and a page for each plugin with what it may do, the sites it reaches, its last error and the time it used this
+    /// session, Turn on / off, Go back to version and Remove. Turning a plugin on shows the approval page first; the
+    /// approval is kept against the version's hash (PluginStore). Every change goes through the session's
+    /// <see cref="PluginHost"/>, which starts and stops the plugin with it.
+    /// </summary>
+    internal sealed partial class ExtensionsSettingsRows
+    {
+        private const string GlyphPlugin = "", GlyphOn = "", GlyphOff = "", GlyphPermission = "", GlyphSite = "",
+            GlyphTime = "";
+
+        private readonly PluginHost _plugins;
+
+        /// <summary>The plugin's page opened last, kept up to date while it shows.</summary>
+        private (PadPanel Page, string Id)? _pluginPage;
+
+        private void RegisterPlugins()
+        {
+            AddRows("extensions.plugins", SettingsViewModel.ExtensionsId, 100, PluginRows);
+            Host.Lifetime.On(() => _plugins.Changed += OnPluginsChanged, () => _plugins.Changed -= OnPluginsChanged, "PluginHost.Changed");
+        }
+
+        /// <summary>A plugin started, stopped or broke a limit: what shows of it is drawn again.</summary>
+        private void OnPluginsChanged()
+        {
+            if (Settings.Active == null) return;
+            if (_pluginPage is { } shown && Settings.Active.ActivePage == shown.Page)
+            {
+                if (_plugins.Store.Find(shown.Id) is { } plugin) FillPluginPage(shown.Page, plugin);
+                else shown.Page.Back?.Invoke();
+            }
+            Settings.Refresh();
+        }
+
+        /// <summary>The Plugins group (extensions.plugins).</summary>
+        private PadRow[] PluginRows()
+        {
+            var rows = new List<PadRow> { PadRow.Section(L10n.Get("Plugins")) };
+            foreach (var plugin in _plugins.Store.List())
+            {
+                string id = plugin.Id;
+                rows.Add(new PadRow
+                {
+                    Label = plugin.Name, Glyph = GlyphPlugin, OpensPage = true,
+                    Value = () => _plugins.Store.Find(id) is { } p ? ShortState(p) : "",
+                    Detail = plugin.Current.Version,
+                    Note = () => _plugins.Store.Find(id) is { } p ? Trouble(p) : null,
+                    Invoke = () => OpenPluginPage(id),
+                });
+            }
+            rows.Add(new PadRow
+            {
+                Label = L10n.Get("ImportAPlugin"), Glyph = GlyphImport, OpensPage = true, Detail = L10n.Get("ImportAPluginDescription"),
+                Invoke = ImportPlugin,
+            });
+            return rows.ToArray();
+        }
+
+        /// <summary>"On" or "Off", as the list shows it.</summary>
+        private static string ShortState(InstalledPlugin plugin) => L10n.Get(plugin.Enabled ? "PluginOn" : "PluginOff");
+
+        /// <summary>Why a plugin that should run doesn't, or why it went off by itself; null when nothing is wrong.</summary>
+        private string? Trouble(InstalledPlugin plugin)
+        {
+            if (plugin.OffReason == PluginOffReason.Limits) return L10n.Get("PluginTurnedOffLimits");
+            if (!plugin.Enabled) return null;
+            if (!PluginHost.CanRun) return L10n.Get("PluginOffInSafeMode");
+            if (!plugin.Current.Approved) return L10n.Get("PluginWaitingForApproval");
+            if (!_plugins.IsRunning(plugin.Id) && _plugins.Account(plugin.Id)?.LastError != null) return L10n.Get("PluginNotRunning");
+            return null;
+        }
+
+        /// <summary>A plugin's whole state, as its page shows it.</summary>
+        private string State(InstalledPlugin plugin) => Trouble(plugin) ?? L10n.Get(plugin.Enabled ? "PluginOn" : "PluginOff");
+
+        // ── A plugin's page ──────────────────────────────────────────────────
+
+        private void OpenPluginPage(string id)
+        {
+            if (_plugins.Store.Find(id) is not { } plugin) return;
+            var page = new PadPanel(PanelSide.Full, L10n.Get("Plugins"), plugin.Name, settingsRows: true);
+            FillPluginPage(page, plugin);
+            Settings.OpenPage(page, plugin.Name, _plugins.Store.Manifest(id)?.Description);
+            _pluginPage = (page, id);
+        }
+
+        /// <summary>
+        /// A plugin's page: its version, maker and publisher, its state, Turn on / off, what it may do and where it reaches,
+        /// its last error and the time it used, then Go back to version and Remove.
+        /// </summary>
+        private void FillPluginPage(PadPanel page, InstalledPlugin plugin)
+        {
+            string id = plugin.Id;
+            var manifest = _plugins.Store.Manifest(id);
+            var rows = new List<PadRow>
+            {
+                new() { Label = L10n.Get("ThemeVersion"), Glyph = GlyphInfo, Fact = true, Value = () => plugin.Current.Version },
+            };
+            if (manifest?.Author is { } author)
+                rows.Add(new() { Label = L10n.Get("ThemeAuthor"), Glyph = "", Fact = true, Value = () => author });
+            rows.Add(new() { Label = L10n.Get("ThemePublisher"), Glyph = "", Fact = true, Value = () => L10n.Get("PublisherNotVerified") });
+            rows.Add(new() { Label = L10n.Get("ThemeStatus"), Glyph = "", Fact = true,
+                Value = () => _plugins.Store.Find(id) is { } p ? State(p) : "" });
+
+            if (plugin.Enabled && plugin.Current.Approved)
+                rows.Add(new() { Label = L10n.Get("PluginTurnOff"), Glyph = GlyphOff, Invoke = () => TurnOff(id) });
+            else
+                rows.Add(new()
+                {
+                    Label = L10n.Get("PluginTurnOn"), Glyph = GlyphOn, Detail = L10n.Get("PluginTurnOnDetail"),
+                    Blocked = () => manifest == null ? L10n.Get("PluginCantBeRead") : null,
+                    Invoke = () => OpenApprovalPage(id),
+                });
+
+            if (manifest != null) AddAccess(rows, manifest);
+
+            rows.Add(PadRow.Section(L10n.Get("PluginThisSession")));
+            rows.Add(new() { Label = L10n.Get("PluginLastError"), Glyph = GlyphWarning, Fact = true,
+                Value = () => _plugins.Account(id)?.LastError ?? L10n.Get("PluginNoErrors") });
+            rows.Add(new() { Label = L10n.Get("PluginTimeUsed"), Glyph = GlyphTime, Fact = true,
+                Value = () => L10n.Format("PluginSeconds0", (_plugins.Account(id)?.TimeUsed ?? TimeSpan.Zero).TotalSeconds.ToString("0.0", CultureInfo.CurrentCulture)) });
+
+            if (plugin.Previous is { } previous)
+                rows.Add(new()
+                {
+                    Label = L10n.Format("GoBackToVersion0", previous.Version), Glyph = GlyphGoBack,
+                    Invoke = () => AskToGoBack(plugin, previous.Version),
+                });
+            rows.Add(new() { Label = L10n.Get("Remove"), Glyph = GlyphRemove, Invoke = () => AskToRemove(plugin, page) });
+            page.List.SetRows(rows);
+        }
+
+        /// <summary>What a plugin may do, each permission in words, and the sites it reaches (or that it reaches none).</summary>
+        private static void AddAccess(List<PadRow> rows, PluginManifest manifest)
+        {
+            rows.Add(PadRow.Section(L10n.Get("PluginPermissions")));
+            if (manifest.Permissions.Count == 0)
+                rows.Add(new() { Label = L10n.Get("PluginNoPermissions"), Glyph = GlyphPermission, Fact = true });
+            foreach (var permission in manifest.Permissions)
+                rows.Add(new() { Label = PermissionText(permission), Glyph = GlyphPermission, Detail = permission, Fact = true });
+            rows.Add(PadRow.Section(L10n.Get("PluginNetwork")));
+            if (manifest.Network.Count == 0)
+                rows.Add(new() { Label = L10n.Get("PluginNoNetwork"), Glyph = GlyphSite, Fact = true });
+            foreach (var site in manifest.Network)
+                rows.Add(new() { Label = site, Glyph = GlyphSite, Detail = L10n.Get(site.StartsWith("*.", StringComparison.Ordinal) ? "PluginSiteAndBelow" : "PluginSiteDetail"), Fact = true });
+        }
+
+        /// <summary>A permission in words. Only the ones open now can be installed, so only they are worded.</summary>
+        private static string PermissionText(string permission) => permission switch
+        {
+            PluginPermissions.LibraryRead => L10n.Get("PermissionLibraryRead"),
+            PluginPermissions.QuickAccessTab => L10n.Get("PermissionQuickAccessTab"),
+            _ => permission,
+        };
+
+        // ── Turning on: the approval page ────────────────────────────────────
+
+        /// <summary>
+        /// What the plugin may do and where it reaches, then Approve and turn on. The approval is for the version shown: if
+        /// another is installed while the page is up, approving is refused and the page asks again.
+        /// </summary>
+        private void OpenApprovalPage(string id)
+        {
+            if (_plugins.Store.Find(id) is not { } plugin || _plugins.Store.Manifest(id) is not { } manifest) return;
+            string hash = plugin.Current.Hash;
+            // Approved before (turned off by the player, or by its limits): on again without asking again.
+            if (plugin.Current.Approved)
+            {
+                TurnOn(id, hash, null);
+                return;
+            }
+            string title = L10n.Format("PluginApproveTitle0", plugin.Name);
+            var page = new PadPanel(PanelSide.Full, L10n.Get("Plugins"), title, settingsRows: true);
+            var rows = new List<PadRow>
+            {
+                new() { Label = L10n.Format("PluginApproveDetail0", plugin.Name), Glyph = GlyphInfo, Fact = true },
+                new() { Label = L10n.Get("ThemePublisher"), Glyph = "", Fact = true, Value = () => L10n.Get("PublisherNotVerified") },
+            };
+            AddAccess(rows, manifest);
+            rows.Add(new() { Label = L10n.Get("PluginApprove"), Glyph = GlyphOn, Invoke = () => TurnOn(id, hash, page) });
+            rows.Add(new() { Label = L10n.Get("Later"), Glyph = "", Invoke = () => page.Back?.Invoke() });
+            page.List.SetRows(rows, rows.Count - 2);
+            Settings.OpenPage(page, title, L10n.Get("PluginApproveNote"));
+        }
+
+        private void TurnOn(string id, string hash, PadPanel? approval)
+        {
+            var result = _plugins.Approve(id, hash);
+            if (result == StoreResult.Stale)
+            {
+                Host.ShowToast(L10n.Get("PluginsChangedTryAgain"), NoticeKind.Error);
+                approval?.Back?.Invoke();
+                return;
+            }
+            if (result != StoreResult.Done)
+            {
+                Host.ShowToast(L10n.Get("PluginNotChanged"), NoticeKind.Error);
+                return;
+            }
+            DebugLogger.Log($"[Plugins] {id} approved and turned on");
+            approval?.Back?.Invoke();
+            RefreshPluginPage(id);
+        }
+
+        private void TurnOff(string id)
+        {
+            if (_plugins.Disable(id) != StoreResult.Done) Host.ShowToast(L10n.Get("PluginNotChanged"), NoticeKind.Error);
+            else DebugLogger.Log($"[Plugins] {id} turned off");
+            RefreshPluginPage(id);
+        }
+
+        private void RefreshPluginPage(string id)
+        {
+            if (_pluginPage is { } shown && shown.Id == id && _plugins.Store.Find(id) is { } plugin) FillPluginPage(shown.Page, plugin);
+            Settings.Rebuild();
+        }
+
+        // ── Go back, remove ──────────────────────────────────────────────────
+
+        private void AskToGoBack(InstalledPlugin plugin, string version)
+        {
+            Host.Confirm(PanelSide.Full, L10n.Format("GoBackToPluginVersion0Of1", version, plugin.Name), L10n.Format("GoBackToVersion0", version), () =>
+            {
+                if (_plugins.RollBack(plugin.Id) != StoreResult.Done)
+                {
+                    Host.ShowToast(L10n.Get("PluginNotChanged"), NoticeKind.Error);
+                    return;
+                }
+                DebugLogger.Log($"[Plugins] {plugin.Id} back to {version}");
+                Host.ShowToast(L10n.Format("ThemeBackToVersion01", plugin.Name, version));
+                RefreshPluginPage(plugin.Id);
+            });
+        }
+
+        private void AskToRemove(InstalledPlugin plugin, PadPanel page)
+        {
+            Host.Confirm(PanelSide.Full, L10n.Format("RemovePlugin0", plugin.Name), L10n.Get("Remove"), () =>
+            {
+                if (_plugins.Remove(plugin.Id) != StoreResult.Done)
+                {
+                    Host.ShowToast(L10n.Get("PluginNotChanged"), NoticeKind.Error);
+                    return;
+                }
+                Host.ShowToast(L10n.Format("Removed0", plugin.Name));
+                page.Back?.Invoke();
+                Settings.Rebuild();
+            });
+        }
+
+        // ── Import ───────────────────────────────────────────────────────────
+
+        /// <summary>The file browser, filtered to plugin files and opening in Downloads.</summary>
+        private void ImportPlugin()
+        {
+            string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            _files.BrowseForFile(L10n.Get("ImportAPlugin"), L10n.Get("ChooseAPluginFile"),
+                path => path.EndsWith(PluginPackage.Extension, StringComparison.OrdinalIgnoreCase),
+                (path, browser) => CheckPluginFile(path, browser), downloads, L10n.Get("OpenImport"));
+        }
+
+        /// <summary>Checks the archive away from the UI thread (nothing is written), then shows what it found.</summary>
+        private async void CheckPluginFile(string path, PadPanel? browser)
+        {
+            if (_busy) return;
+            _busy = true;
+            Host.ShowToast(L10n.Get("CheckingThePlugin"), NoticeKind.Working);
+            PluginImportPlan? plan = null;
+            try
+            {
+                plan = await Task.Run(() =>
+                {
+                    using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    return _plugins.Store.Check(stream);
+                });
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                DebugLogger.Log($"[Plugins] {Path.GetFileName(path)} couldn't be read: {e.Message}");
+            }
+            finally
+            {
+                _busy = false;
+            }
+            if (plan == null)
+            {
+                Host.ShowToast(L10n.Get("PluginFileUnreadable"), NoticeKind.Error);
+                return;
+            }
+            Host.HideToast();
+            DebugLogger.Log($"[Plugins] {Path.GetFileName(path)} checked: {plan.Kind}, {plan.Check.Problems.Count} problems");
+            if (Settings.Active == null) return;
+            OpenPluginImportPage(plan, Path.GetFileName(path), browser);
+        }
+
+        /// <summary>
+        /// What the archive is: name, version and publisher, how it stands against what is installed, what it may do and
+        /// where it reaches (and what an update adds), Install when it can be installed, and its problems.
+        /// </summary>
+        private void OpenPluginImportPage(PluginImportPlan plan, string fileName, PadPanel? browser)
+        {
+            bool newer = plan.Check.NeedsNewerScarlett;
+            bool cant = plan.Check.HasErrors;
+            string headline = L10n.Get(newer ? "PluginNeedsNewerScarlett"
+                : cant ? "PluginCantBeImported"
+                : plan.Kind == ImportKind.SameArchive ? "PluginAlreadyInstalled"
+                : plan.IsOlder ? "PluginOlderVersion"
+                : plan.Kind == ImportKind.OtherVersion ? "PluginOtherVersion"
+                : "PluginReadyToInstall");
+            string name = plan.Manifest?.Name ?? fileName;
+
+            var page = new PadPanel(PanelSide.Full, L10n.Get("ImportAPlugin"), name, settingsRows: true);
+            var rows = new List<PadRow>
+            {
+                new() { Label = headline, Glyph = cant ? GlyphError : plan.IsOlder ? GlyphWarning : GlyphInfo, Fact = true },
+            };
+            if (plan.Manifest is { } manifest)
+            {
+                rows.Add(new() { Label = L10n.Get("ThemeVersion"), Glyph = "", Fact = true, Value = () => manifest.Version });
+                if (plan.Installed is { } installed && plan.Kind != ImportKind.SameArchive)
+                    rows.Add(new() { Label = L10n.Get("InstalledVersion"), Glyph = "", Fact = true, Value = () => installed.Current.Version });
+                if (manifest.Author is { } author)
+                    rows.Add(new() { Label = L10n.Get("ThemeAuthor"), Glyph = "", Fact = true, Value = () => author });
+                rows.Add(new() { Label = L10n.Get("ThemePublisher"), Glyph = "", Fact = true, Value = () => L10n.Get("PublisherNotVerified") });
+                if (plan.Installed != null && (plan.NewPermissions.Count > 0 || plan.NewSites.Count > 0))
+                    rows.Add(new()
+                    {
+                        Label = L10n.Format("PluginAsksForMore0", string.Join(", ", plan.NewPermissions.Select(PermissionText).Concat(plan.NewSites))),
+                        Glyph = GlyphWarning, Fact = true,
+                    });
+                AddAccess(rows, manifest);
+            }
+            if (plan.CanInstall)
+                rows.Add(new()
+                {
+                    Label = plan.Installed is { } replaced
+                        ? L10n.Format("ReplaceVersion0With1", replaced.Current.Version, plan.Manifest!.Version)
+                        : L10n.Get("InstallPlugin"),
+                    Glyph = GlyphImport,
+                    Detail = L10n.Get(plan.Installed is { Enabled: true } ? "PluginUpdateNeedsApproval" : "PluginComesInOff"),
+                    Invoke = () => InstallPlugin(plan, name, page, browser),
+                });
+            var (shown, more) = ThemePage.Shown(plan.Check.Problems);
+            AddProblems(rows, shown, more);
+            page.List.SetRows(rows);
+            Settings.OpenPage(page, name, headline);
+        }
+
+        /// <summary>Installs a checked archive, then offers its page (to turn it on) or Later.</summary>
+        private async void InstallPlugin(PluginImportPlan plan, string name, PadPanel page, PadPanel? browser)
+        {
+            if (_busy) return;
+            _busy = true;
+            Host.ShowToast(L10n.Format("Installing0", name), NoticeKind.Working);
+            StoreResult result;
+            try
+            {
+                result = await _plugins.InstallAsync(plan);
+            }
+            catch (Exception e)
+            {
+                DebugLogger.Log($"[Plugins] install failed: {e}");
+                result = StoreResult.Failed;
+            }
+            finally
+            {
+                _busy = false;
+            }
+            DebugLogger.Log($"[Plugins] {plan.Manifest?.Id} {plan.Manifest?.Version} install: {result}");
+            switch (result)
+            {
+                case StoreResult.Done:
+                    Host.ShowToast(L10n.Format("PluginInstalled0", name));
+                    break;
+                case StoreResult.AlreadyInstalled:
+                    Host.ShowToast(L10n.Get("PluginAlreadyInstalled"));
+                    return;
+                case StoreResult.Stale:
+                    Host.ShowToast(L10n.Get("PluginsChangedTryAgain"), NoticeKind.Error);
+                    return;
+                case StoreResult.Refused:
+                    Host.ShowToast(L10n.Get("PluginCantBeImported"), NoticeKind.Error);
+                    return;
+                default:
+                    Host.ShowToast(L10n.Get("PluginNotInstalled"), NoticeKind.Error);
+                    return;
+            }
+            Settings.Rebuild();
+            if (Settings.Active == null || plan.Manifest?.Id is not { } id) return;
+
+            // Installed, off (or, for an update, waiting for approval): turn it on from here, or later from its page.
+            var rows = new List<PadRow>
+            {
+                new() { Label = L10n.Format("PluginInstalled0", name), Glyph = GlyphOn, Fact = true },
+                new() { Label = L10n.Get("PluginTurnOn"), Glyph = GlyphOn, Detail = L10n.Get("PluginTurnOnDetail"), Invoke = () => OpenApprovalPage(id) },
+                new()
+                {
+                    Label = L10n.Get("Later"), Glyph = "",
+                    Invoke = () =>
+                    {
+                        page.Back?.Invoke();
+                        browser?.Back?.Invoke();
+                    },
+                },
+            };
+            page.List.SetRows(rows, 1);
+        }
+    }
+}

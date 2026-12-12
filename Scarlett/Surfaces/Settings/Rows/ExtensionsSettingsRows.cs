@@ -1,6 +1,7 @@
 using Scarlett.Controls;
 using Scarlett.Extensions;
 using Scarlett.Layout;
+using Scarlett.Plugins;
 using Scarlett.Services;
 using Scarlett.Theming;
 using System;
@@ -17,9 +18,9 @@ namespace Scarlett.Surfaces
     /// Reset theme. A theme's row opens its page: what it is, Apply, Go back to version and Remove, and its problems.
     /// Importing goes through the add-game file browser, so it works with a controller. Every change goes through the
     /// one theme store (<see cref="ActiveTheme.Store"/>). Until the live rebuild exists (step 8), Apply selects the theme
-    /// and restarts Scarlett, as the language change does.
+    /// and restarts Scarlett, as the language change does. The Plugins group is ExtensionsSettingsRows.Plugins.cs.
     /// </summary>
-    internal sealed class ExtensionsSettingsRows : SettingsRowsBase
+    internal sealed partial class ExtensionsSettingsRows : SettingsRowsBase
     {
         private const string ThemeFileExtension = ".scarlett-theme";
         private const string GlyphTheme = "", GlyphImport = "", GlyphReset = "", GlyphApply = "",
@@ -31,10 +32,14 @@ namespace Scarlett.Surfaces
         /// <summary>Each theme's load, by ID, with the key it was loaded under (an official theme's version, an imported one's archive hash).</summary>
         private readonly Dictionary<string, (string Key, ThemeLoadResult Load)> _loads = new(StringComparer.Ordinal);
 
-        /// <summary>An archive is being checked or installed: a second press waits for it.</summary>
+        /// <summary>An archive (a theme's or a plugin's) is being checked or installed: a second press waits for it.</summary>
         private bool _busy;
 
-        public ExtensionsSettingsRows(SettingsRowsContext context, AddGamePanels files) : base(context) => _files = files;
+        public ExtensionsSettingsRows(SettingsRowsContext context, AddGamePanels files, PluginHost plugins) : base(context)
+        {
+            _files = files;
+            _plugins = plugins;
+        }
 
         private static ThemeStore Store => ActiveTheme.Store;
 
@@ -42,6 +47,7 @@ namespace Scarlett.Surfaces
         {
             AddCategory(SettingsViewModel.ExtensionsId, rail: 1050, hub: 1150, () => new(L10n.Get("Extensions"), "", Summary));
             AddRows("extensions.themes", SettingsViewModel.ExtensionsId, 0, ThemeRows);
+            RegisterPlugins();
         }
 
         /// <summary>"Theme: Scarlett Default".</summary>
@@ -310,10 +316,15 @@ namespace Scarlett.Surfaces
         // ── Import ───────────────────────────────────────────────────────────
 
         /// <summary>
-        /// A <c>.scarlett-theme</c> file opened from outside Scarlett (ActiveTheme.ImportRequested, through the shell): the
-        /// same check and import page as one chosen in the file browser, with no browser to close afterwards.
+        /// A <c>.scarlett-theme</c> or <c>.scarlett-plugin</c> file opened from outside Scarlett (ActiveTheme.ImportRequested,
+        /// through the shell): the same check and import page as one chosen in the file browser, with no browser to close
+        /// afterwards. Which it is goes by its extension.
         /// </summary>
-        internal void ImportFile(string path) => CheckFile(path, browser: null);
+        internal void ImportFile(string path)
+        {
+            if (path.EndsWith(PluginPackage.Extension, StringComparison.OrdinalIgnoreCase)) CheckPluginFile(path, browser: null);
+            else CheckFile(path, browser: null);
+        }
 
         /// <summary>The file browser, filtered to theme files and opening in Downloads.</summary>
         private void Import()

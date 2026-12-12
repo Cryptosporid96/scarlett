@@ -92,6 +92,7 @@ namespace Scarlett.Surfaces
         private readonly Action<string, object?> _press;
         private readonly Func<IEnumerable<QuickRow>> _running, _played;
         private readonly Func<string, bool> _hidden;
+        private readonly Func<GameMenuWhere, IReadOnlyList<string>> _pluginTabs;
         private string _gameKey = "";
         private bool _frontIsApp, _desktop;
 
@@ -103,8 +104,10 @@ namespace Scarlett.Surfaces
         /// <param name="running">The library games and apps running now (not suspended), for the Resume list.</param>
         /// <param name="played">The library's games and apps with when each was last played, for Recent.</param>
         /// <param name="hidden">A game or app hidden in the library, by its key: Recent leaves it out.</param>
+        /// <param name="pluginTabs">The plugins' tabs that show there, by their keys, in order (Plugins.QuickAccessTabs).</param>
         public GameMenuViewModel(Func<IEnumerable<SuspendedGame>> suspended, Func<JsonObject?> state, Func<bool> power, Action<string, object?> press,
-            Func<IEnumerable<QuickRow>>? running = null, Func<IEnumerable<QuickRow>>? played = null, Func<string, bool>? hidden = null)
+            Func<IEnumerable<QuickRow>>? running = null, Func<IEnumerable<QuickRow>>? played = null, Func<string, bool>? hidden = null,
+            Func<GameMenuWhere, IReadOnlyList<string>>? pluginTabs = null)
         {
             _suspended = suspended;
             _state = state;
@@ -113,6 +116,7 @@ namespace Scarlett.Surfaces
             _running = running ?? (() => Array.Empty<QuickRow>());
             _played = played ?? (() => Array.Empty<QuickRow>());
             _hidden = hidden ?? (_ => false);
+            _pluginTabs = pluginTabs ?? (_ => Array.Empty<string>());
 
             AddFeed(ContextFeed, () => Context);
             AddFeed(TabsFeed, () => Tabs);
@@ -141,9 +145,15 @@ namespace Scarlett.Surfaces
             AddAction(StartRecent, arg => Card && arg is string key && key.Length > 0 && key != _gameKey && Press(StartRecent, key));
             AddAction(Close, _ => Press(Close));
             AddAction(FullMenu, _ => Quick && OffersFullMenu && Press(FullMenu));
-            AddAction(PreviousTab, _ => SetTab(ScarlettMenu.Next(Tabs, Tab, -1)));
-            AddAction(NextTab, _ => SetTab(ScarlettMenu.Next(Tabs, Tab, +1)));
-            AddAction(SelectTab, arg => arg is MenuTab tab && Tabs.Contains(tab) && SetTab(tab));
+            AddAction(PreviousTab, _ => SelectInStrip(ScarlettMenu.Next(StripCount, TabIndex, -1)));
+            AddAction(NextTab, _ => SelectInStrip(ScarlettMenu.Next(StripCount, TabIndex, +1)));
+            // A built-in tab by its MenuTab, or a plugin's by its key.
+            AddAction(SelectTab, arg => arg switch
+            {
+                MenuTab tab => tab != MenuTab.Plugin && Tabs.Contains(tab) && SetTab(tab),
+                string key => PluginTabs.Contains(key) && SetPluginTab(key),
+                _ => false,
+            });
             AddAction(Select, arg =>
             {
                 if (arg is not int index || index < 0 || index >= ItemCount) return false;
@@ -194,16 +204,51 @@ namespace Scarlett.Surfaces
         /// <summary>The tabs in order, left to right.</summary>
         public IReadOnlyList<MenuTab> Tabs { get; private set; } = GameMenuEntries.TabsIn(OverGameContext);
 
+        /// <summary>The tab showing: a built-in one, or <see cref="MenuTab.Plugin"/> while a plugin's (<see cref="PluginTab"/>) shows.</summary>
         public MenuTab Tab { get; private set; }
 
-        /// <summary>The tab's place among <see cref="Tabs"/>, or -1.</summary>
+        /// <summary>
+        /// The plugins' tabs here, by their keys ("example.session-timer/session"), in the strip after <see cref="Tabs"/>
+        /// (docs/plugins.md, "The contribution point"). Read as the menu opens, and again when plugins add or take tabs
+        /// (<see cref="RefreshPluginTabs"/>).
+        /// </summary>
+        public IReadOnlyList<string> PluginTabs { get; private set; } = Array.Empty<string>();
+
+        /// <summary>The plugin tab showing, by its key, while <see cref="Tab"/> is <see cref="MenuTab.Plugin"/>; otherwise null.</summary>
+        public string? PluginTab { get; private set; }
+
+        /// <summary>How many tabs the strip has: the built-in ones, then the plugins'.</summary>
+        public int StripCount => Tabs.Count + PluginTabs.Count;
+
+        /// <summary>The tab's place in the strip (<see cref="Tabs"/>, then <see cref="PluginTabs"/>), or -1.</summary>
         public int TabIndex
         {
             get
             {
+                if (Tab == MenuTab.Plugin)
+                {
+                    for (int i = 0; i < PluginTabs.Count; i++) if (PluginTabs[i] == PluginTab) return Tabs.Count + i;
+                    return -1;
+                }
                 for (int i = 0; i < Tabs.Count; i++) if (Tabs[i] == Tab) return i;
                 return -1;
             }
+        }
+
+        /// <summary>Whether the strip's tab at <paramref name="index"/> is the one showing.</summary>
+        public bool IsShowing(int index) => index >= 0 && index == TabIndex;
+
+        /// <summary>
+        /// The plugins' tabs here again (a plugin started, stopped or added one while the menu is open). A plugin tab that
+        /// was showing and is gone gives way to the last built-in tab. True when the strip changed.
+        /// </summary>
+        public bool RefreshPluginTabs()
+        {
+            var tabs = _pluginTabs(Where);
+            if (tabs.SequenceEqual(PluginTabs)) return false;
+            PluginTabs = tabs;
+            if (Tab == MenuTab.Plugin && (PluginTab == null || !tabs.Contains(PluginTab)) && Tabs.Count > 0) SetTab(Tabs[^1]);
+            return true;
         }
 
         /// <summary>What has the cursor on the tab: its place among the things that take it, in the order they were built.</summary>
@@ -276,7 +321,9 @@ namespace Scarlett.Surfaces
         private bool _boardChanged;
 
         /// <summary>The logical ID of what has the cursor: the tab and the place on it.</summary>
-        public string FocusId => $"gamemenu.{Tab.ToString().ToLowerInvariant()}:{Cursor}";
+        public string FocusId => Tab == MenuTab.Plugin
+            ? $"gamemenu.plugin.{PluginTab}:{Cursor}"
+            : $"gamemenu.{Tab.ToString().ToLowerInvariant()}:{Cursor}";
 
         /// <summary>Opened over a game: every tab, on the Game tab.</summary>
         public void OpenOverGame(string gameKey) => Open(OverGameContext, ScarlettMenu.Opening(home: false), gameKey);
@@ -527,6 +574,8 @@ namespace Scarlett.Surfaces
             _frontIsApp = false;
             _desktop = false;
             Tabs = GameMenuEntries.Pick(GameMenuEntries.Tabs, Where);
+            PluginTabs = _pluginTabs(Where);
+            PluginTab = null;
             Tab = TabToOpen(Tabs, tab);
             Cursor = 0;
             StopEditing();
@@ -543,9 +592,25 @@ namespace Scarlett.Surfaces
         private bool SetTab(MenuTab tab)
         {
             Tab = tab;
+            PluginTab = null;
             Cursor = 0;
             StopEditing();
             return true;
+        }
+
+        private bool SetPluginTab(string key)
+        {
+            Tab = MenuTab.Plugin;
+            PluginTab = key;
+            Cursor = 0;
+            StopEditing();
+            return true;
+        }
+
+        private bool SelectInStrip(int index)
+        {
+            if (index < 0 || index >= StripCount) return false;
+            return index < Tabs.Count ? SetTab(Tabs[index]) : SetPluginTab(PluginTabs[index - Tabs.Count]);
         }
 
         private bool Press(string id, object? argument = null)

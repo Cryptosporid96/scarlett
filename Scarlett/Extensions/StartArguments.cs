@@ -16,7 +16,7 @@ namespace Scarlett.Extensions
         public const string SafeModeSwitch = "--safe-mode";
 
         /// <summary>The file type a theme package is, as Windows hands it over when one is opened from File Explorer.</summary>
-        public const string ThemeFileType = ".scarlett-theme";
+        public const string ThemeFileType = ".scarlett-theme", PluginFileType = ".scarlett-plugin";
 
         /// <summary>
         /// Reads a command line split into its arguments (Main's) and, when given, the arguments Windows hands a
@@ -68,8 +68,12 @@ namespace Scarlett.Extensions
             return parts;
         }
 
-        /// <summary>A path Windows handed over that names a theme package: its extension is <see cref="ThemeFileType"/>.</summary>
-        public static bool IsThemeFile(string? path) =>
-            !string.IsNullOrWhiteSpace(path) && path.EndsWith(ThemeFileType, StringComparison.OrdinalIgnoreCase);
+        /// <summary>
+        /// A path Windows handed over that names a theme or a plugin package: its extension is <see cref="ThemeFileType"/>
+        /// or <see cref="PluginFileType"/>. Settings → Extensions tells them apart by the same extensions.
+        /// </summary>
+        public static bool IsPackageFile(string? path) =>
+            !string.IsNullOrWhiteSpace(path)
+            && (path.EndsWith(ThemeFileType, StringComparison.OrdinalIgnoreCase) || path.EndsWith(PluginFileType, StringComparison.OrdinalIgnoreCase));
     }
 }

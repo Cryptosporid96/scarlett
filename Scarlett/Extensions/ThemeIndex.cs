@@ -104,7 +104,7 @@ namespace Scarlett.Extensions
         {
             if (!theme.TryGetProperty(property, out var e) || e.ValueKind != JsonValueKind.Object) return null;
             string? folder = Text(e, "folder"), version = Text(e, "version"), hash = Text(e, "hash"), imported = Text(e, "imported");
-            if (folder == null || version == null || !ThemeStore.IsHash(hash) || !ThemeStore.IsVersionFolder(folder)) return null;
+            if (folder == null || version == null || !PackageFolders.IsHash(hash) || !PackageFolders.IsVersionFolder(folder)) return null;
             var when = DateTimeOffset.TryParse(imported, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed) ? parsed : DateTimeOffset.MinValue;
             return new InstalledVersion(folder, version, hash, when);
         }
@@ -158,17 +158,7 @@ namespace Scarlett.Extensions
         /// Writes the index to <c>index.json.tmp</c>, flushes it to the disk, then moves it over <c>index.json</c>. A
         /// failure at any point leaves the old index as it was; the temporary file is deleted at the next start.
         /// </summary>
-        public void Write(string path, Action<string>? checkpoint = null)
-        {
-            string temporary = path + ".tmp";
-            using (var file = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-                file.Write(ToBytes());
-                file.Flush(flushToDisk: true);
-            }
-            checkpoint?.Invoke(ThemeStore.IndexWritten);
-            File.Move(temporary, path, overwrite: true);
-        }
+        public void Write(string path, Action<string>? checkpoint = null) => PackageFolders.WriteIndex(path, ToBytes(), checkpoint);
 
         public ThemeIndex With(InstalledTheme theme)
         {

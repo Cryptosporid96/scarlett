@@ -35,7 +35,7 @@ namespace Scarlett
             if (activation.Kind == ExtendedActivationKind.StartupTask && !DeviceProfile.IsLivingRoom) return 0;
             var request = Request.From(activation);
             DebugLogger.Log($"=== Start: {activation.Kind}, tab={request.Tab ?? "-"}, link={request.FromLink}{(arguments.SafeMode ? ", safe mode" : "")}" +
-                $"{(request.ThemeFile != null ? ", theme file" : "")} ===");
+                $"{(request.ThemeFile != null ? ", package file" : "")} ===");
 
             var primary = AppInstance.FindOrRegisterForKey(InstanceKey);
             if (!primary.IsCurrent)
@@ -57,7 +57,7 @@ namespace Scarlett
             {
                 var r = Request.From(redirected);
                 bool safeMode = StartArguments.Parse(null, LaunchArguments(redirected)).SafeMode;
-                DebugLogger.Log($"Redirected: {redirected.Kind}, tab={r.Tab ?? "-"}, link={r.FromLink}{(safeMode ? ", safe mode" : "")}{(r.ThemeFile != null ? ", theme file" : "")}");
+                DebugLogger.Log($"Redirected: {redirected.Kind}, tab={r.Tab ?? "-"}, link={r.FromLink}{(safeMode ? ", safe mode" : "")}{(r.ThemeFile != null ? ", package file" : "")}");
                 if (safeMode) App.RestartInSafeModeFromRedirect();
                 else if (r.ThemeFile != null) App.OpenThemeFileFromRedirect(r.ThemeFile);
                 else if (r.FromLink) App.ShowFromLink();
@@ -94,8 +94,8 @@ namespace Scarlett
         }
 
         /// <summary>
-        /// What a launch asks for: a tab to open, whether it came from a scarlett:// link, and a theme file opened from
-        /// File Explorer (which opens Scarlett where it is, as a link does).
+        /// What a launch asks for: a tab to open, whether it came from a scarlett:// link, and a theme or plugin file
+        /// opened from File Explorer (which opens Scarlett where it is, as a link does).
         /// </summary>
         private readonly record struct Request(string? Tab, bool FromLink, string? ThemeFile = null)
         {
@@ -107,10 +107,10 @@ namespace Scarlett
                     try
                     {
                         foreach (var item in file.Files)
-                            if (StartArguments.IsThemeFile(item.Path)) { path = item.Path; break; }
+                            if (StartArguments.IsPackageFile(item.Path)) { path = item.Path; break; }
                     }
                     catch (Exception ex) { DebugLogger.Log($"Opened file not read: {ex.Message}"); }
-                    if (path == null) DebugLogger.Log("Opened with a file that isn't a theme package");
+                    if (path == null) DebugLogger.Log("Opened with a file that isn't a theme or plugin package");
                     return new Request(null, FromLink: true, path);
                 }
                 if (activation.Kind != ExtendedActivationKind.Protocol || activation.Data is not IProtocolActivatedEventArgs protocol)

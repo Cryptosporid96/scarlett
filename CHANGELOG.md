@@ -25,6 +25,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     where Scarlett opens. It keeps your accent, highlight and Background choice. Like Scarlett Default, it
     can't be removed and updates with Scarlett.
   - Themes can't be previewed yet.
+- **Plugins, first part: Settings → Extensions → Plugins.** Import a `.scarlett-plugin` the same way as a theme; a
+  plugin comes in off and runs only once you approve exactly what it asks for (its permissions and the sites it may
+  reach). Plugins run sandboxed, each on its own thread with time and memory limits, and are turned off after three
+  limit breaks. The first thing they can add is a tab in Quick access, drawn by Scarlett with its own rows; a sample
+  Session Timer plugin and `theme-check plugin` / `pack-plugin` for authors come with it.
 - **Themes can move the tab bar.** Two new measures, `shell.contentTop` and `shell.contentBottom`, set the room the
   Library, Game Pass, Store and Friends leave for the shell's header and hints, so a theme with its tab bar at the bottom
   no longer has those tabs running under it. Nothing changes with Scarlett Default.

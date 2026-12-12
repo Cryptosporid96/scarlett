@@ -909,5 +909,64 @@ namespace Scarlett.Tests
             Assert.Equal(2, read);
             Assert.Empty(GameMenuViewModel.EntriesFor(Library(), k => k, Array.Empty<string>()));
         }
+
+        [Fact]
+        public void PluginTabsFollowTheBuiltInOnesAndTheBumpersGoRoundThemAll()
+        {
+            var plugin = new List<string> { "example.timer/session", "example.notes/notes" };
+            var model = new GameMenuViewModel(() => Array.Empty<SuspendedGame>(), () => null, () => true, (_, _) => { },
+                pluginTabs: _ => plugin.ToList());
+            model.OpenOverGame("steam:a");
+            Assert.Equal(7, model.StripCount); // Game, Achievements, Performance, Controller, System and the two plugin tabs
+            Assert.True(model.Run(GameMenuViewModel.SelectTab, MenuTab.System));
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal(MenuTab.Plugin, model.Tab);
+            Assert.Equal("example.timer/session", model.PluginTab);
+            Assert.Equal(5, model.TabIndex);
+            Assert.True(model.IsShowing(5));
+            Assert.Equal("gamemenu.plugin.example.timer/session:0", model.FocusId);
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal("example.notes/notes", model.PluginTab);
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal(MenuTab.Game, model.Tab);
+            Assert.Null(model.PluginTab);
+            Assert.True(model.Run(GameMenuViewModel.PreviousTab));
+            Assert.Equal("example.notes/notes", model.PluginTab);
+            // By key, and a built-in one after it.
+            Assert.True(model.Run(GameMenuViewModel.SelectTab, "example.timer/session"));
+            Assert.Equal(5, model.TabIndex);
+            Assert.False(model.Run(GameMenuViewModel.SelectTab, "example.other/tab"));
+            Assert.False(model.Run(GameMenuViewModel.SelectTab, MenuTab.Plugin));
+            Assert.True(model.Run(GameMenuViewModel.SelectTab, MenuTab.Controller));
+            Assert.Null(model.PluginTab);
+        }
+
+        [Fact]
+        public void APluginTabThatGoesWhileShowingGivesWayToTheLastBuiltInTab()
+        {
+            var plugin = new List<string> { "example.timer/session" };
+            var model = new GameMenuViewModel(() => Array.Empty<SuspendedGame>(), () => null, () => true, (_, _) => { },
+                pluginTabs: _ => plugin.ToList());
+            model.OpenOverHome(null);
+            Assert.True(model.Run(GameMenuViewModel.SelectTab, "example.timer/session"));
+            Assert.False(model.RefreshPluginTabs()); // nothing changed
+            plugin.Clear();
+            Assert.True(model.RefreshPluginTabs());
+            Assert.Equal(MenuTab.System, model.Tab);
+            Assert.Null(model.PluginTab);
+            Assert.Equal(4, model.StripCount);
+        }
+
+        [Fact]
+        public void WithoutPluginsTheStripIsTheBuiltInTabs()
+        {
+            var h = new Harness();
+            h.Model.OpenOverGame("steam:a");
+            Assert.Empty(h.Model.PluginTabs);
+            Assert.Equal(h.Model.Tabs.Count, h.Model.StripCount);
+            Assert.Equal("gamemenu.game:0", h.Model.FocusId);
+            Assert.True(h.Model.Run(GameMenuViewModel.PreviousTab));
+            Assert.Equal(MenuTab.System, h.Model.Tab);
+        }
     }
 }

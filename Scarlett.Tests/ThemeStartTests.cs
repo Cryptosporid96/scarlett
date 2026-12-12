@@ -209,11 +209,13 @@ namespace Scarlett.Tests
         [InlineData(@"C:\Users\p\Downloads\MIDNIGHT.SCARLETT-THEME", true)]
         [InlineData(@"C:\Users\p\Downloads\Midnight.zip", false)]
         [InlineData(@"C:\Users\p\Downloads\Midnight.scarlett-theme.zip", false)]
+        [InlineData(@"C:\Users\p\Downloads\session-timer.scarlett-plugin", true)]
+        [InlineData(@"C:\Users\p\Downloads\session-timer.scarlett-plugin.js", false)]
         [InlineData("", false)]
         [InlineData(null, false)]
-        public void OnlyThemePackagesAreHandedToTheThemesPage(string? path, bool theme)
+        public void OnlyThemeAndPluginPackagesAreHandedToExtensions(string? path, bool package)
         {
-            Assert.Equal(theme, StartArguments.IsThemeFile(path));
+            Assert.Equal(package, StartArguments.IsPackageFile(path));
         }
 
         // ── The View and ≡ hold ──────────────────────────────────────────────
