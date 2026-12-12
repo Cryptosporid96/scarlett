@@ -3953,6 +3953,14 @@
     <value>Cincin lampu di sekitar stik.</value>
     <comment>Settings → System — under the Stick lighting switch</comment>
   </data>
+  <data name="XboxButtonLight" xml:space="preserve">
+    <value>Lampu tombol Xbox</value>
+    <comment>Settings → System — switch for the light in the Xbox button (ROG Xbox Ally X20 only)</comment>
+  </data>
+  <data name="XboxButtonLightDescription" xml:space="preserve">
+    <value>Lampu di dalam tombol Xbox. Scarlett menyalakannya kembali setelah perangkat dinyalakan atau bangun dari tidur.</value>
+    <comment>Settings → System — under the Xbox button light switch</comment>
+  </data>
   <data name="StickLightingNotSetYet" xml:space="preserve">
     <value>Tetap seperti semula hingga Anda mengubah pengaturannya di sini</value>
     <comment>Settings → System — note under Stick lighting before Scarlett has ever set the lights</comment>

@@ -20,6 +20,8 @@ namespace Scarlett.Services
     /// <item>Written again when Scarlett gets the lights back, at start, after the chip resets (with the mapping) and after
     /// the device wakes, in case something changed them meanwhile; dark while download mode has the screen off.</item>
     /// </list>
+    /// <para>The Xbox button's light on the X20 (<see cref="XboxButtonLight"/>) is sent at those same moments, from
+    /// here. It doesn't wait for a lighting row to be changed: without Armoury Crate the button is dark until it is sent.</para>
     /// <para>The device is looked at once shortly after start (<see cref="Path"/>). Where the controller is a Windows
     /// Dynamic Lighting device (the ROG Xbox Ally X, and the Legion Go 2, whose controller has a LampArray on MI_03),
     /// Windows drives it and the ROG Xbox Ally X's chip ignores Aura while it does (whether the Legion's MCU ignores its
@@ -137,7 +139,8 @@ namespace Scarlett.Services
         /// </summary>
         public static void Reapply(string why, int delayMs = 0, bool lookFirst = false)
         {
-            if (!Supported || SettingsStore.Data.StickLighting == null) return;
+            // The Xbox button's light is written at the same moments, whether or not the rings were ever set.
+            if (!Supported || (SettingsStore.Data.StickLighting == null && !XboxButtonLight.Supported)) return;
             _ = Task.Run(async () =>
             {
                 if (delayMs > 0) await Task.Delay(delayMs);
@@ -147,6 +150,8 @@ namespace Scarlett.Services
                     try { ControlApps.Refresh(); }
                     catch (Exception ex) { DebugLogger.Log($"[Lighting] looking for control apps failed: {ex.Message}"); }
                 }
+                // First: Armoury Crate sends the rings' look after this mask, never before it.
+                XboxButtonLight.Write(why);
                 WriteNow(why, user: false);
             });
         }
@@ -159,6 +164,7 @@ namespace Scarlett.Services
         {
             if (_dark == dark) return;
             _dark = dark;
+            XboxButtonLight.SetDark(dark);
             // No look at Windows afterwards: the controller is about to be switched off, or has just come back.
             WriteNow(dark ? "dark with the screen" : "back on with the screen", user: false, verify: false);
         }

@@ -35,6 +35,14 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheLightPowerReportIsArmouryCratesWithTheXboxButtonsBit()
+        {
+            // The rings lit in every state, as Armoury Crate sends them; only the Xbox button's bit differs.
+            AssertReport(StickLightingReports.LightPower(xboxButton: true), 0xD1, 0x09, 0x01, 0x1F);
+            AssertReport(StickLightingReports.LightPower(xboxButton: false), 0xD1, 0x09, 0x01, 0x0F);
+        }
+
+        [Fact]
         public void BrightnessIsTheAuraLevelReport()
         {
             AssertReport(StickLightingReports.Brightness(2), 0xBA, 0xC5, 0xC4, 0x02);

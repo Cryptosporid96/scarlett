@@ -3956,6 +3956,14 @@
     <value>摇杆周围的灯环。</value>
     <comment>Settings → System — under the Stick lighting switch</comment>
   </data>
+  <data name="XboxButtonLight" xml:space="preserve">
+    <value>Xbox 键灯光</value>
+    <comment>Settings → System — switch for the light in the Xbox button (ROG Xbox Ally X20 only)</comment>
+  </data>
+  <data name="XboxButtonLightDescription" xml:space="preserve">
+    <value>Xbox 键内的灯光。掌机启动或唤醒后，Scarlett 会重新点亮它。</value>
+    <comment>Settings → System — under the Xbox button light switch</comment>
+  </data>
   <data name="StickLightingNotSetYet" xml:space="preserve">
     <value>在您更改这里的设置之前保持原样</value>
     <comment>Settings → System — note under Stick lighting before Scarlett has ever set the lights</comment>

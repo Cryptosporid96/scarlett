@@ -5794,6 +5794,14 @@
     <value>The light rings around the sticks.</value>
     <comment>Settings → System — under the Stick lighting switch</comment>
   </data>
+  <data name="XboxButtonLight" xml:space="preserve">
+    <value>Xbox button light</value>
+    <comment>Settings → System — switch for the light in the Xbox button (ROG Xbox Ally X20 only)</comment>
+  </data>
+  <data name="XboxButtonLightDescription" xml:space="preserve">
+    <value>The light in the Xbox button. Scarlett turns it on again after the handheld starts or wakes.</value>
+    <comment>Settings → System — under the Xbox button light switch</comment>
+  </data>
   <data name="StickLightingNotSetYet" xml:space="preserve">
     <value>Left as it is until you change something here</value>
     <comment>Settings → System — note under Stick lighting before Scarlett has ever set the lights</comment>
