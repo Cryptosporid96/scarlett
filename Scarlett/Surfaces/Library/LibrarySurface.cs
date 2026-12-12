@@ -99,7 +99,8 @@ namespace Scarlett.Surfaces
             _downloadsScroll = downloadsScroll;
             _downloadsList = downloadsList;
             // Before the collections, whose lists follow it: raised on whichever thread changed the numbers.
-            PlayStats.Changed += () => System.Threading.Interlocked.Increment(ref _playVersion);
+            Action played = () => System.Threading.Interlocked.Increment(ref _playVersion);
+            host.Lifetime.On(() => PlayStats.Changed += played, () => PlayStats.Changed -= played, "PlayStats.Changed");
             // The built-in lists are kept while the titles, the apps, the hidden games and time played stay the same objects
             // and numbers (LibraryFeed and LibraryService hand out the same lists until something changes): a move along the
             // rail then sorts nothing.
