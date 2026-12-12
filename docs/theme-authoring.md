@@ -104,6 +104,11 @@ When they apply:
 - `accent`, `accentMuted`, `accentDim` and `focusRing` (the accent family and the highlight) apply at once when Home
   is drawn from the theme, in place of the player's own choices in Settings → System → Colors. When Home can't be
   drawn from the theme and falls back to Scarlett Default's layout, the player's own choices stay.
+- The player picks colours for each theme on its own. Until they pick one for yours, Settings → System → Colors shows
+  your theme's own wherever it gives that colour: the accent family, the highlight, and the background family
+  (`background`, `backgroundPlain`, `surfaceSunken`, `surface`, `surfaceRaised`, `surfaceFocused`, `artPlaceholder`,
+  `divider`, `border`; setting any of them counts). A player who picks another background gets that one over all of
+  those tokens, with the rest of your values kept.
 - Every other token is applied once, when Scarlett starts, before anything is drawn. A theme's other values that
   differ from the ones in use wait for the next start.
 - Values are applied from any package that isn't rejected as a whole (section 7). A value that can't be used (the

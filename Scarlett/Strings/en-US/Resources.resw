@@ -8675,6 +8675,38 @@
     <value>Remove {0}? This can’t be undone. Scarlett switches to {1} straight away.</value>
     <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question for the theme in use; {0} is the theme, {1} Scarlett Default</comment>
   </data>
+  <data name="BackgroundColor" xml:space="preserve">
+    <value>Background</value>
+    <comment>SystemSettingsRows.cs — Settings → System → Colors: the row that picks the background family</comment>
+  </data>
+  <data name="BackgroundColorDescription" xml:space="preserve">
+    <value>The color behind every screen and of the panels and cards on it. Each theme keeps its own colors.</value>
+    <comment>SystemSettingsRows.cs — under Background</comment>
+  </data>
+  <data name="BackgroundScarlett" xml:space="preserve">
+    <value>Scarlett dark</value>
+    <comment>A background choice: Scarlett's own dark grays</comment>
+  </data>
+  <data name="BackgroundSlate" xml:space="preserve">
+    <value>Slate</value>
+    <comment>A background choice</comment>
+  </data>
+  <data name="BackgroundMidnight" xml:space="preserve">
+    <value>Midnight</value>
+    <comment>A background choice</comment>
+  </data>
+  <data name="BackgroundPlum" xml:space="preserve">
+    <value>Plum</value>
+    <comment>A background choice</comment>
+  </data>
+  <data name="BackgroundForest" xml:space="preserve">
+    <value>Forest</value>
+    <comment>A background choice</comment>
+  </data>
+  <data name="BackgroundCocoa" xml:space="preserve">
+    <value>Cocoa</value>
+    <comment>A background choice</comment>
+  </data>
   <data name="XboxAppOpened0Page" xml:space="preserve">
     <value>The Xbox app opened the page for {0}</value>
     <comment>LaunchMonitor.cs — {0} is the game's name</comment>

@@ -59,6 +59,12 @@ namespace Scarlett.Theming
         public static SolidColorBrush AccentDimBrush => TokenResources.Shared(TokenResources.AccentDimBrushKey);
         /// <summary>Follows <see cref="FocusRing"/>: the highlight.</summary>
         public static SolidColorBrush FocusRingBrush => TokenResources.Shared(TokenResources.FocusRingBrushKey);
+
+        /// <summary>
+        /// Raises <see cref="Changed"/> after a live rebuild gave the background family other colours (a background
+        /// choice or another theme, applied by PackageTokens): anything that keeps its own copy of a color reads it again.
+        /// </summary>
+        internal static void BackgroundChanged() => Changed?.Invoke();
     }
 
     /// <summary>Type weights and the GDI+ font (sizes are in SharedTokens.cs).</summary>

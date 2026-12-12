@@ -8473,6 +8473,30 @@ Menu · M    Exibir · V</value>
   <data name="RemoveThemeInUseLive01" xml:space="preserve">
     <value>Remover {0}? Isso não pode ser desfeito. O Scarlett passa a usar {1} na hora.</value>
   </data>
+  <data name="BackgroundColor" xml:space="preserve">
+    <value>Plano de fundo</value>
+  </data>
+  <data name="BackgroundColorDescription" xml:space="preserve">
+    <value>A cor atrás de cada tela e a dos painéis e cartões sobre ela. Cada tema guarda as próprias cores.</value>
+  </data>
+  <data name="BackgroundScarlett" xml:space="preserve">
+    <value>Escuro do Scarlett</value>
+  </data>
+  <data name="BackgroundSlate" xml:space="preserve">
+    <value>Ardósia</value>
+  </data>
+  <data name="BackgroundMidnight" xml:space="preserve">
+    <value>Meia-noite</value>
+  </data>
+  <data name="BackgroundPlum" xml:space="preserve">
+    <value>Ameixa</value>
+  </data>
+  <data name="BackgroundForest" xml:space="preserve">
+    <value>Floresta</value>
+  </data>
+  <data name="BackgroundCocoa" xml:space="preserve">
+    <value>Cacau</value>
+  </data>
   <data name="XboxAppOpened0Page" xml:space="preserve">
     <value>O app Xbox abriu a página de {0}</value>
     <comment>LaunchMonitor.cs — {0} is the game's name</comment>

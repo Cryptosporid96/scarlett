@@ -185,6 +185,8 @@
     <Compile Include="../Scarlett/Extensions/OfficialThemes.cs" Link="Extensions/OfficialThemes.cs" />
     <Compile Include="../Scarlett/Extensions/ThemePage.cs" Link="Extensions/ThemePage.cs" />
     <Compile Include="../Scarlett/Theming/ThemeColorChoice.cs" Link="Theming/ThemeColorChoice.cs" />
+    <Compile Include="../Scarlett/Theming/ThemeColorPicks.cs" Link="Theming/ThemeColorPicks.cs" />
+    <Compile Include="../Scarlett/Theming/BackgroundChoice.cs" Link="Theming/BackgroundChoice.cs" />
     <Compile Include="../Scarlett/Extensions/ThemeStart.cs" Link="Extensions/ThemeStart.cs" />
     <Compile Include="../Scarlett/Extensions/StartArguments.cs" Link="Extensions/StartArguments.cs" />
     <Compile Include="../Scarlett/Surfaces/Recovery/RecoveryHold.cs" Link="Surfaces/RecoveryHold.cs" />

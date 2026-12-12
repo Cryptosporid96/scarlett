@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Scarlett.Layout.Rendering;
 using Scarlett.Services;
 using Scarlett.Theming;
 using Windows.UI;
@@ -10,20 +11,24 @@ namespace Scarlett.Controls
 {
     /// <summary>
     /// A small picture of a color choice, drawn with that choice's colors without applying it (Palette.Resolve): a game
-    /// tile with the highlight ring around it, and a running dot, a switch that is on and a progress bar in the accent.
-    /// Settings → System → Colors and the Colors page of the update screen and setup show it.
+    /// tile with the highlight ring around it, and a running dot, a switch that is on and a progress bar in the accent,
+    /// on a surface, and for the Background row, on the background, both in that choice's colours. Settings → System →
+    /// Colors and the Colors page of the update screen and setup show it.
     /// </summary>
     internal static class ColorSample
     {
         // The picture is drawn at this size and scaled to the space it gets.
         private const double Width = 320, Height = 180;
 
-        internal static FrameworkElement Create(string accent, string highlight)
+        /// <param name="background">A background choice to draw the sample on (BackgroundChoice), or null for the surface in use.</param>
+        internal static FrameworkElement Create(string accent, string highlight, string? background = null)
         {
-            // The Theme entry gives the theme's colours (Appearance.Resolve).
+            // The Theme entry gives the theme's colours (Appearance.Resolve, PackageTokens.BackgroundOf).
             Appearance.Resolve(accent, highlight, out Color accentColor, out _, out _, out Color ring);
+            var family = background == null ? null : PackageTokens.BackgroundOf(background);
 
-            var stage = new Grid { Width = Width, Height = Height, Background = Palette.Paint(Palette.Surface),
+            var stage = new Grid { Width = Width, Height = Height,
+                Background = Palette.Paint(family == null ? Palette.Surface : Palette.Argb(family["surface"])),
                 CornerRadius = Shape.CornerMedium, Padding = new Thickness(18) };
             stage.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             stage.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -73,7 +78,13 @@ namespace Scarlett.Controls
             bar.Children.Add(new Border { CornerRadius = Shape.PillCorner(6), Background = Palette.Paint(accentColor) });
             column.Children.Add(bar);
 
-            return new Viewbox { Child = stage, Stretch = Stretch.Uniform, MaxWidth = Width * 2 };
+            // A background choice: the surface sits on the background, as a panel sits on a screen.
+            FrameworkElement picture = family == null ? stage : new Border
+            {
+                Background = Palette.Paint(Palette.Argb(family["background"])), CornerRadius = Shape.CornerLarge,
+                Padding = new Thickness(18), Child = stage,
+            };
+            return new Viewbox { Child = picture, Stretch = Stretch.Uniform, MaxWidth = Width * 2 };
         }
     }
 }

@@ -33,8 +33,7 @@ namespace Scarlett.Extensions
         string? Author,
         string? Description,
         ThemeHealth Health,
-        IReadOnlyList<LayoutProblem> Problems,
-        bool SetsAccent)
+        IReadOnlyList<LayoutProblem> Problems)
     {
         public string Id => Listing.Id;
 
@@ -76,8 +75,7 @@ namespace Scarlett.Extensions
                 manifest?.Author,
                 manifest?.Description,
                 HealthOf(load),
-                Ordered(load.Problems),
-                load.Theme?.Values.Color("accent") != null);
+                Ordered(load.Problems));
         }
 
         public static ThemeHealth HealthOf(ThemeLoadResult load) =>

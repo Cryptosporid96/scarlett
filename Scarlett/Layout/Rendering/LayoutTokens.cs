@@ -5,6 +5,7 @@ using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using Windows.UI;
 using Windows.UI.Text;
 
@@ -284,10 +285,12 @@ namespace Scarlett.Layout.Rendering
     /// player's own color choices take, so everything drawn with the shared brushes changes at once; the other values a
     /// switch would change are logged as applying on the next start. At start-up, before any window is built, every
     /// other token gets the theme's value (<see cref="ApplyAtStart"/>), into the same static properties the compiled
-    /// values are in, so the shell, the XAML resources and every screen are built with them. Applying Scarlett Default
-    /// (whose theme.json holds the compiled values and leaves the accent family and the highlight to the player) changes
-    /// nothing. The values the frame counter overlay draws with follow the same statics; the Command Center widget, a
-    /// process of its own, is handed its share (<see cref="WidgetTheme"/>). UI thread only.
+    /// values are in, so the shell, the XAML resources and every screen are built with them; the background family the
+    /// player picked for the theme goes over them (<see cref="BackgroundChoice"/>) unless the pick is the theme's own.
+    /// Applying Scarlett Default (whose theme.json holds the compiled values and leaves the accent family and the
+    /// highlight to the player) changes nothing but that background. The values the frame counter overlay draws with
+    /// follow the same statics; the Command Center widget, a process of its own, is handed its share
+    /// (<see cref="WidgetTheme"/>). UI thread only.
     /// </summary>
     internal static class PackageTokens
     {
@@ -297,15 +300,19 @@ namespace Scarlett.Layout.Rendering
         /// once) sets, except the accent family and the highlight, which <see cref="Apply"/> applies when the shell draws
         /// the theme. A token that already has the value isn't written; a value the theme gives that can't be used was
         /// left out when it was loaded, so the token keeps the value of the theme it builds on (in the end Scarlett
-        /// Default's), and the error is logged by the shell with the load's other problems. Nothing at all happens for
-        /// Scarlett Default (null), whose values are the compiled ones, so its start-up does no more than before.
+        /// Default's), and the error is logged by the shell with the load's other problems. Then the background the
+        /// player picked for the theme (<see cref="ApplyBackground"/>). For Scarlett Default (null), whose values are the
+        /// compiled ones, only a background picked for it changes anything; with its own, start-up does no more than before.
         /// </summary>
         public static void ApplyAtStart(ThemeLoadResult? loaded)
         {
-            if (loaded?.Theme is not { } theme || theme.Id == ThemeLoader.DefaultId || loaded.Rejected) return;
             long started = Stopwatch.GetTimestamp();
-            int changed = ApplyValues(theme);
-            DebugLogger.Log($"[Layout] tokens: {theme.Id}'s values applied at start, {changed} changed, in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms");
+            var theme = loaded?.Theme is { } given && given.Id != ThemeLoader.DefaultId && !loaded.Rejected ? given : null;
+            int changed = theme != null ? ApplyValues(theme) : 0;
+            changed += ApplyBackground();
+            if (theme == null && changed == 0) return;
+            DebugLogger.Log($"[Layout] tokens: {theme?.Id ?? ThemeLoader.DefaultId}'s values applied at start, background {Appearance.Background}, " +
+                $"{changed} changed, in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms");
             PublishToWidget();
         }
 
@@ -313,19 +320,54 @@ namespace Scarlett.Layout.Rendering
         /// A live rebuild (docs/theme-packages.md, section 3, step 2), before the next shell is built: every token gets its
         /// compiled value back, then the values of the theme it draws (<paramref name="loaded"/>, null for Scarlett
         /// Default) as <see cref="ApplyAtStart"/> gives them, and any theme's accent family and highlight are taken off
-        /// (the new shell applies its theme's, which show where the player picked the Theme entry: decision 3). The widget
-        /// is sent the new values. Returns how many token values changed.
+        /// (the new shell applies its theme's, which show where the Theme entry is the choice: decision 3). The background
+        /// picked for that theme goes over its values, and when the background family changed, Palette.Changed tells
+        /// what keeps its own copy of a colour. The widget is sent the new values. Returns how many token values changed.
         /// </summary>
         public static int ApplyLive(ThemeLoadResult? loaded)
         {
+            var before = BackgroundNow();
             int changed = LayoutTokens.ResetToCompiled();
             _startId = null;
             _atStart = TokenValues.None;
             if (loaded?.Theme is { } theme && theme.Id != ThemeLoader.DefaultId && !loaded.Rejected) changed += ApplyValues(theme);
+            changed += ApplyBackground();
+            if (!BackgroundNow().SequenceEqual(before)) Palette.BackgroundChanged();
             // Publishes to the widget, with the values above.
             RestoreDefault();
             return changed;
         }
+
+        /// <summary>
+        /// The background family the player picked for the theme in use (Appearance.Background), over the values the theme
+        /// gave (or the compiled ones): nothing to do where the Theme entry is the choice and the theme gives a background,
+        /// so its own shows. Scarlett's own background is the compiled one; a tint is worked out by
+        /// <see cref="BackgroundChoice"/>. Returns how many token values changed.
+        /// </summary>
+        private static int ApplyBackground()
+        {
+            Appearance.ThemeGivesBackground = BackgroundChoice.Gives(_atStart.ColorValues.Keys);
+            _background = BackgroundChoice.None;
+            if (Appearance.ThemeBackgroundShows) return 0;
+            string choice = Appearance.Background;
+            var family = BackgroundChoice.Family(choice);
+            int changed = 0;
+            foreach (var (name, argb) in family)
+                if (LayoutTokens.SetColor(name, Palette.Argb(argb))) changed++;
+            // The widget's own values are Scarlett's: it is sent a tint only.
+            if (BackgroundChoice.IsTint(choice)) _background = family;
+            return changed;
+        }
+
+        /// <summary>The background family's values in use, in order.</summary>
+        private static Color?[] BackgroundNow() => BackgroundChoice.Tokens.Select(LayoutTokens.ColorToken).ToArray();
+
+        /// <summary>
+        /// The background family a choice gives under the theme in use, by token name, for a preview of a choice not made
+        /// yet: the Theme entry the theme's own (Scarlett's where it leaves a token out), any other the choice's.
+        /// </summary>
+        public static IReadOnlyDictionary<string, uint> BackgroundOf(string choice) =>
+            ThemeColorChoice.Shows(choice, Appearance.ThemeGivesBackground) ? BackgroundChoice.ThemeFamily(_atStart.ColorValues) : BackgroundChoice.Family(choice);
 
         /// <summary>Gives every token but the accent family and the highlight <paramref name="theme"/>'s value; returns how many changed.</summary>
         private static int ApplyValues(LoadedTheme theme)
@@ -369,19 +411,25 @@ namespace Scarlett.Layout.Rendering
             if (scarlettDefault != null) LogWaiting(scarlettDefault.Id, TokenValues.From(scarlettDefault.Tokens));
         }
 
-        // The theme applied at launch and its values, and the theme applied now and its values (its accent family and
-        // highlight are the ones shown): what the Command Center widget is sent.
+        // The theme applied at launch and its values, the theme applied now and its values (its accent family and
+        // highlight are the ones shown), and the tint the player picked for the background, if they did: what the
+        // Command Center widget is sent.
         private static string? _startId, _liveId;
         private static TokenValues _atStart = TokenValues.None, _live = TokenValues.None;
+        private static IReadOnlyDictionary<string, uint> _background = BackgroundChoice.None;
 
         /// <summary>
         /// Hands the widget's share of the values in use to the widget's link (docs/layout-renderer.md, "The overlay and
         /// the widget"), which writes it with the next state it writes anyway. Under Scarlett Default there is nothing
         /// to hand over, so state.json stays as it was.
         /// </summary>
-        private static void PublishToWidget() => CommandCenterBridge.Theme = TokenValues.ForWidget(_startId, _atStart, _liveId,
-            // Decision 3: the theme's accent family and highlight only where the player picked the Theme entry.
-            _live.Without(ThemeColorChoice.HeldBack(Appearance.ThemeAccentShows, Appearance.ThemeHighlightShows)));
+        private static void PublishToWidget()
+        {
+            // Decision 3: the theme's accent family, highlight and background only where the Theme entry is the choice;
+            // the tint the player picked for the background over the theme's.
+            var held = ThemeColorChoice.HeldBack(Appearance.ThemeAccentShows, Appearance.ThemeHighlightShows, Appearance.ThemeBackgroundShows);
+            CommandCenterBridge.Theme = TokenValues.ForWidget(_startId, _atStart.Without(held).With(_background), _liveId, _live.Without(held));
+        }
 
         /// <summary>The player changed an accent or highlight choice: the widget is sent the theme's colours that now show, and no others.</summary>
         public static void ChoicesChanged()

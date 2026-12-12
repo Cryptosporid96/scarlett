@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace Scarlett.Theming
 {
-    /// <summary>The accent and highlight choices as Settings and the Colors page list them: ids in order, and their names.</summary>
+    /// <summary>The accent, highlight and background choices as Settings and the Colors page list them: ids in order, and their names.</summary>
     internal static class ColorChoices
     {
         /// <summary>Windows accent first, then the swatches.</summary>
@@ -20,7 +20,10 @@ namespace Scarlett.Theming
         /// <summary>The highlight choices Settings → System offers: with a Theme entry first while the theme in use sets the highlight.</summary>
         internal static string[] HighlightOptions() => ThemeColorChoice.Offer(Highlights, Appearance.ThemeGivesHighlight);
 
-        /// <summary>The name shown for a choice ("Windows accent", "Same as accent", "Teal").</summary>
+        /// <summary>The background choices Settings → System offers: with a Theme entry first while the theme in use gives a background.</summary>
+        internal static string[] BackgroundOptions() => ThemeColorChoice.Offer(BackgroundChoice.Ids, Appearance.ThemeGivesBackground);
+
+        /// <summary>The name shown for a choice ("Windows accent", "Same as accent", "Teal", "Slate").</summary>
         internal static string Name(string id) => id switch
         {
             ThemeColorChoice.Id => L10n.Get("ThemeColorChoice"),
@@ -35,6 +38,12 @@ namespace Scarlett.Theming
             "pink" => L10n.Get("SwatchPink"),
             "red" => L10n.Get("SwatchRed"),
             "orange" => L10n.Get("SwatchOrange"),
+            BackgroundChoice.Scarlett => L10n.Get("BackgroundScarlett"),
+            "slate" => L10n.Get("BackgroundSlate"),
+            "midnight" => L10n.Get("BackgroundMidnight"),
+            "plum" => L10n.Get("BackgroundPlum"),
+            "forest" => L10n.Get("BackgroundForest"),
+            "cocoa" => L10n.Get("BackgroundCocoa"),
             _ => id,
         };
 

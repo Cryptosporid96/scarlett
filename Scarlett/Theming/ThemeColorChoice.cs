@@ -4,10 +4,11 @@ using System.Collections.Generic;
 namespace Scarlett.Theming
 {
     /// <summary>
-    /// The Theme entry of Settings → System → Accent colour and Highlight colour (docs/theme-packages.md, decision 3). A
-    /// theme that sets an accent adds a Theme entry to the accent's choices, and applying the theme selects it; the player
-    /// can pick another accent, and that wins. A theme that sets the highlight (<c>focusRing</c>) adds a Theme entry to the
-    /// highlight's choices too, but the highlight stays the player's unless they pick it. The entry is saved as
+    /// The Theme entry of Settings → System → Accent colour, Highlight colour and Background (docs/theme-packages.md,
+    /// decision 3). A theme that sets an accent adds a Theme entry to the accent's choices, one that sets the highlight
+    /// (<c>focusRing</c>) to the highlight's, and one that sets any of the background family to the background's. Each
+    /// theme keeps its own picks (<see cref="ThemeColorPicks"/>), and until the player picks a colour for a theme, the
+    /// Theme entry is its pick wherever the theme gives that colour; any other pick wins. The entry is saved as
     /// <see cref="Id"/>, which anything that doesn't know it (an older Scarlett, the widget's own choices) reads as the
     /// default: Windows' accent, a white highlight. Free of XAML.
     /// </summary>
@@ -33,21 +34,22 @@ namespace Scarlett.Theming
         public static bool Shows(string? saved, bool themeGives) => themeGives && saved == Id;
 
         /// <summary>
-        /// The accent choice once a theme is applied: Theme when the theme sets an accent, otherwise the player's choice as
-        /// it was (a Theme choice left from another theme then shows the default until the player picks again or a theme
-        /// with an accent returns).
+        /// The choice a theme has: the player's pick for it (<paramref name="saved"/>), or with none, Theme where the theme
+        /// gives the colour and <paramref name="fallback"/>, Scarlett's default, where it doesn't.
         /// </summary>
-        public static string? AccentAfterApply(string? saved, bool themeSetsAccent) => themeSetsAccent ? Id : saved;
+        public static string Pick(string? saved, bool themeGives, string fallback) => saved ?? (themeGives ? Id : fallback);
 
         /// <summary>
         /// The colour tokens of the theme in use that the Command Center widget must not be sent, because the player's own
-        /// choice shows instead: the accent family unless the accent is Theme, the highlight unless it is Theme.
+        /// choice shows instead: the accent family unless the accent is Theme, the highlight unless it is Theme, the
+        /// background family unless the background is Theme.
         /// </summary>
-        public static IReadOnlyList<string> HeldBack(bool accentIsTheme, bool highlightIsTheme)
+        public static IReadOnlyList<string> HeldBack(bool accentIsTheme, bool highlightIsTheme, bool backgroundIsTheme)
         {
             var held = new List<string>();
             if (!accentIsTheme) held.AddRange(AccentTokens);
             if (!highlightIsTheme) held.Add(HighlightToken);
+            if (!backgroundIsTheme) held.AddRange(BackgroundChoice.Tokens);
             return held;
         }
     }

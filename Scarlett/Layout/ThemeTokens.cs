@@ -77,6 +77,15 @@ namespace Scarlett.Layout
             return kept.Count == 0 && Numbers.Count == 0 ? None : new TokenValues(kept, Numbers);
         }
 
+        /// <summary>These values with <paramref name="colors"/> over them (the widget is sent the background the player picked).</summary>
+        public TokenValues With(IReadOnlyDictionary<string, uint> colors)
+        {
+            if (colors.Count == 0) return this;
+            var merged = new Dictionary<string, uint>(ColorValues, StringComparer.Ordinal);
+            foreach (var (name, argb) in colors) merged[name] = argb;
+            return new TokenValues(merged, Numbers);
+        }
+
         private static bool Contains(IReadOnlyCollection<string> names, string name)
         {
             foreach (var n in names)

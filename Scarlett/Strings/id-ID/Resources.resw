@@ -8366,6 +8366,30 @@
   <data name="RemoveThemeInUseLive01" xml:space="preserve">
     <value>Hapus {0}? Ini tidak dapat dibatalkan. Scarlett langsung beralih ke {1}.</value>
   </data>
+  <data name="BackgroundColor" xml:space="preserve">
+    <value>Latar belakang</value>
+  </data>
+  <data name="BackgroundColorDescription" xml:space="preserve">
+    <value>Warna di balik setiap layar serta warna panel dan kartu di atasnya. Setiap tema menyimpan warnanya sendiri.</value>
+  </data>
+  <data name="BackgroundScarlett" xml:space="preserve">
+    <value>Gelap Scarlett</value>
+  </data>
+  <data name="BackgroundSlate" xml:space="preserve">
+    <value>Batu sabak</value>
+  </data>
+  <data name="BackgroundMidnight" xml:space="preserve">
+    <value>Tengah malam</value>
+  </data>
+  <data name="BackgroundPlum" xml:space="preserve">
+    <value>Ungu plum</value>
+  </data>
+  <data name="BackgroundForest" xml:space="preserve">
+    <value>Hutan</value>
+  </data>
+  <data name="BackgroundCocoa" xml:space="preserve">
+    <value>Kakao</value>
+  </data>
   <data name="XboxAppOpened0Page" xml:space="preserve">
     <value>Aplikasi Xbox membuka halaman {0}</value>
     <comment>LaunchMonitor.cs — {0} is the game's name</comment>

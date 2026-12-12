@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using Scarlett.Controls;
+using Scarlett.Extensions;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
@@ -50,12 +51,13 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The accent and highlight colours (system.colors). While the theme in use sets an accent or a highlight, its row
-        /// offers a Theme entry first (decision 3, ThemeColorChoice).
+        /// The accent, highlight and background colours of the theme in use (system.colors): each theme keeps its own
+        /// (ThemeColorPicks). While the theme in use gives one of them, its row offers a Theme entry first (decision 3,
+        /// ThemeColorChoice).
         /// </summary>
-        private static PadRow[] ColorRows()
+        private PadRow[] ColorRows()
         {
-            string[] accents = ColorChoices.AccentOptions(), highlights = ColorChoices.HighlightOptions();
+            string[] accents = ColorChoices.AccentOptions(), highlights = ColorChoices.HighlightOptions(), backgrounds = ColorChoices.BackgroundOptions();
             return
             [
                 // Colors: applied at once everywhere (Appearance), so stepping through them with ←/→ shows each one.
@@ -72,7 +74,30 @@ namespace Scarlett.Surfaces
                     Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight),
                     PreviewOption = i => ColorSample.Create(Appearance.Accent, highlights[i]),
                     Choose = i => Appearance.Choose(highlight: highlights[i]) },
+                // The background is read as screens are built, so a choice builds the shell again: a choice list, so that
+                // stepping through it doesn't build it for every one on the way.
+                new() { Label = L10n.Get("BackgroundColor"), Glyph = "\uE771", Detail = L10n.Get("BackgroundColorDescription"),
+                    Options = backgrounds.Select(ColorChoices.Name).ToArray(), ChoiceList = true,
+                    Selected = () => ColorChoices.IndexOf(backgrounds, Appearance.Background, BackgroundChoice.Scarlett),
+                    Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight, Appearance.Background),
+                    PreviewOption = i => ColorSample.Create(Appearance.Accent, Appearance.Highlight, backgrounds[i]),
+                    Choose = i => ChooseBackground(backgrounds[i]) },
             ];
+        }
+
+        /// <summary>
+        /// Saves the background for the theme in use and builds the shell again in that theme, as Apply theme does, so it
+        /// shows everywhere; the player stays on this row. When the shell can't be built now, nothing is saved and a toast
+        /// says why.
+        /// </summary>
+        private void ChooseBackground(string background)
+        {
+            string? why = Host.ApplyTheme(ActiveTheme.InUseId, () =>
+            {
+                Appearance.ChooseBackground(background);
+                return null;
+            });
+            if (why != null) Host.ShowToast(why, NoticeKind.Error);
         }
 
         /// <summary>The device, the language, sizes and layouts, starting at sign-in, and leaving for the desktop (system.device).</summary>

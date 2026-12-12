@@ -7207,6 +7207,12 @@
   <data name="RemoveThemeInUseLive01" xml:space="preserve">
     <value>移除 {0}？此操作无法撤消。Scarlett 会立即切换到 {1}。</value>
   </data>
+  <data name="BackgroundColor" xml:space="preserve">
+    <value>背景</value>
+  </data>
+  <data name="BackgroundColorDescription" xml:space="preserve">
+    <value>每个界面背后的颜色，以及其上面板和卡片的颜色。每个主题保留各自的颜色。</value>
+  </data>
   <data name="XboxAppOpened0Page" xml:space="preserve">
     <value>Xbox 应用打开了 {0} 的页面</value>
     <comment>LaunchMonitor.cs — {0} is the game's name</comment>

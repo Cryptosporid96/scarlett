@@ -6835,4 +6835,10 @@ Menu · M    View · V</value>
   <data name="RemoveThemeInUseLive01" xml:space="preserve">
     <value>Rimuovere {0}? Non si può annullare. Scarlett passa subito a {1}.</value>
   </data>
+  <data name="BackgroundColor" xml:space="preserve">
+    <value>Sfondo</value>
+  </data>
+  <data name="BackgroundColorDescription" xml:space="preserve">
+    <value>Il colore dietro ogni schermata e quello dei pannelli e delle schede che contiene. Ogni tema conserva i propri colori.</value>
+  </data>
 </root>

@@ -230,18 +230,13 @@ namespace Scarlett.Surfaces
             if (Host.ApplyTheme(entry.Id, () => Select(entry)) is { } why) Host.ShowToast(why, NoticeKind.Error);
         }
 
-        /// <summary>Selects the theme (and, for one that sets an accent, the Theme accent entry): null, or why it couldn't be.</summary>
+        /// <summary>
+        /// Selects the theme: null, or why it couldn't be. Its colour picks are its own (decision 3, ThemeColorPicks): the
+        /// shell built in it shows them, or its own colours where it gives them and the player picked none.
+        /// </summary>
         private static string? Select(ThemeEntry entry)
         {
             if (Store.Select(entry.Id) != StoreResult.Done) return L10n.Get("ThemeNotApplied");
-            // Decision 3: a theme that sets an accent has its Theme entry selected in Settings → System → Accent colour.
-            var d = SettingsStore.Data;
-            string? accent = ThemeColorChoice.AccentAfterApply(d.AccentColor, entry.SetsAccent);
-            if (accent != d.AccentColor)
-            {
-                d.AccentColor = accent;
-                SettingsStore.Save();
-            }
             DebugLogger.Log($"[Themes] {entry.Id} selected; building the shell again in it");
             return null;
         }

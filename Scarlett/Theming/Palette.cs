@@ -187,7 +187,8 @@ namespace Scarlett.Theming
             return null;
         }
 
-        /// <summary>Raised after <see cref="ApplyChoices"/> changed the accent or the highlight, on the caller's thread.</summary>
+        /// <summary>Raised after <see cref="ApplyChoices"/> changed the accent or the highlight, or a background choice the
+        /// background family (Scarlett only), on the caller's thread.</summary>
         public static event Action Changed;
 
         /// <summary>

@@ -86,18 +86,6 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void ASelectedThemeThatGetsTheAccentIsKnown()
-        {
-            var store = Store();
-            Install(store, Theme("example.red", "Red"));
-            Install(store, Theme("example.plain", "Plain", colors: """{ "text": "#F4F4F4" }"""));
-            var entries = Entries(store);
-            Assert.False(entries[0].SetsAccent);
-            Assert.True(entries.Single(e => e.Id == "example.red").SetsAccent);
-            Assert.False(entries.Single(e => e.Id == "example.plain").SetsAccent);
-        }
-
-        [Fact]
         public void AThemeThatCantLoadCantBeApplied()
         {
             var listing = new ThemeListing("example.broken", "Broken", "1.0.0", false, null);

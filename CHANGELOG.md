@@ -15,6 +15,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     and holding View and ≡ for three seconds anywhere in Scarlett opens a recovery panel with **Reset theme**.
   - **Apply** and **Reset theme** now take effect without restarting Scarlett: the screen changes in place and you stay
     where you were. Going back to a version of the theme in use, or removing it, works the same way.
+  - **Each theme keeps its own colours.** Accent colour, Highlight colour and a new **Background** choice in Settings →
+    System are saved for the theme in use, and a theme shows its own colours until you pick others. Background offers
+    Scarlett's own dark greys and five dark tints: Slate, Midnight, Plum, Forest and Cocoa.
   - Themes can't be previewed yet, and there is no second official theme yet.
   - Themes can't be previewed or applied without a restart yet, and there is no second official theme yet.
 - **The installer calls the driver upscaler RSR too.** Its tip about pinning the Command Center still said "FSR" for
