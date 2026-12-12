@@ -19,7 +19,7 @@ namespace Scarlett.Tests
     {
         private const string DevId = "scarlett.dev.list-home";
 
-        private static string DevPackageFolder() => Path.Combine(Path.GetDirectoryName(LayoutCatalogTests.DefaultPackageFolder())!, DevId);
+        private static string DevPackageFolder() => LayoutCatalogTests.ListFixtureFolder();
 
         private static IPackageFiles? Find(string id) => id switch
         {
@@ -95,14 +95,13 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheAppEmbedsTheDevelopmentPackageInDebugBuildsOnly()
+        public void TheAppShipsNoDevelopmentPackage()
         {
-            string project = File.ReadAllText(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(LayoutCatalogTests.DefaultPackageFolder()))!, "Scarlett.csproj"));
-            int group = project.IndexOf("<ItemGroup Condition=\"'$(Configuration)' == 'Debug'\">", StringComparison.Ordinal);
-            int item = project.IndexOf("<EmbeddedResource Include=\"Themes\\scarlett.dev.list-home\\**\\*.json\" LogicalName=\"Scarlett.Themes.scarlett.dev.list-home/%(RecursiveDir)%(Filename)%(Extension)\" />",
-                StringComparison.Ordinal);
-            Assert.True(group >= 0 && item > group, "The development package is embedded only in an ItemGroup for Debug builds.");
-            Assert.True(project.IndexOf("</ItemGroup>", group, StringComparison.Ordinal) > item);
+            // The list Home lives with the tests only: no build of the app, Debug included, carries or offers it.
+            string themes = Path.GetDirectoryName(LayoutCatalogTests.DefaultPackageFolder())!;
+            Assert.Empty(Directory.GetDirectories(themes, ThemeLoader.DevelopmentPrefix + "*"));
+            string project = File.ReadAllText(Path.Combine(Path.GetDirectoryName(themes)!, "Scarlett.csproj"));
+            Assert.DoesNotContain("Themes\\" + ThemeLoader.DevelopmentPrefix, project, StringComparison.Ordinal);
         }
 
         [Fact]

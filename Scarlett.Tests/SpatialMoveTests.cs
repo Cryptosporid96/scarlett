@@ -21,7 +21,7 @@ namespace Scarlett.Tests
         private static IPackageFiles? Find(string id) => id switch
         {
             ThemeLoader.DefaultId => new FolderPackageFiles(LayoutCatalogTests.DefaultPackageFolder()),
-            DevId => new FolderPackageFiles(Path.Combine(Path.GetDirectoryName(LayoutCatalogTests.DefaultPackageFolder())!, DevId)),
+            DevId => new FolderPackageFiles(LayoutCatalogTests.ListFixtureFolder()),
             _ => null,
         };
 

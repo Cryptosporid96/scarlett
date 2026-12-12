@@ -359,7 +359,7 @@ namespace Scarlett.Layout
 
         /// <summary>
         /// Whether an ID is a lowercase reverse-DNS name: at least two parts joined by dots, each part lowercase letters
-        /// and digits in groups joined by single hyphens ("example.midnight", "scarlett.dev.list-home"). Checked by hand
+        /// and digits in groups joined by single hyphens ("example.midnight", "scarlett.blades"). Checked by hand
         /// so loading a theme compiles no regular expression.
         /// </summary>
         internal static bool IsPackageId(string? id)

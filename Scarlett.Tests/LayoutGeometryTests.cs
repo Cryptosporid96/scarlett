@@ -114,8 +114,7 @@ namespace Scarlett.Tests
         public void TheDevelopmentThemeOnScreenPasses()
         {
             // The development theme's Home at the Ally's 1280 by 720, as its layout places the list and the buttons.
-            var loaded = ThemeLoader.LoadAndValidate(new FolderPackageFiles(System.IO.Path.Combine(
-                System.IO.Path.GetDirectoryName(LayoutCatalogTests.DefaultPackageFolder())!, "scarlett.dev.list-home")),
+            var loaded = ThemeLoader.LoadAndValidate(new FolderPackageFiles(LayoutCatalogTests.ListFixtureFolder()),
                 id => id == ThemeLoader.DefaultId ? new FolderPackageFiles(LayoutCatalogTests.DefaultPackageFolder()) : null);
             var plan = HomeLayout.ResolveTheme(loaded).Plan!;
             var rects = new Dictionary<string, FocusRect>
