@@ -774,7 +774,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
-    <value>主页上游戏的显示方式。您可以稍后在 设置 → 主页 中更改。</value>
+    <value>主页上游戏的显示方式。您可以稍后在 设置 → 外观 中更改。</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="HowItWorks" xml:space="preserve">
@@ -5617,7 +5617,7 @@ X / Y · X / Y
   </data>
   <data name="SettingsLayoutLater" xml:space="preserve">
     <value>您可以稍后在 {0} 中更改。</value>
-    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → System → Settings layout"</comment>
+    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → Appearance → Settings layout"</comment>
   </data>
   <data name="AllSettings" xml:space="preserve">
     <value>所有设置</value>
@@ -7509,11 +7509,11 @@ X / Y · X / Y
     <comment>A color choice</comment>
   </data>
   <data name="UpdateColorsBody" xml:space="preserve">
-    <value>Scarlett 现在使用与 Windows 和 Xbox 全屏体验相同的颜色。选择强调色，以及控制器当前所在项目周围的高亮。两者也可以在 设置 → 系统 → 颜色 中更改。</value>
+    <value>Scarlett 现在使用与 Windows 和 Xbox 全屏体验相同的颜色。选择强调色，以及控制器当前所在项目周围的高亮。两者也可以在 设置 → 外观 → 颜色 中更改。</value>
     <comment>FeatureSteps.cs — Colors page after the update</comment>
   </data>
   <data name="SetupColorsBody" xml:space="preserve">
-    <value>选择 Scarlett 的强调色，以及控制器当前所在项目周围的高亮。两者也可以在 设置 → 系统 → 颜色 中更改。</value>
+    <value>选择 Scarlett 的强调色，以及控制器当前所在项目周围的高亮。两者也可以在 设置 → 外观 → 颜色 中更改。</value>
     <comment>FeatureSteps.cs — Colors page in first-run setup</comment>
   </data>
   <data name="ColorsAccentDetail" xml:space="preserve">
@@ -8301,13 +8301,37 @@ X / Y · X / Y
     <value>扩展</value>
     <comment>ExtensionsSettingsRows.cs — Settings category name</comment>
   </data>
+  <data name="Appearance" xml:space="preserve">
+    <value>外观</value>
+    <comment>AppearanceSettingsRows.cs, FeatureSteps.cs — Settings category name: the themes, colours, the look of Home, the interface size and the layouts</comment>
+  </data>
+  <data name="TileStyle" xml:space="preserve">
+    <value>磁贴样式</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance → Home: wide, square or portrait tiles on Home</comment>
+  </data>
+  <data name="LayoutAndSize" xml:space="preserve">
+    <value>布局和大小</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance: section heading over Interface size, Settings layout and Menu layout</comment>
+  </data>
+  <data name="OfficialThemeCantBeRemoved" xml:space="preserve">
+    <value>随 Scarlett 附带，因此无法移除。</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: on the page of a theme that comes with Scarlett, in place of Remove</comment>
+  </data>
+  <data name="PluginsOn0" xml:space="preserve">
+    <value>{0} 个已开启</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category; {0} is how many plugins are on</comment>
+  </data>
+  <data name="NoPlugins" xml:space="preserve">
+    <value>无</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category with no plugin installed</comment>
+  </data>
   <data name="ThemeInUse0" xml:space="preserve">
     <value>主题：{0}</value>
     <comment>ExtensionsSettingsRows.cs — summary of the Extensions category; {0} is the theme in use</comment>
   </data>
   <data name="Themes" xml:space="preserve">
     <value>主题</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: section heading</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: section heading</comment>
   </data>
   <data name="ThemeColorChoice" xml:space="preserve">
     <value>主题</value>
@@ -8315,187 +8339,187 @@ X / Y · X / Y
   </data>
   <data name="ImportATheme" xml:space="preserve">
     <value>导入主题</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: row and page title</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: row and page title</comment>
   </data>
   <data name="ImportAThemeDescription" xml:space="preserve">
     <value>从 .scarlett-theme 文件导入</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: Import a theme row</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: Import a theme row</comment>
   </data>
   <data name="ChooseAThemeFile" xml:space="preserve">
     <value>选择一个 .scarlett-theme 文件</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: file browser subtitle</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: file browser subtitle</comment>
   </data>
   <data name="OpenImport" xml:space="preserve">
     <value>打开 / 导入</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: file browser button hint</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: file browser button hint</comment>
   </data>
   <data name="ResetTheme" xml:space="preserve">
     <value>重置主题</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: row shown while another theme than Scarlett Default is in use</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: row shown while another theme than Scarlett Default is in use</comment>
   </data>
   <data name="ResetThemeDescription0" xml:space="preserve">
     <value>恢复为 {0}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: Reset theme row; {0} is Scarlett Default</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: Reset theme row; {0} is Scarlett Default</comment>
   </data>
   <data name="OfficialTheme" xml:space="preserve">
     <value>官方</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme that comes with Scarlett</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme that comes with Scarlett</comment>
   </data>
   <data name="PublisherNotVerified" xml:space="preserve">
     <value>发布者未经验证</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: an imported theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: an imported theme</comment>
   </data>
   <data name="ThemeBy0" xml:space="preserve">
     <value>作者：{0}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: {0} is the theme's author</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: {0} is the theme's author</comment>
   </data>
   <data name="NeedsANewerScarlett" xml:space="preserve">
     <value>需要更新版本的 Scarlett</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme written for a newer version</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme written for a newer version</comment>
   </data>
   <data name="CantBeUsedOneProblem" xml:space="preserve">
     <value>无法使用：1 个问题</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme that can't be applied</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme that can't be applied</comment>
   </data>
   <data name="CantBeUsed0Problems" xml:space="preserve">
     <value>无法使用：{0} 个问题</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme that can't be applied; {0} is 2 or more</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme that can't be applied; {0} is 2 or more</comment>
   </data>
   <data name="ThemeVersion" xml:space="preserve">
     <value>版本</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme's version</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme's version</comment>
   </data>
   <data name="ThemeAuthor" xml:space="preserve">
     <value>作者</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme's author</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme's author</comment>
   </data>
   <data name="ThemePublisher" xml:space="preserve">
     <value>发布者</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: Official or Publisher not verified</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: Official or Publisher not verified</comment>
   </data>
   <data name="ThemeStatus" xml:space="preserve">
     <value>状态</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: In use, or why the theme can't be used</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: In use, or why the theme can't be used</comment>
   </data>
   <data name="ApplyTheme" xml:space="preserve">
     <value>应用</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme's page, uses the theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme's page, uses the theme</comment>
   </data>
   <data name="GoBackToVersion0" xml:space="preserve">
     <value>恢复到版本 {0}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme's page; {0} is the version kept from before</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme's page; {0} is the version kept from before</comment>
   </data>
   <data name="GoBackToVersion0Of1" xml:space="preserve">
     <value>将 {1} 恢复到版本 {0}？</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question; {0} is a version, {1} the theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: question; {0} is a version, {1} the theme</comment>
   </data>
   <data name="RemoveTheme0" xml:space="preserve">
     <value>移除 {0}？此操作无法撤消。</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question; {0} is the theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: question; {0} is the theme</comment>
   </data>
   <data name="ThemeProblems" xml:space="preserve">
     <value>问题</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: section heading for what the checks found in a theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: section heading for what the checks found in a theme</comment>
   </data>
   <data name="ThemeErrorIn0" xml:space="preserve">
     <value>{0} 中有错误</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: under a problem; {0} is the file and field</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: under a problem; {0} is the file and field</comment>
   </data>
   <data name="ThemeWarningIn0" xml:space="preserve">
     <value>{0} 中有警告</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: under a problem; {0} is the file and field</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: under a problem; {0} is the file and field</comment>
   </data>
   <data name="AndMoreProblems0" xml:space="preserve">
     <value>还有 {0} 个</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: after the first 20 problems</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: after the first 20 problems</comment>
   </data>
   <data name="RestartToUse0" xml:space="preserve">
     <value>重新启动 Scarlett 以使用 {0}？</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question before applying; {0} is the theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: question before applying; {0} is the theme</comment>
   </data>
   <data name="ThemeNotApplied" xml:space="preserve">
     <value>无法应用主题。请重试。</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: error notification</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: error notification</comment>
   </data>
   <data name="ThemeVersionNotChanged" xml:space="preserve">
     <value>无法更改主题版本。请重试。</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: error notification</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: error notification</comment>
   </data>
   <data name="ThemeBackToVersion01" xml:space="preserve">
     <value>{0} 已恢复到版本 {1}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: notification; {0} is the theme, {1} the version</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: notification; {0} is the theme, {1} the version</comment>
   </data>
   <data name="ThemeNotRemoved" xml:space="preserve">
     <value>无法移除主题。请重试。</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: error notification</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: error notification</comment>
   </data>
   <data name="CheckingTheTheme" xml:space="preserve">
     <value>正在检查主题…</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: notification while a file is checked</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: notification while a file is checked</comment>
   </data>
   <data name="ThemeFileUnreadable" xml:space="preserve">
     <value>无法读取该文件。</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: error notification</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: error notification</comment>
   </data>
   <data name="ThemeCantBeImported" xml:space="preserve">
     <value>无法导入此主题</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page</comment>
   </data>
   <data name="ThemeNeedsNewerScarlett" xml:space="preserve">
     <value>此主题需要更新版本的 Scarlett</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page</comment>
   </data>
   <data name="ThemeAlreadyInstalled" xml:space="preserve">
     <value>此主题已安装</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page and notification</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page and notification</comment>
   </data>
   <data name="ThemeReadyToInstall" xml:space="preserve">
     <value>可以安装</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page, a new theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page, a new theme</comment>
   </data>
   <data name="ThemeOtherVersion" xml:space="preserve">
     <value>您已有主题的另一个版本</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page</comment>
   </data>
   <data name="ThemeOlderVersion" xml:space="preserve">
     <value>比您已有的版本更旧</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page, warning</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page, warning</comment>
   </data>
   <data name="InstalledVersion" xml:space="preserve">
     <value>已安装的版本</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page</comment>
   </data>
   <data name="ThemeChanges" xml:space="preserve">
     <value>更改内容</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page, what the theme changes</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page, what the theme changes</comment>
   </data>
   <data name="ThemeChanges012" xml:space="preserve">
     <value>屏幕：{0} · 模板：{1} · 颜色和尺寸：{2}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page; counts of what the theme changes</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page; counts of what the theme changes</comment>
   </data>
   <data name="InstallTheme" xml:space="preserve">
     <value>安装</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page</comment>
   </data>
   <data name="ReplaceVersion0With1" xml:space="preserve">
     <value>将版本 {0} 替换为 {1}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page; {0} is the installed version, {1} the new one</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page; {0} is the installed version, {1} the new one</comment>
   </data>
   <data name="Installing0" xml:space="preserve">
     <value>正在安装 {0}…</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: notification; {0} is the theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: notification; {0} is the theme</comment>
   </data>
   <data name="ThemeInstalled0" xml:space="preserve">
     <value>已安装 {0}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: notification and import page; {0} is the theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: notification and import page; {0} is the theme</comment>
   </data>
   <data name="ThemesChangedTryAgain" xml:space="preserve">
     <value>检查此主题时您的主题发生了变化。请重新导入。</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: error notification</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: error notification</comment>
   </data>
   <data name="ThemeNotInstalled" xml:space="preserve">
     <value>无法安装主题。请确认驱动器有足够空间后重试。</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: error notification</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: error notification</comment>
   </data>
   <data name="ThemeFellBackToast" xml:space="preserve">
     <value>{0} 连续两次未能正常启动，因此现在使用 {1}。</value>
@@ -8639,11 +8663,11 @@ X / Y · X / Y
   </data>
   <data name="GoBackToVersion0Of1InUse" xml:space="preserve">
     <value>将 {1} 恢复到版本 {0}？Scarlett 会立即切换到该版本。</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question for the theme in use; {0} is a version, {1} the theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: question for the theme in use; {0} is a version, {1} the theme</comment>
   </data>
   <data name="RemoveThemeInUseLive01" xml:space="preserve">
     <value>移除 {0}？此操作无法撤消。Scarlett 会立即切换到 {1}。</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question for the theme in use; {0} is the theme, {1} Scarlett Default</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: question for the theme in use; {0} is the theme, {1} Scarlett Default</comment>
   </data>
   <data name="BackgroundColor" xml:space="preserve">
     <value>背景</value>
@@ -8874,7 +8898,7 @@ X / Y · X / Y
     <comment>A toast</comment>
   </data>
   <data name="PluginTurnedOff0" xml:space="preserve">
-    <value>{0} 已被关闭：它三次超出限制。请在设置 → 扩展中重新开启</value>
+    <value>{0} 已被关闭：它三次超出限制。请在设置 → 插件中重新开启</value>
     <comment>A toast; {0} is the plugin's name</comment>
   </data>
   <data name="PluginTabLoading" xml:space="preserve">

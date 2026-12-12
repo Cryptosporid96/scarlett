@@ -774,7 +774,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
-    <value>How the games on Home look. You can change it later in Settings → Home.</value>
+    <value>How the games on Home look. You can change it later in Settings → Appearance.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="HowItWorks" xml:space="preserve">
@@ -5612,7 +5612,7 @@
   </data>
   <data name="SettingsLayoutLater" xml:space="preserve">
     <value>You can change this later in {0}.</value>
-    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → System → Settings layout"</comment>
+    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → Appearance → Settings layout"</comment>
   </data>
   <data name="AllSettings" xml:space="preserve">
     <value>All settings</value>
@@ -7504,11 +7504,11 @@
     <comment>A color choice</comment>
   </data>
   <data name="UpdateColorsBody" xml:space="preserve">
-    <value>Scarlett now uses the same colors as Windows and the Xbox full screen experience. Choose the accent color, and the highlight around whatever the controller is on. Both are in Settings → System → Colors too.</value>
+    <value>Scarlett now uses the same colors as Windows and the Xbox full screen experience. Choose the accent color, and the highlight around whatever the controller is on. Both are in Settings → Appearance → Colors too.</value>
     <comment>FeatureSteps.cs — Colors page after the update</comment>
   </data>
   <data name="SetupColorsBody" xml:space="preserve">
-    <value>Choose Scarlett's accent color, and the highlight around whatever the controller is on. Both are in Settings → System → Colors too.</value>
+    <value>Choose Scarlett's accent color, and the highlight around whatever the controller is on. Both are in Settings → Appearance → Colors too.</value>
     <comment>FeatureSteps.cs — Colors page in first-run setup</comment>
   </data>
   <data name="ColorsAccentDetail" xml:space="preserve">
@@ -8295,13 +8295,37 @@
     <value>Extensions</value>
     <comment>ExtensionsSettingsRows.cs — Settings category name</comment>
   </data>
+  <data name="Appearance" xml:space="preserve">
+    <value>Appearance</value>
+    <comment>AppearanceSettingsRows.cs, FeatureSteps.cs — Settings category name: the themes, colours, the look of Home, the interface size and the layouts</comment>
+  </data>
+  <data name="TileStyle" xml:space="preserve">
+    <value>Tile style</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance → Home: wide, square or portrait tiles on Home</comment>
+  </data>
+  <data name="LayoutAndSize" xml:space="preserve">
+    <value>Layout and size</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance: section heading over Interface size, Settings layout and Menu layout</comment>
+  </data>
+  <data name="OfficialThemeCantBeRemoved" xml:space="preserve">
+    <value>Comes with Scarlett, so it can't be removed.</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: on the page of a theme that comes with Scarlett, in place of Remove</comment>
+  </data>
+  <data name="PluginsOn0" xml:space="preserve">
+    <value>{0} on</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category; {0} is how many plugins are on</comment>
+  </data>
+  <data name="NoPlugins" xml:space="preserve">
+    <value>None</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category with no plugin installed</comment>
+  </data>
   <data name="ThemeInUse0" xml:space="preserve">
     <value>Theme: {0}</value>
     <comment>ExtensionsSettingsRows.cs — summary of the Extensions category; {0} is the theme in use</comment>
   </data>
   <data name="Themes" xml:space="preserve">
     <value>Themes</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: section heading</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: section heading</comment>
   </data>
   <data name="ThemeColorChoice" xml:space="preserve">
     <value>Theme</value>
@@ -8309,187 +8333,187 @@
   </data>
   <data name="ImportATheme" xml:space="preserve">
     <value>Import a theme</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: row and page title</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: row and page title</comment>
   </data>
   <data name="ImportAThemeDescription" xml:space="preserve">
     <value>From a .scarlett-theme file</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: Import a theme row</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: Import a theme row</comment>
   </data>
   <data name="ChooseAThemeFile" xml:space="preserve">
     <value>Choose a .scarlett-theme file</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: file browser subtitle</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: file browser subtitle</comment>
   </data>
   <data name="OpenImport" xml:space="preserve">
     <value>Open / import</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: file browser button hint</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: file browser button hint</comment>
   </data>
   <data name="ResetTheme" xml:space="preserve">
     <value>Reset theme</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: row shown while another theme than Scarlett Default is in use</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: row shown while another theme than Scarlett Default is in use</comment>
   </data>
   <data name="ResetThemeDescription0" xml:space="preserve">
     <value>Go back to {0}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: Reset theme row; {0} is Scarlett Default</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: Reset theme row; {0} is Scarlett Default</comment>
   </data>
   <data name="OfficialTheme" xml:space="preserve">
     <value>Official</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme that comes with Scarlett</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme that comes with Scarlett</comment>
   </data>
   <data name="PublisherNotVerified" xml:space="preserve">
     <value>Publisher not verified</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: an imported theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: an imported theme</comment>
   </data>
   <data name="ThemeBy0" xml:space="preserve">
     <value>By {0}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: {0} is the theme's author</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: {0} is the theme's author</comment>
   </data>
   <data name="NeedsANewerScarlett" xml:space="preserve">
     <value>Needs a newer Scarlett</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme written for a newer version</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme written for a newer version</comment>
   </data>
   <data name="CantBeUsedOneProblem" xml:space="preserve">
     <value>Can't be used: 1 problem</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme that can't be applied</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme that can't be applied</comment>
   </data>
   <data name="CantBeUsed0Problems" xml:space="preserve">
     <value>Can't be used: {0} problems</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme that can't be applied; {0} is 2 or more</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme that can't be applied; {0} is 2 or more</comment>
   </data>
   <data name="ThemeVersion" xml:space="preserve">
     <value>Version</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme's version</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme's version</comment>
   </data>
   <data name="ThemeAuthor" xml:space="preserve">
     <value>Made by</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme's author</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme's author</comment>
   </data>
   <data name="ThemePublisher" xml:space="preserve">
     <value>Publisher</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: Official or Publisher not verified</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: Official or Publisher not verified</comment>
   </data>
   <data name="ThemeStatus" xml:space="preserve">
     <value>Status</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: In use, or why the theme can't be used</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: In use, or why the theme can't be used</comment>
   </data>
   <data name="ApplyTheme" xml:space="preserve">
     <value>Apply</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme's page, uses the theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme's page, uses the theme</comment>
   </data>
   <data name="GoBackToVersion0" xml:space="preserve">
     <value>Go back to version {0}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: a theme's page; {0} is the version kept from before</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme's page; {0} is the version kept from before</comment>
   </data>
   <data name="GoBackToVersion0Of1" xml:space="preserve">
     <value>Go back to version {0} of {1}?</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question; {0} is a version, {1} the theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: question; {0} is a version, {1} the theme</comment>
   </data>
   <data name="RemoveTheme0" xml:space="preserve">
     <value>Remove {0}? This can't be undone.</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question; {0} is the theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: question; {0} is the theme</comment>
   </data>
   <data name="ThemeProblems" xml:space="preserve">
     <value>Problems</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: section heading for what the checks found in a theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: section heading for what the checks found in a theme</comment>
   </data>
   <data name="ThemeErrorIn0" xml:space="preserve">
     <value>Error in {0}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: under a problem; {0} is the file and field</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: under a problem; {0} is the file and field</comment>
   </data>
   <data name="ThemeWarningIn0" xml:space="preserve">
     <value>Warning in {0}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: under a problem; {0} is the file and field</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: under a problem; {0} is the file and field</comment>
   </data>
   <data name="AndMoreProblems0" xml:space="preserve">
     <value>And {0} more</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: after the first 20 problems</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: after the first 20 problems</comment>
   </data>
   <data name="RestartToUse0" xml:space="preserve">
     <value>Restart Scarlett to use {0}?</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question before applying; {0} is the theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: question before applying; {0} is the theme</comment>
   </data>
   <data name="ThemeNotApplied" xml:space="preserve">
     <value>Couldn't apply the theme. Try again.</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: error notification</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: error notification</comment>
   </data>
   <data name="ThemeVersionNotChanged" xml:space="preserve">
     <value>Couldn't change the theme's version. Try again.</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: error notification</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: error notification</comment>
   </data>
   <data name="ThemeBackToVersion01" xml:space="preserve">
     <value>{0} is back to version {1}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: notification; {0} is the theme, {1} the version</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: notification; {0} is the theme, {1} the version</comment>
   </data>
   <data name="ThemeNotRemoved" xml:space="preserve">
     <value>Couldn't remove the theme. Try again.</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: error notification</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: error notification</comment>
   </data>
   <data name="CheckingTheTheme" xml:space="preserve">
     <value>Checking the theme…</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: notification while a file is checked</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: notification while a file is checked</comment>
   </data>
   <data name="ThemeFileUnreadable" xml:space="preserve">
     <value>Couldn't read that file.</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: error notification</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: error notification</comment>
   </data>
   <data name="ThemeCantBeImported" xml:space="preserve">
     <value>This theme can't be imported</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page</comment>
   </data>
   <data name="ThemeNeedsNewerScarlett" xml:space="preserve">
     <value>This theme needs a newer Scarlett</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page</comment>
   </data>
   <data name="ThemeAlreadyInstalled" xml:space="preserve">
     <value>This theme is already installed</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page and notification</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page and notification</comment>
   </data>
   <data name="ThemeReadyToInstall" xml:space="preserve">
     <value>Ready to install</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page, a new theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page, a new theme</comment>
   </data>
   <data name="ThemeOtherVersion" xml:space="preserve">
     <value>Another version of a theme you have</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page</comment>
   </data>
   <data name="ThemeOlderVersion" xml:space="preserve">
     <value>Older than the version you have</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page, warning</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page, warning</comment>
   </data>
   <data name="InstalledVersion" xml:space="preserve">
     <value>Installed version</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page</comment>
   </data>
   <data name="ThemeChanges" xml:space="preserve">
     <value>Changes</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page, what the theme changes</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page, what the theme changes</comment>
   </data>
   <data name="ThemeChanges012" xml:space="preserve">
     <value>Screens: {0} · Templates: {1} · Colors and sizes: {2}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page; counts of what the theme changes</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page; counts of what the theme changes</comment>
   </data>
   <data name="InstallTheme" xml:space="preserve">
     <value>Install</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page</comment>
   </data>
   <data name="ReplaceVersion0With1" xml:space="preserve">
     <value>Replace version {0} with {1}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: import page; {0} is the installed version, {1} the new one</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: import page; {0} is the installed version, {1} the new one</comment>
   </data>
   <data name="Installing0" xml:space="preserve">
     <value>Installing {0}…</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: notification; {0} is the theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: notification; {0} is the theme</comment>
   </data>
   <data name="ThemeInstalled0" xml:space="preserve">
     <value>Installed {0}</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: notification and import page; {0} is the theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: notification and import page; {0} is the theme</comment>
   </data>
   <data name="ThemesChangedTryAgain" xml:space="preserve">
     <value>Your themes changed while this one was checked. Import it again.</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: error notification</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: error notification</comment>
   </data>
   <data name="ThemeNotInstalled" xml:space="preserve">
     <value>Couldn't install the theme. Check there's room on the drive and try again.</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: error notification</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: error notification</comment>
   </data>
   <data name="ThemeFellBackToast" xml:space="preserve">
     <value>{0} didn’t start properly twice in a row, so {1} is in use now.</value>
@@ -8633,11 +8657,11 @@
   </data>
   <data name="GoBackToVersion0Of1InUse" xml:space="preserve">
     <value>Go back to version {0} of {1}? Scarlett switches to it straight away.</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question for the theme in use; {0} is a version, {1} the theme</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: question for the theme in use; {0} is a version, {1} the theme</comment>
   </data>
   <data name="RemoveThemeInUseLive01" xml:space="preserve">
     <value>Remove {0}? This can’t be undone. Scarlett switches to {1} straight away.</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question for the theme in use; {0} is the theme, {1} Scarlett Default</comment>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: question for the theme in use; {0} is the theme, {1} Scarlett Default</comment>
   </data>
   <data name="BackgroundColor" xml:space="preserve">
     <value>Background</value>
@@ -8868,7 +8892,7 @@
     <comment>A toast</comment>
   </data>
   <data name="PluginTurnedOff0" xml:space="preserve">
-    <value>{0} was turned off: it broke its limits three times. Turn it on again in Settings → Extensions</value>
+    <value>{0} was turned off: it broke its limits three times. Turn it on again in Settings → Plugins</value>
     <comment>A toast; {0} is the plugin's name</comment>
   </data>
   <data name="PluginTabLoading" xml:space="preserve">

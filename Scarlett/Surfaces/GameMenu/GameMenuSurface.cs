@@ -42,7 +42,7 @@ namespace Scarlett.Surfaces
 
     /// <summary>
     /// Scarlett's menu: the Command Center button opens it full screen over a running game (its tabs along a top bar or
-    /// down a side rail, Settings → System → Menu layout), and as Quick access's card over Home when Scarlett itself is in
+    /// down a side rail, Settings → Appearance → Menu layout), and as Quick access's card over Home when Scarlett itself is in
     /// front (as View does there). Games are held in place while the overlay is open. Games that cannot be frozen use
     /// Escape to pause. Tabs: Game (over a game resume, home, suspend, close, quick tiles; on the card what is open and
     /// what was played lately), Performance (power, the screen, graphics, the overlay; Command Center's tiles on the card),
@@ -2344,7 +2344,7 @@ namespace Scarlett.Surfaces
         /// Over a game (and the tour's preview of that): full screen, over the game itself, darkened (in Scarlett's window,
         /// over a lightly blurred and darkened copy of it).
         /// The tabs are along a bar at the top (layout A, BuildTopBarFrame) or down a rail on the left (layout C,
-        /// BuildSideRailFrame), as Settings → System → Menu layout has it; the tabs' contents are the same in both.
+        /// BuildSideRailFrame), as Settings → Appearance → Menu layout has it; the tabs' contents are the same in both.
         /// </summary>
         private void BuildFullScreenMenu(Grid visuals, Border? previewHost)
         {
@@ -2628,14 +2628,14 @@ namespace Scarlett.Surfaces
             });
         }
 
-        /// <summary>Save the menu layout: Settings → System → Menu layout, and the menu's own row.</summary>
+        /// <summary>Save the menu layout: Settings → Appearance → Menu layout, and the menu's own row.</summary>
         internal static void SaveGameMenuLayout(MenuLayout layout)
         {
             SettingsStore.Data.GameMenuLayout = ScarlettMenu.LayoutValue(layout);
             SettingsStore.Save();
         }
 
-        /// <summary>The menu over a game has the side rail (Settings → System → Menu layout).</summary>
+        /// <summary>The menu over a game has the side rail (Settings → Appearance → Menu layout).</summary>
         internal static bool GameMenuRailLayout => ScarlettMenu.LayoutFor(SettingsStore.Data.GameMenuLayout) == MenuLayout.SideRail;
 
         /// <summary>Blur a copy of the game off the UI thread, then fade it in behind the menu if the menu is still the same.</summary>

@@ -752,7 +752,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
-    <value>Tampilan game di Beranda. Anda dapat mengubahnya nanti di Pengaturan → Beranda.</value>
+    <value>Tampilan game di Beranda. Anda dapat mengubahnya nanti di Pengaturan → Tampilan.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="HowItWorks" xml:space="preserve">
@@ -5520,7 +5520,7 @@
   </data>
   <data name="SettingsLayoutLater" xml:space="preserve">
     <value>Anda dapat mengubahnya nanti di {0}.</value>
-    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → System → Settings layout"</comment>
+    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → Appearance → Settings layout"</comment>
   </data>
   <data name="UpdateSleepAnimationLater" xml:space="preserve">
     <value>Anda dapat mengubahnya nanti di {0} → Animasi Tidur.</value>
@@ -7717,11 +7717,11 @@
     <comment>A color choice</comment>
   </data>
   <data name="UpdateColorsBody" xml:space="preserve">
-    <value>Scarlett kini menggunakan warna yang sama dengan Windows dan pengalaman layar penuh Xbox. Pilih warna aksen, serta sorotan di sekeliling elemen yang dipilih kontroler. Keduanya juga tersedia di Pengaturan → Sistem → Warna.</value>
+    <value>Scarlett kini menggunakan warna yang sama dengan Windows dan pengalaman layar penuh Xbox. Pilih warna aksen, serta sorotan di sekeliling elemen yang dipilih kontroler. Keduanya juga tersedia di Pengaturan → Tampilan → Warna.</value>
     <comment>FeatureSteps.cs — Colors page after the update</comment>
   </data>
   <data name="SetupColorsBody" xml:space="preserve">
-    <value>Pilih warna aksen Scarlett, serta sorotan di sekeliling elemen yang dipilih kontroler. Keduanya juga tersedia di Pengaturan → Sistem → Warna.</value>
+    <value>Pilih warna aksen Scarlett, serta sorotan di sekeliling elemen yang dipilih kontroler. Keduanya juga tersedia di Pengaturan → Tampilan → Warna.</value>
     <comment>FeatureSteps.cs — Colors page in first-run setup</comment>
   </data>
   <data name="ColorsAccentDetail" xml:space="preserve">
@@ -8078,6 +8078,34 @@
   </data>
   <data name="Extensions" xml:space="preserve">
     <value>Ekstensi</value>
+  </data>
+  <data name="Appearance" xml:space="preserve">
+    <value>Tampilan</value>
+    <comment>AppearanceSettingsRows.cs, FeatureSteps.cs — Settings category name: the themes, colours, the look of Home, the interface size and the layouts</comment>
+  </data>
+  <data name="TileStyle" xml:space="preserve">
+    <value>Gaya Ubin</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance → Home: wide, square or portrait tiles on Home</comment>
+  </data>
+  <data name="LayoutAndSize" xml:space="preserve">
+    <value>Tata Letak dan Ukuran</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance: section heading over Interface size, Settings layout and Menu layout</comment>
+  </data>
+  <data name="OfficialThemeCantBeRemoved" xml:space="preserve">
+    <value>Bawaan Scarlett, jadi tidak dapat dihapus.</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: on the page of a theme that comes with Scarlett, in place of Remove</comment>
+  </data>
+  <data name="PluginsOn0" xml:space="preserve">
+    <value>{0} aktif</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category; {0} is how many plugins are on</comment>
+  </data>
+  <data name="NoPlugins" xml:space="preserve">
+    <value>Tidak ada</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category with no plugin installed</comment>
+  </data>
+  <data name="Plugins" xml:space="preserve">
+    <value>Plugin</value>
+    <comment>ExtensionsSettingsRows.Plugins.cs — Settings category name, and the title of a plugin's page</comment>
   </data>
   <data name="ThemeInUse0" xml:space="preserve">
     <value>Tema: {0}</value>

@@ -26,6 +26,7 @@ namespace Scarlett.Pages
         private PerformanceSettingsRows? _performanceSettings;
         /// <summary>The Storage rows, set to the games largest first by <see cref="OpenStorageToFreeSpace"/> (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private StorageSettingsRows? _storageSettings;
+        /// <summary>The themes' and plugins' rows: a file opened from outside and a live rebuild open their pages (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private ExtensionsSettingsRows? _extensionsSettings;
         /// <summary>The System rows, asked to look up the startup task when Settings opens (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private SystemSettingsRows? _systemSettings;
@@ -91,6 +92,8 @@ namespace Scarlett.Pages
             // Each category registers itself (Scarlett/Surfaces/Settings/Rows).
             var context = new SettingsRowsContext(this, this, _settings, _contributions);
             new HomeSettingsRows(context).Register();
+            // Its first group, the themes, is the Extensions rows' (below); its summary starts with the theme in use.
+            new AppearanceSettingsRows(context, () => _extensionsSettings?.ThemeInUseName() ?? global::Scarlett.Layout.ThemeLoader.DefaultId).Register();
             new InGameSettingsRows(context).Register();
             new QuickResumeSettingsRows(context).Register();
             _sleepSettings = new SleepSettingsRows(context);
@@ -107,7 +110,7 @@ namespace Scarlett.Pages
             new StickLightingSettingsRows(context).Register();
             new ConnectionsSettingsRows(context, _livingRoom).Register();
             new UpdatesSettingsRows(context).Register();
-            // Themes and plugins are imported through the add-game file browser.
+            // The themes (Appearance's first group) and Plugins, both imported through the add-game file browser.
             _extensionsSettings = new ExtensionsSettingsRows(context, _addGame, _session.Plugins);
             _extensionsSettings.Register();
             // A .scarlett-theme file opened from outside (step 6's file type association) opens its import page.
@@ -217,11 +220,16 @@ namespace Scarlett.Pages
 
         private void OpenSettings() => OpenSettingsAt(null);
 
-        /// <summary>A theme or plugin file opened from outside Scarlett: Settings → Extensions, then the file's import page.</summary>
+        /// <summary>
+        /// A theme or plugin file opened from outside Scarlett: Settings → Appearance for a theme, Settings → Plugins for a
+        /// plugin, then the file's import page.
+        /// </summary>
         private void OpenThemeFile(string path)
         {
             DebugLogger.Log($"[Extensions] opened from outside: {System.IO.Path.GetFileName(path)}");
-            OpenSettingsAt(new SettingsView.Position(SettingsViewModel.ExtensionsId, null, InCategory: true, new Dictionary<string, string>()));
+            string category = path.EndsWith(global::Scarlett.Plugins.PluginPackage.Extension, StringComparison.OrdinalIgnoreCase)
+                ? SettingsViewModel.PluginsId : SettingsViewModel.AppearanceId;
+            OpenSettingsAt(new SettingsView.Position(category, null, InCategory: true, new Dictionary<string, string>()));
             _extensionsSettings?.ImportFile(path);
         }
 

@@ -12,13 +12,13 @@ namespace Scarlett.Tests
         // The built-in categories in each layout, as the shell registers them (ShellPage.RegisterSettingsCategories).
         private static readonly string[] Rail =
         {
-            "home", "performance", "inGame", "overlay", "quickResume", "library", "storage", "accounts", "controller",
-            "desktopControlsSettings", "system", "updates",
+            "home", "appearance", "connections", "performance", "inGame", "overlay", "quickResume", "library", "storage",
+            "accounts", "controller", "desktopControlsSettings", "system", "plugins", "updates",
         };
         private static readonly string[] Hub =
         {
-            "home", "quickResume", "sleep", "inGame", "overlay", "performance", "controller", "desktopControlsSettings",
-            "library", "storage", "accounts", "system", "updates",
+            "home", "appearance", "connections", "quickResume", "sleep", "inGame", "overlay", "performance", "controller",
+            "desktopControlsSettings", "library", "storage", "accounts", "system", "plugins", "updates",
         };
 
         private static readonly ContributionPoint<SettingsCategoryContribution<string>, bool> Categories = new(SettingsViewModel.PointId);
@@ -42,11 +42,12 @@ namespace Scarlett.Tests
             // layout switch find their category by them.
             Assert.Equal(
                 new[] { "home", "performance", "inGame", "overlay", "quickResume", "sleep", "library", "storage", "accounts",
-                    "controller", "desktopControlsSettings", "system", "connections", "updates", "extensions" },
+                    "controller", "desktopControlsSettings", "system", "connections", "updates", "appearance", "plugins" },
                 new[] { SettingsViewModel.HomeId, SettingsViewModel.PerformanceId, SettingsViewModel.InGameId, SettingsViewModel.OverlayId,
                     SettingsViewModel.QuickResumeId, SettingsViewModel.SleepId, SettingsViewModel.LibraryId, SettingsViewModel.StorageId,
                     SettingsViewModel.AccountsId, SettingsViewModel.ControllerId, SettingsViewModel.DesktopControlsId,
-                    SettingsViewModel.SystemId, SettingsViewModel.ConnectionsId, SettingsViewModel.UpdatesId, SettingsViewModel.ExtensionsId });
+                    SettingsViewModel.SystemId, SettingsViewModel.ConnectionsId, SettingsViewModel.UpdatesId, SettingsViewModel.AppearanceId,
+                    SettingsViewModel.PluginsId });
         }
 
         [Fact]
@@ -164,8 +165,11 @@ namespace Scarlett.Tests
         public void TheHubHasTheRailsCategoriesAndSleep()
         {
             Assert.Equal("settings.category", SettingsViewModel.PointId);
-            Assert.Equal(12, Rail.Length);
-            Assert.Equal(13, Hub.Length);
+            Assert.Equal(15, Rail.Length);
+            Assert.Equal(16, Hub.Length);
+            // Appearance is second in both, right after Home.
+            Assert.Equal(SettingsViewModel.AppearanceId, Rail[1]);
+            Assert.Equal(SettingsViewModel.AppearanceId, Hub[1]);
             Assert.Equal(Rail.OrderBy(id => id), Hub.Where(id => id != SettingsViewModel.SleepId).OrderBy(id => id));
         }
 
@@ -216,7 +220,8 @@ namespace Scarlett.Tests
             {
                 ["quickResume"] = new[] { "Position", "Enhanced sleep" },
                 ["sleep"] = new[] { "Enhanced sleep" },
-                ["system"] = new[] { "Language" },
+                ["system"] = new[] { "Language", "Restart in safe mode" },
+                ["appearance"] = new[] { "Interface size", "Settings layout", "Menu layout", "Tile style" },
             };
             bool Holds(IReadOnlyList<string> shown, int index, string row) =>
                 rows.TryGetValue(shown[index], out var labels) && labels.Contains(row);
@@ -228,6 +233,9 @@ namespace Scarlett.Tests
             // In the rail, Sleep's rows are in Quick Resume.
             Assert.Equal(Array.IndexOf(Rail, "quickResume"), model.Open(hub: false, Rail, "quickResume", "Enhanced sleep", (i, row) => Holds(Rail, i, row)));
             Assert.Equal(Array.IndexOf(Rail, "system"), model.Open(hub: false, Rail, "home", "Language", (i, row) => Holds(Rail, i, row)));
+            // A row that moved to another category: the category holding it now.
+            Assert.Equal(Array.IndexOf(Rail, "appearance"), model.Open(hub: false, Rail, "system", "Interface size", (i, row) => Holds(Rail, i, row)));
+            Assert.Equal(Array.IndexOf(Hub, "appearance"), model.Open(hub: true, Hub, "home", "Tile style", (i, row) => Holds(Hub, i, row)));
             // A row no category holds: the category asked for.
             Assert.Equal(Array.IndexOf(Rail, "library"), model.Open(hub: false, Rail, "library", "Gone", (i, row) => Holds(Rail, i, row)));
         }
@@ -267,7 +275,7 @@ namespace Scarlett.Tests
             (index, kept) = model.Rebuilt(shorter);
             Assert.False(kept);
             Assert.Equal(shorter.Length - 1, index);
-            Assert.Equal("system", model.Selected);
+            Assert.Equal("plugins", model.Selected);
         }
 
         [Fact]
@@ -282,7 +290,7 @@ namespace Scarlett.Tests
             Assert.True(model.Run(SettingsViewModel.NextCategory));
             Assert.Equal("home", model.Selected);
             Assert.True(model.Run(SettingsViewModel.NextCategory));
-            Assert.Equal("performance", model.Selected);
+            Assert.Equal("appearance", model.Selected);
             Assert.Equal(new[] { Rail.Length - 1, 0, 1 }, moved);
         }
 

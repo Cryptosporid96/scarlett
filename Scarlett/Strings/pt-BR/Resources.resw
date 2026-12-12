@@ -770,7 +770,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
-    <value>A aparência dos jogos no Início. Você pode mudar depois em Configurações → Início.</value>
+    <value>A aparência dos jogos no Início. Você pode mudar depois em Configurações → Aparência.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="HowItWorks" xml:space="preserve">
@@ -5600,7 +5600,7 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="SettingsLayoutLater" xml:space="preserve">
     <value>Você pode mudar isso depois em {0}.</value>
-    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → System → Settings layout"</comment>
+    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → Appearance → Settings layout"</comment>
   </data>
   <data name="AllSettings" xml:space="preserve">
     <value>Todas as configurações</value>
@@ -7478,11 +7478,11 @@ Menu · M    Exibir · V</value>
     <comment>A color choice</comment>
   </data>
   <data name="UpdateColorsBody" xml:space="preserve">
-    <value>O Scarlett agora usa as mesmas cores do Windows e da experiência em tela cheia do Xbox. Escolha a cor de destaque e o realce do item em que o controle está. Ambos também ficam em Configurações → Sistema → Cores.</value>
+    <value>O Scarlett agora usa as mesmas cores do Windows e da experiência em tela cheia do Xbox. Escolha a cor de destaque e o realce do item em que o controle está. Ambos também ficam em Configurações → Aparência → Cores.</value>
     <comment>FeatureSteps.cs — Colors page after the update</comment>
   </data>
   <data name="SetupColorsBody" xml:space="preserve">
-    <value>Escolha a cor de destaque do Scarlett e o realce do item em que o controle está. Ambos também ficam em Configurações → Sistema → Cores.</value>
+    <value>Escolha a cor de destaque do Scarlett e o realce do item em que o controle está. Ambos também ficam em Configurações → Aparência → Cores.</value>
     <comment>FeatureSteps.cs — Colors page in first-run setup</comment>
   </data>
   <data name="ColorsAccentDetail" xml:space="preserve">
@@ -8177,6 +8177,34 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="Extensions" xml:space="preserve">
     <value>Extensões</value>
+  </data>
+  <data name="Appearance" xml:space="preserve">
+    <value>Aparência</value>
+    <comment>AppearanceSettingsRows.cs, FeatureSteps.cs — Settings category name: the themes, colours, the look of Home, the interface size and the layouts</comment>
+  </data>
+  <data name="TileStyle" xml:space="preserve">
+    <value>Estilo dos blocos</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance → Home: wide, square or portrait tiles on Home</comment>
+  </data>
+  <data name="LayoutAndSize" xml:space="preserve">
+    <value>Layout e tamanho</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance: section heading over Interface size, Settings layout and Menu layout</comment>
+  </data>
+  <data name="OfficialThemeCantBeRemoved" xml:space="preserve">
+    <value>Vem com o Scarlett, por isso não pode ser removido.</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: on the page of a theme that comes with Scarlett, in place of Remove</comment>
+  </data>
+  <data name="PluginsOn0" xml:space="preserve">
+    <value>{0} ativados</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category; {0} is how many plugins are on</comment>
+  </data>
+  <data name="NoPlugins" xml:space="preserve">
+    <value>Nenhum</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category with no plugin installed</comment>
+  </data>
+  <data name="Plugins" xml:space="preserve">
+    <value>Plugins</value>
+    <comment>ExtensionsSettingsRows.Plugins.cs — Settings category name, and the title of a plugin's page</comment>
   </data>
   <data name="ThemeInUse0" xml:space="preserve">
     <value>Tema: {0}</value>

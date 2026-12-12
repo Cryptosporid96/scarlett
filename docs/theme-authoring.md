@@ -102,12 +102,12 @@ error.
 When they apply:
 
 - `accent`, `accentMuted`, `accentDim` and `focusRing` (the accent family and the highlight) apply at once when Home
-  is drawn from the theme, in place of the player's own choices in Settings → System → Colors. When Home can't be
+  is drawn from the theme, in place of the player's own choices in Settings → Appearance → Colors. When Home can't be
   drawn from the theme and falls back to Scarlett Default's layout, the player's own choices stay.
 - The accent is one pick for every theme. When it is **Theme** (offered while your theme gives an accent), your accent
   family shows; any other pick shows over it, and applying your theme doesn't change the pick.
 - The highlight and the background are picked for each theme on its own. Until the player picks one for yours,
-  Settings → System → Colors shows your theme's own wherever it gives that colour: the highlight, and the background
+  Settings → Appearance → Colors shows your theme's own wherever it gives that colour: the highlight, and the background
   family (`background`, `backgroundPlain`, `surfaceSunken`, `surface`, `surfaceRaised`, `surfaceFocused`,
   `artPlaceholder`, `divider`, `border`; setting any of them counts). A player who picks another background gets that
   one over all of those tokens, with the rest of your values kept.

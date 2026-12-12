@@ -53,7 +53,7 @@ namespace Scarlett.Surfaces
         /// <summary>The rows showing read their values again, when Settings is the top panel.</summary>
         public void Refresh() => Active?.Refresh();
 
-        /// <summary>Settings → System → Settings layout: the tiles ("hub") rather than the sidebar ("rail").</summary>
+        /// <summary>Settings → Appearance → Settings layout: the tiles ("hub") rather than the sidebar ("rail").</summary>
         public static bool HubLayout => SettingsPlaces.IsHub(SettingsStore.Data.SettingsLayout);
 
         /// <summary>Save the layout choice: the Settings layout row, and the setup and update screens' page (FeatureSteps).</summary>

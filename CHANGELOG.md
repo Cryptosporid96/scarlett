@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Settings: Appearance and Plugins.** A new Appearance category, second after Home, gathers how Scarlett looks:
+  the themes, the accent, highlight and background colours (from System), Home's tile style, game logos, minimal UI
+  and clock (from Home; the tile style row, called Theme before, is now Tile style), and the interface size, Settings
+  layout and menu layout (from System). Plugins is now a category of its own in Extensions' place, and Restart in safe
+  mode is at the end of System. Every setting keeps its value. A theme that comes with Scarlett now says on its page
+  why it can't be removed.
+
 - **Quick access shows four tabs at a time.** With more tabs than that (plugin tabs after the built-in ones), the tab
   bar moves along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way; a tap
   on a chevron moves one tab. Plugins can now add up to six tabs in all.

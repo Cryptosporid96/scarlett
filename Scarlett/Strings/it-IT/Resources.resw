@@ -598,7 +598,7 @@
     <value>Quanto a fondo premere il grilletto prima che venga registrata la corsa completa.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>  <data name="HowGamesOnHomeLookCan" xml:space="preserve">
-    <value>Come appaiono i giochi in Home. Puoi cambiare scelta in Impostazioni → Home.</value>
+    <value>Come appaiono i giochi in Home. Puoi cambiare scelta in Impostazioni → Aspetto.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>  <data name="HowItWorks" xml:space="preserve">
     <value>Come funziona</value>
@@ -1948,7 +1948,7 @@
     <comment>FeatureSteps.cs — under "Tiles" on the Settings layout page of first-run setup and the update screen</comment>
   </data>  <data name="SettingsLayoutLater" xml:space="preserve">
     <value>Puoi cambiarlo in seguito in {0}.</value>
-    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → System → Settings layout"</comment>
+    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → Appearance → Settings layout"</comment>
   </data>  <data name="Reset0" xml:space="preserve">
     <value>Resettare {0}?</value>
     <comment>Controller panel — confirm resetting a group of buttons, {0} = A B X Y or D-pad</comment>
@@ -5830,10 +5830,10 @@ Menu · M    View · V</value>
     <value>Arancione</value>
     <comment>A color choice</comment>
   </data>  <data name="UpdateColorsBody" xml:space="preserve">
-    <value>Scarlett usa ora gli stessi colori di Windows e dell'esperienza a schermo intero di Xbox. Scegli il colore di accento e degli elementi evidenziati con il controller. Entrambi sono anche in Impostazioni → Sistema → Colori.</value>
+    <value>Scarlett usa ora gli stessi colori di Windows e dell'esperienza a schermo intero di Xbox. Scegli il colore di accento e degli elementi evidenziati con il controller. Entrambi sono anche in Impostazioni → Aspetto → Colori.</value>
     <comment>FeatureSteps.cs — Colors page after the update</comment>
   </data>  <data name="SetupColorsBody" xml:space="preserve">
-    <value>Scegli il colore di accento di Scarlett e degli elementi evidenziati con il controller. Entrambi sono anche in Impostazioni → Sistema → Colori.</value>
+    <value>Scegli il colore di accento di Scarlett e degli elementi evidenziati con il controller. Entrambi sono anche in Impostazioni → Aspetto → Colori.</value>
     <comment>FeatureSteps.cs — Colors page in first-run setup</comment>
   </data>  <data name="ColorsAccentDetail" xml:space="preserve">
     <value>Interruttori, barre di avanzamento e gioco in esecuzione.</value>
@@ -6536,6 +6536,34 @@ Menu · M    View · V</value>
   </data>
   <data name="Extensions" xml:space="preserve">
     <value>Estensioni</value>
+  </data>
+  <data name="Appearance" xml:space="preserve">
+    <value>Aspetto</value>
+    <comment>AppearanceSettingsRows.cs, FeatureSteps.cs — Settings category name: the themes, colours, the look of Home, the interface size and the layouts</comment>
+  </data>
+  <data name="TileStyle" xml:space="preserve">
+    <value>Stile dei riquadri</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance → Home: wide, square or portrait tiles on Home</comment>
+  </data>
+  <data name="LayoutAndSize" xml:space="preserve">
+    <value>Layout e dimensioni</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance: section heading over Interface size, Settings layout and Menu layout</comment>
+  </data>
+  <data name="OfficialThemeCantBeRemoved" xml:space="preserve">
+    <value>È incluso in Scarlett, quindi non può essere rimosso.</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: on the page of a theme that comes with Scarlett, in place of Remove</comment>
+  </data>
+  <data name="PluginsOn0" xml:space="preserve">
+    <value>{0} attivi</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category; {0} is how many plugins are on</comment>
+  </data>
+  <data name="NoPlugins" xml:space="preserve">
+    <value>Nessuno</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category with no plugin installed</comment>
+  </data>
+  <data name="Plugins" xml:space="preserve">
+    <value>Plugin</value>
+    <comment>ExtensionsSettingsRows.Plugins.cs — Settings category name, and the title of a plugin's page</comment>
   </data>
   <data name="ThemeInUse0" xml:space="preserve">
     <value>Tema: {0}</value>

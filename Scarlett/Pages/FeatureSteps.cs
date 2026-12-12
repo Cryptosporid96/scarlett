@@ -903,7 +903,7 @@ namespace Scarlett.Pages
             int start = _settingsHub ? 1 : 0;
             _host.InitialFocus = browse[start].Button;
             ShowPreview(_settingsHub, start);
-            var place = SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("System"), L10n.Get("SettingsLayout"));
+            var place = SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("Appearance"), L10n.Get("SettingsLayout"));
             _host.SetHint(L10n.Get("AConfirmBBack") + "   ·   " + L10n.Format("SettingsLayoutLater", place));
             return OnboardingPage.Split(page, preview);
         }
@@ -1059,7 +1059,7 @@ namespace Scarlett.Pages
         private bool _colorsShown;
 
         /// <summary>
-        /// The accent and the highlight, as in Settings → System → Colors: two rows that Left and Right (or A) step through,
+        /// The accent and the highlight, as in Settings → Appearance → Colors: two rows that Left and Right (or A) step through,
         /// as on the achievement pop-ups page, with a sample of the two on the right. Each step shows the colors on the whole
         /// screen at once (Appearance.Preview), this page's focus ring and the background included, without saving them;
         /// Apply saves them once the screen is done.

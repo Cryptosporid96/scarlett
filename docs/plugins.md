@@ -97,7 +97,7 @@ rollbacks.
 | --- | --- | --- |
 | `library.read` | Step 1 | The game events (`game.started`, `game.exited`, `game.suspended`, `game.resumed`) with the game as `GameInfo` (docs/host-events.md). Later also reading the library. |
 | `quickaccess.tab` | Step 1 | Adding tabs to Quick access (the menu over a game and over Home). |
-| `settings.page` | Step 2 | A page of its own in Settings → Extensions. |
+| `settings.page` | Step 2 | A page of its own in Settings → Plugins. |
 | `game.action` | Step 2 | Rows in ≡ Options. |
 | `home.shelf` | Step 2 | A shelf on Home. |
 | `library.collection` | Step 2 | A collection in the Library. |
@@ -231,7 +231,7 @@ change here. A plugin turned off takes its tabs with it (`RemoveOwner`).
 
 ## Steps
 
-1. **The runtime and the Quick access tab.** Package, store, approval, Settings → Extensions → Plugins, the Jint
+1. **The runtime and the Quick access tab.** Package, store, approval, Settings → Plugins (then Extensions → Plugins), the Jint
    runtime with its limits and strikes, the v1 API, `quickaccess.tab`, the sample `session-timer`, and
    `theme-check` checking and packing plugins.
 2. **More places to add to:** a plugin's own Settings page (`settings.page`), `game.action`, `home.shelf` and
@@ -256,7 +256,7 @@ change here. A plugin turned off takes its tabs with it (`RemoveOwner`).
   state), `GameMenuSurface.PluginTab.cs` (drawing), with the model's `PluginTabs` / `PluginTab`. LB / RB step through
   the whole strip by place (`ScarlettMenu.Next(count, at, dir)`), and `MenuTab.Plugin` is 100, so a built-in tab added
   to the enum goes before it with no other change.
-- Settings → Extensions → Plugins: `ExtensionsSettingsRows.Plugins.cs`. `ImportFile` routes `.scarlett-plugin` files
+- Settings → Plugins (a category of its own, ID `plugins`): `ExtensionsSettingsRows.Plugins.cs`. `ImportFile` routes `.scarlett-plugin` files
   to it, and Windows opens `.scarlett-plugin` files with Scarlett.
 - Sample: `samples/plugins/session-timer/`. Checker: `theme-check plugin <folder|file>` and
   `theme-check pack-plugin <folder> [--out <file>]` (`tools/theme-check/PluginTool.cs`), which pack the files a plugin
