@@ -27,14 +27,14 @@ namespace Scarlett.Models
         /// <summary>How Settings presents its categories: "rail" (a sidebar beside the rows) or "hub" (a grid of tiles). Anything else = rail.</summary>
         public string SettingsLayout { get; set; } = "rail";
         /// <summary>
-        /// The accent color (Settings → System → Colors), one pick for every theme: "windows" follows the accent picked
+        /// The accent color (Settings → Appearance → Colors), one pick for every theme: "windows" follows the accent picked
         /// in Windows; otherwise an id from Theming.Palette.AccentSwatches, or "theme" (Theming.ThemeColorChoice.Id), the
         /// accent of the theme in use where it gives one. Anything else, and Theme under a theme without an accent, counts
         /// as "windows" (Palette.ApplyChoices). Applying or leaving a theme never changes it.
         /// </summary>
         public string? AccentColor { get; set; } = Theming.Palette.WindowsAccentChoice;
         /// <summary>
-        /// The highlight and background picks of each theme (Settings → System → Colors), by theme id (Scarlett Default's
+        /// The highlight and background picks of each theme (Settings → Appearance → Colors), by theme id (Scarlett Default's
         /// is "scarlett.default"): each theme shows its own, and one without picks its own colours (Theming.ThemeColorPicks).
         /// </summary>
         public Dictionary<string, Theming.ColorPicks> ThemeColors { get; set; } = new();
@@ -223,8 +223,9 @@ namespace Scarlett.Models
         /// <summary>Battery charge limit (%) set from the Command Center widget.</summary>
         public int? ChargeLimit { get; set; }
         /// <summary>
-        /// The power button light on or off, as last switched in Settings → System (a Legion Go's, LegionPowerLight). Null
-        /// until then: Scarlett leaves the light alone. Written again at start and after sleep where the light reads otherwise.
+        /// The power button light on or off, as last switched in Settings → System → Lights (a Legion Go's, LegionPowerLight).
+        /// Null until then: Scarlett leaves the light alone. Written again at start and after sleep where the light reads
+        /// otherwise.
         /// </summary>
         public bool? PowerButtonLight { get; set; }
         /// <summary>

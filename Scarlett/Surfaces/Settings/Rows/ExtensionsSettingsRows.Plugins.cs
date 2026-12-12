@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → Extensions → Plugins (docs/plugins.md): each installed plugin with whether it is on, Import a plugin,
+    /// Settings → Plugins (docs/plugins.md): each installed plugin with whether it is on, Import a plugin,
     /// and a page for each plugin with what it may do, the sites it reaches, its last error and the time it used this
     /// session, Turn on / off, Go back to version and Remove; and, while a plugin that added one runs, Open settings, its
     /// own page drawn from its rows. Turning a plugin on shows the approval page first; the approval is kept against the
@@ -38,7 +38,7 @@ namespace Scarlett.Surfaces
 
         private void RegisterPlugins()
         {
-            AddRows("extensions.plugins", SettingsViewModel.ExtensionsId, 100, PluginRows);
+            AddRows("plugins.list", SettingsViewModel.PluginsId, 0, PluginRows);
             Host.Lifetime.On(() => _plugins.Changed += OnPluginsChanged, () => _plugins.Changed -= OnPluginsChanged, "PluginHost.Changed");
         }
 
@@ -57,10 +57,10 @@ namespace Scarlett.Surfaces
             Settings.Refresh();
         }
 
-        /// <summary>The Plugins group (extensions.plugins).</summary>
+        /// <summary>The plugins and Import a plugin (plugins.list), with no heading: the category is Plugins.</summary>
         private PadRow[] PluginRows()
         {
-            var rows = new List<PadRow> { PadRow.Section(L10n.Get("Plugins")) };
+            var rows = new List<PadRow>();
             foreach (var plugin in _plugins.Store.List())
             {
                 string id = plugin.Id;

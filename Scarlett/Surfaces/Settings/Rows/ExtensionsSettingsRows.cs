@@ -13,12 +13,13 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → Extensions (docs/theme-packages.md, section 2): the Themes group, with every theme (the official ones
-    /// first, then the imported ones by name, the one in use marked), Import a theme and, while another theme is in use,
-    /// Reset theme. A theme's row opens its page: what it is, Apply, Go back to version and Remove, and its problems.
-    /// Importing goes through the add-game file browser, so it works with a controller. Every change goes through the
-    /// one theme store (<see cref="ActiveTheme.Store"/>). Until the live rebuild exists (step 8), Apply selects the theme
-    /// and restarts Scarlett, as the language change does. The Plugins group is ExtensionsSettingsRows.Plugins.cs.
+    /// The themes and the plugins (docs/theme-packages.md, section 2). Settings → Appearance → Themes, the first group of
+    /// Appearance (<see cref="AppearanceSettingsRows"/> has the rest): every theme (the official ones first, then the
+    /// imported ones by name, the one in use marked), Import a theme and, while another theme is in use, Reset theme. A
+    /// theme's row opens its page: what it is, Apply, Go back to version and Remove (or why an official one can't be
+    /// removed), and its problems. Importing goes through the add-game file browser, so it works with a controller. Every
+    /// change goes through the one theme store (<see cref="ActiveTheme.Store"/>). Apply builds the shell again in the
+    /// theme. Settings → Plugins, its own category, is ExtensionsSettingsRows.Plugins.cs.
     /// </summary>
     internal sealed partial class ExtensionsSettingsRows : SettingsRowsBase
     {
@@ -45,13 +46,21 @@ namespace Scarlett.Surfaces
 
         public override void Register()
         {
-            AddCategory(SettingsViewModel.ExtensionsId, rail: 1050, hub: 1150, () => new(L10n.Get("Extensions"), "", Summary));
-            AddRows("extensions.themes", SettingsViewModel.ExtensionsId, 0, ThemeRows);
+            // The themes are Appearance's first group; that category is AppearanceSettingsRows'.
+            AddRows("appearance.theme", SettingsViewModel.AppearanceId, 0, ThemeRows);
+            AddCategory(SettingsViewModel.PluginsId, rail: 1050, hub: 1150, () => new(L10n.Get("Plugins"), "", PluginsSummary));
             RegisterPlugins();
         }
 
-        /// <summary>"Theme: Scarlett Default".</summary>
-        private string Summary() => L10n.Format("ThemeInUse0", Entries().FirstOrDefault(e => e.InUse)?.Name ?? ThemeLoader.DefaultId);
+        /// <summary>The name of the theme in use, "Scarlett Default": Appearance's summary starts with it.</summary>
+        internal string ThemeInUseName() => Entries().FirstOrDefault(e => e.InUse)?.Name ?? ThemeLoader.DefaultId;
+
+        /// <summary>"2 on", or "None" with no plugin installed.</summary>
+        private string PluginsSummary()
+        {
+            var plugins = _plugins.Store.List();
+            return plugins.Count == 0 ? L10n.Get("NoPlugins") : L10n.Format("PluginsOn0", plugins.Count(p => p.Enabled));
+        }
 
         // ── The themes ───────────────────────────────────────────────────────
 
@@ -80,7 +89,7 @@ namespace Scarlett.Surfaces
             return load;
         }
 
-        /// <summary>The Themes group (extensions.themes).</summary>
+        /// <summary>The Themes group (appearance.theme).</summary>
         private PadRow[] ThemeRows()
         {
             var entries = Entries();
@@ -108,12 +117,6 @@ namespace Scarlett.Surfaces
                     Label = L10n.Get("ResetTheme"), Glyph = GlyphReset, Detail = L10n.Format("ResetThemeDescription0", scarlettDefault.Name),
                     Invoke = () => AskToApply(scarlettDefault),
                 });
-            // Safe mode starts with Scarlett Default without changing the selection (step 6), to fix or remove a theme.
-            rows.Add(new PadRow
-            {
-                Label = L10n.Get("RestartInSafeMode"), Glyph = GlyphReset, Detail = L10n.Get("RestartInSafeModeDetail"),
-                Invoke = () => Host.ConfirmRestart(L10n.Get("RestartInSafeModeQuestion"), L10n.Get("RestartNow"), ActiveTheme.RestartInSafeMode),
-            });
             return rows.ToArray();
         }
 
@@ -197,6 +200,8 @@ namespace Scarlett.Surfaces
                 });
             if (entry.CanRemove)
                 rows.Add(new() { Label = L10n.Get("Remove"), Glyph = GlyphRemove, Invoke = () => AskToRemove(entry, page) });
+            else
+                rows.Add(new() { Label = L10n.Get("OfficialThemeCantBeRemoved"), Glyph = GlyphInfo, Fact = true });
 
             AddProblems(rows, entry.Problems, 0);
             page.List.SetRows(rows);

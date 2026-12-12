@@ -29,7 +29,7 @@ namespace Scarlett.Plugins
         /// <summary>Adding tabs to Quick access.</summary>
         public const string QuickAccessTab = "quickaccess.tab";
 
-        /// <summary>A page of its own in Settings, opened from its entry in Settings → Extensions → Plugins.</summary>
+        /// <summary>A page of its own in Settings, opened from its entry in Settings → Plugins.</summary>
         public const string SettingsPage = "settings.page";
 
         /// <summary>Rows in a game's ≡ Options.</summary>

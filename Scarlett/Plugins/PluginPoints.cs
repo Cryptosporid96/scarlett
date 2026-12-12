@@ -164,7 +164,7 @@ namespace Scarlett.Plugins
     internal static class PluginPoints
     {
         /// <summary>
-        /// settings.page: a plugin's own page in Settings, opened from its entry in Settings → Extensions → Plugins. Its
+        /// settings.page: a plugin's own page in Settings, opened from its entry in Settings → Plugins. Its
         /// rows are a Quick access tab's (<see cref="QuickAccessTab"/>, with <see cref="PluginRuntime.PageId"/> as its tab
         /// ID). Visible for Settings' layout, as its categories are (every page shows in both).
         /// </summary>

@@ -23,7 +23,7 @@ namespace Scarlett.Plugins
     /// thread reaches it only through <see cref="IPluginSink"/>, whose calls are posted here.
     ///
     /// With no plugin on, it does nothing: the store isn't even opened until the start a few seconds after the shell is
-    /// up (<see cref="StartSoon"/>), or Settings → Extensions asks for it.
+    /// up (<see cref="StartSoon"/>), or Settings → Plugins asks for it.
     /// </summary>
     internal sealed class PluginHost : IPluginSink
     {
