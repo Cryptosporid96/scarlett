@@ -22,8 +22,8 @@ namespace Scarlett.Controls
     {
         internal const int Columns = 4;
         private static double CompactRow => Metrics.Settings.HubCompactRow;
-        private static readonly SolidColorBrush TileBackground = new(Palette.Surface);
-        private static readonly SolidColorBrush FocusedBackground = new(Palette.SurfaceFocused);
+        private static SolidColorBrush TileBackground => Palette.SharedPaint(Palette.Surface);
+        private static SolidColorBrush FocusedBackground => Palette.SharedPaint(Palette.SurfaceFocused);
 
         private sealed record Tile(Border Card, FontIcon Glyph, TextBlock Name, TextBlock Summary, Grid Content);
 

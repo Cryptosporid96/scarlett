@@ -75,7 +75,7 @@ namespace Scarlett.Controls
         /// </summary>
         internal Scarlett.Services.Library.CartridgeTemplate? Cartridge { get; init; }
         private bool Shaped => Cartridge != null;
-        private static readonly Brush TileSurface = new SolidColorBrush(Palette.ArtPlaceholder);
+        private static SolidColorBrush TileSurface => Palette.SharedPaint(Palette.ArtPlaceholder);
         private static readonly Brush NoSurface = new SolidColorBrush(Palette.Clear);
         /// <summary>The tile's own rectangle, which a shaped tile drops once its art is in.</summary>
         public Brush Surface => Shaped && _art != null ? NoSurface : TileSurface;

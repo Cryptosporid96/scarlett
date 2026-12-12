@@ -88,10 +88,10 @@ namespace Scarlett.Controls
         }
 
         // The app's row card colours (PadList, SettingsHub).
-        private static readonly SolidColorBrush CardBrush = new(Palette.Surface);
-        private static readonly SolidColorBrush FocusedBrush = new(Palette.SurfaceFocused);
-        private static readonly SolidColorBrush ChipBrush = new(Palette.LightAt(Theming.Opacity.Subtle));
-        private static readonly SolidColorBrush ChipBorder = new(Palette.LightAt(Theming.Opacity.FocusDim));
+        private static SolidColorBrush CardBrush => Palette.SharedPaint(Palette.Surface);
+        private static SolidColorBrush FocusedBrush => Palette.SharedPaint(Palette.SurfaceFocused);
+        private static SolidColorBrush ChipBrush => Palette.SharedPaint(Palette.LightAt(Theming.Opacity.Subtle));
+        private static SolidColorBrush ChipBorder => Palette.SharedPaint(Palette.LightAt(Theming.Opacity.FocusDim));
         private static readonly SolidColorBrush Transparent = new(Colors.Transparent);
         private static SolidColorBrush White => Palette.FocusRingBrush;
 

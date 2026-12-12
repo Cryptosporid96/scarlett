@@ -23,9 +23,9 @@ namespace Scarlett.Controls
     internal sealed class StickMeter : Grid
     {
         private static SolidColorBrush AccentBrush => Palette.AccentBrush;
-        private static readonly SolidColorBrush DotBrush = new(Palette.Text),
-            RingBrush = new(Palette.LightAt(Theming.Opacity.FocusDim)),
-            FrameBrush = new(Palette.LightAt(Theming.Opacity.Strong));
+        private static SolidColorBrush DotBrush => Palette.SharedPaint(Palette.Text);
+        private static SolidColorBrush RingBrush => Palette.SharedPaint(Palette.LightAt(Theming.Opacity.FocusDim));
+        private static SolidColorBrush FrameBrush => Palette.SharedPaint(Palette.LightAt(Theming.Opacity.Strong));
         private readonly Pad? _left, _right;
         private readonly Func<StickDeadZones> _zones;
         private readonly Func<(bool Left, bool Outer)?>? _emphasis;
