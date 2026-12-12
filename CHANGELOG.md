@@ -5,6 +5,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.6 (2026-12-13)
+
 - **Uninstalling an Epic game no longer says it worked when it didn't.** A game installed by Epic's new launcher
   can't be uninstalled through Scarlett's Epic downloader (Legendary), which doesn't know that launcher's games: it
   answered "not installed" as if all was well, so **Settings → Storage** and the game's options said the game was
@@ -46,6 +48,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   lists every tab, Scarlett's and the plugins': A picks one up, Up and Down move it, A puts it down; X hides or shows a
   tab, and Y resets the order. Game and System always stay, and at least four tabs stay shown. Quick access and the
   full menu's top bar and side rail all follow the same order.
+
+- **Faster tab switches and Library.** A tab switch now only touches the two tabs involved, and Scarlett gets the
+  other tabs ready ahead in small steps, so a press no longer lands behind one long one. The Library keeps its rows
+  and covers between visits and moves its cursor without laying the page out again. Friends, Game Pass, the Store and
+  game pages keep what they have built between visits, and Game Pass works out its first page away from the screen.
+- **Docked to an ultrawide or other external display.** A handheld docked to an external display now fits Scarlett
+  to that display, as a living-room PC does. Before, at 3440×1440 every page but Home came out at half size and the
+  Library's covers were cut to strips. The Library's and Game Pass's grids gain columns on a wider screen (nine
+  covers a row at 21:9). On the device's own screen nothing changes.
 
 - **Scrolling under the search bar.** Scrolled, Game Pass's and the Store's shelves drew the games' names a little
   way into the search bar above them, and the Library's covers stopped at the right line while their glow went on up
