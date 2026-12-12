@@ -452,6 +452,21 @@ namespace Scarlett.Surfaces
             Recent(_played().Where(r => r.Kind == QuickRowKind.App), _hidden, open.Select(r => r.Id), _gameKey, AppsCap);
 
         /// <summary>
+        /// The card's three lists at once, the same as <see cref="OpenNowRows"/>, <see cref="RecentRows(IReadOnlyList{QuickRow})"/>
+        /// and <see cref="AppRows(IReadOnlyList{QuickRow})"/> give them, with the library's played games and apps read once
+        /// for both of the last two (reading them goes through the whole library, and the card is built as it opens).
+        /// </summary>
+        public (List<QuickRow> Open, List<QuickRow> Recent, List<QuickRow> Apps) Lists()
+        {
+            var open = OpenNowRows();
+            var played = _played().ToList();
+            var openKeys = open.Select(r => r.Id).ToList();
+            return (open,
+                Recent(played.Where(r => r.Kind == QuickRowKind.Game), _hidden, openKeys, _gameKey),
+                Recent(played.Where(r => r.Kind == QuickRowKind.App), _hidden, openKeys, _gameKey, AppsCap));
+        }
+
+        /// <summary>
         /// What is open now, for Quick access's Resume list: the <paramref name="running"/> games and apps (by name),
         /// then the <paramref name="suspended"/> games (latest suspended first), each once, without <paramref name="front"/>
         /// (what Quick access is over: it is the header). A game both running and suspended is the suspended one.
@@ -483,6 +498,24 @@ namespace Scarlett.Surfaces
                 .Take(Math.Max(0, cap))
                 .Select(r => r with { State = QuickRowState.None })
                 .ToList();
+        }
+
+        /// <summary>
+        /// Of <paramref name="library"/> (in its order), the first entry for each of <paramref name="ids"/> by
+        /// <paramref name="keyOf"/>, read in one pass that stops once every one is found: what the card's rows need of the
+        /// library, without a dictionary of the whole of it built each time the card opens. An ID with no entry is left out.
+        /// </summary>
+        public static Dictionary<string, T> EntriesFor<T>(IEnumerable<T> library, Func<T, string> keyOf, IEnumerable<string> ids)
+        {
+            var wanted = new HashSet<string>(ids);
+            var found = new Dictionary<string, T>(wanted.Count);
+            if (wanted.Count == 0) return found;
+            foreach (var entry in library)
+            {
+                string key = keyOf(entry);
+                if (wanted.Contains(key) && found.TryAdd(key, entry) && found.Count == wanted.Count) break;
+            }
+            return found;
         }
 
         private void Open(string context, MenuTab tab, string gameKey)
@@ -599,16 +632,18 @@ namespace Scarlett.Surfaces
         private static bool NotOverHome(GameMenuWhere w) => w.Context != GameMenuViewModel.OverHomeContext;
 
         /// <summary>
-        /// The tabs, in every context: Game (over Home only the card's lists: no game is in front), Performance (named
+        /// The tabs, in every context: Game (over Home only the card's lists: no game is in front), Achievements (the card's,
+        /// beside a library game: where Scarlett isn't in front to pop one up), Performance (named
         /// Command Center on the card), Controller and System (power, sleep, Settings), last at the far end from the game.
         /// Their IDs are the focus ID's names.
         /// </summary>
         public static readonly IReadOnlyList<GameMenuEntry<MenuTab, GameMenuWhere>> Tabs = new GameMenuEntry<MenuTab, GameMenuWhere>[]
         {
             new("game", MenuTab.Game, 0),
-            new("performance", MenuTab.Performance, 100),
-            new("controller", MenuTab.Controller, 200),
-            new("system", MenuTab.System, 300),
+            new("achievements", MenuTab.Achievements, 100, w => w.Context != GameMenuViewModel.OverHomeContext && w.HasGame),
+            new("performance", MenuTab.Performance, 200),
+            new("controller", MenuTab.Controller, 300),
+            new("system", MenuTab.System, 400),
         };
 
         /// <summary>

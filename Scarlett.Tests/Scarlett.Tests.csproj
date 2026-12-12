@@ -33,6 +33,12 @@
     <Compile Include="../Scarlett/Models/StoreItem.cs" Link="Models/StoreItem.cs" />
     <Compile Include="../Scarlett/Services/Library/FrontPicks.cs" Link="Library/FrontPicks.cs" />
     <Compile Include="../Scarlett/Controls/FrontNavigation.cs" Link="Controls/FrontNavigation.cs" />
+    <Compile Include="../Scarlett/Controls/RecentCache.cs" Link="Controls/RecentCache.cs" />
+    <Compile Include="../Scarlett/Controls/RingGlide.cs" Link="Controls/RingGlide.cs" />
+    <Compile Include="../Scarlett/Controls/ListEdits.cs" Link="Controls/ListEdits.cs" />
+    <Compile Include="../Scarlett/Controls/HintPool.cs" Link="Controls/HintPool.cs" />
+    <Compile Include="../Scarlett/Controls/ShelfWindow.cs" Link="Controls/ShelfWindow.cs" />
+    <Compile Include="../Scarlett/Controls/ArtDecode.cs" Link="Controls/ArtDecode.cs" />
     <Compile Include="../Scarlett/Services/Library/LibraryCatalog.cs" Link="Library/LibraryCatalog.cs" />
     <Compile Include="../Scarlett/Services/Library/StorageCatalog.cs" Link="Library/StorageCatalog.cs" />
     <Compile Include="../Scarlett/Services/LaunchIdentity.cs" Link="Services/LaunchIdentity.cs" />
@@ -135,6 +141,7 @@
     <Compile Include="../Scarlett/Services/Library/EpicNewLauncher.cs" Link="Library/EpicNewLauncher.cs" />
     <Compile Include="../Scarlett/Services/Library/GameMetadata.cs" Link="Library/GameMetadata.cs" />
     <Compile Include="../Scarlett/Services/Library/LaunchBoxMetadataIndex.cs" Link="Library/LaunchBoxMetadataIndex.cs" />
+    <Compile Include="../Scarlett/Services/Library/GogGalaxy.cs" Link="Library/GogGalaxy.cs" />
     <Compile Include="../Scarlett/Surfaces/Store/StoreViewModel.cs" Link="Surfaces/StoreViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/GamePass/GamePassViewModel.cs" Link="Surfaces/GamePassViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Library/LibraryViewModel.cs" Link="Surfaces/LibraryViewModel.cs" />

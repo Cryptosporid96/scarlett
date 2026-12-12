@@ -4,6 +4,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Scarlett.Surfaces
@@ -45,11 +46,33 @@ namespace Scarlett.Surfaces
                     _ = LibraryService.ForceRefreshAsync();
                 },
             };
-            return
-            [
-                PadRow.Section(L10n.Get("Sources")),
-                .. LibrarySources.Select(SourceToggle),
-            ];
+            var rows = new List<PadRow> { PadRow.Section(L10n.Get("Sources")) };
+            foreach (var name in LibrarySources)
+            {
+                rows.Add(SourceToggle(name));
+                // GOG's own option follows its switch: its games can start through Galaxy instead (GogGalaxy).
+                if (name == "GOG") rows.Add(LaunchViaGogRow());
+            }
+            return [.. rows];
+        }
+
+        /// <summary>
+        /// GOG's switch (an indented option of the GOG source): its games start through GOG Galaxy, which syncs their
+        /// cloud saves and checks their updates first (GogGalaxy). Blocked while the GOG source is off, and it says
+        /// so when Galaxy isn't installed — games then start through their own program either way.
+        /// </summary>
+        private static PadRow LaunchViaGogRow()
+        {
+            var d = SettingsStore.Data;
+            return new()
+            {
+                Label = L10n.Get("LaunchViaGOG"), Glyph = "\ue8f1", Indent = true,
+                Detail = L10n.Get("LaunchViaGOGDescription"),
+                Blocked = () => d.DisabledSources.Contains("GOG") ? L10n.Format("UsedWhen0IsOn", "GOG") : null,
+                Note = () => GogGalaxy.ClientPath() == null ? L10n.Get("GogGalaxyNotInstalled") : null,
+                IsOn = () => d.LaunchGogViaGalaxy,
+                Adjust = _ => { d.LaunchGogViaGalaxy = !d.LaunchGogViaGalaxy; Saved(nameof(d.LaunchGogViaGalaxy)); },
+            };
         }
 
         /// <summary>Adding a game, an app or emulated games (library.add).</summary>

@@ -154,6 +154,28 @@ namespace Scarlett.Services.Library
     internal static class EpicAchievementData
     {
         /// <summary>
+        /// The <c>locale</c> to ask Epic's achievement list in, for the language tag in use ("pt-BR" stays, "pt" becomes
+        /// "pt-BR"). A tag with no region gets its usual one; Chinese is simplified or traditional by region and script.
+        /// </summary>
+        public static string Locale(string tag)
+        {
+            var t = (tag ?? "").Replace('_', '-').Trim();
+            if (t.Length == 0) return "en-US";
+            var parts = t.Split('-');
+            string language = parts[0].ToLowerInvariant();
+            string? region = parts.Skip(1).FirstOrDefault(p => p.Length == 2)?.ToUpperInvariant();
+            bool traditional = parts.Any(p => p.Equals("Hant", StringComparison.OrdinalIgnoreCase)) || region is "TW" or "HK" or "MO";
+            if (language == "zh") return traditional ? "zh-Hant" : "zh-CN";
+            if (region != null) return language + "-" + region;
+            return language switch
+            {
+                "en" => "en-US", "es" => "es-ES", "pt" => "pt-BR", "it" => "it-IT", "id" => "id-ID", "de" => "de-DE",
+                "fr" => "fr-FR", "ja" => "ja-JP", "ko" => "ko-KR", "ru" => "ru-RU", "pl" => "pl-PL", "tr" => "tr-TR",
+                "ar" => "ar", _ => language,
+            };
+        }
+
+        /// <summary>
         /// A definitions answer. Ok is false when the answer can't be used (GraphQL errors, or not the expected shape): the
         /// caller then asks again in the plainer form. Ok with an empty list: the game has no achievements.
         /// </summary>

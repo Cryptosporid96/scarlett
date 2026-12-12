@@ -7213,4 +7213,12 @@
   <data name="BackgroundColorDescription" xml:space="preserve">
     <value>每个界面背后的颜色，以及其上面板和卡片的颜色。每个主题保留各自的颜色。</value>
   </data>
+  <data name="XboxAppOpened0Page" xml:space="preserve">
+    <value>Xbox 应用打开了 {0} 的页面</value>
+    <comment>LaunchMonitor.cs — {0} is the game's name</comment>
+  </data>
+  <data name="XboxAppInsteadOfGame" xml:space="preserve">
+    <value>Xbox 没有直接启动游戏，而是在 Xbox 应用中打开了它的页面。显示它以从那里启动游戏。</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
 </root>

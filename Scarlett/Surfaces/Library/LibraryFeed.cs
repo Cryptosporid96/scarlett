@@ -36,7 +36,22 @@ namespace Scarlett.Surfaces
 
         public LibraryEntry EntryFor(Game game) => LibraryCatalog.FindOrCreate(Entries, game);
 
-        public LibraryEntry? EntryForTitle(string title) => LibraryCatalog.FindByTitle(Entries, title);
+        public LibraryEntry? EntryForTitle(string title)
+        {
+            // The Store asks for every tile's title on every price refresh (each visit and each enrichment batch), and the
+            // Friends tab for each friend's game: each answer is kept by title for the list of entries it was found in. A
+            // list is never changed once made (its entries' keys are fixed), so an answer holds until Entries is a new list
+            // (Invalidate, or owned games arriving), which starts the index again.
+            var entries = Entries;
+            if (_byTitle is not { } index || !ReferenceEquals(index.From, entries))
+                _byTitle = index = (entries, new Dictionary<string, LibraryEntry?>(StringComparer.Ordinal));
+            if (!index.Found.TryGetValue(title, out var entry))
+                index.Found[title] = entry = LibraryCatalog.FindByTitle(entries, title);
+            return entry;
+        }
+
+        // EntryForTitle's answers by title, and the list of entries they were found in.
+        private (List<LibraryEntry> From, Dictionary<string, LibraryEntry?> Found)? _byTitle;
 
         private List<LibraryEntry> BuildEntries()
         {

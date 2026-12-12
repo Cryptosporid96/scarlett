@@ -548,6 +548,21 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// A Global map slot set (or, value null, put back to its default) as Settings → Controller sets it from the
+        /// Global page, which is where it opens outside a game: what is set there applies everywhere, so the In games
+        /// map's own value for the same slot goes too and the In games map follows the Global map for it again. Without
+        /// that, an In games value nobody can see from that page (one kept from before the Global map existed, when the
+        /// panel opened on In games, or pinned by <see cref="Upgrade"/>) quietly wins over every Global change in games.
+        /// A game's or app's own map keeps its value: that one is set over the game itself, where it shows.
+        /// </summary>
+        internal static DeviceButtonSettings? WithGlobal(DeviceButtonSettings? settings, string button, DeviceSlot slot, DeviceFunction? value,
+            DeviceButtonFamily? family = null)
+        {
+            var next = WithBase(settings, false, button, slot, value, family);
+            return BaseOwn(next, true, button, slot) == null ? next : WithBase(next, true, button, slot, null, family);
+        }
+
+        /// <summary>
         /// A game's or app's map with a press or hold set; value null: follow the In games map again. A value equal to
         /// the In games map's is kept: it stays when that map changes.
         /// </summary>
@@ -710,8 +725,7 @@ namespace Scarlett.Services
             {
                 string now = HoldShortcuts.ActionFor(button, after);
                 if (now == HoldShortcuts.ActionFor(button, before)) continue;
-                next = WithBase(next, false, button, DeviceSlot.Hold, DeviceFunction.Of(now));
-                next = WithBase(next, true, button, DeviceSlot.Hold, null);
+                next = WithGlobal(next, button, DeviceSlot.Hold, DeviceFunction.Of(now));
             }
             return next;
         }

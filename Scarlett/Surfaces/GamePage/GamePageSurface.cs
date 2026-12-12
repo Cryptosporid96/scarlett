@@ -82,6 +82,27 @@ namespace Scarlett.Surfaces
         private (StoreGame? Product, Task Load) _detailsLoad = (null, Task.CompletedTask); // the newest details load
         /// <summary>The media's frames on the page, in <see cref="GamePageViewModel.Media"/>'s order.</summary>
         private readonly List<Border> _mediaFrames = new();
+        /// <summary>What the frames show (trailer or not, and the thumbnail), in order: a new list the same as this keeps them.</summary>
+        private readonly List<(bool Video, string Thumb, Image Picture)> _mediaShown = new();
+        /// <summary>
+        /// Store data for library games the Store doesn't list (<see cref="NewStoreGame"/>), by page key, with the Steam ID
+        /// the entry gave it: kept between opens like the Store's own games, so opening the page again finds its details
+        /// (from the cache file, then the network) already in and doesn't read the file, fetch them and rebuild the page
+        /// a second time. Invalidation: the player changing how the game's details are found (<see cref="ReloadDetails"/>);
+        /// the entry giving another Steam ID or title; the Store listing the game (its record wins, as before); the oldest
+        /// past <see cref="KeptProducts"/>. A load that was cut short (rate limits) leaves it not Enriched, so the next open loads again.
+        /// </summary>
+        private readonly RecentCache<string, (StoreGame Product, string? EntrySteam)> _libraryProducts = new(KeptProducts);
+        private const int KeptProducts = 32;
+        // Pictures the page decoded, by file and decode size, so the art, logo, store icon and thumbnails of a page opened
+        // again aren't decoded (and uploaded) again: the hero alone is 1920 wide. Heroes are kept apart and fewer, as
+        // they are big. Invalidation: everything goes when ArtworkService replaces or deletes an art file (its
+        // FilesChanged, as the same name then holds another picture); a picture that fails to decode goes at once.
+        private readonly RecentCache<(string Path, int Width, int Height), BitmapImage> _heroes = new(2), _pictures = new(48);
+        private int _picturesFrom = ArtworkService.FilesChanged;
+        // What the chips, the hints and the store icon were last built from: a Refresh with the same leaves them be.
+        private string? _chipsFrom, _hintsFrom;
+        private GameSource? _storeIconFor;
 
         /// <param name="registry">Where the page's buttons after the main one are registered; the built-ins are added here.</param>
         /// <param name="layout">The plan the page was arranged from (Scarlett Default's <c>game-page.json</c>, or its last resort), whose regions the cursor moves between.</param>
@@ -231,16 +252,29 @@ namespace Scarlett.Surfaces
 
         private void Open(LibraryEntry? entry, StoreGame? store, Game? preferred)
         {
+            // Laps (frame probe), page:open:<part>: the page opens in one go on the UI thread, and the walk opens it
+            // without a press, so these are what tells its cost apart.
+            long open = FrameProbe.Stamp(), t = open;
             // Its Play button says Play, Resume or Return to game: what ended outside Scarlett since is dropped first.
             HomeFeed.ConfirmOpen();
+            t = Lap("page:open:confirm", t);
             var title = entry?.Name ?? store?.Title ?? "";
             var match = entry?.MatchName is { Length: > 0 } m ? m : store?.Title ?? title; // store data and art follow the store's title
             _pageKey = UnifiedStore.Key(match);
-            var product = store ?? (_store.Games.TryGetValue(_pageKey, out var known) ? known : NewStoreGame(entry));
-            if (entry != null && product != null) GameMetadataService.ApplyCached(product, _pageKey);
+            StoreGame? product;
+            bool kept = false;
+            if (store != null) product = store;
+            else if (_store.Games.TryGetValue(_pageKey, out var known)) product = known;
+            else (product, kept) = LibraryProduct(entry, _pageKey);
+            // Reads the details cache file. A kept record had it read when it was made, and its own details load may
+            // still be filling it in on another thread: it is left to that.
+            if (entry != null && product != null && !kept) GameMetadataService.ApplyCached(product, _pageKey);
+            t = Lap("page:open:product", t);
             _model.Open(entry, product, preferred);
+            t = Lap("page:open:model", t);
             _host.OpenOverlay(this);
             _host.RefreshPresentation();
+            t = Lap("page:open:host", t);
 
             GpTitle.Text = title;
             GpTitle.Visibility = Visibility.Visible;
@@ -248,21 +282,47 @@ namespace Scarlett.Surfaces
             GpLogo.Source = null;
             GpArt.Source = null;
             FitArt();
-            GpDesc.Text = PageDescription("LoadingDetails");
+            // A kept record whose details are all in has no load coming to replace "Loading details" with what the first
+            // open ended on: it says that at once.
+            GpDesc.Text = PageDescription(kept && product!.Enriched ? "NoDescriptionAvailable" : "LoadingDetails");
             GpDescScroll.ChangeView(null, 0, null, true);
             GpBackText.Text = _host.BackLabel;
             GpActions.Visibility = Visibility.Visible;
             ShowDetails(true);
             GpLaunch.Visibility = Visibility.Collapsed;
-            BuildMedia();
+            t = Lap("page:open:fields", t);
+            BuildMedia(opening: true);
+            t = Lap("page:open:media", t);
             Refresh();
+            t = Lap("page:open:refresh", t);
 
             GamePageOverlay.IsHitTestVisible = true;
             GamePageOverlay.Opacity = 1;
             UiSound.Play(ElementSoundKind.Show);
+            t = Lap("page:open:show", t);
 
             LoadPageArt(entry?.Primary, store, match);
             if (product != null && !product.Enriched) _ = LoadPageDetailsAsync(product, entry, _pageKey);
+            Lap("page:open:start", t);
+            FrameProbe.AddWorkSince("page:open", open);
+        }
+
+        /// <summary>Times one part of the work since <paramref name="since"/> (frame probe) and starts the next.</summary>
+        private static long Lap(string name, long since)
+        {
+            FrameProbe.AddWorkSince(name, since);
+            return FrameProbe.Stamp();
+        }
+
+        /// <summary>The Store's data for a library game the Store doesn't list: the one kept from an earlier open (see
+        /// <see cref="_libraryProducts"/>; Kept true) while the entry still gives the same title and Steam ID, otherwise a new one.</summary>
+        private (StoreGame? Product, bool Kept) LibraryProduct(LibraryEntry? entry, string pageKey)
+        {
+            if (NewStoreGame(entry) is not StoreGame fresh) return (null, false);
+            if (_libraryProducts.TryGet(pageKey, out var kept) && kept.Product.Title == fresh.Title && kept.EntrySteam == fresh.SteamAppId)
+                return (kept.Product, true);
+            _libraryProducts.Put(pageKey, (fresh, fresh.SteamAppId));
+            return (fresh, false);
         }
 
         /// <summary>The About text: the player's own description always wins over the store's.</summary>
@@ -296,11 +356,17 @@ namespace Scarlett.Surfaces
             DispatcherQueue.TryEnqueue(() =>
             {
                 if (!_model.IsOpen || _model.Product != p) return;
-                GpDesc.Text = PageDescription("NoDescriptionAvailable");
+                long t = FrameProbe.Stamp();
+                // What the cache already showed is usually what the load found: only what differs is redone.
+                var description = PageDescription("NoDescriptionAvailable");
+                if (GpDesc.Text != description) GpDesc.Text = description;
                 BuildMedia();
                 _model.Rebuild(_model.LaunchGame);
                 Refresh();
-                _store.RefreshPrices();
+                // The Store's tiles show its own games' prices: a library game's record (NewStoreGame) isn't on any of
+                // them, so there is nothing of it to update there.
+                if (_store.Games.Values.Any(listed => ReferenceEquals(listed, p))) _store.RefreshPrices();
+                FrameProbe.AddWorkSince("page:details", t);
             });
         }
 
@@ -335,6 +401,8 @@ namespace Scarlett.Surfaces
             var key = UnifiedStore.Key(e.MatchName is { Length: > 0 } m ? m : e.Name);
             GameMetadataService.Cache.Remove(key);
             if (_store.Games.TryGetValue(key, out var known)) GameMetadataService.Reset(known);
+            // A kept library record is made again at the next open, from scratch, as it was before records were kept.
+            _libraryProducts.Remove(key);
         }
 
         /// <summary>The player wrote (or cleared) their own description for a game: an open page of it shows it at once.</summary>
@@ -379,13 +447,15 @@ namespace Scarlett.Surfaces
                 DispatcherQueue.TryEnqueue(() =>
                 {
                     if (!_model.IsOpen || _pageKey != UnifiedStore.Key(title)) return;
-                    if (hero != null) GpArt.Source = new BitmapImage { UriSource = new Uri(hero), DecodePixelWidth = 1920 };
+                    long t = FrameProbe.Stamp();
+                    if (hero != null) GpArt.Source = Picture(hero, 1920, 0, _heroes);
                     if (logo != null)
                     {
-                        GpLogo.Source = new BitmapImage { UriSource = new Uri(logo), DecodePixelHeight = 260 };
+                        GpLogo.Source = Picture(logo, 0, 260);
                         GpLogo.Visibility = Visibility.Visible;
                         GpTitle.Visibility = Visibility.Collapsed;
                     }
+                    FrameProbe.AddWorkSince("page:art", t);
                 });
             });
         }
@@ -415,10 +485,13 @@ namespace Scarlett.Surfaces
             var job = CurrentJob;
             bool downloading = job != null && !_host.Launching;
 
-            // Chips: what you have, and where
-            GpChips.Children.Clear();
+            // Laps (frame probe), page:refresh:<part>.
+            long t = FrameProbe.Stamp();
+            // Chips: what you have, and where. Worked out as text first: the same chips as shown (a refresh from a
+            // download tick, the details coming in, the same game opened again) leave the ones there be.
+            var chips = new List<(string Text, Windows.UI.Color Dot)>();
             foreach (var copy in copies.Where(x => x.State != CopyState.NotOwned))
-                GpChips.Children.Add(Chip((copy.Game is { Source: GameSource.Emulated } emulated ? EmuPlatforms.Get(emulated.Platform).Name : StoreName(copy.Source)) + " · " + copy.State switch
+                chips.Add(((copy.Game is { Source: GameSource.Emulated } emulated ? EmuPlatforms.Get(emulated.Platform).Name : StoreName(copy.Source)) + " · " + copy.State switch
                 {
                     CopyState.Installed => L10n.Get("Installed"),
                     CopyState.Owned => L10n.Get("InYourLibrary"),
@@ -426,14 +499,27 @@ namespace Scarlett.Surfaces
                 }, StoreColor(copy.Source)));
             var cheapest = copies.Where(x => x.State == CopyState.NotOwned && x.Offer?.Price != null).OrderBy(x => x.Offer!.Price).FirstOrDefault();
             if (cheapest?.Offer is StoreOffer co && co.RegularText != null && co.RegularText != co.PriceText)
-                GpChips.Children.Insert(0, Chip(L10n.Format("OnSaleOn0", StoreName(co.Source)), Palette.Callout));
+                chips.Insert(0, (L10n.Format("OnSaleOn0", StoreName(co.Source)), Palette.Callout));
+            t = Lap("page:refresh:copies", t);
+            // Reads Steam's stats files when its last look is old (PlayStats keeps it a while).
             if (c?.Game is Game ag && !ag.IsApp && !SettingsStore.Data.HidePlayStats && PlayStats.AchievementSummary(ag) is { } earned)
-                GpChips.Children.Add(Chip(L10n.Get("Achievements") + " · " + L10n.Format("AchievementsCount", earned.Unlocked, earned.Total), Palette.Callout));
+                chips.Add((L10n.Get("Achievements") + " · " + L10n.Format("AchievementsCount", earned.Unlocked, earned.Total), Palette.Callout));
+            t = Lap("page:refresh:achievements", t);
             if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp)
-                GpChips.Children.Add(Chip(PowerService.ScarlettControl
+                chips.Add((PowerService.ScarlettControl
                         ? L10n.Get("Performance") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source)
                         : L10n.Get("Performance") + " · " + PowerService.OemSoftware,
                     Palette.Callout));
+            // The chips' own colours are part of what they were built from, so a change of theme still rebuilds them.
+            var chipsFrom = string.Join("\n", chips.Select(chip => chip.Text + "\t" + chip.Dot))
+                + "\n" + Palette.ShadeAt(Theming.Opacity.Pill) + Palette.TextStrong;
+            if (chipsFrom != _chipsFrom)
+            {
+                GpChips.Children.Clear();
+                foreach (var (text, dot) in chips) GpChips.Children.Add(Chip(text, dot));
+                _chipsFrom = chipsFrom;
+            }
+            t = Lap("page:refresh:chips", t);
 
             // Status line
             GpStatus.Text = downloading ? L10n.Format("InstallingFrom0YouCanLeaveThisPage", StoreName(c!.Source))
@@ -449,6 +535,8 @@ namespace Scarlett.Surfaces
                         : L10n.Format("AvailableOn0", string.Join(", ", copies.Select(x => StoreName(x.Source)).Distinct())),
                     _ => L10n.Get("NotAvailableOnYourStores"),
                 };
+
+            t = Lap("page:refresh:status", t);
 
             // Main button
             GpActions.Visibility = downloading || _host.Launching ? Visibility.Collapsed : Visibility.Visible;
@@ -471,19 +559,32 @@ namespace Scarlett.Surfaces
                 _ => L10n.Get("NotAvailable"),
             };
 
+            t = Lap("page:refresh:button", t);
+
             // Store picker (which copy)
             GpStore.Visibility = c != null ? Visibility.Visible : Visibility.Collapsed;
             if (c != null)
             {
                 GpStoreText.Text = StoreName(c.Source) + (c == cheapest && copies.Count(x => x.State == CopyState.NotOwned) > 1 ? L10n.Get("Lowest") : "")
                                    + (copies.Count > 1 ? L10n.Format("0Options", copies.Count) : "");
-                GpStoreIcon.Source = null;
-                if (LibraryFeed.StoreIconUrls.TryGetValue(c.Source, out var url))
-                    _ = ArtworkService.GetUrlAsync(url, $"storeicon_{c.Source}").ContinueWith(t => DispatcherQueue.TryEnqueue(() =>
-                    {
-                        if (t.Result != null && CurrentCopy == c) GpStoreIcon.Source = new BitmapImage { UriSource = new Uri(t.Result), DecodePixelWidth = 32 };
-                    }), TaskScheduler.Default);
+                // The icon it shows is the store's: the same store keeps it (it was looked up and set for that store),
+                // rather than blanking it and looking it up again on every refresh.
+                if (_storeIconFor != c.Source || GpStoreIcon.Source == null)
+                {
+                    GpStoreIcon.Source = null;
+                    _storeIconFor = null;
+                    if (LibraryFeed.StoreIconUrls.TryGetValue(c.Source, out var url))
+                        _ = ArtworkService.GetUrlAsync(url, $"storeicon_{c.Source}").ContinueWith(task => DispatcherQueue.TryEnqueue(() =>
+                        {
+                            if (task.Result != null && CurrentCopy == c)
+                            {
+                                GpStoreIcon.Source = Picture(task.Result, 32, 0);
+                                _storeIconFor = c.Source;
+                            }
+                        }), TaskScheduler.Default);
+                }
             }
+            t = Lap("page:refresh:store", t);
 
             // Download panel
             if (downloading)
@@ -502,7 +603,9 @@ namespace Scarlett.Surfaces
 
             // Hints: the page covers the frame's footer, so it shows its own.
             RebuildHints();
+            t = Lap("page:refresh:hints", t);
             UpdatePageFocus();
+            Lap("page:refresh:focus", t);
         }
 
         /// <summary>The main button's keycap follows the pad like every other prompt: the pad's cross in the
@@ -519,6 +622,11 @@ namespace Scarlett.Surfaces
         {
             var hints = new List<(string Glyph, string Label)>();
             AddHints(hints);
+            // The same hints for the same pad faces and colours are already there.
+            var from = string.Join("\n", hints.Select(hint => hint.Glyph + "\t" + hint.Label))
+                + "\n" + PadFace.PlayStation + Palette.TextSecondary + Palette.LightAt(Theming.Opacity.Glyph);
+            if (from == _hintsFrom) return;
+            _hintsFrom = from;
             GpHints.Children.Clear();
             foreach (var (g, l) in hints)
             {
@@ -558,30 +666,99 @@ namespace Scarlett.Surfaces
         // ── Media ───────────────────────────────────────────────────────
 
         /// <param name="empty">Show no media: the product's are about to be loaded again.</param>
-        private void BuildMedia(bool empty = false)
+        /// <param name="opening">The page is opening: kept frames go back to the start of their row, as new ones would be.</param>
+        private void BuildMedia(bool empty = false, bool opening = false)
         {
+            _model.BuildMedia(empty);
+            var media = _model.Media;
+            GpMediaLabel.Visibility = media.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            // The same thumbnails in the same order as the frames show (the details load found what the cache had, or
+            // the page opened again on the game it showed): the frames stay, with their pictures, rather than being made
+            // and their pictures looked up, decoded and drawn again. A thumbnail that never came is asked for again.
+            if (media.Count == _mediaShown.Count && media.Select(m => (m.Video, m.Thumb)).SequenceEqual(_mediaShown.Select(m => (m.Video, m.Thumb))))
+            {
+                foreach (var (_, thumb, picture) in _mediaShown)
+                    if (picture.Source == null && thumb.Length > 0) _ = LoadThumbAsync(picture, thumb);
+                if (opening && GpMedia.Parent is ScrollViewer row) row.ChangeView(0, null, null, disableAnimation: true);
+                return;
+            }
             GpMedia.Children.Clear();
             _mediaFrames.Clear();
-            _model.BuildMedia(empty);
-            foreach (var media in _model.Media) AddMedia(media.Video, media.Thumb);
-            GpMediaLabel.Visibility = _model.Media.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _mediaShown.Clear();
+            foreach (var item in media) AddMedia(item.Video, item.Thumb);
         }
+
+        // A thumbnail's slot, in view pixels.
+        private const double ThumbWidth = 176, ThumbHeight = 99;
 
         private void AddMedia(bool video, string thumb)
         {
             var img = new Image { Stretch = Stretch.UniformToFill };
-            var inner = new Grid { Width = 176, Height = 99, CornerRadius = Shape.CornerSmall, Background = new SolidColorBrush(Palette.ArtPlaceholder), Children = { img } };
+            var inner = new Grid { Width = ThumbWidth, Height = ThumbHeight, CornerRadius = Shape.CornerSmall, Background = new SolidColorBrush(Palette.ArtPlaceholder), Children = { img } };
             if (video) inner.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.TitleLarge });
             var frame = new Border { Child = inner, BorderThickness = Shape.FocusRingThicknessLarge, CornerRadius = Shape.CornerLarge, BorderBrush = NoRing };
             int index = _mediaFrames.Count;
             frame.Tapped += (_, _) => { _model.Run(GamePageViewModel.SelectMedia, index); Viewer.Open(); };
             _mediaFrames.Add(frame);
+            _mediaShown.Add((video, thumb, img));
             GpMedia.Children.Add(frame);
-            if (thumb.Length > 0)
-                _ = ArtworkService.GetUrlAsync(thumb, "media_" + thumb.GetHashCode().ToString("X8")).ContinueWith(t => DispatcherQueue.TryEnqueue(() =>
+            if (thumb.Length > 0) _ = LoadThumbAsync(img, thumb);
+        }
+
+        /// <summary>
+        /// A thumbnail's picture: fetched (or found on disk) and its pixel size read off the UI thread, then decoded at the
+        /// size it is drawn at (it fills its slot, so <see cref="ArtDecode.Fill"/>; at twice the slot's width, as before,
+        /// when the size can't be read) or taken from the pictures the page kept.
+        /// </summary>
+        private async Task LoadThumbAsync(Image img, string thumb)
+        {
+            try
+            {
+                var path = await ArtworkService.GetUrlAsync(thumb, "media_" + thumb.GetHashCode().ToString("X8")).ConfigureAwait(false);
+                if (path == null) return;
+                if (!ArtPixelSizes.TryGet(path, out _)) await ArtPixelSizes.LoadAsync(path).ConfigureAwait(false);
+                DispatcherQueue.TryEnqueue(() =>
                 {
-                    if (t.Result != null) img.Source = new BitmapImage { UriSource = new Uri(t.Result), DecodePixelWidth = 352 };
-                }), TaskScheduler.Default);
+                    long t = FrameProbe.Stamp();
+                    // The slot is the frame's picture area, as drawn; before it is laid out, twice its width as before.
+                    var slot = img.Parent is FrameworkElement area ? CardArtwork.Slot(area) : null;
+                    var exact = slot is (double slotWidth, double slotHeight, double scale) && ArtPixelSizes.TryGet(path, out var size)
+                        && size is (int width, int height) ? ArtDecode.Fill(slotWidth, slotHeight, scale, width, height) : null;
+                    var (w, h) = exact ?? ((int)(ThumbWidth * 2), 0);
+                    img.Source = Picture(path, w, h);
+                    FrameProbe.AddWorkSince("page:thumb", t);
+                });
+            }
+            catch (Exception ex) { DebugLogger.Log($"[GamePage] thumbnail failed: {ex.Message}"); }
+        }
+
+        /// <summary>
+        /// A picture decoded at <paramref name="width"/> (or, when 0, <paramref name="height"/>) screen pixels: the one the
+        /// page decoded before from the same file at the same size, else a new one, which is kept (see <see cref="_pictures"/>).
+        /// </summary>
+        private BitmapImage Picture(string path, int width, int height, RecentCache<(string Path, int Width, int Height), BitmapImage>? cache = null)
+        {
+            int changed = ArtworkService.FilesChanged;
+            if (changed != _picturesFrom)
+            {
+                _heroes.Clear();
+                _pictures.Clear();
+                _picturesFrom = changed;
+            }
+            var kept = cache ?? _pictures;
+            var key = (path, width, height);
+            if (kept.TryGet(key, out var shown)) return shown;
+            var image = new BitmapImage();
+            if (width > 0) image.DecodePixelWidth = width;
+            else image.DecodePixelHeight = height;
+            image.UriSource = new Uri(path);
+            kept.Put(key, image);
+            // One that can't be decoded isn't kept: the next open tries the file again, as it always did.
+            image.ImageFailed += (_, _) =>
+            {
+                if (kept.TryGet(key, out var current) && ReferenceEquals(current, image)) kept.Remove(key);
+            };
+            return image;
         }
 
         // ── Focus and input ─────────────────────────────────────────────
@@ -744,13 +921,17 @@ namespace Scarlett.Surfaces
         public void Close(bool returnToCatalog = false)
         {
             if (!_model.IsOpen) return;
+            long close = FrameProbe.Stamp(), t = close;
             _model.Close();
             _host.CloseOverlay(this);
             _host.RefreshPresentation();
+            t = Lap("page:close:host", t);
             GamePageOverlay.Opacity = 0;
             GamePageOverlay.IsHitTestVisible = false;
             _host.PageClosed(returnToCatalog);
+            Lap("page:close:back", t);
             UiSound.Play(ElementSoundKind.Hide);
+            FrameProbe.AddWorkSince("page:close", close);
         }
     }
 }

@@ -148,6 +148,61 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void APlayedGameMatchesTheFirstCatalogGameWithItsStoreIdOrItsName()
+        {
+            var h = GamePass();
+            // "Shooter 05" by name comes before "p03" by store ID in the catalog's order, so the name's match counts.
+            h.Library.Add(new Game { Name = "Shooter 05", StoreId = "p03", LastPlayed = 100 });
+            h.Build();
+            Assert.Equal((GamePassShelfKind.BecauseYouPlayed, "Shooter 05"), (h.Model.Shelves[1].Kind, h.Model.Shelves[1].Name));
+            Assert.All(h.Model.Shelves[1].Games, item => Assert.Equal("Shooter", item.Categories![0]));
+
+            // With the IDs in the other order, the store ID's match comes first.
+            var g = GamePass();
+            g.Catalog.Reverse();
+            g.Library.Add(new Game { Name = "Shooter 05", StoreId = "p03", LastPlayed = 100 });
+            g.Build();
+            Assert.All(g.Model.Shelves[1].Games, item => Assert.Equal("Puzzle", item.Categories![0]));
+        }
+
+        [Fact]
+        public void APlanChangesNothingUntilItIsAppliedAndMatchesABuild()
+        {
+            var h = GamePass();
+            h.Library.Add(new Game { Name = "Puzzle Fan", StoreId = "p03", LastPlayed = 200 });
+            var inputs = h.Model.Inputs(h.Installed);
+            var plan = h.Model.Plan(inputs);
+            Assert.Empty(h.Model.Shelves);
+            Assert.Null(h.Model.Front);
+            Assert.Same(inputs, plan.From);
+
+            h.Model.Apply(plan);
+            Assert.Same(plan.Shelves, h.Model.Shelves);
+            Assert.Same(plan.Front, h.Model.Front);
+
+            var built = GamePass();
+            built.Library.Add(new Game { Name = "Puzzle Fan", StoreId = "p03", LastPlayed = 200 });
+            built.Build();
+            Assert.Equal(built.Model.Shelves.Select(s => (s.Kind, s.Name, string.Join(",", s.Games.Select(i => i.Id)))),
+                h.Model.Shelves.Select(s => (s.Kind, s.Name, string.Join(",", s.Games.Select(i => i.Id)))));
+            Assert.Equal(built.Model.LeavingIndex, h.Model.LeavingIndex);
+            Assert.Equal(built.Model.ComingIndex, h.Model.ComingIndex);
+            Assert.Equal(built.Model.Front?.Feature?.Game.Id, h.Model.Front?.Feature?.Game.Id);
+        }
+
+        [Fact]
+        public void InputsAreEqualOnlyWhileEveryListIsTheSameOne()
+        {
+            var h = GamePass();
+            var first = h.Model.Inputs(h.Installed);
+            Assert.Equal(first, h.Model.Inputs(h.Installed));
+            // Another set of installed games (the library changed), or the load no longer finished: something to build again.
+            Assert.NotEqual(first, h.Model.Inputs(new HashSet<string>(h.Installed)));
+            h.Ready = false;
+            Assert.NotEqual(first, h.Model.Inputs(h.Installed));
+        }
+
+        [Fact]
         public void TheFrontFeaturesARecentGameWithWhatIsLeavingAndComing()
         {
             var h = GamePass();
