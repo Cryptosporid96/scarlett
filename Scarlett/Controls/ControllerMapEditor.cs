@@ -693,13 +693,13 @@ namespace Scarlett.Controls
             {
                 var id = label.First;
                 if (!ControllerMap.DesktopChangeable(id)) return (L10n.Get("SetInYourDeviceSoftware"), false);
-                return (DesktopMapNames.Function(ControllerMap.GetDesktop(id)), !ControllerMap.DesktopIsDefault(id));
+                return (ControllerMap.DesktopText(id), ControllerMap.DesktopIsChanged(id));
             }
-            var changed = label.Buttons.Where(id => !ControllerMap.DesktopIsDefault(id)).ToList();
+            var changed = label.Buttons.Where(ControllerMap.DesktopIsChanged).ToList();
             return changed.Count switch
             {
                 0 => (L10n.Get("Default"), false),
-                1 => (L10n.Format("Button0Does1", DesktopMapNames.Button(changed[0]), DesktopMapNames.Function(ControllerMap.GetDesktop(changed[0]))), true),
+                1 => (L10n.Format("Button0Does1", DesktopMapNames.Button(changed[0]), ControllerMap.DesktopText(changed[0])), true),
                 _ => (L10n.Format("0Changed", changed.Count), true),
             };
         }

@@ -475,6 +475,28 @@ namespace Scarlett.Services
             DeviceLayerAvailable && ControllerMap.DeviceFamily is { } family
             && DeviceButtons.LayerButtonsOn(SettingsStore.Data.DeviceButtons, family).Count > 0;
 
+        /// <summary>
+        /// How long after a Secondary-function paddle was let go a device button's click still counts as pressed with it.
+        /// The chip reports a device button's click when the button comes up (a hold sends no click at all, so it can't
+        /// be when it goes down), and two buttons let go together come up in either order.
+        /// </summary>
+        internal const int LayerReleaseGraceMs = 200;
+
+        /// <summary>
+        /// <see cref="SecondaryLayerHeld"/> for a device button's click, asked as the click arrives (on the button
+        /// listener's thread, which also hears the paddles' stand-in keys): a paddle is held, or was let go within
+        /// <see cref="LayerReleaseGraceMs"/>.
+        /// </summary>
+        internal static bool SecondaryLayerHeldForClick =>
+            SecondaryLayerActive && BackButtons.Any(back => IsSecondaryPaddle(back)
+                && (BackDown(back) || AllyButtons.StandInReleasedWithin((ushort)SentinelOf(back), LayerReleaseGraceMs, Environment.TickCount64)));
+
+        /// <summary>
+        /// Whether a back paddle's stand-in key (F13 / F14) is down, whatever the paddle is set to. To Windows that is a
+        /// key held on a hardware keyboard: the touch keyboard closes when it is let go (see OnScreenKeyboard).
+        /// </summary>
+        internal static bool StandInKeyDown => HardwareRemappingAvailable && BackButtons.Any(BackDown);
+
         /// <summary>The key the chip types for a back button: its own key, or the stand-in for one Scarlett sends.</summary>
         private static int ChipKey(Game? map, GamepadInputId id) => UsesSentinel(map, id) ? SentinelOf(id) : KeyOf(map, id);
 

@@ -35,7 +35,9 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// What one button does in the Desktop map: the default layout's function, nothing, a mouse function, a keyboard
         /// key or combination (the same key picker as the other maps), or a Windows action. There is no controller button
-        /// to send and no secondary function here. The current choice is ticked; a pick applies and goes back.
+        /// to send and no secondary function here. A back paddle can also be given the Secondary-function role, as in the
+        /// other maps: the role is the same everywhere, so it is ticked alone while the paddle has it, and any other pick
+        /// takes it away again. The current choice is ticked; a pick applies and goes back.
         /// </summary>
         private void OpenDesktopAssignPage(GamepadInputId id)
         {
@@ -51,13 +53,16 @@ namespace Scarlett.Surfaces
 
             var current = ControllerMap.GetDesktop(id);
             var kind = DesktopMap.KindOf(current);
-            bool isDefault = ControllerMap.DesktopIsDefault(id);
+            // A paddle set to Secondary function: only that row is ticked (its own function here waits for the role to go).
+            bool role = ControllerMap.IsSecondaryPaddle(id);
+            bool isDefault = !role && ControllerMap.DesktopIsDefault(id);
             // While the button does what the default layout says only the default row is ticked, even when that is
             // also one of the choices below (the right trigger's left click).
-            bool Is(DesktopFunctionKind k) => !isDefault && kind == k;
+            bool Is(DesktopFunctionKind k) => !role && !isDefault && kind == k;
 
             void Pick(DesktopFunction? function)
             {
+                // On a paddle this also takes the Secondary-function role away (ControllerMap.SetDesktop).
                 if (!ControllerMap.SetDesktop(id, function)) DebugLogger.Log($"[Controller] desktop {id} can't be changed here");
                 panel.Back?.Invoke();
             }
@@ -74,8 +79,22 @@ namespace Scarlett.Surfaces
             {
                 Choice(L10n.Format("FunctionDefault0", DesktopMapNames.Function(DesktopMap.Default(id))), isDefault, () => Pick(null)),
                 Choice(L10n.Get("Nothing"), Is(DesktopFunctionKind.Nothing), () => Pick(DesktopMap.Nothing)),
-                PadRow.Section(L10n.Get("DesktopMouse")),
             };
+            // The paddle role is the Ally chip's (a Legion's back buttons take the role on their own page).
+            if (ControllerMap.ChipRemapping && ControllerMap.GroupOf(id) == ButtonGroup.BackPaddles)
+                rows.Add(new PadRow
+                {
+                    Label = L10n.Get("SecondaryFunction"),
+                    Detail = L10n.Get("SecondaryFunctionPaddleDescription"),
+                    Value = () => role ? "✓" : "",
+                    Preview = preview,
+                    Invoke = () =>
+                    {
+                        ControllerMap.SetPaddleRole(id, true);
+                        panel.Back?.Invoke();
+                    },
+                });
+            rows.Add(PadRow.Section(L10n.Get("DesktopMouse")));
             foreach (var mouse in DesktopMap.MouseFunctions)
                 rows.Add(Choice(DesktopMapNames.Mouse(mouse), Is(DesktopFunctionKind.Mouse) && current.Mouse == mouse,
                     () => Pick(DesktopMap.Mouse(mouse))));
@@ -105,7 +124,7 @@ namespace Scarlett.Surfaces
         private void BuildDesktopGroup(ControllerSlotTable table, ControllerMapEditor.Label label)
         {
             var slots = label.Buttons.Select(id => new ControllerSlotTable.SlotRow(id, DesktopMapNames.Button(id),
-                DesktopMapNames.Function(ControllerMap.GetDesktop(id)), !ControllerMap.DesktopIsDefault(id),
+                ControllerMap.DesktopText(id), ControllerMap.DesktopIsChanged(id),
                 ControllerMap.DesktopChangeable(id) ? null : L10n.Get("AssignThisButtonInYourDeviceControllerSoftware"),
                 "", false, null)).ToList();
             var actions = new List<ControllerSlotTable.ActionRow>
