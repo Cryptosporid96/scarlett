@@ -2564,9 +2564,7 @@
   <data name="ApplyTheme" xml:space="preserve"><value>Aplicar</value></data>
   <data name="GoBackToVersion0" xml:space="preserve"><value>Volver a la versión {0}</value></data>
   <data name="GoBackToVersion0Of1" xml:space="preserve"><value>¿Volver a la versión {0} de {1}?</value></data>
-  <data name="GoBackToVersion0Of1Restart" xml:space="preserve"><value>¿Volver a la versión {0} de {1}? Scarlett se reiniciará para usarla.</value></data>
   <data name="RemoveTheme0" xml:space="preserve"><value>¿Quitar {0}? No se puede deshacer.</value></data>
-  <data name="RemoveThemeInUse01" xml:space="preserve"><value>¿Quitar {0}? No se puede deshacer. Scarlett se reiniciará con {1}.</value></data>
   <data name="ThemeProblems" xml:space="preserve"><value>Problemas</value></data>
   <data name="ThemeErrorIn0" xml:space="preserve"><value>Error en {0}</value></data>
   <data name="ThemeWarningIn0" xml:space="preserve"><value>Aviso en {0}</value></data>
@@ -2676,6 +2674,33 @@
   </data>
   <data name="RestartInSafeModeQuestion" xml:space="preserve">
     <value>¿Reiniciar Scarlett en modo seguro?</value>
+  </data>
+  <data name="ThemeApplyWaitGame" xml:space="preserve">
+    <value>Espera a que el juego se haya iniciado y aplica el tema después.</value>
+  </data>
+  <data name="ThemeApplyCloseMenu" xml:space="preserve">
+    <value>Cierra el menú que está sobre el juego y aplica el tema después.</value>
+  </data>
+  <data name="ThemeApplyWaitSwitch" xml:space="preserve">
+    <value>Espera a que termine el cambio de control y aplica el tema después.</value>
+  </data>
+  <data name="ThemeApplyWaitSignIn" xml:space="preserve">
+    <value>Termina de iniciar sesión y aplica el tema después.</value>
+  </data>
+  <data name="ThemeApplyNotNow" xml:space="preserve">
+    <value>Ahora no se puede aplicar el tema. Vuelve a intentarlo en un momento.</value>
+  </data>
+  <data name="ThemeAppliedAfterRestart" xml:space="preserve">
+    <value>Scarlett se reinició para terminar de aplicar el tema.</value>
+  </data>
+  <data name="RestartKeepsGames0" xml:space="preserve">
+    <value>{0} no se cierra: sigue en ejecución, o congelado en Reanudación rápida, y podrás volver a él cuando Scarlett se haya iniciado de nuevo.</value>
+  </data>
+  <data name="GoBackToVersion0Of1InUse" xml:space="preserve">
+    <value>¿Volver a la versión {0} de {1}? Scarlett cambiará a ella al momento.</value>
+  </data>
+  <data name="RemoveThemeInUseLive01" xml:space="preserve">
+    <value>¿Quitar {0}? No se puede deshacer. Scarlett cambiará a {1} al momento.</value>
   </data>
   <data name="XboxAppOpened0Page" xml:space="preserve">
     <value>La aplicación Xbox abrió la página de {0}</value>

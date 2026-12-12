@@ -64,10 +64,27 @@ namespace Scarlett.Pages
             if (DevPreview.ThemeSwitching)
             {
                 DevPreview.ThemeFileChanged = name => DispatcherQueue.TryEnqueue(() => ApplyDevTheme(name, keepCursor: true));
+                Lifetime.Defer(() => DevPreview.ThemeFileChanged = null, "DevPreview.ThemeFileChanged");
                 // Safe mode draws Scarlett Default at start whatever the file names; F9 still switches.
                 if (NotDefault(DevPreview.Theme) is string id && !ActiveTheme.SafeMode) ApplyDevTheme(id, keepCursor: false, atStart: _layouts.Theme);
             }
             else if (_layouts.Theme?.Theme is { } theme) ApplyDevTheme(theme.Id, keepCursor: false, atStart: _layouts.Theme);
+        }
+
+        /// <summary>
+        /// Debug builds only, F10: the shell is built again twenty times in a row in the theme in use, with memory,
+        /// handles and subscribers logged before and after (the leak check of docs/theme-packages.md's Risks). True when
+        /// the key was this one.
+        /// </summary>
+        private bool DevRebuildKey(Windows.System.VirtualKey key)
+        {
+#if DEBUG
+            if (key != Windows.System.VirtualKey.F10 || _inputHeld) return false;
+            _ = _session.RebuildRepeatedly?.Invoke(20);
+            return true;
+#else
+            return false;
+#endif
         }
 
         /// <summary>F9: Scarlett Default and the dev-theme file's package (the list Home when it names none) in turn.</summary>

@@ -247,6 +247,35 @@ namespace Scarlett.Layout.Rendering
             ["keyPicker.gap"] = (() => Metrics.KeyPicker.Gap, v => Metrics.KeyPicker.Gap = v),
         };
 
+        // The compiled values, taken as this class is first used: every write to a token goes through it, so they are
+        // read before any theme's value is applied. A live rebuild puts them back before it applies the next theme's, so
+        // nothing a previous theme set lingers. The accent family and the highlight aren't here: Appearance owns them.
+        // (After the tables above: static fields are set in the order they are written.)
+        private static readonly Dictionary<string, Color> CompiledColors = Compiled(ColorTokens, name => !TokenValues.IsAppliedLive(name));
+        private static readonly Dictionary<string, double> CompiledNumbers = Compiled(NumberTokens, _ => true);
+
+        private static Dictionary<string, T> Compiled<T>(Dictionary<string, (Func<T> Get, Action<T> Set)> tokens, Func<string, bool> include)
+        {
+            var values = new Dictionary<string, T>(StringComparer.Ordinal);
+            foreach (var (name, token) in tokens)
+                if (include(name)) values[name] = token.Get();
+            return values;
+        }
+
+        /// <summary>
+        /// Gives every token but the accent family and the highlight its compiled value again (Scarlett Default's), before
+        /// a live rebuild applies the next theme's values. Returns how many changed. UI thread, with no shell drawn from them
+        /// afterwards until the next one is built.
+        /// </summary>
+        internal static int ResetToCompiled()
+        {
+            int changed = 0;
+            foreach (var (name, value) in CompiledColors)
+                if (SetColor(name, value)) changed++;
+            foreach (var (name, value) in CompiledNumbers)
+                if (SetNumber(name, value)) changed++;
+            return changed;
+        }
     }
 
     /// <summary>
@@ -275,16 +304,41 @@ namespace Scarlett.Layout.Rendering
         {
             if (loaded?.Theme is not { } theme || theme.Id == ThemeLoader.DefaultId || loaded.Rejected) return;
             long started = Stopwatch.GetTimestamp();
+            int changed = ApplyValues(theme);
+            DebugLogger.Log($"[Layout] tokens: {theme.Id}'s values applied at start, {changed} changed, in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms");
+            PublishToWidget();
+        }
+
+        /// <summary>
+        /// A live rebuild (docs/theme-packages.md, section 3, step 2), before the next shell is built: every token gets its
+        /// compiled value back, then the values of the theme it draws (<paramref name="loaded"/>, null for Scarlett
+        /// Default) as <see cref="ApplyAtStart"/> gives them, and any theme's accent family and highlight are taken off
+        /// (the new shell applies its theme's, which show where the player picked the Theme entry: decision 3). The widget
+        /// is sent the new values. Returns how many token values changed.
+        /// </summary>
+        public static int ApplyLive(ThemeLoadResult? loaded)
+        {
+            int changed = LayoutTokens.ResetToCompiled();
+            _startId = null;
+            _atStart = TokenValues.None;
+            if (loaded?.Theme is { } theme && theme.Id != ThemeLoader.DefaultId && !loaded.Rejected) changed += ApplyValues(theme);
+            // Publishes to the widget, with the values above.
+            RestoreDefault();
+            return changed;
+        }
+
+        /// <summary>Gives every token but the accent family and the highlight <paramref name="theme"/>'s value; returns how many changed.</summary>
+        private static int ApplyValues(LoadedTheme theme)
+        {
             var values = TokenValues.From(theme.Tokens);
             int changed = 0;
             foreach (var (name, argb) in values.ColorValues)
                 if (!TokenValues.IsAppliedLive(name) && LayoutTokens.SetColor(name, Palette.Argb(argb))) changed++;
             foreach (var (name, number) in values.Numbers)
                 if (LayoutTokens.SetNumber(name, number)) changed++;
-            DebugLogger.Log($"[Layout] tokens: {theme.Id}'s values applied at start, {changed} changed, in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms");
             _startId = theme.Id;
             _atStart = values;
-            PublishToWidget();
+            return changed;
         }
 
         /// <summary>

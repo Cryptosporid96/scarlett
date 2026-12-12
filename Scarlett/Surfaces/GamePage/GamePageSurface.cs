@@ -113,7 +113,7 @@ namespace Scarlett.Surfaces
             _library = library;
             _store = store;
             _ui = ui;
-            GameMetadataService.LaunchBoxChanged += RetryBareDetails;
+            host.Lifetime.On(() => GameMetadataService.LaunchBoxChanged += RetryBareDetails, () => GameMetadataService.LaunchBoxChanged -= RetryBareDetails, "LaunchBoxChanged");
             GamePageViewModel.AddBuiltInButtons(registry, ShellContributions.GamePageActions,
                 new GamePageAction<Border>(ui.GpStore, OpenCopyPicker),
                 new GamePageAction<Border>(ui.GpMore, () => _host.OpenOptions()),
@@ -135,7 +135,7 @@ namespace Scarlett.Surfaces
             GpDlCancel.Tapped += GpDlCancel_Tapped;
             // The page covers the shell's footer and shows its own prompts: they follow the pad last
             // touched like every other one (Services\PadFace.cs), so redraw them when the face flips.
-            PadFace.Changed += OnPadFaceChanged;
+            host.Lifetime.On(() => PadFace.Changed += OnPadFaceChanged, () => PadFace.Changed -= OnPadFaceChanged, "PadFace.Changed");
         }
 
         /// <summary>The pad's faces flipped: redraw the page's own prompts. The listener thread may have

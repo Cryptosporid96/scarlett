@@ -60,6 +60,12 @@ namespace Scarlett.Services
         /// <summary>Refresh interval of the display, in ms (120 Hz on the Ally X).</summary>
         internal static double VsyncMs { get; set; } = 1000.0 / 120;
 
+        /// <summary>A rebuilt shell page: the probe, already running, names screens through its <paramref name="context"/>.</summary>
+        internal static void UseContext(Func<string> context)
+        {
+            if (Enabled) _context = context;
+        }
+
         internal static void StartIfRequested(Func<string> context)
         {
             try

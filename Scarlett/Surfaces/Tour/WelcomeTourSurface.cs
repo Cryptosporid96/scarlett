@@ -183,6 +183,8 @@ namespace Scarlett.Surfaces
             if (_tourTimer == null)
             {
                 _tourTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+                var timer = _tourTimer;
+                _host.Lifetime.Defer(timer.Stop, "the tour's timer");
                 _tourTimer.Tick += (_, _) => TourTick();
             }
             if (LauncherIsActive) _tourTimer.Start();

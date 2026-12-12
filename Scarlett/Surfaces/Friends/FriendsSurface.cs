@@ -75,7 +75,7 @@ namespace Scarlett.Surfaces
             _layout = layouts.Resolve(FriendsLayout.Surface, FriendsLayout.Resolve);
             var plan = _layout.Plan ?? FriendsLayout.LastResort();
             Focus = DrawnRegions.HasGeneric(plan) ? DrawnRegions.Focus(plan, _model, () => _drawn) : FriendsLayout.Focus(plan);
-            feed.Changed += () =>
+            Action changed = () =>
             {
                 if (_host.IsShowing(this)) Show();
                 else
@@ -84,6 +84,8 @@ namespace Scarlett.Surfaces
                     _host.WarmSoon(this);
                 }
             };
+            // The feed outlives the page (ShellSession): the subscription goes with the page's lifetime.
+            host.Lifetime.On(() => feed.Changed += changed, () => feed.Changed -= changed, "FriendsFeed.Changed");
         }
 
         public string Id => "friends";

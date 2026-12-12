@@ -67,8 +67,21 @@ namespace Scarlett.Pages
 
         public event EventHandler? ExitToDesktopRequested;
 
-        public ShellPage()
+        /// <summary>
+        /// The launcher, built by MainWindow with the session it keeps (<see cref="ShellSession"/>): once at start-up, and
+        /// again for each live rebuild in a new theme, from the same code, so a rebuilt page is the page start-up makes.
+        /// </summary>
+        internal ShellPage(ShellSession session)
         {
+            _session = session;
+            // Only the first page starts the services that outlive it (Quick Resume, downloads, power, the overlay...).
+            bool first = !session.ServicesStarted;
+            _homeFeed = session.HomeFeed;
+            _libraryFeed = session.LibraryFeed;
+            _storeFeed = session.StoreFeed;
+            _gamePassFeed = session.GamePassFeed;
+            _friendsFeed = session.FriendsFeed;
+            _contributions = session.Contributions;
             InitializeComponent();
             // The frame goes where Scarlett Default's layout puts it, first, before anything reads where its pieces are.
             _shellParts = new Dictionary<string, FrameworkElement>
@@ -93,22 +106,28 @@ namespace Scarlett.Pages
             _settings = new SettingsSurface(this, _panels, _contributions, SettingsArrangement.Resolve(layouts));
             _textEntry = new TextEntry(this, _settings);
             _controlSwitch = new ControlSwitchSurface(_surfaces, Root, () => Focus(FocusState.Programmatic));
-            _notice = new ShellNotice(DispatcherQueue);
-            IdleSleepNotice.CoverChanged += _notice.SetCovered;
+            // The toast and its window are the session's: a toast outlives a rebuild.
+            _notice = session.Notice(DispatcherQueue);
             _input = new ControllerInput(DispatcherQueue);
             _input.Pressed += OnPad;
             // Holding View and ≡ opens the recovery panel anywhere in the launcher (ShellPage.Recovery.cs).
             InitRecovery();
             // The screens show a PlayStation pad's own buttons while one is connected (Services\PadFace.cs).
-            PadFace.Changed += OnPadFaceChanged;
-            Unloaded += (_, _) => PadFace.Changed -= OnPadFaceChanged;
+            Lifetime.On(() => PadFace.Changed += OnPadFaceChanged, () => PadFace.Changed -= OnPadFaceChanged, "PadFace.Changed");
             ApplyButtonFaces();
             // Before the screens are made, so a changed setting is applied before they follow it.
             ApplyChangedSettings();
-            _friendsFeed = new FriendsFeed(LoadSteamSessionAsync);
-            _homeFeed = new HomeFeed(text => ShowToast(text, NoticeKind.Error));
-            _gamePassFeed = new GamePassFeed();
-            _storeFeed = new StoreFeed(_gamePassFeed.CatalogAsync, GamePassFeed.InstalledIds);
+            // The feeds are the session's (made once, before the first page): they reach this page through these hooks, which
+            // the teardown clears.
+            session.ShowToast = ShowToast;
+            session.LoadSteamSession = LoadSteamSessionAsync;
+            session.GameMenuOverGame = () => GameMenuOverGame;
+            Lifetime.Defer(() =>
+            {
+                session.ShowToast = null;
+                session.LoadSteamSession = null;
+                session.GameMenuOverGame = null;
+            }, "the session's hooks");
             // Each tab's parts and controls go where its layout puts them as soon as its model is made, before its code
             // uses any of them; a theme's own layout can bind the model's feeds and actions and its items' fields, which
             // are made only when the layout reads one.
@@ -137,7 +156,6 @@ namespace Scarlett.Pages
                         Smart = new Dictionary<string, FrameworkElement> { [StoreLayout.Search] = StoreSearchFrame, [StoreLayout.Shelves] = StoreShelves },
                         Dispatcher = DispatcherQueue,
                     }));
-            _libraryFeed = new LibraryFeed();
             _librarySurface = new LibrarySurface(this, _libraryFeed, _contributions, LibraryView, LibRail, LibRailIndicator, LibCountText, LibrarySearch,
                 SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList, model =>
                     SurfaceArrangement.Arrange(LibraryLayout.Surface, layouts, LibraryLayout.Resolve, LibraryLayout.LastResort, LibraryView,
@@ -206,7 +224,8 @@ namespace Scarlett.Pages
                 GpPromptText = GpPromptText, GpPromptButtons = GpPromptButtons, GpHint = GpHint,
             });
             _resume = new ResumeTransition(this, _gamePage, Root);
-            _libraryFeed.OwnedChanged += () => _gamePage.Refresh();
+            Action ownedChanged = () => _gamePage.Refresh();
+            Lifetime.On(() => _libraryFeed.OwnedChanged += ownedChanged, () => _libraryFeed.OwnedChanged -= ownedChanged, "LibraryFeed.OwnedChanged");
             _livingRoom = new LivingRoomPanels(this, _homeFeed, _libraryFeed);
             // Home's parts go where Scarlett Default's layout puts them, before Home's code reads any of their sizes.
             _homeParts = new Dictionary<string, FrameworkElement>
@@ -314,8 +333,10 @@ namespace Scarlett.Pages
             _updateTimer.Interval = TimeSpan.FromHours(1);
             _updateTimer.Tick += (_, _) => _ = AnnounceUpdateAsync();
             _updateTimer.Start();
+            Lifetime.Defer(_updateTimer.Stop, "the update timer");
 
             _clock.Tick += (_, _) => { UpdateStatus(); _gameOptions.OfferArtworkRefresh(); };
+            Lifetime.Defer(_clock.Stop, "the clock");
             KeyDown += OnKeyDown;
             // The theme this start draws, when it isn't Scarlett Default, draws the frame and Home; in a Debug build a
             // dev-theme file can switch them (ShellPage.DevTheme.cs).
@@ -323,44 +344,64 @@ namespace Scarlett.Pages
             // Placed once the icons have a size (and again when a tab is hidden or shown), without the slide.
             TabStrip.SizeChanged += (_, _) => PlaceTabDot(animate: false);
 
-            _ = _libraryFeed.LoadOwnedAsync();
-            // Pictures of this device for Controller settings, downloaded once in the background.
-            DevicePhotos.Prefetch(AllyModel.Current?.BoardPrefix, DeviceProfile.Get(SettingsStore.Data.DeviceProfile).Ally?.BoardPrefix);
-            CommandCenterBridge.Start(DispatcherQueue);
-            // "Change the layout" on desktop controls' layout card: Settings → Controller on the Desktop map. The page
-            // lives as long as the app, like the other service events wired here.
-            DesktopControlsService.LayoutRequested += OnDesktopLayoutRequested;
-            QuickResume.Init(DispatcherQueue);
-            GamepadRestart.Init();
-            OverlayService.Start();
-            QuickResume.Prune();
-            QuickResume.Changed += () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); _homeSurface.RefreshQuickResume(); _gamePage.Refresh(); });
-            PowerService.Changed += () => DispatcherQueue.TryEnqueue(_homeSurface.RefreshQuickResume);
-            Services.Downloads.DownloadManager.Init(DispatcherQueue);
-            SteamCommunity.RenewSession = _signIn.RenewSteamSessionAsync;
-            Services.Downloads.DownloadManager.Changed += OnDownloadsChanged;
-            Services.Downloads.DownloadManager.Finished += job =>
+            if (first)
             {
-                if (job.State == Services.Downloads.DownloadState.Done) ShowToast(L10n.Format("0IsReadyToPlay", job.Title));
-                else if (job.Failure == Services.Downloads.DownloadFailure.DiskSpace) ShowToast(L10n.Format("DownloadFailedDiskSpace", job.Title), NoticeKind.Error);
-                else ShowToast(L10n.Format("0CouldnTBeInstalled", job.Title), NoticeKind.Error);
-            };
+                _ = _libraryFeed.LoadOwnedAsync();
+                // Pictures of this device for Controller settings, downloaded once in the background.
+                DevicePhotos.Prefetch(AllyModel.Current?.BoardPrefix, DeviceProfile.Get(SettingsStore.Data.DeviceProfile).Ally?.BoardPrefix);
+                CommandCenterBridge.Start(DispatcherQueue);
+            }
+            // "Change the layout" on desktop controls' layout card: Settings → Controller on the Desktop map.
+            Lifetime.On(() => DesktopControlsService.LayoutRequested += OnDesktopLayoutRequested,
+                () => DesktopControlsService.LayoutRequested -= OnDesktopLayoutRequested, "DesktopControlsService.LayoutRequested");
+            if (first)
+            {
+                QuickResume.Init(DispatcherQueue);
+                GamepadRestart.Init();
+                OverlayService.Start();
+                QuickResume.Prune();
+            }
+            Action quickResumeChanged = () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); _homeSurface.RefreshQuickResume(); _gamePage.Refresh(); });
+            Lifetime.On(() => QuickResume.Changed += quickResumeChanged, () => QuickResume.Changed -= quickResumeChanged, "QuickResume.Changed");
+            Action powerChanged = () => DispatcherQueue.TryEnqueue(_homeSurface.RefreshQuickResume);
+            Lifetime.On(() => PowerService.Changed += powerChanged, () => PowerService.Changed -= powerChanged, "PowerService.Changed");
+            if (first) Services.Downloads.DownloadManager.Init(DispatcherQueue);
+            SteamCommunity.RenewSession = _signIn.RenewSteamSessionAsync;
+            Lifetime.Defer(() => SteamCommunity.RenewSession = null, "SteamCommunity.RenewSession");
+            Lifetime.On(() => Services.Downloads.DownloadManager.Changed += OnDownloadsChanged,
+                () => Services.Downloads.DownloadManager.Changed -= OnDownloadsChanged, "DownloadManager.Changed");
+            Lifetime.On(() => Services.Downloads.DownloadManager.Finished += OnDownloadFinished,
+                () => Services.Downloads.DownloadManager.Finished -= OnDownloadFinished, "DownloadManager.Finished");
             ApplySettings();
-            LibraryService.Changed += () => DispatcherQueue.TryEnqueue(Rebuild);
-            PlayStats.Changed += () => DispatcherQueue.TryEnqueue(() =>
+            Action libraryChanged = () => DispatcherQueue.TryEnqueue(Rebuild);
+            Lifetime.On(() => LibraryService.Changed += libraryChanged, () => LibraryService.Changed -= libraryChanged, "LibraryService.Changed");
+            Action statsChanged = () => DispatcherQueue.TryEnqueue(() =>
             {
                 _homeSurface.UpdateHeroMeta();
                 _gamePage.Refresh();
                 _librarySurface.RefreshAchievements(); // new unlocks in the record
             });
-            LibraryService.LoadCache();
-            PowerService.Start(DispatcherQueue);
-            LosslessScaling.Start(DispatcherQueue, () => GameMenuOverGame);
+            Lifetime.On(() => PlayStats.Changed += statsChanged, () => PlayStats.Changed -= statsChanged, "PlayStats.Changed");
+            if (first)
+            {
+                LibraryService.LoadCache();
+                PowerService.Start(DispatcherQueue);
+                // Through the session: a rebuilt page answers for the menu, never the one Lossless Scaling met first.
+                LosslessScaling.Start(DispatcherQueue, () => session.GameMenuOverGame?.Invoke() == true);
+            }
             Rebuild();
             ShowTab(_homeSurface);
             StartWarmingTabs();
-            _ = LibraryService.RefreshAsync();
-            StartPerfProbe();
+            if (first) _ = LibraryService.RefreshAsync();
+            StartPerfProbe(first);
+            session.ServicesStarted = true;
+        }
+
+        private void OnDownloadFinished(Services.Downloads.DownloadJob job)
+        {
+            if (job.State == Services.Downloads.DownloadState.Done) ShowToast(L10n.Format("0IsReadyToPlay", job.Title));
+            else if (job.Failure == Services.Downloads.DownloadFailure.DiskSpace) ShowToast(L10n.Format("DownloadFailedDiskSpace", job.Title), NoticeKind.Error);
+            else ShowToast(L10n.Format("0CouldnTBeInstalled", job.Title), NoticeKind.Error);
         }
 
         // ── Lifecycle ───────────────────────────────────────────────────
@@ -568,6 +609,7 @@ namespace Scarlett.Pages
 
         private void OnPad(PadButton b)
         {
+            if (_inputHeld) return; // a rebuild is taking this page's place
             _lastInput = Environment.TickCount64;
             if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(b); return; }
             // The press that keeps the device awake (Sleep when idle's notice) does nothing else.
@@ -601,6 +643,11 @@ namespace Scarlett.Pages
             {
                 // Development only, with a dev-theme file: F9 switches Home's theme.
                 ToggleDevTheme();
+                e.Handled = true;
+                return;
+            }
+            if (DevRebuildKey(e.Key))
+            {
                 e.Handled = true;
                 return;
             }

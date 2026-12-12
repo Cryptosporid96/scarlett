@@ -188,6 +188,9 @@
     <Compile Include="../Scarlett/Extensions/ThemeStart.cs" Link="Extensions/ThemeStart.cs" />
     <Compile Include="../Scarlett/Extensions/StartArguments.cs" Link="Extensions/StartArguments.cs" />
     <Compile Include="../Scarlett/Surfaces/Recovery/RecoveryHold.cs" Link="Surfaces/RecoveryHold.cs" />
+    <Compile Include="../Scarlett/Surfaces/ShellLifetime.cs" Link="Surfaces/ShellLifetime.cs" />
+    <Compile Include="../Scarlett/Surfaces/ShellState.cs" Link="Surfaces/ShellState.cs" />
+    <Compile Include="../Scarlett/Surfaces/ShellRebuildRules.cs" Link="Surfaces/ShellRebuildRules.cs" />
     <Compile Include="../Scarlett/Surfaces/Recovery/RecoveryLook.cs" Link="Surfaces/RecoveryLook.cs" />
     <Compile Include="../Scarlett/Layout/ThemeLoader.cs" Link="Layout/ThemeLoader.cs" />
     <Compile Include="../Scarlett/Layout/LayoutResolver.cs" Link="Layout/LayoutResolver.cs" />

@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Controls;
 using Scarlett.Services;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -46,12 +47,13 @@ namespace Scarlett.Surfaces
             if (!_desktopSettingsWatched)
             {
                 _desktopSettingsWatched = true;
-                ControllerMap.Changed += () => _dispatcher.TryEnqueue(() =>
+                Action changed = () => _dispatcher.TryEnqueue(() =>
                 {
                     if (Settings.Active is { } settings && _desktopSettingsShape != null
                         && _desktopSettingsShape != Shape(_controller.DesktopControlsRows(withMapRow: true)))
                         settings.Rebuild();
                 });
+                Host.Lifetime.On(() => ControllerMap.Changed += changed, () => ControllerMap.Changed -= changed, "ControllerMap.Changed");
             }
             return rows;
 

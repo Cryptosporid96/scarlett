@@ -48,6 +48,7 @@ namespace Scarlett.Surfaces
             panel.Closed += () => cts.Cancel();
             _settings.OpenPage(panel, L10n.Get("SignInToXbox"), wide: true);
 
+            _busy++;
             try
             {
                 var device = await XboxFriends.StartSignInAsync();
@@ -77,6 +78,7 @@ namespace Scarlett.Surfaces
                     ? "MicrosoftRefusedXboxSignIn" : "CouldnReachMicrosoftSignCheckConnection");
                 code.Text = "";
             }
+            finally { _busy--; }
         }
     }
 }

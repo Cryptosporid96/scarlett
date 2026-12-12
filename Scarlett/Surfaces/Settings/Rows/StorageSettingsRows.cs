@@ -74,13 +74,15 @@ namespace Scarlett.Surfaces
         {
             if (_storageHooked) return;
             _storageHooked = true;
-            StorageService.SizeMeasured += () => _dispatcher.TryEnqueue(() => Settings.Refresh());
+            Action measured = () => _dispatcher.TryEnqueue(() => Settings.Refresh());
+            Host.Lifetime.On(() => StorageService.SizeMeasured += measured, () => StorageService.SizeMeasured -= measured, "StorageService.SizeMeasured");
             // Only while Storage is the category showing: a rebuild ends a value being edited, which mustn't happen to
             // someone who has moved on to another category. (Storage's rows are then in the old order until its next rebuild.)
-            StorageService.MeasuringFinished += () => _dispatcher.TryEnqueue(() =>
+            Action finished = () => _dispatcher.TryEnqueue(() =>
             {
                 if (Settings.Active is { } settings && settings.Where().Id == SettingsViewModel.StorageId) settings.Rebuild();
             });
+            Host.Lifetime.On(() => StorageService.MeasuringFinished += finished, () => StorageService.MeasuringFinished -= finished, "StorageService.MeasuringFinished");
         }
 
         /// <summary>Each drive with its free space, and what the listed games take on it (storage.drives).</summary>

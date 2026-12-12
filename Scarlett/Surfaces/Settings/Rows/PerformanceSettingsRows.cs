@@ -36,6 +36,8 @@ namespace Scarlett.Surfaces
             AddRows("performance.graphics", SettingsViewModel.PerformanceId, 100, GraphicsSettingsRows);
             AddRows("performance.losslessScaling", SettingsViewModel.PerformanceId, 200, LosslessScalingSettingsRows);
             AddRows("performance.power", SettingsViewModel.PerformanceId, 300, PerformancePowerRows);
+            // Settings closes before a live rebuild tears the page down; this covers it if it didn't.
+            Host.Lifetime.Defer(SettingsClosed, "PowerService.ControlStatusChanged");
         }
 
         /// <summary>Settings opened: control apps that start or stop while it is open show in the Performance control row.</summary>

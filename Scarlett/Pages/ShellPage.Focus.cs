@@ -71,7 +71,8 @@ namespace Scarlett.Pages
         /// follows Quick Resume's cards while the cursor is on them, and the row's pick once it is back on the row), the
         /// footer follows and the move sounds. Onto a search bar Home isn't told, as it never was.
         /// </summary>
-        private void CursorTo(FocusSpot spot)
+        /// <param name="sound">False for a cursor put back after a rebuild, which isn't a move the player made.</param>
+        private void CursorTo(FocusSpot spot, bool sound = true)
         {
             _focus.Put(spot);
             RefreshFocusVisuals();
@@ -83,7 +84,7 @@ namespace Scarlett.Pages
                 _homeSurface.CursorMoved(toStrip, toContent);
             }
             UpdateFooter();
-            UiSound.Play(ElementSoundKind.Focus);
+            if (sound) UiSound.Play(ElementSoundKind.Focus);
         }
 
         /// <summary>The region the cursor is on can't use the press: the cursor goes where the named moves say, or stays.</summary>

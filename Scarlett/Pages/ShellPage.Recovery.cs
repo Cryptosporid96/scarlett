@@ -2,6 +2,7 @@ using Microsoft.UI.Dispatching;
 using Scarlett.Extensions;
 using Scarlett.Layout;
 using Scarlett.Services;
+using Scarlett.Surfaces;
 using Scarlett.Surfaces.Recovery;
 using System;
 using System.Collections.Generic;
@@ -19,7 +20,6 @@ namespace Scarlett.Pages
 
         private RecoveryCard? _recoveryCard;
         private DispatcherQueueTimer? _startFinished;
-        private bool _shellStarted;
 
         private RecoveryCard Recovery => _recoveryCard ??= new RecoveryCard(Root);
 
@@ -36,8 +36,11 @@ namespace Scarlett.Pages
         /// </summary>
         private void OnShellStarted()
         {
-            if (_shellStarted) return;
-            _shellStarted = true;
+            // Once for the app (the session's): a page built again for a theme doesn't begin the marker's ten seconds again.
+            if (_session.ShellStarted) return;
+            _session.ShellStarted = true;
+            // Not released with the page: one tick, which touches only the theme store, so a rebuild within the ten
+            // seconds still ends the start marker.
             _startFinished = DispatcherQueue.CreateTimer();
             _startFinished.Interval = FinishedAfter;
             _startFinished.IsRepeating = false;
@@ -54,7 +57,7 @@ namespace Scarlett.Pages
         }
 
         /// <summary>What the toast says about a picked theme this start doesn't draw.</summary>
-        private static string NotUsedText(string id, ThemeStartNote why)
+        internal static string NotUsedText(string id, ThemeStartNote why)
         {
             string name = ActiveTheme.NameOf(id);
             return why switch
@@ -96,10 +99,28 @@ namespace Scarlett.Pages
             if (ActiveTheme.SelectedImported() is { } imported)
                 choices.Add(new RecoveryChoice(L10n.Get("SafeModeRemoveTheme"), L10n.Format("SafeModeRemoveDetail", name), () => AskRemove(imported, name)));
             choices.Add(new RecoveryChoice(L10n.Get("SafeModeContinue"), L10n.Get("SafeModeContinueDetail"), Recovery.Close));
-            choices.Add(new RecoveryChoice(L10n.Get("SafeModeRestart"), L10n.Get("SafeModeRestartDetail"), ActiveTheme.RestartNormally));
+            choices.Add(new RecoveryChoice(L10n.Get("SafeModeRestart"), L10n.Get("SafeModeRestartDetail"), AskRestartNormally));
             Recovery.Show(fullScreen: true, L10n.Get("SafeModeTitle"),
                 picked ? L10n.Format("SafeModeBodyTheme", name) : L10n.Get("SafeModeBodyNoTheme"), choices, back: Recovery.Close);
             DebugLogger.Log($"[Themes] safe mode's page (selected: {selected})");
+        }
+
+        /// <summary>
+        /// Restart normally, from safe mode's page: at once, unless a game is running or frozen in Quick Resume; then the page
+        /// asks first, saying the game isn't closed.
+        /// </summary>
+        private void AskRestartNormally()
+        {
+            if (RunningGamesText() is not { } games)
+            {
+                ActiveTheme.RestartNormally();
+                return;
+            }
+            Recovery.Show(fullScreen: true, L10n.Get("SafeModeRestart"), L10n.Format("RestartKeepsGames0", games), new[]
+            {
+                new RecoveryChoice(L10n.Get("RestartNow"), null, ActiveTheme.RestartNormally),
+                new RecoveryChoice(L10n.Get("Cancel"), null, ShowSafeModePage),
+            }, back: ShowSafeModePage);
         }
 
         /// <summary>Remove the theme, from safe mode's page: asks first, as removing does everywhere, and says it can't be undone.</summary>
@@ -158,9 +179,9 @@ namespace Scarlett.Pages
                         return;
                     }
                     Recovery.Close();
-                    // Scarlett Default is drawn already when the theme in use is it: nothing to restart for.
+                    // Scarlett Default is drawn already when the theme in use is it: nothing to build again.
                     if (inUse == ThemeLoader.DefaultId) ShowToast(L10n.Get("ThemeResetDone"));
-                    else ActiveTheme.RestartNormally();
+                    else if (((IShellHost)this).ApplyTheme(ThemeLoader.DefaultId) is { } why) ShowToast(why, NoticeKind.Error);
                 }));
             }
             else body = L10n.Get("RecoveryBodyDefault");

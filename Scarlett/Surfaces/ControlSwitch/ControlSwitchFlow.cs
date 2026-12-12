@@ -75,6 +75,8 @@ namespace Scarlett.Surfaces
             if (_powerHandBack == null)
             {
                 _powerHandBack = _dispatcher.CreateTimer();
+                var timer = _powerHandBack;
+                _host.Lifetime.Defer(timer.Stop, "the power hand-back timer");
                 _powerHandBack.Interval = TimeSpan.FromSeconds(1.5);
                 _powerHandBack.IsRepeating = false;
                 _powerHandBack.Tick += (_, _) => HandPowerBackForLivingRoom();

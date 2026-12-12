@@ -1,6 +1,6 @@
 # Phase 5 design: theme packages
 
-Status: written 2026-12-11 as a plan for discussion; the owner agreed with every recommendation on 2026-12-12. Steps 1 to 4 are built (see Progress). It fills in phase 5 of
+Status: written 2026-12-11 as a plan for discussion; the owner agreed with every recommendation on 2026-12-12. Steps 1 to 7 are built (see Progress). It fills in phase 5 of
 [modular-architecture.md](modular-architecture.md#phase-5-theme-packages) and follows what
 [extension-design.md](extension-design.md) and [layout-renderer.md](layout-renderer.md) already decided: themes are
 data only and run no code, the first theme release supports full layout reskins of every screen, extensions are
@@ -530,3 +530,38 @@ The design above follows the code where they differ.
   goes to `ActiveTheme.ImportRequested`. Not done: an app execution alias for typing `scarlett --safe-mode` (the
   manifest validator in the build tools crashes on one). Verified: the app and tests build; tests written; not run, and
   nothing tried in the VM or on a device.
+- **Step 7, applying a theme without a restart** (branch `themes-live`). `Surfaces/ShellSession.cs` is owned by
+  MainWindow and outlives a page: the five feeds, the contribution registry and the toast, with hooks the feeds call
+  through (cleared by the page that set them, so no feed holds an old page). `Surfaces/ShellLifetime.cs` (free of WinUI)
+  is the page's one lifetime object: every static event subscription, timer, watcher and static callback of the page
+  and its screens goes through `On`, `Add` or `Defer`, released last first, each release on its own. Controls that
+  subscribe themselves keep doing so with Loaded/Unloaded; `CatalogSearchBar` gained `Release`. MainWindow makes the
+  page in code (`ShellPageControl` is a property, `CreateShell` subscribes MainWindow's handlers on each page); the
+  constructor starts the app-wide services only for the first page. `MainWindow.Rebuild.cs` runs the five steps:
+  `ShellPage.SaveState` (`Surfaces/ShellState.cs`, a JSON record), the controller held, a `RenderTargetBitmap` picture
+  of the window over everything (the background colour when it can't be taken); `ActiveTheme.UseForRebuild`
+  (`ThemeStart.ForRebuild` loads and validates again, Scarlett Default with the reason when the theme can't be used, no
+  marker), `PackageTokens.ApplyLive` (every token back to the compiled values snapshotted in `LayoutTokens`, then the
+  theme's; the accent family is re-applied by the new page as at start, decision 3), `TokenResources.Install` again
+  (now safe to repeat: the shared accent brushes are kept); `ShellPage.TearDown` (controller first, then panels, tour,
+  toast, recovery card, menus, loading window, the lifetime, rendered layouts, and Scarlett's own contributions out of
+  the registry); a new page and `RestoreState`; the picture fades over durationNormal; `[Theme] <id> applied in … ms
+  (save, tokens, build, restore)`. When: `ShellRebuildRules` (free of WinUI) allows it only with the launcher in front
+  and no game starting, control switch, sign-in (`SignInPanels.Busy`), menu over a game, sleep or rebuild in flight;
+  otherwise Apply's toast says why and nothing is selected. A step that throws: `LocalState\shell-state.json` gets the
+  state and the previous theme and Scarlett restarts (`App.RestartApp`); the next start takes the file once, deletes
+  it, puts the player back and says so. With a game running or frozen it first tries the previous theme again live,
+  since there may be no screen to ask on. Apply, Reset (recovery panel), Go back and Remove of the theme in use are
+  live; Restart in safe mode, Restart normally (safe mode's page) and Restart now after installing a new version of the
+  theme in use still restart and, with a game running or frozen, ask first and say the game isn't closed. Debug builds
+  log the page's subscriptions and every static event's handler count (`SubscriberCounts`) around each rebuild; F10 on
+  the launcher rebuilds twenty times in a row and logs memory, handles and counts before and after. Restored by ID:
+  the tab (Home when it is hidden now), the cursor's region and place (on Home the same game), the Library's section,
+  sort, store filter and search, the game page (a library game by key or a Store product), the menu over Home, Settings
+  at its category and row, and the theme's page by theme ID. Not restored: the media viewer (closed), the menu over
+  Home's own tab (it opens on its first), the picks inside the Store, Game Pass and Friends and the Library's focused
+  tile (each tab's pick is saved, but the new tabs start where their layout starts), panels, the tour and the toast
+  (closed first by design), anything a theme's layout no longer has (falls back to where it starts; logged). Unverified:
+  nothing has been seen on screen; the build and tests pass (tests for the state round trip, the state file, the rule
+  and the lifetime), but no rebuild has run in the VM or on a device, so the picture, the fade, focus after a rebuild,
+  the leak check's numbers and the fallback restart are untried.

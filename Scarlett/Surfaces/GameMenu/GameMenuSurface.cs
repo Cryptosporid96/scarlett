@@ -123,25 +123,28 @@ namespace Scarlett.Surfaces
             GameMenuOverlay.SizeChanged += (_, _) => FitMenuList();
             // The Game tab over Home as last built (QuickGameBuild) goes when what it shows may look different. First, so
             // a rebuild for new pad faces (OnPadFaceChanged) doesn't find it.
-            Palette.Changed += DropQuickGameBuild;
-            PadFace.Changed += DropQuickGameBuild;
-            SettingsStore.Changed += DropQuickGameBuild;
-            LibraryService.Changed += DropQuickGameBuild;
-            QuickResume.Changed += DropQuickGameBuild;
+            host.Lifetime.On(() => Palette.Changed += DropQuickGameBuild, () => Palette.Changed -= DropQuickGameBuild, "Palette.Changed");
+            host.Lifetime.On(() => PadFace.Changed += DropQuickGameBuild, () => PadFace.Changed -= DropQuickGameBuild, "PadFace.Changed");
+            host.Lifetime.On(() => SettingsStore.Changed += DropQuickGameBuild, () => SettingsStore.Changed -= DropQuickGameBuild, "SettingsStore.Changed");
+            host.Lifetime.On(() => LibraryService.Changed += DropQuickGameBuild, () => LibraryService.Changed -= DropQuickGameBuild, "LibraryService.Changed");
+            host.Lifetime.On(() => QuickResume.Changed += DropQuickGameBuild, () => QuickResume.Changed -= DropQuickGameBuild, "QuickResume.Changed");
             // The card's frame over Home as last built (HomeCard) goes the same way when its look may change; an app's
             // icon file as last found (AppIconFiles) when the library changes.
-            Palette.Changed += DropHomeCard;
-            PadFace.Changed += DropHomeCard;
-            SettingsStore.Changed += DropHomeCard;
-            LibraryService.Changed += ForgetAppIcons;
+            host.Lifetime.On(() => Palette.Changed += DropHomeCard, () => Palette.Changed -= DropHomeCard, "Palette.Changed");
+            host.Lifetime.On(() => PadFace.Changed += DropHomeCard, () => PadFace.Changed -= DropHomeCard, "PadFace.Changed");
+            host.Lifetime.On(() => SettingsStore.Changed += DropHomeCard, () => SettingsStore.Changed -= DropHomeCard, "SettingsStore.Changed");
+            host.Lifetime.On(() => LibraryService.Changed += ForgetAppIcons, () => LibraryService.Changed -= ForgetAppIcons, "LibraryService.Changed");
             // The menu draws its own prompts: they follow the pad last touched like every other one
             // (Services\PadFace.cs), so it builds itself again when the faces flip while it is open.
-            PadFace.Changed += OnPadFaceChanged;
+            host.Lifetime.On(() => PadFace.Changed += OnPadFaceChanged, () => PadFace.Changed -= OnPadFaceChanged, "PadFace.Changed");
             // The card over Home is built ahead while Scarlett is idle after start (Warm), so the first opening
             // only has to show it.
             _host.WarmSoon(this);
             // A game preset turned on or off, or put in force or back as the game in front changed: the menu shows what applies now.
-            GamePresets.Changed += () => { if (_menuOpen) RefreshMenuState(); };
+            Action presets = () => { if (_menuOpen) RefreshMenuState(); };
+            host.Lifetime.On(() => GamePresets.Changed += presets, () => GamePresets.Changed -= presets, "GamePresets.Changed");
+            // The menu's own windows (over a game, Quick access) go with the page.
+            host.Lifetime.Defer(CloseGameMenuWindow, "the game menu's windows");
         }
 
         // ShellPage.xaml's elements, by their names there.
@@ -1010,6 +1013,7 @@ namespace Scarlett.Surfaces
         private DispatcherQueueTimer CreateMenuTimer()
         {
             var t = DispatcherQueue.CreateTimer();
+            _host.Lifetime.Defer(t.Stop, "the menu's timer");
             t.Interval = TimeSpan.FromSeconds(1);
             t.Tick += (_, _) =>
             {
@@ -2198,7 +2202,11 @@ namespace Scarlett.Surfaces
             };
             if (!GameMenuOverlay.Children.Contains(_menuHud)) GameMenuOverlay.Children.Add(_menuHud);
             _menuHud.Opacity = 1;
-            _menuHudTimer ??= DispatcherQueue.CreateTimer();
+            if (_menuHudTimer == null)
+            {
+                var hudTimer = _menuHudTimer = DispatcherQueue.CreateTimer();
+                _host.Lifetime.Defer(hudTimer.Stop, "the menu HUD's timer");
+            }
             _menuHudTimer.Stop();
             _menuHudTimer.Interval = TimeSpan.FromMilliseconds(1600);
             _menuHudTimer.IsRepeating = false;

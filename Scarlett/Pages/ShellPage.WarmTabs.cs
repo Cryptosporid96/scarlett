@@ -49,6 +49,7 @@ namespace Scarlett.Pages
             _warmTimer.Interval = WarmTick;
             _warmTimer.Tick += (_, _) => WarmNextTab();
             _warmTimer.Start();
+            Lifetime.Defer(_warmTimer.Stop, "the tab warm-up");
         }
 
         void IShellHost.WarmSoon(IWarmSurface surface)

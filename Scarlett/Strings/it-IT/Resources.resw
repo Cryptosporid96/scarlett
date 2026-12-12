@@ -6643,14 +6643,8 @@ Menu · M    View · V</value>
   <data name="GoBackToVersion0Of1" xml:space="preserve">
     <value>Tornare alla versione {0} di {1}?</value>
   </data>
-  <data name="GoBackToVersion0Of1Restart" xml:space="preserve">
-    <value>Tornare alla versione {0} di {1}? Scarlett si riavvia per usarla.</value>
-  </data>
   <data name="RemoveTheme0" xml:space="preserve">
     <value>Rimuovere {0}? Non si può annullare.</value>
-  </data>
-  <data name="RemoveThemeInUse01" xml:space="preserve">
-    <value>Rimuovere {0}? Non si può annullare. Scarlett si riavvia con {1}.</value>
   </data>
   <data name="ThemeProblems" xml:space="preserve">
     <value>Problemi</value>
@@ -6813,5 +6807,32 @@ Menu · M    View · V</value>
   </data>
   <data name="RestartInSafeModeQuestion" xml:space="preserve">
     <value>Riavviare Scarlett in modalità provvisoria?</value>
+  </data>
+  <data name="ThemeApplyWaitGame" xml:space="preserve">
+    <value>Attendi che il gioco sia partito, poi applica il tema.</value>
+  </data>
+  <data name="ThemeApplyCloseMenu" xml:space="preserve">
+    <value>Chiudi il menu sopra il gioco, poi applica il tema.</value>
+  </data>
+  <data name="ThemeApplyWaitSwitch" xml:space="preserve">
+    <value>Attendi la fine del passaggio dei controlli, poi applica il tema.</value>
+  </data>
+  <data name="ThemeApplyWaitSignIn" xml:space="preserve">
+    <value>Completa l’accesso, poi applica il tema.</value>
+  </data>
+  <data name="ThemeApplyNotNow" xml:space="preserve">
+    <value>Il tema non si può applicare adesso. Riprova tra un momento.</value>
+  </data>
+  <data name="ThemeAppliedAfterRestart" xml:space="preserve">
+    <value>Scarlett si è riavviato per finire di applicare il tema.</value>
+  </data>
+  <data name="RestartKeepsGames0" xml:space="preserve">
+    <value>{0} non viene chiuso: resta in esecuzione, o congelato in Quick Resume, e potrai tornarci quando Scarlett sarà ripartito.</value>
+  </data>
+  <data name="GoBackToVersion0Of1InUse" xml:space="preserve">
+    <value>Tornare alla versione {0} di {1}? Scarlett passa subito a quella versione.</value>
+  </data>
+  <data name="RemoveThemeInUseLive01" xml:space="preserve">
+    <value>Rimuovere {0}? Non si può annullare. Scarlett passa subito a {1}.</value>
   </data>
 </root>

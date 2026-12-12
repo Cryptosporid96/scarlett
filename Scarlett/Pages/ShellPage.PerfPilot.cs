@@ -16,9 +16,12 @@ namespace Scarlett.Pages
         private Microsoft.UI.Dispatching.DispatcherQueueTimer? _perfWatch;
         private bool _perfRunning;
 
-        private void StartPerfProbe()
+        /// <param name="first">The first page: the probe starts (once for the app); a rebuilt page only gives it its context.</param>
+        private void StartPerfProbe(bool first)
         {
-            FrameProbe.StartIfRequested(() => $"{ShowingTab.Id}{(_panels.Count > 0 ? " +panel" : "")}{(_gamePage.IsOpen ? " +page" : "")}");
+            Func<string> context = () => $"{ShowingTab.Id}{(_panels.Count > 0 ? " +panel" : "")}{(_gamePage.IsOpen ? " +page" : "")}";
+            if (first) FrameProbe.StartIfRequested(context);
+            else FrameProbe.UseContext(context);
             if (!FrameProbe.Enabled) return;
             LayoutUpdated += (_, _) => FrameProbe.NoteLayout();
             _perfWatch = DispatcherQueue.CreateTimer();
@@ -35,6 +38,7 @@ namespace Scarlett.Pages
                 _ = mode switch { "tabs" => RunTabWalkAsync(), "card" => RunCardWalkAsync(), "cursor" => RunCursorWalkAsync(), _ => RunPerfWalkAsync() };
             };
             _perfWatch.Start();
+            Lifetime.Defer(_perfWatch.Stop, "the frame probe's watch");
         }
 
         private async Task RunPerfWalkAsync()

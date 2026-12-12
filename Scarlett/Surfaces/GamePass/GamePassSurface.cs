@@ -87,7 +87,7 @@ namespace Scarlett.Surfaces
             var layout = drawn?.Plan ?? GamePassLayout.LastResort();
             _drawn = DrawnRegions.Of(drawn);
             Focus = _drawn != null ? DrawnRegions.Focus(layout, _model, () => _drawn) : GamePassLayout.Focus(layout);
-            feed.Changed += () =>
+            Action changed = () =>
             {
                 _model.CatalogChanged();
                 // Loading: the front and the count step aside and the spinner shows. Loaded: the shelves fill in.
@@ -103,12 +103,20 @@ namespace Scarlett.Surfaces
                 }
                 ShowLoaded();
             };
-            feed.BadgesChanged += () =>
+            Action badges = () =>
             {
                 var installed = GamePassFeed.InstalledIds();
                 _shelves.UpdateBadges(item => Badge(item, installed));
                 RefreshFront(installed);
             };
+            // The feed outlives the page (ShellSession): the subscriptions go with the page's lifetime.
+            host.Lifetime.On(() => feed.Changed += changed, () => feed.Changed -= changed, "GamePassFeed.Changed");
+            // A page built again for a theme (MainWindow.RebuildShell) gets a feed that has already loaded and won't say so
+            // again: the tab fills in from it when it is first shown.
+            _feedChanged = changed;
+            _catchUp = feed.Requested;
+            host.Lifetime.On(() => feed.BadgesChanged += badges, () => feed.BadgesChanged -= badges, "GamePassFeed.BadgesChanged");
+            host.Lifetime.Defer(search.Release, "the search bar");
 
             shelves.SetHeader(_front);
             shelves.SelectedWithPointer += host.SelectContentWithPointer;
@@ -126,6 +134,10 @@ namespace Scarlett.Surfaces
             search.FocusChanged += host.RefreshFocus;
         }
 
+        // The feed's change handler, run once on the first show when the feed had loaded before this tab was made.
+        private Action? _feedChanged;
+        private bool _catchUp;
+
         public string Id => "game-pass";
         public FrameworkElement View => _view;
         public string? FocusId => (_search.Query.Length > 0 ? _results.Current?.Tag as StoreItem : _shelves.Current)?.Id;
@@ -135,6 +147,11 @@ namespace Scarlett.Surfaces
 
         public void Activate()
         {
+            if (_catchUp)
+            {
+                _catchUp = false;
+                _feedChanged?.Invoke();
+            }
             // Revisiting keeps the laid-out shelves; only the featured block's details may have changed (installs, the day).
             long t = FrameProbe.Stamp();
             if (_feed.Requested && _feed.Ready && _search.Query.Length == 0) RefreshFrontIfChanged(GamePassFeed.InstalledIds());

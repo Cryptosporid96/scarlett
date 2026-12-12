@@ -36,13 +36,14 @@ namespace Scarlett.Surfaces
                 visible: hub => hub);
             AddRows("sleep", SettingsViewModel.SleepId, 0, () => SleepRows(header: false));
             AddRows("quickResume.sleep", SettingsViewModel.QuickResumeId, 300, () => SleepRows(), visible: hub => !hub);
-            // A setup from Settings or from first-run setup's answer; the rows live as long as the app.
-            PowerButtonAccessService.Finished += OnEnhancedSleepSetupFinished;
+            // A setup from Settings or from first-run setup's answer; the rows live as long as the shell page.
+            Host.Lifetime.On(() => PowerButtonAccessService.Finished += OnEnhancedSleepSetupFinished,
+                () => PowerButtonAccessService.Finished -= OnEnhancedSleepSetupFinished, "PowerButtonAccessService.Finished");
             // Development only: the setup guide on a PC, where the Sleep rows are hidden (dev-sleep-guide).
             EnhancedSleepGuidePreview.StartIfAsked(Host, _dispatcher);
             // The screen-off set-up's rows follow its state (read in the background, set up or removed from here, from
             // the update screen or along with Enhanced sleep's setup).
-            PanelOffSetup.Changed += OnPanelOffChanged;
+            Host.Lifetime.On(() => PanelOffSetup.Changed += OnPanelOffChanged, () => PanelOffSetup.Changed -= OnPanelOffChanged, "PanelOffSetup.Changed");
         }
 
         /// <summary>

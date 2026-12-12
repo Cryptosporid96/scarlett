@@ -115,7 +115,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>Closes the viewer; the page below puts its ring on the last one shown.</summary>
-        private void Close()
+        internal void Close()
         {
             IsOpen = false;
             StopVideo();

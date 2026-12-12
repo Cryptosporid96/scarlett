@@ -343,6 +343,8 @@ namespace Scarlett.Surfaces
             if (_quickHandBackTimer == null)
             {
                 _quickHandBackTimer = DispatcherQueue.CreateTimer();
+                var timer = _quickHandBackTimer;
+                _host.Lifetime.Defer(timer.Stop, "Quick access's hand-back timer");
                 _quickHandBackTimer.Interval = TimeSpan.FromMilliseconds(QuickMenu.HandBackPollMs);
                 _quickHandBackTimer.IsRepeating = true;
                 _quickHandBackTimer.Tick += (_, _) => HandBackTick();

@@ -73,7 +73,7 @@ namespace Scarlett.Surfaces
             Focus = _drawn != null ? DrawnRegions.Focus(layout, _model, () => _drawn) : StoreLayout.Focus(layout);
             _model.ResultsChanged += ShowStore;
             _model.StatusChanged += UpdateInfo;
-            feed.Changed += () =>
+            Action changed = () =>
             {
                 _model.ShelvesChanged();
                 // Loading: the header steps aside and the shelves say so. Loaded: the front and shelves fill in, then their prices.
@@ -82,7 +82,13 @@ namespace Scarlett.Surfaces
                 UpdateInfo();
                 if (!_feed.Loading) _ = EnrichVisibleAsync();
             };
-            feed.PricesChanged += RefreshPrices;
+            // The feed outlives the page (ShellSession): the subscriptions go with the page's lifetime.
+            host.Lifetime.On(() => feed.Changed += changed, () => feed.Changed -= changed, "StoreFeed.Changed");
+            host.Lifetime.On(() => feed.PricesChanged += RefreshPrices, () => feed.PricesChanged -= RefreshPrices, "StoreFeed.PricesChanged");
+            // A page built again for a theme (MainWindow.RebuildShell) gets a feed that has already loaded and won't say so
+            // again: the tab fills in from it when it is first shown.
+            _feedChanged = changed;
+            _catchUp = feed.Loaded || feed.Loading;
 
             shelves.SetHeader(_front);
             shelves.SelectedWithPointer += host.SelectContentWithPointer;
@@ -107,6 +113,11 @@ namespace Scarlett.Surfaces
 
         public void Activate()
         {
+            if (_catchUp)
+            {
+                _catchUp = false;
+                _feedChanged?.Invoke();
+            }
             // Revisiting keeps the laid-out shelves and only refreshes their prices and statuses (StoreFeed.Load), which
             // is cheap: a title's library entry is looked up once per library (LibraryFeed.EntryForTitle), a badge is only
             // written when its words change, and the featured block only rebinds the cards whose words changed.
@@ -114,6 +125,10 @@ namespace Scarlett.Surfaces
             _feed.Load();
             FrameProbe.AddWorkSince("tab:activate:store:load", t);
         }
+
+        // The feed's change handler, run once on the first show when the feed had loaded before this tab was made.
+        private Action? _feedChanged;
+        private bool _catchUp;
 
         public void Deactivate() { }
 

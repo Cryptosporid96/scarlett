@@ -8174,14 +8174,8 @@
   <data name="GoBackToVersion0Of1" xml:space="preserve">
     <value>Kembali ke versi {0} dari {1}?</value>
   </data>
-  <data name="GoBackToVersion0Of1Restart" xml:space="preserve">
-    <value>Kembali ke versi {0} dari {1}? Scarlett akan dimulai ulang untuk menggunakannya.</value>
-  </data>
   <data name="RemoveTheme0" xml:space="preserve">
     <value>Hapus {0}? Ini tidak dapat dibatalkan.</value>
-  </data>
-  <data name="RemoveThemeInUse01" xml:space="preserve">
-    <value>Hapus {0}? Ini tidak dapat dibatalkan. Scarlett akan dimulai ulang dengan {1}.</value>
   </data>
   <data name="ThemeProblems" xml:space="preserve">
     <value>Masalah</value>
@@ -8344,6 +8338,33 @@
   </data>
   <data name="RestartInSafeModeQuestion" xml:space="preserve">
     <value>Mulai ulang Scarlett dalam mode aman?</value>
+  </data>
+  <data name="ThemeApplyWaitGame" xml:space="preserve">
+    <value>Tunggu hingga game dimulai, lalu terapkan tema.</value>
+  </data>
+  <data name="ThemeApplyCloseMenu" xml:space="preserve">
+    <value>Tutup menu di atas game, lalu terapkan tema.</value>
+  </data>
+  <data name="ThemeApplyWaitSwitch" xml:space="preserve">
+    <value>Tunggu hingga peralihan kontrol selesai, lalu terapkan tema.</value>
+  </data>
+  <data name="ThemeApplyWaitSignIn" xml:space="preserve">
+    <value>Selesaikan proses masuk, lalu terapkan tema.</value>
+  </data>
+  <data name="ThemeApplyNotNow" xml:space="preserve">
+    <value>Tema tidak dapat diterapkan sekarang. Coba lagi sebentar lagi.</value>
+  </data>
+  <data name="ThemeAppliedAfterRestart" xml:space="preserve">
+    <value>Scarlett dimulai ulang untuk menyelesaikan penerapan tema.</value>
+  </data>
+  <data name="RestartKeepsGames0" xml:space="preserve">
+    <value>{0} tidak ditutup: tetap berjalan, atau tetap dibekukan di Quick Resume, dan Anda dapat kembali ke sana setelah Scarlett dimulai lagi.</value>
+  </data>
+  <data name="GoBackToVersion0Of1InUse" xml:space="preserve">
+    <value>Kembali ke versi {0} dari {1}? Scarlett langsung beralih ke versi itu.</value>
+  </data>
+  <data name="RemoveThemeInUseLive01" xml:space="preserve">
+    <value>Hapus {0}? Ini tidak dapat dibatalkan. Scarlett langsung beralih ke {1}.</value>
   </data>
   <data name="XboxAppOpened0Page" xml:space="preserve">
     <value>Aplikasi Xbox membuka halaman {0}</value>

@@ -106,7 +106,7 @@ namespace Scarlett.Surfaces
             rows.Add(new PadRow
             {
                 Label = L10n.Get("RestartInSafeMode"), Glyph = GlyphReset, Detail = L10n.Get("RestartInSafeModeDetail"),
-                Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("RestartInSafeModeQuestion"), L10n.Get("RestartNow"), ActiveTheme.RestartInSafeMode),
+                Invoke = () => Host.ConfirmRestart(L10n.Get("RestartInSafeModeQuestion"), L10n.Get("RestartNow"), ActiveTheme.RestartInSafeMode),
             });
             return rows.ToArray();
         }
@@ -146,7 +146,17 @@ namespace Scarlett.Surfaces
             var page = new PadPanel(PanelSide.Full, L10n.Get("Themes"), entry.Name, settingsRows: true);
             FillThemePage(page, entry);
             Settings.OpenPage(page, entry.Name, entry.Description ?? Byline(entry));
+            _themePage = (page, id);
         }
+
+        /// <summary>The theme's page opened last, for <see cref="ThemePageShowing"/>.</summary>
+        private (PadPanel Page, string Id)? _themePage;
+
+        /// <summary>The ID of the theme whose page Settings shows now, or null: what a live rebuild saves to open it again.</summary>
+        internal string? ThemePageShowing => _themePage is { } shown && Settings.Active?.ActivePage == shown.Page ? shown.Id : null;
+
+        /// <summary>Opens the page of the theme with this ID inside the open Settings (a rebuilt shell putting it back).</summary>
+        internal void ShowThemePage(string id) => OpenThemePage(id);
 
         /// <summary>
         /// A theme's page: its version, maker and publisher, whether it can be used, then Apply, Go back to version and
@@ -205,7 +215,11 @@ namespace Scarlett.Surfaces
 
         // ── Apply, go back, remove ───────────────────────────────────────────
 
-        /// <summary>Asks, then selects the theme and restarts Scarlett in it (decision 1, until the live rebuild exists).</summary>
+        /// <summary>
+        /// Apply and Reset theme: selects the theme and builds the shell again in it at once (decision 1), without
+        /// restarting. When the shell can't be built again now (a game starting, the menu over a game...) nothing is
+        /// selected and a toast says why. Step 8 adds the Keep theme prompt after it.
+        /// </summary>
         private void AskToApply(ThemeEntry entry)
         {
             if (entry.Health != ThemeHealth.Fine)
@@ -213,16 +227,13 @@ namespace Scarlett.Surfaces
                 Host.ShowToast(HealthText(entry) ?? L10n.Get("ThemeNotApplied"), NoticeKind.Error);
                 return;
             }
-            Host.Confirm(PanelSide.Full, L10n.Format("RestartToUse0", entry.Name), L10n.Get("RestartNow"), () => Apply(entry));
+            if (Host.ApplyTheme(entry.Id, () => Select(entry)) is { } why) Host.ShowToast(why, NoticeKind.Error);
         }
 
-        private void Apply(ThemeEntry entry)
+        /// <summary>Selects the theme (and, for one that sets an accent, the Theme accent entry): null, or why it couldn't be.</summary>
+        private static string? Select(ThemeEntry entry)
         {
-            if (Store.Select(entry.Id) != StoreResult.Done)
-            {
-                Host.ShowToast(L10n.Get("ThemeNotApplied"), NoticeKind.Error);
-                return;
-            }
+            if (Store.Select(entry.Id) != StoreResult.Done) return L10n.Get("ThemeNotApplied");
             // Decision 3: a theme that sets an accent has its Theme entry selected in Settings → System → Accent colour.
             var d = SettingsStore.Data;
             string? accent = ThemeColorChoice.AccentAfterApply(d.AccentColor, entry.SetsAccent);
@@ -231,28 +242,35 @@ namespace Scarlett.Surfaces
                 d.AccentColor = accent;
                 SettingsStore.Save();
             }
-            DebugLogger.Log($"[Themes] {entry.Id} selected; restarting to apply it");
-            App.RestartApp();
+            DebugLogger.Log($"[Themes] {entry.Id} selected; building the shell again in it");
+            return null;
         }
 
         /// <summary>Asks, then makes the kept previous version current again; for the theme in use Scarlett restarts in it.</summary>
         private void AskToGoBack(ThemeEntry entry, PadPanel page)
         {
             string version = entry.Listing.PreviousVersion!;
-            string question = L10n.Format(entry.InUse ? "GoBackToVersion0Of1Restart" : "GoBackToVersion0Of1", version, entry.Name);
+            string question = L10n.Format(entry.InUse ? "GoBackToVersion0Of1InUse" : "GoBackToVersion0Of1", version, entry.Name);
             Host.Confirm(PanelSide.Full, question, L10n.Format("GoBackToVersion0", version), () =>
             {
+                // The theme in use: the shell is built again in the version gone back to, once it can be.
+                if (entry.InUse)
+                {
+                    string? why = Host.ApplyTheme(entry.Id, () =>
+                    {
+                        if (Store.RollBack(entry.Id) != StoreResult.Done) return L10n.Get("ThemeVersionNotChanged");
+                        DebugLogger.Log($"[Themes] {entry.Id} back to {version}");
+                        return null;
+                    });
+                    if (why != null) Host.ShowToast(why, NoticeKind.Error);
+                    return;
+                }
                 if (Store.RollBack(entry.Id) != StoreResult.Done)
                 {
                     Host.ShowToast(L10n.Get("ThemeVersionNotChanged"), NoticeKind.Error);
                     return;
                 }
                 DebugLogger.Log($"[Themes] {entry.Id} back to {version}");
-                if (entry.InUse)
-                {
-                    App.RestartApp();
-                    return;
-                }
                 Host.ShowToast(L10n.Format("ThemeBackToVersion01", entry.Name, version));
                 if (EntryOf(entry.Id) is { } changed) FillThemePage(page, changed);
                 Settings.Rebuild();
@@ -266,20 +284,27 @@ namespace Scarlett.Surfaces
         private void AskToRemove(ThemeEntry entry, PadPanel page)
         {
             string scarlettDefault = EntryOf(ThemeLoader.DefaultId)?.Name ?? ThemeLoader.DefaultId;
-            string question = entry.InUse ? L10n.Format("RemoveThemeInUse01", entry.Name, scarlettDefault) : L10n.Format("RemoveTheme0", entry.Name);
+            string question = entry.InUse ? L10n.Format("RemoveThemeInUseLive01", entry.Name, scarlettDefault) : L10n.Format("RemoveTheme0", entry.Name);
             Host.Confirm(PanelSide.Full, question, L10n.Get("Remove"), () =>
             {
+                // The theme in use gives way to Scarlett Default in the same write: the shell is built again in it, once it can be.
+                if (entry.InUse)
+                {
+                    string? why = Host.ApplyTheme(ThemeLoader.DefaultId, () =>
+                    {
+                        if (Store.Remove(entry.Id) != StoreResult.Done) return L10n.Get("ThemeNotRemoved");
+                        _loads.Remove(entry.Id);
+                        return null;
+                    });
+                    if (why != null) Host.ShowToast(why, NoticeKind.Error);
+                    return;
+                }
                 if (Store.Remove(entry.Id) != StoreResult.Done)
                 {
                     Host.ShowToast(L10n.Get("ThemeNotRemoved"), NoticeKind.Error);
                     return;
                 }
                 _loads.Remove(entry.Id);
-                if (entry.InUse)
-                {
-                    App.RestartApp();
-                    return;
-                }
                 Host.ShowToast(L10n.Format("Removed0", entry.Name));
                 page.Back?.Invoke();
                 Settings.Rebuild();
@@ -447,7 +472,7 @@ namespace Scarlett.Surfaces
                     Blocked = () => HealthText(entry),
                     Invoke = () =>
                     {
-                        if (entry.InUse) Host.Confirm(PanelSide.Full, L10n.Format("RestartToUse0", entry.Name), L10n.Get("RestartNow"), App.RestartApp);
+                        if (entry.InUse) Host.ConfirmRestart(L10n.Format("RestartToUse0", entry.Name), L10n.Get("RestartNow"), App.RestartApp);
                         else AskToApply(entry);
                     },
                 },

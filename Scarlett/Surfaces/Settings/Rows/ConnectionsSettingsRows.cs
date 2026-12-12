@@ -155,6 +155,8 @@ namespace Scarlett.Surfaces
             if (_showingCheck == null)
             {
                 _showingCheck = DispatcherQueue.GetForCurrentThread().CreateTimer();
+                // The page's teardown stops the check and the watch it ends.
+                Host.Lifetime.Defer(StopWatchingPaired, "the paired devices' watch");
                 _showingCheck.Interval = ShowingCheck;
                 _showingCheck.Tick += (_, _) =>
                 {

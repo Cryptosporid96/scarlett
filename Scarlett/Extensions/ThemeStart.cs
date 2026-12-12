@@ -86,6 +86,21 @@ namespace Scarlett.Extensions
                 loaded.NeedsNewerScarlett ? ThemeStartNote.NeedsNewerScarlett : ThemeStartNote.CantBeUsed, true);
         }
 
+        /// <summary>
+        /// The theme a live rebuild draws (docs/theme-packages.md, section 3): the theme with this ID from the store,
+        /// loaded and validated again, or Scarlett Default when it is Scarlett Default or can't be used (with why, for the
+        /// theme's row and a toast, as at start). No start marker is written: the rebuild isn't a start.
+        /// </summary>
+        public static ThemeStartState ForRebuild(ThemeStore store, string id)
+        {
+            if (id == ThemeLoader.DefaultId) return ThemeStartState.ScarlettDefault;
+            var loaded = store.Load(id);
+            if (loaded.Theme != null && !loaded.Rejected) return new ThemeStartState(id, loaded, null, ThemeStartNote.None, false);
+            DebugLogger.Log($"[Themes] {id} can't be used ({loaded.Problems.Count} problem{(loaded.Problems.Count == 1 ? "" : "s")}); Scarlett Default drawn");
+            return new ThemeStartState(ThemeLoader.DefaultId, null, id,
+                loaded.NeedsNewerScarlett ? ThemeStartNote.NeedsNewerScarlett : ThemeStartNote.CantBeUsed, false);
+        }
+
         /// <summary>The development theme, as the dev-theme file names it: a bundled package, or Scarlett Default when it isn't one or can't be used.</summary>
         private static ThemeStartState Development(string id, Func<string, IPackageFiles?> bundled)
         {

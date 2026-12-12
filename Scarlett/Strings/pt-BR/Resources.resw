@@ -8281,14 +8281,8 @@ Menu · M    Exibir · V</value>
   <data name="GoBackToVersion0Of1" xml:space="preserve">
     <value>Voltar para a versão {0} de {1}?</value>
   </data>
-  <data name="GoBackToVersion0Of1Restart" xml:space="preserve">
-    <value>Voltar para a versão {0} de {1}? O Scarlett reinicia para usá-la.</value>
-  </data>
   <data name="RemoveTheme0" xml:space="preserve">
     <value>Remover {0}? Isso não pode ser desfeito.</value>
-  </data>
-  <data name="RemoveThemeInUse01" xml:space="preserve">
-    <value>Remover {0}? Isso não pode ser desfeito. O Scarlett reinicia com {1}.</value>
   </data>
   <data name="ThemeProblems" xml:space="preserve">
     <value>Problemas</value>
@@ -8451,6 +8445,33 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="RestartInSafeModeQuestion" xml:space="preserve">
     <value>Reiniciar o Scarlett no modo de segurança?</value>
+  </data>
+  <data name="ThemeApplyWaitGame" xml:space="preserve">
+    <value>Espere o jogo terminar de abrir e depois aplique o tema.</value>
+  </data>
+  <data name="ThemeApplyCloseMenu" xml:space="preserve">
+    <value>Feche o menu sobre o jogo e depois aplique o tema.</value>
+  </data>
+  <data name="ThemeApplyWaitSwitch" xml:space="preserve">
+    <value>Espere a troca de controle terminar e depois aplique o tema.</value>
+  </data>
+  <data name="ThemeApplyWaitSignIn" xml:space="preserve">
+    <value>Termine de entrar na conta e depois aplique o tema.</value>
+  </data>
+  <data name="ThemeApplyNotNow" xml:space="preserve">
+    <value>Não é possível aplicar o tema agora. Tente de novo em instantes.</value>
+  </data>
+  <data name="ThemeAppliedAfterRestart" xml:space="preserve">
+    <value>O Scarlett reiniciou para terminar de aplicar o tema.</value>
+  </data>
+  <data name="RestartKeepsGames0" xml:space="preserve">
+    <value>{0} não é fechado: continua em execução, ou congelado no Quick Resume, e você pode voltar a ele quando o Scarlett abrir de novo.</value>
+  </data>
+  <data name="GoBackToVersion0Of1InUse" xml:space="preserve">
+    <value>Voltar para a versão {0} de {1}? O Scarlett passa a usá-la na hora.</value>
+  </data>
+  <data name="RemoveThemeInUseLive01" xml:space="preserve">
+    <value>Remover {0}? Isso não pode ser desfeito. O Scarlett passa a usar {1} na hora.</value>
   </data>
   <data name="XboxAppOpened0Page" xml:space="preserve">
     <value>O app Xbox abriu a página de {0}</value>

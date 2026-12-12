@@ -46,6 +46,7 @@ namespace Scarlett.Surfaces
         {
             string? chatToken = null;
             var web = new WebView2 { Width = 1, Height = 1, Opacity = 0, IsHitTestVisible = false };
+            _busy++;
             try
             {
                 _root.Children.Add(web);
@@ -60,6 +61,7 @@ namespace Scarlett.Surfaces
             catch (Exception ex) { DebugLogger.Log($"[Friends] Steam session unavailable: {ex.GetType().Name} {ex.Message}"); }
             finally
             {
+                _busy--;
                 // An awaited browser call continues right where the browser reports its result, so the lines above can
                 // be running inside one of the browser's own callbacks. Closing it from in there leaves the browser's
                 // code to carry on with what was just destroyed, which ended Scarlett now and then (an access violation

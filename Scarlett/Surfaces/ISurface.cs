@@ -36,6 +36,26 @@ namespace Scarlett.Surfaces
     /// <summary>What the shell offers its screens. Implemented by ShellPage until phase 2 leaves only the frame there.</summary>
     internal interface IShellHost
     {
+        /// <summary>
+        /// The page's lifetime: every subscription a screen makes to a static event or to the session's feeds, and every
+        /// timer it keeps running, goes through it, so the page's teardown before a live rebuild releases it.
+        /// </summary>
+        ShellLifetime Lifetime { get; }
+
+        /// <summary>
+        /// Builds the shell again in the theme with this ID, at once and without restarting Scarlett (Apply and Reset
+        /// theme). First, only once the shell can be built again, <paramref name="beforeBuild"/> runs (selecting the theme
+        /// in the store): it returns null to go on, or the sentence that says why not. Returns null when the rebuild
+        /// started; otherwise the sentence that says why it can't now, for a toast, and nothing was selected or built.
+        /// </summary>
+        string? ApplyTheme(string themeId, Func<string?>? beforeBuild = null);
+
+        /// <summary>
+        /// Asks before Scarlett restarts (<paramref name="question"/>, <paramref name="yes"/>), saying what happens to a game
+        /// that is running or frozen in Quick Resume when there is one, then runs <paramref name="restart"/>.
+        /// </summary>
+        void ConfirmRestart(string question, string yes, Action restart);
+
         /// <summary>The screen is the one showing.</summary>
         bool IsShowing(ISurface surface);
 

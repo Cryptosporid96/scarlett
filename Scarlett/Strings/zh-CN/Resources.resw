@@ -7015,14 +7015,8 @@
   <data name="GoBackToVersion0Of1" xml:space="preserve">
     <value>将 {1} 恢复到版本 {0}？</value>
   </data>
-  <data name="GoBackToVersion0Of1Restart" xml:space="preserve">
-    <value>将 {1} 恢复到版本 {0}？Scarlett 将重新启动以使用该版本。</value>
-  </data>
   <data name="RemoveTheme0" xml:space="preserve">
     <value>移除 {0}？此操作无法撤消。</value>
-  </data>
-  <data name="RemoveThemeInUse01" xml:space="preserve">
-    <value>移除 {0}？此操作无法撤消。Scarlett 将以 {1} 重新启动。</value>
   </data>
   <data name="ThemeProblems" xml:space="preserve">
     <value>问题</value>
@@ -7185,6 +7179,33 @@
   </data>
   <data name="RestartInSafeModeQuestion" xml:space="preserve">
     <value>以安全模式重新启动 Scarlett？</value>
+  </data>
+  <data name="ThemeApplyWaitGame" xml:space="preserve">
+    <value>请等游戏启动完成后再应用主题。</value>
+  </data>
+  <data name="ThemeApplyCloseMenu" xml:space="preserve">
+    <value>请先关闭游戏上方的菜单，再应用主题。</value>
+  </data>
+  <data name="ThemeApplyWaitSwitch" xml:space="preserve">
+    <value>请等控制切换完成后再应用主题。</value>
+  </data>
+  <data name="ThemeApplyWaitSignIn" xml:space="preserve">
+    <value>请先完成登录，再应用主题。</value>
+  </data>
+  <data name="ThemeApplyNotNow" xml:space="preserve">
+    <value>现在无法应用主题。请稍后再试。</value>
+  </data>
+  <data name="ThemeAppliedAfterRestart" xml:space="preserve">
+    <value>Scarlett 已重新启动以完成主题的应用。</value>
+  </data>
+  <data name="RestartKeepsGames0" xml:space="preserve">
+    <value>{0} 不会被关闭：它会继续运行，或在快速恢复中保持冻结，Scarlett 重新启动后你可以返回它。</value>
+  </data>
+  <data name="GoBackToVersion0Of1InUse" xml:space="preserve">
+    <value>将 {1} 恢复到版本 {0}？Scarlett 会立即切换到该版本。</value>
+  </data>
+  <data name="RemoveThemeInUseLive01" xml:space="preserve">
+    <value>移除 {0}？此操作无法撤消。Scarlett 会立即切换到 {1}。</value>
   </data>
   <data name="XboxAppOpened0Page" xml:space="preserve">
     <value>Xbox 应用打开了 {0} 的页面</value>

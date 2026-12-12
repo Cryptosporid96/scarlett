@@ -8419,17 +8419,9 @@
     <value>Go back to version {0} of {1}?</value>
     <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question; {0} is a version, {1} the theme</comment>
   </data>
-  <data name="GoBackToVersion0Of1Restart" xml:space="preserve">
-    <value>Go back to version {0} of {1}? Scarlett restarts to use it.</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question for the theme in use; {0} is a version, {1} the theme</comment>
-  </data>
   <data name="RemoveTheme0" xml:space="preserve">
     <value>Remove {0}? This can't be undone.</value>
     <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question; {0} is the theme</comment>
-  </data>
-  <data name="RemoveThemeInUse01" xml:space="preserve">
-    <value>Remove {0}? This can't be undone. Scarlett restarts with {1}.</value>
-    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question for the theme in use; {0} is the theme, {1} Scarlett Default</comment>
   </data>
   <data name="ThemeProblems" xml:space="preserve">
     <value>Problems</value>
@@ -8646,6 +8638,42 @@
   <data name="RestartInSafeModeQuestion" xml:space="preserve">
     <value>Restart Scarlett in safe mode?</value>
     <comment>ExtensionsSettingsRows.cs — confirmation for RestartInSafeMode</comment>
+  </data>
+  <data name="ThemeApplyWaitGame" xml:space="preserve">
+    <value>Wait until the game has started, then apply the theme.</value>
+    <comment>Themes page / recovery panel toast: a theme can't be applied while a game is starting</comment>
+  </data>
+  <data name="ThemeApplyCloseMenu" xml:space="preserve">
+    <value>Close the menu over the game, then apply the theme.</value>
+    <comment>Themes page toast: a theme can't be applied while Scarlett's menu or Quick access is over a game</comment>
+  </data>
+  <data name="ThemeApplyWaitSwitch" xml:space="preserve">
+    <value>Wait until the control switch has finished, then apply the theme.</value>
+    <comment>Themes page toast: a theme can't be applied while the control switch runs</comment>
+  </data>
+  <data name="ThemeApplyWaitSignIn" xml:space="preserve">
+    <value>Finish signing in, then apply the theme.</value>
+    <comment>Themes page toast: a theme can't be applied while a store sign-in is in progress</comment>
+  </data>
+  <data name="ThemeApplyNotNow" xml:space="preserve">
+    <value>The theme can’t be applied right now. Try again in a moment.</value>
+    <comment>Themes page toast: a theme can't be applied for another reason (Scarlett not in front, asleep, already applying)</comment>
+  </data>
+  <data name="ThemeAppliedAfterRestart" xml:space="preserve">
+    <value>Scarlett restarted to finish applying the theme.</value>
+    <comment>Toast after start-up: applying a theme failed and Scarlett restarted to finish it</comment>
+  </data>
+  <data name="RestartKeepsGames0" xml:space="preserve">
+    <value>{0} isn’t closed: it keeps running, or stays frozen in Quick Resume, and you can go back to it once Scarlett has started again.</value>
+    <comment>Added to a restart question when games run or are frozen; {0} is one game name or several, comma separated</comment>
+  </data>
+  <data name="GoBackToVersion0Of1InUse" xml:space="preserve">
+    <value>Go back to version {0} of {1}? Scarlett switches to it straight away.</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question for the theme in use; {0} is a version, {1} the theme</comment>
+  </data>
+  <data name="RemoveThemeInUseLive01" xml:space="preserve">
+    <value>Remove {0}? This can’t be undone. Scarlett switches to {1} straight away.</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Extensions → Themes: question for the theme in use; {0} is the theme, {1} Scarlett Default</comment>
   </data>
   <data name="XboxAppOpened0Page" xml:space="preserve">
     <value>The Xbox app opened the page for {0}</value>
