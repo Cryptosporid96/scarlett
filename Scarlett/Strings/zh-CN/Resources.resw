@@ -5759,10 +5759,6 @@ X / Y · X / Y
     <value>{0} · 第二功能</value>
     <comment>Controller panel — assign page title, {0} = button</comment>
   </data>
-  <data name="SecondaryFunctionEveryGame" xml:space="preserve">
-    <value>第二功能 · 所有游戏</value>
-    <comment>Controller panel — section above a button's secondary function</comment>
-  </data>
   <data name="SetABackPaddleToSecondaryFunction" xml:space="preserve">
     <value>将某个背键设为「第二功能」后即可使用</value>
     <comment>Controller panel header — the secondary layer is off</comment>
