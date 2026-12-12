@@ -23,7 +23,7 @@ namespace Scarlett.Surfaces
     /// </summary>
     internal sealed class EnhancedSleepGuideCard
     {
-        private static readonly SolidColorBrush Muted = new(Palette.TextTertiary);
+        private static SolidColorBrush Muted => Palette.SharedPaint(Palette.TextTertiary);
 
         private readonly IShellHost _host;
         private readonly Action _runSetup;

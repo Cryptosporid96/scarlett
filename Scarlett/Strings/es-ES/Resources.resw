@@ -337,7 +337,7 @@
   <data name="Position" xml:space="preserve"><value>Posición</value></data>
   <data name="PositionDescription" xml:space="preserve"><value>Dónde aparecen los juegos suspendidos. Fila los pone al principio de la estantería. Franja los coloca sobre Sigue jugando. Panel los pone junto a la imagen del juego.</value></data>
   <data name="Power" xml:space="preserve"><value>Energía</value></data>
-  <data name="PowerDrawNow" xml:space="preserve"><value>Consumo actual</value></data>
+  <data name="PowerDrawNow" xml:space="preserve"><value>Consumo de todo el dispositivo</value></data>
   <data name="PowerDrawNowDescription" xml:space="preserve"><value>Todo el dispositivo, según el sensor de la batería (solo sin enchufar)</value></data>
   <data name="PowerLimits" xml:space="preserve"><value>Límites de potencia</value></data>
   <data name="PowerUnavailableNoAsusDriver" xml:space="preserve"><value>No disponible: falta el controlador de sistema de ASUS. Reinstala Armoury Crate para recuperarlo.</value></data>
@@ -1842,7 +1842,7 @@
   <data name="TopBar" xml:space="preserve"><value>Barra superior</value></data>
   <data name="SideRail" xml:space="preserve"><value>Columna lateral</value></data>
   <data name="Adjust" xml:space="preserve"><value>Ajustar</value></data>
-  <data name="NowDrawing0" xml:space="preserve"><value>Consumiendo ahora {0} W</value></data>
+  <data name="NowDrawing0" xml:space="preserve"><value>Todo el dispositivo consume {0} W</value></data>
   <data name="PerformanceShort" xml:space="preserve"><value>Rend.</value></data>
   <data name="AutomaticShort" xml:space="preserve"><value>Auto</value></data>
   <data name="TriggerTest" xml:space="preserve"><value>Prueba de gatillos</value></data>
@@ -2232,7 +2232,7 @@
     <value>ASUS</value>
   </data>
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>Experimental. Lo que usan Silencioso, Rendimiento y Turbo. Lenovo: los modos propios de Lenovo Silencioso, Equilibrado y Rendimiento, con su ventilador. ASUS: 13, 17 y 25 W, como en la ROG Ally. Cambia un nivel abajo para elegir sus vatios. Los niveles de Lenovo también cambian el color del botón de encendido; los de ASUS y los cambiados lo muestran en morado.</value>
+    <value>Experimental. Lo que usan Silencioso, Rendimiento y Turbo. Lenovo: los vatios de los modos propios de Lenovo Silencioso, Equilibrado y Rendimiento. ASUS: 13, 17 y 25 W, como en la ROG Ally. Cada nivel se mantiene exactamente en sus vatios, sin picos por encima, en el modo Personalizado de Lenovo con tu modo de ventilador. Cambia un nivel abajo para elegir sus vatios. El botón de encendido se ilumina en morado.</value>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (cambiado)</value>
@@ -2242,24 +2242,6 @@
   </data>
   <data name="ResetPowerLevelsDescription" xml:space="preserve">
     <value>Devuelve todos los niveles a los vatios del preajuste</value>
-  </data>
-  <data name="LegionLevelLenovoQuiet" xml:space="preserve">
-    <value>Usa el modo Silencioso de Lenovo</value>
-  </data>
-  <data name="LegionLevelLenovoBalanced" xml:space="preserve">
-    <value>Usa el modo Equilibrado de Lenovo</value>
-  </data>
-  <data name="LegionLevelLenovoPerformance" xml:space="preserve">
-    <value>Usa el modo Rendimiento de Lenovo</value>
-  </data>
-  <data name="LegionLevelCustom" xml:space="preserve">
-    <value>Usa el modo Personalizado de Lenovo con estos vatios</value>
-  </data>
-  <data name="LegionFanSetByLenovo" xml:space="preserve">
-    <value>Lo decide Lenovo</value>
-  </data>
-  <data name="LegionFanSetByLenovoNote" xml:space="preserve">
-    <value>El modo de Lenovo de este nivel de energía controla el ventilador. Tu modo del ventilador vuelve cuando un nivel usa sus propios vatios.</value>
   </data>
   <data name="PowerButtonLight" xml:space="preserve">
     <value>Luz del botón de encendido</value>
@@ -2514,16 +2496,13 @@
     <value>Qué usan Silencioso, Rendimiento y Turbo en el menú en juego, en Command Center y con LT / RT. Experimental.</value>
   </data>
   <data name="LegionPowerLevelsLenovoChoice" xml:space="preserve">
-    <value>Los propios modos Silencioso, Equilibrado y Rendimiento de Lenovo, como en Legion Space.</value>
+    <value>Los vatios de los propios modos Silencioso, Equilibrado y Rendimiento de Lenovo.</value>
   </data>
   <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
     <value>13, 17 y 25 W, como en la ROG Ally.</value>
   </data>
-  <data name="LegionPowerLevelsLenovoPreview" xml:space="preserve">
-    <value>El firmware de Lenovo controla el ventilador en cada modo, y el color del botón de encendido muestra el modo, como con Legion Space.</value>
-  </data>
-  <data name="LegionPowerLevelsAsusPreview" xml:space="preserve">
-    <value>Funcionan en el modo Personalizado de Lenovo con los vatios de Scarlett. El botón de encendido se ilumina en morado.</value>
+  <data name="LegionPowerLevelsPreview" xml:space="preserve">
+    <value>Cada nivel se mantiene exactamente en estos vatios, sin picos por encima, en el modo Personalizado de Lenovo con tu modo de ventilador. El botón de encendido se ilumina en morado.</value>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
     <value>Puedes cambiarlo más tarde, y ajustar los vatios de cada nivel, en {0}.</value>
@@ -2786,5 +2765,14 @@
   <data name="GamesCloseWithoutSaving0" xml:space="preserve">
     <value>{0} se cierran sin guardar. Se pierde todo lo hecho desde tu último guardado.</value>
     <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
+  </data>
+  <data name="Limit0Device1" xml:space="preserve">
+    <value>Límite {0} W · dispositivo {1} W</value>
+  </data>
+  <data name="LimitNotHoldingApu01" xml:space="preserve">
+    <value>El firmware no mantiene el límite de {0} W: la APU consumió {1} W de media en los últimos 30 segundos.</value>
+  </data>
+  <data name="LimitNotHoldingDevice01" xml:space="preserve">
+    <value>El firmware no mantiene el límite de {0} W: todo el dispositivo consumió {1} W de media en los últimos 30 segundos.</value>
   </data>
 </root>

@@ -119,8 +119,11 @@ namespace Scarlett.Plugins
     {
         public const string PointId = "quickaccess.tab";
 
-        /// <summary>The most plugin tabs the strip shows, after the built-in ones.</summary>
-        public const int MaxShown = 4;
+        /// <summary>
+        /// The most plugin tabs the strip shows, after the built-in ones. Quick access shows four tabs at a time and moves
+        /// along to the rest; the full menu's top bar and side rail show every tab at once, so this keeps them in reach.
+        /// </summary>
+        public const int MaxShown = 6;
 
         public static readonly ContributionPoint<QuickAccessTab, GameMenuWhere> Point = new(PointId);
 

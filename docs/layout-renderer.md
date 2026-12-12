@@ -1065,7 +1065,7 @@ Scarlett. Import, ZIP handling, the theme picker and recovery are phase 5 and fo
   from Scarlett Default) that loads, validates, resolves and passes the screen's own `Check`; otherwise Scarlett
   Default's, from the shell's load, with a warning naming the theme's file when the theme's own failed; and the screen's
   arrangement draws its last resort when neither can be used. The log line says which: `[Layout] library from
-  scarlett.dev.list-home: … ms`. Without a theme it is the screen's own resolve on Scarlett Default and nothing else, so
+  scarlett.blades: … ms`. Without a theme it is the screen's own resolve on Scarlett Default and nothing else, so
   the same files are read and the same work done as before: one embedded load of Scarlett Default at start-up, and no
   other package. With a theme the package is loaded once (it was loaded twice before, for the tokens and for the
   frame and Home) and each screen with a layout of its own resolves it once more than Scarlett Default's.
@@ -1291,11 +1291,11 @@ unaffected. In phase 4 the only way to switch is a development file, for the pro
 
 As built in step 3 (Debug builds only; `DevPreview`, `ShellPage.DevTheme.cs`):
 
-- **`dev-theme`** in LocalState names a bundled package (`scarlett.dev.list-home`) to apply at start; empty or
+- **`dev-theme`** in LocalState names a bundled package (`scarlett.blades`) to apply at start; empty or
   `scarlett.default` means Scarlett Default. A name that isn't a bundled package is logged and ignored. Without the
   file nothing below exists: no key and no watcher.
 - **Two ways to switch** while Scarlett runs, both only while the file exists: F9 on a keyboard, which goes back and
-  forth between Scarlett Default and the file's package (the list Home when the file names Scarlett Default); and
+  forth between Scarlett Default and the file's package (Blades when the file names Scarlett Default); and
   writing another name into the file, which is watched. There is no controller combination: one was tried in step 3
   (holding LT and RT and pressing X on Home) and taken out, so nothing on the controller reaches a development layout.
 - **What a switch does.** While the cursor is on Home it saves the region the cursor is on (its ID) and the game it is
@@ -1335,8 +1335,8 @@ else inherited from Scarlett Default. To pass, both layouts must:
 
 This is the first point where a reskin can be seen on the Ally.
 
-The package as written (`Scarlett/Themes/scarlett.dev.list-home/`, embedded in Debug builds only and never offered to
-players; the tests read it from the repository):
+The package as written (embedded in Debug builds until it was taken out of the app; it now lives with the tests only,
+as `Scarlett.Tests/Fixtures/Themes/scarlett.dev.list-home/`, which no build carries or offers):
 
 - `theme.json`: base `scarlett.default`, an amber accent family (`accent`, `accentMuted`, `accentDim`; the highlight
   stays the player's), the templates `game-list-row`, `game-details-pane`, `game-carousel-tile` and
@@ -1571,8 +1571,8 @@ built.
   are gone, as are LINQ and repeated tables on the load path. Part B (the development theme and the switch) is next.
 - **Step 3, part B: the proof** (branch `layout-proof`). Nothing a player sees or does changes under Scarlett Default:
   without a `dev-theme` file Home's path is today's, with a null check per press (`HandleInput`, `RefreshFocus`) and one
-  per rebuild, logo load and dock fit. The development package `scarlett.dev.list-home` (section 10) is embedded in
-  Debug builds only. `HomeArrangement` draws Home from any bundled package (`ArrangeTheme`, `HomeLayout.BuildTheme`,
+  per rebuild, logo load and dock fit. The development package `scarlett.dev.list-home` (section 10) was embedded in
+  Debug builds only (since taken out of the app: it is a test fixture now). `HomeArrangement` draws Home from any bundled package (`ArrangeTheme`, `HomeLayout.BuildTheme`,
   `HomeLayout.CheckOther`: a layout other than Scarlett Default's needs exactly one place for its games, and no hero
   stack), falling back to Scarlett Default. `HomeCursor` (replaced by the focus manager in step 4, part B) maps a
   layout's regions onto the shell's zones and decides each press a region can't use; `HomeSurface` uses it only under

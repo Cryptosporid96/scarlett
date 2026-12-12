@@ -1,11 +1,10 @@
 using Scarlett.Services.Devices;
-using Scarlett.Services.Power;
 using System.Collections.Generic;
 using Xunit;
 
 namespace Scarlett.Tests
 {
-    /// <summary>A Legion Go's power levels: the presets, a level set apart, and which run in Lenovo's own modes.</summary>
+    /// <summary>A Legion Go's power levels: the presets and a level set apart (every level runs in Custom at its watts).</summary>
     public sealed class LegionPowerLevelRulesTests
     {
         // The Go 2's capability table (read on a Go 2, 2026-12-11) and the range Scarlett writes there.
@@ -60,51 +59,6 @@ namespace Scarlett.Tests
             Assert.Equal((15, 15), LegionPowerLevelRules.Range("perf", new[] { 14, 15, 16 }, Min, Max));
             // A saved value outside the range is brought inside it.
             Assert.Equal(new[] { 7, 15, 30 }, LegionPowerLevelRules.Watts("lenovo", Set("turbo", 40), Go2, Min, Max));
-        }
-
-        [Theory]
-        [InlineData("silent", 7, LenovoFirmware.ModeQuiet)]
-        [InlineData("perf", 15, LenovoFirmware.ModeBalanced)]
-        [InlineData("turbo", 20, LenovoFirmware.ModePerformance)]
-        public void LenovosLevelsRunInLenovosModes(string level, int watts, uint mode)
-        {
-            var run = LegionPowerLevelRules.Decide(level, watts, "lenovo", null, Go2, Min, Max);
-            Assert.Equal((uint?)mode, run.LenovoMode);
-            Assert.False(run.Custom);
-            Assert.Equal(watts, run.Watts);
-        }
-
-        [Fact]
-        public void EverythingElseRunsInCustomWithItsWatts()
-        {
-            // The ASUS preset.
-            Assert.Equal(new LegionLevelRun(null, 13), LegionPowerLevelRules.Decide("silent", 13, "asus", null, Go2, Min, Max));
-            // ASUS with a level at Lenovo's value is still ASUS's: Custom.
-            Assert.True(LegionPowerLevelRules.Decide("silent", 7, "asus", Set("silent", 7), Go2, Min, Max).Custom);
-            // A level set apart from Lenovo's.
-            Assert.True(LegionPowerLevelRules.Decide("silent", 9, "lenovo", Set("silent", 9), Go2, Min, Max).Custom);
-            // Manual, the idle limit, download mode: no level.
-            Assert.True(LegionPowerLevelRules.Decide(null, 15, "lenovo", null, Go2, Min, Max).Custom);
-            Assert.True(LegionPowerLevelRules.Decide("manual", 15, "lenovo", null, Go2, Min, Max).Custom);
-            // Watts that aren't the level's (a limit that only passes through it).
-            Assert.True(LegionPowerLevelRules.Decide("perf", 16, "lenovo", null, Go2, Min, Max).Custom);
-            // Lenovo's value outside the range Scarlett writes: not Lenovo's mode at another value.
-            Assert.True(LegionPowerLevelRules.Decide("silent", 7, "lenovo", null, new[] { 5, 15, 20 }, Min, Max).Custom);
-        }
-
-        [Fact]
-        public void TheOtherLevelsKeepLenovosModesWhenOneIsSetApart()
-        {
-            var set = Set("turbo", 25);
-            Assert.True(LegionPowerLevelRules.Decide("turbo", 25, "lenovo", set, Go2, Min, Max).Custom);
-            Assert.Equal((uint?)LenovoFirmware.ModeQuiet, LegionPowerLevelRules.Decide("silent", 7, "lenovo", set, Go2, Min, Max).LenovoMode);
-        }
-
-        [Fact]
-        public void TheLogNamesTheModeOrTheWatts()
-        {
-            Assert.Equal("Lenovo Quiet", new LegionLevelRun(LenovoFirmware.ModeQuiet, 7).Describe());
-            Assert.Equal("Custom 13 W", new LegionLevelRun(null, 13).Describe());
         }
     }
 }

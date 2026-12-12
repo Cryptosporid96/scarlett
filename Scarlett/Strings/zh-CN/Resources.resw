@@ -1318,7 +1318,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="PowerDrawNow" xml:space="preserve">
-    <value>当前功耗</value>
+    <value>整机功耗</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="PowerDrawNowDescription" xml:space="preserve">
@@ -7349,7 +7349,7 @@ X / Y · X / Y
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="NowDrawing0" xml:space="preserve">
-    <value>当前功耗 {0} W</value>
+    <value>整机功耗 {0} W</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="PerformanceShort" xml:space="preserve">
@@ -7974,7 +7974,7 @@ X / Y · X / Y
     <comment>PerformanceSettingsRows.cs — the Power levels preset that uses the ROG Ally's 13 / 17 / 25 W (brand name)</comment>
   </data>
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>实验性功能。静音、性能和增强所用的设置。联想：使用联想自己的安静、均衡和性能模式及其风扇设置。华硕：13、17 和 25 W，与 ROG Ally 相同。在下方更改某个档位即可设置其瓦数。联想档位也会改变电源键的颜色；华硕档位和已更改的档位显示为紫色。</value>
+    <value>实验性功能。静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。每个档位都严格保持其瓦数，不会超出，在联想的自定义模式下运行并使用你的风扇模式。在下方更改某个档位即可设置其瓦数。电源键显示为紫色。</value>
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names</comment>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
@@ -7988,30 +7988,6 @@ X / Y · X / Y
   <data name="ResetPowerLevelsDescription" xml:space="preserve">
     <value>将所有档位恢复为预设的瓦数</value>
     <comment>PerformanceSettingsRows.cs — line under ResetPowerLevelsTo0</comment>
-  </data>
-  <data name="LegionLevelLenovoQuiet" xml:space="preserve">
-    <value>使用联想的安静模式</value>
-    <comment>LegionPowerLevels.cs — quiet line under a power level's row: it runs as Lenovo's Quiet mode</comment>
-  </data>
-  <data name="LegionLevelLenovoBalanced" xml:space="preserve">
-    <value>使用联想的均衡模式</value>
-    <comment>LegionPowerLevels.cs — quiet line under a power level's row: it runs as Lenovo's Balanced mode</comment>
-  </data>
-  <data name="LegionLevelLenovoPerformance" xml:space="preserve">
-    <value>使用联想的性能模式</value>
-    <comment>LegionPowerLevels.cs — quiet line under a power level's row: it runs as Lenovo's Performance mode</comment>
-  </data>
-  <data name="LegionLevelCustom" xml:space="preserve">
-    <value>使用联想的自定义模式，按此瓦数运行</value>
-    <comment>LegionPowerLevels.cs — quiet line under a power level's row: it runs in Lenovo's Custom mode with Scarlett's watts</comment>
-  </data>
-  <data name="LegionFanSetByLenovo" xml:space="preserve">
-    <value>由联想决定</value>
-    <comment>LegionThermal.cs — short value of the Fan mode row and tile while a power level runs in one of Lenovo's modes</comment>
-  </data>
-  <data name="LegionFanSetByLenovoNote" xml:space="preserve">
-    <value>此功耗档位的联想模式控制风扇。档位使用自己的瓦数时，您的风扇模式会恢复。</value>
-    <comment>LegionThermal.cs — why Fan mode can't be changed while a power level runs in one of Lenovo's modes</comment>
   </data>
   <data name="PowerButtonLight" xml:space="preserve">
     <value>电源键灯光</value>
@@ -8294,19 +8270,15 @@ X / Y · X / Y
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsLenovoChoice" xml:space="preserve">
-    <value>联想自己的安静、均衡和性能模式，与 Legion Space 中相同。</value>
+    <value>联想自己的安静、均衡和性能模式的瓦数。</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
     <value>13、17 和 25 W，与 ROG Ally 相同。</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
-  <data name="LegionPowerLevelsLenovoPreview" xml:space="preserve">
-    <value>联想固件会为每个模式控制风扇，电源键的颜色会显示当前模式，与使用 Legion Space 时相同。</value>
-    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
-  </data>
-  <data name="LegionPowerLevelsAsusPreview" xml:space="preserve">
-    <value>这些档位在联想的自定义模式下按 Scarlett 的瓦数运行。电源键显示为紫色。</value>
+  <data name="LegionPowerLevelsPreview" xml:space="preserve">
+    <value>每个档位都严格保持这些瓦数，不会超出，在联想的自定义模式下运行并使用你的风扇模式。电源键显示为紫色。</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
@@ -9005,5 +8977,14 @@ X / Y · X / Y
   <data name="GamesCloseWithoutSaving0" xml:space="preserve">
     <value>{0} 会直接关闭而不保存。上次存档之后的进度都会丢失。</value>
     <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
+  </data>
+  <data name="Limit0Device1" xml:space="preserve">
+    <value>限制 {0} W · 整机 {1} W</value>
+  </data>
+  <data name="LimitNotHoldingApu01" xml:space="preserve">
+    <value>固件没有保持 {0} W 的限制：过去 30 秒内 APU 平均功耗为 {1} W。</value>
+  </data>
+  <data name="LimitNotHoldingDevice01" xml:space="preserve">
+    <value>固件没有保持 {0} W 的限制：过去 30 秒内整机平均功耗为 {1} W。</value>
   </data>
 </root>

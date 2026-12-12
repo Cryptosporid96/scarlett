@@ -59,9 +59,9 @@ namespace Scarlett.Controls
             public double ScrollOffset { get; set; }
         }
 
-        private static readonly SolidColorBrush Surface = new(Palette.Surface);
-        private static readonly SolidColorBrush Divider = new(Palette.Divider);
-        private static readonly SolidColorBrush Dim = new(Palette.LightAt(Theming.Opacity.Half));
+        private static SolidColorBrush Surface => Palette.SharedPaint(Palette.Surface);
+        private static SolidColorBrush Divider => Palette.SharedPaint(Palette.Divider);
+        private static SolidColorBrush Dim => Palette.SharedPaint(Palette.LightAt(Theming.Opacity.Half));
         private readonly PadList _rail = new() { DetailOnlyWhenFocused = true };
         /// <summary>The rail entries' (or tiles') summary lines, by category index (null: the category has none).</summary>
         private Func<string>?[] _summaries = Array.Empty<Func<string>?>();

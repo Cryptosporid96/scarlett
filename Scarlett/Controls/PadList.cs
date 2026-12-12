@@ -134,7 +134,7 @@ namespace Scarlett.Controls
         private static double RowHeight => Metrics.List.RowHeight;
         private static double HeaderHeight => Metrics.List.HeaderHeight;
         private static double IndentWidth => Metrics.List.IndentWidth;
-        private static readonly Color AccentDark = ControllerMapPreview.AccentDark;
+        private static Color AccentDark => ControllerMapPreview.AccentDark;
 
         private readonly ScrollViewer _scroll = new()
         {

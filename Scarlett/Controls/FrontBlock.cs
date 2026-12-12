@@ -29,14 +29,18 @@ namespace Scarlett.Controls
 
     internal sealed class FrontBlock(string? artworkPrefix = null) : Grid
     {
-        private static readonly SolidColorBrush White = new(Palette.Text), Transparent = new(Colors.Transparent);
-        private static readonly SolidColorBrush Muted = new(Palette.TextSecondary);
+        private static SolidColorBrush White => Palette.SharedPaint(Palette.Text);
+        private static readonly SolidColorBrush Transparent = new(Colors.Transparent);
+        private static SolidColorBrush Muted => Palette.SharedPaint(Palette.TextSecondary);
         private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
         private static SolidColorBrush Accent => Palette.AccentBrush;
-        private static readonly SolidColorBrush Ink = new(Palette.Background), Light = new(Palette.ButtonPrimary);
-        private static readonly SolidColorBrush LabelBrush = new(Palette.TextStrong);
-        private static readonly SolidColorBrush PanelFill = new(Palette.LightAt(Theming.Opacity.Subtle)), DateFill = new(Palette.LightAt(Theming.Opacity.Hairline));
-        private static readonly SolidColorBrush Placeholder = new(Palette.ArtPlaceholder), ChipFill = new(Palette.ShadeAt(Theming.Opacity.Scrim));
+        private static SolidColorBrush Ink => Palette.SharedPaint(Palette.Background);
+        private static SolidColorBrush Light => Palette.SharedPaint(Palette.ButtonPrimary);
+        private static SolidColorBrush LabelBrush => Palette.SharedPaint(Palette.TextStrong);
+        private static SolidColorBrush PanelFill => Palette.SharedPaint(Palette.LightAt(Theming.Opacity.Subtle));
+        private static SolidColorBrush DateFill => Palette.SharedPaint(Palette.LightAt(Theming.Opacity.Hairline));
+        private static SolidColorBrush Placeholder => Palette.SharedPaint(Palette.ArtPlaceholder);
+        private static SolidColorBrush ChipFill => Palette.SharedPaint(Palette.ShadeAt(Theming.Opacity.Scrim));
 
         private sealed class Target(Border ring, FrontCard card, Action<FrontCard> bind, bool viewAll = false, CardArtwork? artwork = null,
             CardGlow? glow = null)

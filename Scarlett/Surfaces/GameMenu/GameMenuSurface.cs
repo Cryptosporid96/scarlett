@@ -2852,8 +2852,14 @@ namespace Scarlett.Surfaces
             icons.Children.Add(_tabDotCanvas);
             // Placed once the icons have a size (and again if they are laid out anew), without the slide.
             icons.SizeChanged += (_, _) => MoveTabDot(_model.TabIndex, animate: false);
-            Grid.SetColumn(icons, 1);
-            strip.Children.Add(icons);
+            // More tabs than fit: the icons (and the dot, which moves with them) show through a window of a few at a time,
+            // with a chevron on each side that has more (TabWindow).
+            FrameworkElement middle = row.Children.Count > TabWindow.Shown
+                ? TabWindow.Build(row, icons, () => { if (_model.Run(GameMenuViewModel.PreviousTab)) ShowMenuTab(); },
+                    () => { if (_model.Run(GameMenuViewModel.NextTab)) ShowMenuTab(); })
+                : icons;
+            Grid.SetColumn(middle, 1);
+            strip.Children.Add(middle);
             var rb = TabGlyph("RB");
             Grid.SetColumn(rb, 2);
             strip.Children.Add(rb);
@@ -2960,6 +2966,8 @@ namespace Scarlett.Surfaces
             if (_tabDotCanvas == null || _tabDotEdges is not { } edges) return;
             if (index < 0 || index >= _tabIcons.Count || _tabIcons[index].ActualWidth <= 0) return;
             var icon = _tabIcons[index];
+            // The card's strip with more tabs than it shows: its window moves to keep this one in view first.
+            if ((icon.Parent as FrameworkElement)?.Tag is TabWindow window) window.Show(index, animate);
             Windows.Foundation.Point mid;
             try { mid = icon.TransformToVisual(_tabDotCanvas).TransformPoint(new Windows.Foundation.Point(icon.ActualWidth / 2, icon.ActualHeight / 2)); }
             catch (ArgumentException) { return; } // not in the same tree (yet)
@@ -4283,13 +4291,11 @@ namespace Scarlett.Surfaces
                         if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal)
                         {
                             var fans = thermal.Choices;
-                            // While the device's own mode runs the fan (a Legion Go's level in one of Lenovo's modes) the row
-                            // says so and can't be changed; the choice comes back with it.
                             Segments(body, L10n.Get("FanMode"), fans.Select(x => L10n.Get(x.Key)).ToArray(),
-                                st => thermal.HeldReasonKey != null ? -1 : Array.FindIndex(fans, x => x.Id == thermal.Normalize(Str(Obj(st, "sys"), "fanMode"))),
+                                st => Array.FindIndex(fans, x => x.Id == thermal.Normalize(Str(Obj(st, "sys"), "fanMode"))),
                                 i => MenuSetFanMode(fans[i].Id),
-                                st => L10n.Get(thermal.HeldReasonKey != null ? thermal.HeldValueKey : thermal.KeyFor(Str(Obj(st, "sys"), "fanMode"))),
-                                L10n.Get(thermal.HeldReasonKey ?? thermal.DescriptionKey), enabled: _ => thermal.HeldReasonKey == null,
+                                st => L10n.Get(thermal.KeyFor(Str(Obj(st, "sys"), "fanMode"))),
+                                L10n.Get(thermal.DescriptionKey),
                                 shortOptions: fans.Select(x => L10n.Get(x.Id == FanProfiles.Automatic ? "AutomaticShort" : x.Key == "Performance" ? "PerformanceShort"
                                     : x.Key == "FanFullSpeed" ? "FanFullSpeedShort" : x.Key)).ToArray());
                         }
@@ -4316,6 +4322,10 @@ namespace Scarlett.Surfaces
                             Note(body, PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance")), noteColor, TypeRamp.Body, 0);
                             return;
                         }
+                        // The limit written isn't held (PowerService.LimitNotHolding): said first, while it stands.
+                        if (PowerService.LimitNotHolding is { } notHolding)
+                            Note(body, L10n.Format(notHolding.Kind == DrawKind.Apu ? "LimitNotHoldingApu01" : "LimitNotHoldingDevice01",
+                                notHolding.Limit, notHolding.Average.ToString("0.0")), noteColor, TypeRamp.Body, 0);
                         if (_menuHome)
                         {
                             // Over Home, both defaults (as Settings → Performance has them): what Scarlett sets outside games
@@ -4328,7 +4338,7 @@ namespace Scarlett.Surfaces
                                     L10n.Get("OutsideGamesAndForGamesWithoutLimit"), extra: MenuDrawLine,
                                     fraction: narrow ? null : _ => Share(PowerService.DefaultWatts(source)));
                             FrameLimitRow(body);
-                            Row(body, RowKind.Readout, L10n.Get("PowerDrawNow"), _ => PowerService.SystemDrawWatts is double draw ? $"{draw:0.0} W" : "—", null, null,
+                            Row(body, RowKind.Readout, L10n.Get("PowerDrawNow"), _ => PowerService.DrawText(PowerService.SystemDrawWatts) ?? "—", null, null,
                                 L10n.Get("PowerDrawNowDescription"));
                         }
                         else
@@ -4358,7 +4368,7 @@ namespace Scarlett.Surfaces
                             FrameLimitRow(body);
                             // What the device draws now, while there is a reading (full screen; over a game the card has tiles on this tab instead).
                             if (!narrow)
-                                Readout(body, L10n.Get("PowerDrawNow"), st => Num(Obj(st, "m"), "draw") is double draw ? $"{draw:0.0} W" : null, hideEmpty: true);
+                                Readout(body, L10n.Get("PowerDrawNow"), st => PowerService.DrawText(Num(Obj(st, "m"), "draw")), hideEmpty: true);
                         }
                         if (narrow) DeviceRows(body);
                     });

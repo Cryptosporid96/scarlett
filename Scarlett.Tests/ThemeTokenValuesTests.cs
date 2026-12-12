@@ -102,7 +102,7 @@ namespace Scarlett.Tests
 
         private static LoadedTheme Load(string id)
         {
-            var folder = Path.Combine(Path.GetDirectoryName(LayoutCatalogTests.DefaultPackageFolder())!, id);
+            var folder = id == LayoutCatalogTests.ListFixtureId ? LayoutCatalogTests.ListFixtureFolder() : Path.Combine(Path.GetDirectoryName(LayoutCatalogTests.DefaultPackageFolder())!, id);
             IPackageFiles? Find(string package) => package switch
             {
                 ThemeLoader.DefaultId => new FolderPackageFiles(LayoutCatalogTests.DefaultPackageFolder()),

@@ -1272,7 +1272,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="PowerDrawNow" xml:space="preserve">
-    <value>Konsumsi Daya Saat Ini</value>
+    <value>Konsumsi seluruh perangkat</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="PowerDrawNowDescription" xml:space="preserve">
@@ -5950,7 +5950,7 @@
     <value>Sesuaikan</value>
   </data>
   <data name="NowDrawing0" xml:space="preserve">
-    <value>Konsumsi saat ini {0} W</value>
+    <value>Seluruh perangkat memakai {0} W</value>
   </data>
   <data name="PerformanceShort" xml:space="preserve">
     <value>Performa</value>
@@ -6336,7 +6336,7 @@
     <value>ASUS</value>
   </data>
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>Eksperimental. Yang dipakai Senyap, Performa, dan Turbo. Lenovo: mode Quiet, Balanced, dan Performance milik Lenovo sendiri, dengan kipasnya. ASUS: 13, 17, dan 25 W, seperti di ROG Ally. Ubah level di bawah untuk mengatur watt-nya. Level Lenovo juga mengatur warna tombol daya; level ASUS dan level yang diubah menampilkan ungu.</value>
+    <value>Eksperimental. Yang dipakai Senyap, Performa, dan Turbo. Lenovo: watt dari mode Quiet, Balanced, dan Performance milik Lenovo sendiri. ASUS: 13, 17, dan 25 W, seperti di ROG Ally. Setiap level tetap tepat di watt-nya, tanpa lonjakan di atasnya, di mode Custom Lenovo dengan mode kipas pilihanmu. Ubah level di bawah untuk mengatur watt-nya. Tombol daya menyala ungu.</value>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (diubah)</value>
@@ -6346,24 +6346,6 @@
   </data>
   <data name="ResetPowerLevelsDescription" xml:space="preserve">
     <value>Mengembalikan semua level ke watt preset</value>
-  </data>
-  <data name="LegionLevelLenovoQuiet" xml:space="preserve">
-    <value>Memakai mode Quiet Lenovo</value>
-  </data>
-  <data name="LegionLevelLenovoBalanced" xml:space="preserve">
-    <value>Memakai mode Balanced Lenovo</value>
-  </data>
-  <data name="LegionLevelLenovoPerformance" xml:space="preserve">
-    <value>Memakai mode Performance Lenovo</value>
-  </data>
-  <data name="LegionLevelCustom" xml:space="preserve">
-    <value>Memakai mode Custom Lenovo dengan watt ini</value>
-  </data>
-  <data name="LegionFanSetByLenovo" xml:space="preserve">
-    <value>Diatur Lenovo</value>
-  </data>
-  <data name="LegionFanSetByLenovoNote" xml:space="preserve">
-    <value>Mode Lenovo untuk level daya ini mengatur kipas. Mode kipas Anda kembali saat level memakai watt-nya sendiri.</value>
   </data>
   <data name="PowerButtonLight" xml:space="preserve">
     <value>Lampu tombol daya</value>
@@ -8074,16 +8056,13 @@
     <value>Yang dipakai Senyap, Performa, dan Turbo di menu dalam game, Command Center, dan dengan LT / RT. Eksperimental.</value>
   </data>
   <data name="LegionPowerLevelsLenovoChoice" xml:space="preserve">
-    <value>Mode Quiet, Balanced, dan Performance milik Lenovo sendiri, seperti di Legion Space.</value>
+    <value>Watt dari mode Quiet, Balanced, dan Performance milik Lenovo sendiri.</value>
   </data>
   <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
     <value>13, 17, dan 25 W, seperti di ROG Ally.</value>
   </data>
-  <data name="LegionPowerLevelsLenovoPreview" xml:space="preserve">
-    <value>Firmware Lenovo mengatur kipas untuk setiap mode, dan warna tombol daya menunjukkan modenya, seperti dengan Legion Space.</value>
-  </data>
-  <data name="LegionPowerLevelsAsusPreview" xml:space="preserve">
-    <value>Level ini berjalan di mode Custom Lenovo dengan watt dari Scarlett. Tombol daya menyala ungu.</value>
+  <data name="LegionPowerLevelsPreview" xml:space="preserve">
+    <value>Setiap level tetap tepat di watt ini, tanpa lonjakan di atasnya, di mode Custom Lenovo dengan mode kipas pilihanmu. Tombol daya menyala ungu.</value>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
     <value>Anda dapat mengubahnya nanti, dan mengatur watt tiap level, di {0}.</value>
@@ -8462,5 +8441,14 @@
   <data name="GamesCloseWithoutSaving0" xml:space="preserve">
     <value>{0} akan ditutup tanpa menyimpan. Semua progres sejak penyimpanan terakhir akan hilang.</value>
     <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
+  </data>
+  <data name="Limit0Device1" xml:space="preserve">
+    <value>Batas {0} W · perangkat {1} W</value>
+  </data>
+  <data name="LimitNotHoldingApu01" xml:space="preserve">
+    <value>Firmware tidak menahan batas {0} W: APU memakai rata-rata {1} W selama 30 detik terakhir.</value>
+  </data>
+  <data name="LimitNotHoldingDevice01" xml:space="preserve">
+    <value>Firmware tidak menahan batas {0} W: seluruh perangkat memakai rata-rata {1} W selama 30 detik terakhir.</value>
   </data>
 </root>

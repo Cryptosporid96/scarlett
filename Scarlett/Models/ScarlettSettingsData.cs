@@ -361,7 +361,7 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, string>? PowerLevelOf { get; set; }
-        /// <summary>A Legion Go's power levels: "lenovo" (Lenovo's own modes; also when missing) or "asus" (13 / 17 / 25 W).</summary>
+        /// <summary>A Legion Go's power levels: "lenovo" (the watts of Lenovo's own modes; also when missing) or "asus" (13 / 17 / 25 W).</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? PowerLevelPreset { get; set; }
         /// <summary>A Legion Go's power levels set apart from their preset (level id → watts); a level missing follows the preset.</summary>

@@ -3,7 +3,7 @@
   "kind": "theme",
   "apiVersion": 1,
   "id": "scarlett.dev.list-home",
-  "name": "List Home (development)",
+  "name": "List Home (test fixture)",
   "version": "0.1.0",
   "theme": "theme.json"
 }

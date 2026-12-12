@@ -20,11 +20,11 @@ namespace Scarlett.Controls
         private const double Width = 540, Height = 304;
         internal const string GameName = "Trailbound";
         internal static readonly Uri SampleGameArt = new("ms-appx:///Assets/Onboarding/Trailbound.jpg");
-        private static readonly SolidColorBrush Surface = new(Palette.Surface);
-        private static readonly SolidColorBrush Stroke = new(Palette.Alpha(Palette.OverlayLight, 0x64));
-        private static readonly SolidColorBrush Muted = new(Palette.TextSecondary);
+        private static SolidColorBrush Surface => Palette.SharedPaint(Palette.Surface);
+        private static SolidColorBrush Stroke => Palette.SharedPaint(Palette.Alpha(Palette.OverlayLight, 0x64));
+        private static SolidColorBrush Muted => Palette.SharedPaint(Palette.TextSecondary);
         private static SolidColorBrush Green => Palette.AccentBrush;
-        private static readonly SolidColorBrush Ink = new(Palette.TextOnAccent);
+        private static SolidColorBrush Ink => Palette.SharedPaint(Palette.TextOnAccent);
 
         // Made-up game art for the sample games and the device photo's backdrop: sample data, not theme colors.
         private static SolidColorBrush NightCircuitArt => new(ColorHelper.FromArgb(255, 58, 60, 109)); // tokens: local (sample art)

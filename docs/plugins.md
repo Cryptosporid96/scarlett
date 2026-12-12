@@ -223,8 +223,9 @@ place; otherwise the tab is built again.
 `quickaccess.tab` is a point on the session's contribution registry (`QuickAccessTabs.Point`). A plugin tab is a
 contribution owned by the plugin's ID, carrying its head (title, icon) and its content. The menu's own four tabs stay
 the menu's built-in entries (`GameMenuEntries.Tabs`); plugin tabs follow them in the strip, by plugin ID and then in
-the order each plugin added them, four at most. They show wherever the menu does: over a game (top bar and side
-rail), and on the card beside a game and over Home. `MenuTab.Plugin` is the menu's tab while one of them shows, and
+the order each plugin added them, six at most. They show wherever the menu does: over a game (top bar and side
+rail), and on the card beside a game and over Home. The card shows four tabs at a time: with more, the strip moves
+along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way. `MenuTab.Plugin` is the menu's tab while one of them shows, and
 `GameMenuViewModel.PluginTab` says which, so a built-in tab added to the enum later (an Achievements tab) needs no
 change here. A plugin turned off takes its tabs with it (`RemoveOwner`).
 
