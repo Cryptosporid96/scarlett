@@ -189,7 +189,9 @@ namespace Scarlett.Surfaces
             {
                 // Before the card is built: its foot leaves out the clock and battery the strip shows.
                 _quickStatusShown = ShowQuickStatus(target);
+                string phases = $"status {MenuElapsed}";
                 BuildGameMenu(shown: true);
+                phases += $", built {MenuElapsed}";
                 // The full menu's windows may still hold the overlay from the last time over a game.
                 ClearMenuWindows();
                 GameMenuOverlay.Background = Paint(Palette.Clear);
@@ -197,12 +199,14 @@ namespace Scarlett.Surfaces
                 // The sidebar is built away to the left and transparent, so the window's first frame shows nothing of it.
                 window.Content = GameMenuOverlay;
                 var bounds = window.ShowSidebar(target, QuickWindowWidth);
+                phases += $", shown {MenuElapsed}";
                 OverlayService.SetSidebarInset(bounds.Width);
                 SlideQuickSidebarIn(generation);
                 // Asked for plainly first: TakeForeground taps Alt to be allowed the focus, and that tap reaches the game
                 // or app in front, so it is kept for when Windows refuses the plain request.
                 LaunchMonitor.BringToFront(window.Handle);
                 bool front = GameSession.IsForeground(window.Handle) || App.TakeForeground(window.Handle, keepOnTop: true);
+                phases += $", focus {MenuElapsed}";
                 GameMenuOverlay.Focus(FocusState.Programmatic);
                 RefreshPresentation();
                 _menuTimer ??= CreateMenuTimer();
@@ -215,7 +219,7 @@ namespace Scarlett.Surfaces
                 }
                 UiSound.Play(ElementSoundKind.Show);
                 DebugLogger.Log($"[QuickMenu] opened over {(game?.Name ?? (_menuApp != null ? $"the app {_menuApp.Name}" : "a window outside the library"))} (0x{target.ToInt64():X}): "
-                    + $"{bounds.Width}x{bounds.Height} px at {bounds.X},{bounds.Y}, {_menuSidebarWidth:0} units wide, in front at once={front}, {MenuElapsed}");
+                    + $"{bounds.Width}x{bounds.Height} px at {bounds.X},{bounds.Y}, {_menuSidebarWidth:0} units wide, in front at once={front}, {MenuElapsed} ({phases})");
                 _ = CheckQuickFocusAsync(generation, front);
                 return true;
             }

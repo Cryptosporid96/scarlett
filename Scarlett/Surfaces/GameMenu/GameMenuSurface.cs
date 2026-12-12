@@ -3079,12 +3079,15 @@ namespace Scarlett.Surfaces
                 _menuGrabbed = null;
                 float dir = _tabDotCenter >= from ? 1 : -1;
                 var start = _tabDotVertical ? new System.Numerics.Vector3(0, dir * TabRowsSlide, 0) : new System.Numerics.Vector3(dir * TabRowsSlide, 0, 0);
+                long pressed = System.Diagnostics.Stopwatch.GetTimestamp();
                 DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
                 {
                     if (build != _menuBodyBuild || !_menuOpen || _menuBody == null) return;
                     long rowsAt = FrameProbe.Stamp();
+                    double queued = System.Diagnostics.Stopwatch.GetElapsedTime(pressed).TotalMilliseconds;
                     FillMenuRows();
                     FrameProbe.AddWorkSince("menu:tab-rows", rowsAt);
+                    double built = System.Diagnostics.Stopwatch.GetElapsedTime(pressed).TotalMilliseconds;
                     if (_menuBody.Children.Count == 0) return;
                     var rows = _menuBody.Children[0];
                     rows.Opacity = 0;
@@ -3099,6 +3102,7 @@ namespace Scarlett.Surfaces
                         Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= Reveal;
                         rows.Opacity = 1;
                         rows.Translation = System.Numerics.Vector3.Zero;
+                        DebugLogger.Log($"[GameMenu] tab {_model.Tab}: rows built +{built:0} ms (queued {queued:0}), fading in +{System.Diagnostics.Stopwatch.GetElapsedTime(pressed).TotalMilliseconds:0} ms");
                     }
                     Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += Reveal;
                 });

@@ -32,10 +32,12 @@ namespace Scarlett.Pages
                 var flag = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-perf-run");
                 if (!File.Exists(flag)) return;
                 // "tabs" in the file: only the tabs, each switch measured on its own. "card": only the menu over Home (the
-                // Quick access card), each of its moves measured on its own. "cursor": the cursor's walk.
+                // Quick access card), each of its moves measured on its own. "quick": the same card in its own window, as it
+                // opens beside a game or over the loading screen (here over Scarlett's window). "cursor": the cursor's walk.
                 string mode;
                 try { mode = File.ReadAllText(flag).Trim().ToLowerInvariant(); File.Delete(flag); } catch { return; }
-                _ = mode switch { "tabs" => RunTabWalkAsync(), "card" => RunCardWalkAsync(), "cursor" => RunCursorWalkAsync(), _ => RunPerfWalkAsync() };
+                _ = mode switch { "tabs" => RunTabWalkAsync(), "card" => RunCardWalkAsync(quick: false), "quick" => RunCardWalkAsync(quick: true),
+                    "cursor" => RunCursorWalkAsync(), _ => RunPerfWalkAsync() };
             };
             _perfWatch.Start();
             Lifetime.Defer(_perfWatch.Stop, "the frame probe's watch");
@@ -182,7 +184,9 @@ namespace Scarlett.Pages
         /// its own segment, named after the tab it lands on), over the Command Center tiles, and closed. It presses
         /// nothing that changes a setting or starts anything.
         /// </summary>
-        private async Task RunCardWalkAsync()
+        /// <param name="quick">The card in its own window (Quick access beside a game), opened over Scarlett's window,
+        /// rather than the menu over Home inside it.</param>
+        private async Task RunCardWalkAsync(bool quick)
         {
             _perfRunning = true;
             DebugLogger.Log("[Frame] card walk start");
@@ -194,7 +198,8 @@ namespace Scarlett.Pages
                 await Wait(1500);
                 for (int round = 1; round <= 3; round++)
                 {
-                    await Seg($"card-open {round}", async () => await Press(PadButton.View, 1, 900));
+                    if (quick) await Seg($"card-open {round}", async () => await Open(900));
+                    else await Seg($"card-open {round}", async () => await Press(PadButton.View, 1, 900));
                     await Seg($"card-rows {round}", async () => { await Press(PadButton.Down, 5, 160); await Press(PadButton.Up, 5, 160); });
                     await Seg($"card-rows-held {round}", async () => { await Press(PadButton.Down, 6, 95); await Press(PadButton.Up, 6, 95); });
                     foreach (var to in new[] { "command", "controller", "system", "game" })
@@ -305,6 +310,17 @@ namespace Scarlett.Pages
         }
 
         private static Task Wait(int ms) => Task.Delay(ms);
+
+        /// <summary>Quick access in its own window over Scarlett's, measured as a press is.</summary>
+        private async Task Open(int gapMs)
+        {
+            FrameProbe.Mark();
+            long t = FrameProbe.Stamp();
+            OpenQuickMenu(App.MainHwnd, null);
+            FrameProbe.AddWorkSince("input", t);
+            if (t != 0) FrameProbe.AddPressWork(System.Diagnostics.Stopwatch.GetElapsedTime(t).TotalMilliseconds);
+            await Task.Delay(gapMs);
+        }
 
         private async Task Press(PadButton b, int times, int gapMs)
         {
