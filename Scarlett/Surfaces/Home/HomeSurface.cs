@@ -206,6 +206,8 @@ namespace Scarlett.Surfaces
                 FitHero();
                 if (QrDock.Visibility == Visibility.Visible) FitDock();
             };
+            // The art spans Home's backdrop, which a theme can make narrower than the window (Blades puts it beside the blades).
+            if (HeroHost.Parent is FrameworkElement backdrop) backdrop.SizeChanged += (_, _) => FitHero();
             RowHost.SizeChanged += (_, e) =>
             {
                 RowClip.Rect = new Rect(0, 0, e.NewSize.Width, e.NewSize.Height);
@@ -1617,7 +1619,10 @@ namespace Scarlett.Surfaces
         {
             double width = Root.ActualWidth, height = Root.ActualHeight;
             if (width <= 0 || height <= 0) return;
-            HeroHost.Height = BannerFit.Height(width, height);
+            // The banner follows the width it is drawn across: the backdrop's, narrower than the window in a theme that
+            // puts it beside its tabs (Blades), so the art shows whole there too.
+            double across = HeroHost.Parent is FrameworkElement { ActualWidth: > 0 } backdrop ? backdrop.ActualWidth : width;
+            HeroHost.Height = BannerFit.Height(across, height);
 
             double top = _heroCompact ? 84 : 124, spacing = _heroCompact ? 8 : 12, logo = _heroCompact ? 92 : 120;
             double fontSize = _heroCompact ? TypeRamp.Spotlight : TypeRamp.Hero, lineHeight = _heroCompact ? 44 : 52;

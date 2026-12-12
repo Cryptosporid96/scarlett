@@ -22,7 +22,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   - **Blades, a second official theme.** Every tab but the open one folds into a tall blade at the edge of the
     screen, those before it at the left and those after it at the right; LB and RB slide the next one open, and
     tapping a blade opens its tab. Home sits in the middle (Friends, Library, Home, Game Pass, Store) and is still
-    where Scarlett opens. It keeps your accent, highlight and Background choice. Like Scarlett Default, it
+    where Scarlett opens, with its game art fitted to the room between the blades. It keeps your accent, highlight and Background choice. Like Scarlett Default, it
     can't be removed and updates with Scarlett.
   - Themes can't be previewed yet.
 - **Plugins, first part: Settings → Extensions → Plugins.** Import a `.scarlett-plugin` the same way as a theme; a
@@ -42,6 +42,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **A theme's background reaches every tab.** The wash over Game Pass and the Store's game art is a colour token,
   `artWash`, and with `backgroundPlain` (the Library and Friends) it follows a theme's `background` when the theme
   doesn't set it, so a theme that only gives its background no longer leaves those tabs grey.
+- **Search results stay under the search bar.** Scrolled a little, the top row of Game Pass search results or of
+  the Library could reach up into the search bar; the covers now stop at the top of the grid.
 - **The installer calls the driver upscaler RSR too.** Its tip about pinning the Command Center still said "FSR" for
   Radeon Super Resolution, which the app has called RSR since 0.2.5.
 - **Xbox games start even when Xbox sends them to the Xbox app.** On some setups (seen on an Xbox Ally X with the newer

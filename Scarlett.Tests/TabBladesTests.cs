@@ -133,28 +133,29 @@ namespace Scarlett.Tests
         private static IPackageFiles? Find(string id) => PackageArchiveTests.Official(id);
 
         [Fact]
-        public void BladesFrameHasTheContentHeaderAndHintsInItsPanelAndTheBladesOverIt()
+        public void BladesFrameHasTheBackdropContentHeaderAndHintsInItsPanelAndTheBladesOverIt()
         {
             var result = ShellLayout.Build(Find(OfficialThemes.BladesId)!, Find);
             Assert.Empty(result.Problems.Select(p => p.ToString()));
             var root = result.Plan!.Root;
             Assert.EndsWith("layouts/shell.json", result.Plan.File, StringComparison.Ordinal);
             Assert.False(result.Plan.File.StartsWith(ThemeLoader.DefaultId + "/", StringComparison.Ordinal));
-            Assert.Equal(new[] { "part", "tabPanel", "tabStrip" }, root.Children.Select(c => c.Type));
-            Assert.Equal(ShellLayout.Backdrop, root.Children[0].Name);
-            var tabs = root.Children[2];
+            Assert.Equal(new[] { "tabPanel", "tabStrip" }, root.Children.Select(c => c.Type));
+            var tabs = root.Children[1];
             Assert.True(tabs.Blades);
             Assert.False(tabs.DotAbove);
             // Home in the middle, the order LB and RB follow.
             Assert.Equal(new[] { "friends", "library", "home", "game-pass", "store" }, tabs.TabOrder);
             Assert.Equal(tabs.TabOrder, ShellLayout.TabOrder(result.Plan));
-            var panel = root.Children[1];
-            Assert.Equal(ShellLayout.Content, panel.Children[0].Name);
-            Assert.Equal("content", panel.Children[0].Id);
-            Assert.Equal("header", panel.Children[1].Id);
-            Assert.Equal("hints", panel.Children[2].Type);
+            var panel = root.Children[0];
+            // The backdrop is in the panel too, so Home's art fits the room between the blades rather than the window.
+            Assert.Equal(ShellLayout.Backdrop, panel.Children[0].Name);
+            Assert.Equal(ShellLayout.Content, panel.Children[1].Name);
+            Assert.Equal("content", panel.Children[1].Id);
+            Assert.Equal("header", panel.Children[2].Id);
+            Assert.Equal("hints", panel.Children[3].Type);
             // The header has no tab strip: the blades are the tabs.
-            Assert.DoesNotContain(panel.Children[1].DescendantsAndSelf(), n => n.Type == ShellLayout.Tabs);
+            Assert.DoesNotContain(panel.Children[2].DescendantsAndSelf(), n => n.Type == ShellLayout.Tabs);
             Assert.False(ShellLayout.IsScarlettDefaults(ThemeLoader.LoadAndValidate(Find(OfficialThemes.BladesId)!, Find).Theme!));
         }
 

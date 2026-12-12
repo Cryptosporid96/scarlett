@@ -5,8 +5,8 @@
       "type": "layer",
       "focus": { "start": "content" },
       "children": [
-        { "type": "part", "name": "shell.backdrop" },
         { "type": "tabPanel", "id": "panel", "children": [
+          { "type": "part", "name": "shell.backdrop" },
           { "type": "part", "name": "shell.content", "id": "content", "up": "power" },
           { "type": "layer", "id": "header", "alignY": "top", "height": 72, "padding": [40, 0], "children": [
             { "type": "part", "name": "shell.profile", "align": "left" },
