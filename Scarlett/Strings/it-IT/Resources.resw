@@ -3074,7 +3074,7 @@ Menu · M    View · V</value>
     <value>Regola</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>  <data name="NowDrawing0" xml:space="preserve">
-    <value>Consumo attuale {0} W</value>
+    <value>L’intero dispositivo consuma {0} W</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>  <data name="PerformanceShort" xml:space="preserve">
     <value>Perf.</value>
@@ -3268,7 +3268,7 @@ Menu · M    View · V</value>
     <value>Sposta</value>
   
     <comment>Controls/SettingsView.cs</comment></data>  <data name="PowerDrawNow" xml:space="preserve">
-    <value>Consumo attuale</value>
+    <value>Consumo dell’intero dispositivo</value>
   
     <comment>ShellPage.Panels.cs</comment></data>  <data name="UpdateQuickAccessTitle" xml:space="preserve">
     <value>Quick access al posto della Game Bar</value>
@@ -6907,5 +6907,14 @@ Menu · M    View · V</value>
   <data name="GamesCloseWithoutSaving0" xml:space="preserve">
     <value>{0} si chiudono senza salvare. I progressi dopo l'ultimo salvataggio vanno persi.</value>
     <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
+  </data>
+  <data name="Limit0Device1" xml:space="preserve">
+    <value>Limite {0} W · dispositivo {1} W</value>
+  </data>
+  <data name="LimitNotHoldingApu01" xml:space="preserve">
+    <value>Il firmware non mantiene il limite di {0} W: l’APU ha consumato in media {1} W negli ultimi 30 secondi.</value>
+  </data>
+  <data name="LimitNotHoldingDevice01" xml:space="preserve">
+    <value>Il firmware non mantiene il limite di {0} W: l’intero dispositivo ha consumato in media {1} W negli ultimi 30 secondi.</value>
   </data>
 </root>

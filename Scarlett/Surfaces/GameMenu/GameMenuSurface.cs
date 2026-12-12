@@ -4316,6 +4316,10 @@ namespace Scarlett.Surfaces
                             Note(body, PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance")), noteColor, TypeRamp.Body, 0);
                             return;
                         }
+                        // The limit written isn't held (PowerService.LimitNotHolding): said first, while it stands.
+                        if (PowerService.LimitNotHolding is { } notHolding)
+                            Note(body, L10n.Format(notHolding.Kind == DrawKind.Apu ? "LimitNotHoldingApu01" : "LimitNotHoldingDevice01",
+                                notHolding.Limit, notHolding.Average.ToString("0.0")), noteColor, TypeRamp.Body, 0);
                         if (_menuHome)
                         {
                             // Over Home, both defaults (as Settings → Performance has them): what Scarlett sets outside games
@@ -4328,7 +4332,7 @@ namespace Scarlett.Surfaces
                                     L10n.Get("OutsideGamesAndForGamesWithoutLimit"), extra: MenuDrawLine,
                                     fraction: narrow ? null : _ => Share(PowerService.DefaultWatts(source)));
                             FrameLimitRow(body);
-                            Row(body, RowKind.Readout, L10n.Get("PowerDrawNow"), _ => PowerService.SystemDrawWatts is double draw ? $"{draw:0.0} W" : "—", null, null,
+                            Row(body, RowKind.Readout, L10n.Get("PowerDrawNow"), _ => PowerService.DrawText(PowerService.SystemDrawWatts) ?? "—", null, null,
                                 L10n.Get("PowerDrawNowDescription"));
                         }
                         else
@@ -4358,7 +4362,7 @@ namespace Scarlett.Surfaces
                             FrameLimitRow(body);
                             // What the device draws now, while there is a reading (full screen; over a game the card has tiles on this tab instead).
                             if (!narrow)
-                                Readout(body, L10n.Get("PowerDrawNow"), st => Num(Obj(st, "m"), "draw") is double draw ? $"{draw:0.0} W" : null, hideEmpty: true);
+                                Readout(body, L10n.Get("PowerDrawNow"), st => PowerService.DrawText(Num(Obj(st, "m"), "draw")), hideEmpty: true);
                         }
                         if (narrow) DeviceRows(body);
                     });

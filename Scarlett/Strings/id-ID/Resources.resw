@@ -1280,7 +1280,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="PowerDrawNow" xml:space="preserve">
-    <value>Konsumsi Daya Saat Ini</value>
+    <value>Konsumsi seluruh perangkat</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="PowerDrawNowDescription" xml:space="preserve">
@@ -5958,7 +5958,7 @@
     <value>Sesuaikan</value>
   </data>
   <data name="NowDrawing0" xml:space="preserve">
-    <value>Konsumsi saat ini {0} W</value>
+    <value>Seluruh perangkat memakai {0} W</value>
   </data>
   <data name="PerformanceShort" xml:space="preserve">
     <value>Performa</value>
@@ -8470,5 +8470,14 @@
   <data name="GamesCloseWithoutSaving0" xml:space="preserve">
     <value>{0} akan ditutup tanpa menyimpan. Semua progres sejak penyimpanan terakhir akan hilang.</value>
     <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
+  </data>
+  <data name="Limit0Device1" xml:space="preserve">
+    <value>Batas {0} W · perangkat {1} W</value>
+  </data>
+  <data name="LimitNotHoldingApu01" xml:space="preserve">
+    <value>Firmware tidak menahan batas {0} W: APU memakai rata-rata {1} W selama 30 detik terakhir.</value>
+  </data>
+  <data name="LimitNotHoldingDevice01" xml:space="preserve">
+    <value>Firmware tidak menahan batas {0} W: seluruh perangkat memakai rata-rata {1} W selama 30 detik terakhir.</value>
   </data>
 </root>
