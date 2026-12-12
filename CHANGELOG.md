@@ -132,8 +132,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   (REDprelauncher) waits for Play, the loading screen brings it to the front, and a launcher it hands over to outside
   the game's folder (REDlauncher, also when GOG Galaxy starts it) is followed and named on the loading screen until
   the game itself starts. Contributed by [ibanezbass](https://github.com/ibanezbass).
-- **More of Scarlett is in Simplified Chinese.** Most strings added since the last translation update are now
-  translated, and some earlier ones read better. Contributed by [TigerBeanst](https://github.com/tigerbeanst).
+- **Scarlett is fully in Simplified Chinese.** Every remaining string now has a Simplified Chinese translation, and
+  some earlier ones read better. Contributed by [TigerBeanst](https://github.com/tigerbeanst).
 - **Scarlett is fully in Italian.** Every remaining string now has an Italian translation, and some earlier ones
   read better. Contributed by [MontAle](https://github.com/MontAle).
 - **The touch keyboard opens from a controller wherever you type.** Choosing **Type a name** when renaming a game,
