@@ -2776,4 +2776,52 @@
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>El firmware no mantiene el límite de {0} W: todo el dispositivo consumió {1} W de media en los últimos 30 segundos.</value>
   </data>
+  <data name="ArrangeTabs" xml:space="preserve">
+    <value>Ordenar pestañas</value>
+    <comment>Settings → In game — row that opens the tab order page, its title, and the row at the foot of the menu's System tab</comment>
+  </data>
+  <data name="ArrangeTabsDescription" xml:space="preserve">
+    <value>Pon las pestañas de Quick access en el orden que prefieras y oculta las que no uses. El menú completo sigue el mismo orden.</value>
+    <comment>Settings → In game — under ArrangeTabs, and the page's description</comment>
+  </data>
+  <data name="TabAlwaysShown" xml:space="preserve">
+    <value>Siempre visible.</value>
+    <comment>Settings → In game → Arrange tabs — under the Game and System tabs, which can't be hidden</comment>
+  </data>
+  <data name="TabFromPlugin0" xml:space="preserve">
+    <value>De {0}</value>
+    <comment>Settings → In game → Arrange tabs — under a plugin's tab; {0} is the plugin's name</comment>
+  </data>
+  <data name="TabPluginNotRunning" xml:space="preserve">
+    <value>Su plugin está desactivado o sin instalar. La pestaña conserva su lugar y vuelve cuando el plugin se active de nuevo.</value>
+    <comment>Settings → In game → Arrange tabs — under a remembered plugin tab whose plugin is off or removed</comment>
+  </data>
+  <data name="AtLeast0TabsStayShown" xml:space="preserve">
+    <value>Al menos {0} pestañas siguen visibles.</value>
+    <comment>Settings → In game → Arrange tabs — notification when X would hide one tab too many; {0} is the number (4)</comment>
+  </data>
+  <data name="ResetOrder" xml:space="preserve">
+    <value>Restablecer orden</value>
+    <comment>Settings → In game → Arrange tabs — Y hint and touch button: Scarlett's own tab order, every tab shown</comment>
+  </data>
+  <data name="ResetTabOrderQuestion" xml:space="preserve">
+    <value>¿Restablecer el orden de las pestañas?</value>
+    <comment>Settings → In game → Arrange tabs — asked before ResetOrder</comment>
+  </data>
+  <data name="PickUp" xml:space="preserve">
+    <value>Coger</value>
+    <comment>Settings → In game → Arrange tabs — A hint: pick the tab up to move it</comment>
+  </data>
+  <data name="PutDown" xml:space="preserve">
+    <value>Soltar</value>
+    <comment>Settings → In game → Arrange tabs — A hint while a tab is picked up: leave it where it is now</comment>
+  </data>
+  <data name="TabPutBack" xml:space="preserve">
+    <value>Devolver</value>
+    <comment>Settings → In game → Arrange tabs — B hint while a tab is picked up: return it where it was</comment>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Mostrar</value>
+    <comment>Settings → In game → Arrange tabs — X hint on a hidden tab (Hide on a shown one)</comment>
+  </data>
 </root>

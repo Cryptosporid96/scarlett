@@ -15,7 +15,8 @@ using Windows.UI;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Plugins' tabs in Quick access (docs/plugins.md, "Quick access rows"): in the strip after the menu's own four, and
+    /// Plugins' tabs in Quick access (docs/plugins.md, "Quick access rows"): in the strip after the menu's own (or where the
+    /// player put them: Settings → In game → Arrange tabs), and
     /// their rows drawn with the same rows, switches, choices and sliders as the settings tabs (BuildMenuSettings), so
     /// they follow the theme, the layout and the controller by themselves. A tab shows the rows its plugin last gave, or
     /// a short "Loading" line the first time: opening never waits on a plugin. Its values change in place; rows of
@@ -42,16 +43,28 @@ namespace Scarlett.Surfaces
         /// <summary>The plugin tab on screen, told so (QuickAccessTab.Shown) and listened to, or null.</summary>
         private QuickAccessTab? _pluginTabShown;
 
-        /// <summary>The strip in order: the built-in tabs, then the plugins'.</summary>
+        /// <summary>
+        /// The strip in order (the model's <see cref="GameMenuViewModel.Strip"/>): the built-in tabs and the plugins', in
+        /// the player's order (Settings → In game → Arrange tabs), the hidden ones left out. Every place the tabs show
+        /// (the card's icons, the full menu's top bar and side rail) is built from this.
+        /// </summary>
         private List<StripTab> StripTabs()
         {
-            var strip = _model.Tabs.Select(t => new StripTab(t, null)).ToList();
-            if (_model.PluginTabs.Count == 0) return strip;
-            var tabs = _plugins.Tabs(_model.Where);
-            foreach (var key in _model.PluginTabs)
-                if (tabs.FirstOrDefault(t => t.Key == key) is { } tab) strip.Add(new StripTab(MenuTab.Plugin, tab));
+            var strip = new List<StripTab>(_model.StripCount);
+            var plugins = _model.PluginTabs.Count > 0 ? ShownPluginTabs() : null;
+            foreach (var key in _model.Strip)
+            {
+                if (GameMenuEntries.TabFor(key) is MenuTab tab) strip.Add(new StripTab(tab, null));
+                else if (plugins?.FirstOrDefault(t => t.Key == key) is { } plugin) strip.Add(new StripTab(MenuTab.Plugin, plugin));
+            }
             return strip;
         }
+
+        /// <summary>The player hid the tab with this key (Settings → In game → Arrange tabs).</summary>
+        private static bool IsTabHidden(string key) => QuickTabOrder.IsHidden(key, SettingsStore.Data.QuickTabsHidden);
+
+        /// <summary>The plugin tabs that show where the menu is open, the hidden ones left out (as the model reads them).</summary>
+        private IReadOnlyList<QuickAccessTab> ShownPluginTabs() => _plugins.Tabs(_model.Where, IsTabHidden);
 
         /// <summary>A tab's icon in the strip: its glyph, or a plugin's picture.</summary>
         private static FrameworkElement StripIcon(StripTab tab, double size)
@@ -83,11 +96,11 @@ namespace Scarlett.Surfaces
         }
 
         private QuickAccessTab? CurrentPluginTab() =>
-            _model.PluginTab is { } key ? _plugins.Tabs(_model.Where).FirstOrDefault(t => t.Key == key) : null;
+            _model.PluginTab is { } key ? ShownPluginTabs().FirstOrDefault(t => t.Key == key) : null;
 
         /// <summary>
         /// Plugins added or took tabs while the menu is open: the strip is built again in place, on the same tab (or, its
-        /// plugin gone, on the last built-in one).
+        /// plugin gone, on the nearest one before it).
         /// </summary>
         private void OnPluginTabsChanged()
         {

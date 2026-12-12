@@ -122,7 +122,8 @@ namespace Scarlett.Surfaces
             _plugins = plugins;
             _model = new GameMenuViewModel(() => QuickResume.Games, () => _menuState, () => PowerService.Supported, Press,
                 QuickRunningRows, QuickPlayedRows, key => SettingsStore.Data.HiddenGames.Contains(key),
-                where => plugins.Tabs(where).Select(t => t.Key).ToList());
+                where => plugins.Tabs(where, IsTabHidden).Select(t => t.Key).ToList(),
+                () => new QuickTabArrangement(SettingsStore.Data.QuickTabOrder, SettingsStore.Data.QuickTabsHidden));
             // Plugins add and take tabs while the menu is open; the tab on screen is told when it leaves, the page too.
             host.Lifetime.On(() => plugins.TabsChanged += OnPluginTabsChanged, () => plugins.TabsChanged -= OnPluginTabsChanged, "PluginHost.TabsChanged");
             host.Lifetime.Defer(LeavePluginTab, "the plugin tab on screen");
@@ -225,6 +226,9 @@ namespace Scarlett.Surfaces
             }
         }
 
+        /// <summary>Arrange tabs' glyph (Segoe Fluent: Sort), on the System tab's row and the Settings row that opens the page.</summary>
+        internal const string QuickTabsGlyph = "\uE8CB";
+
         // Names live in resources, so they are read on first use: the type can be touched before the app's resources exist.
         private static readonly Lazy<string[]> MenuTabsOnce = new(() => GameMenuEntries.TabsIn(GameMenuViewModel.OverGameContext).Select(MenuTabName).ToArray());
         /// <summary>The in-game menu's tab names, for previews of it (setup).</summary>
@@ -240,7 +244,10 @@ namespace Scarlett.Surfaces
         };
 
         /// <summary>A tab's name in the menu open now: the card (Quick access) names its Performance tab Command Center, after the widget it replaces.</summary>
-        private string TabName(MenuTab tab) => _menuCard && tab == MenuTab.Performance ? MenuText("CommandCenter") : MenuTabName(tab);
+        private string TabName(MenuTab tab) => _menuCard ? CardTabName(tab) : MenuTabName(tab);
+
+        /// <summary>A built-in tab's name on the card (Quick access), where Performance is Command Center: Settings' Arrange tabs page names them so.</summary>
+        internal static string CardTabName(MenuTab tab) => tab == MenuTab.Performance ? MenuText("CommandCenter") : MenuTabName(tab);
         private static readonly (string Id, string Key)[] MenuOverlayStyles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "OverlayRow"), ("compact", "Compact"), ("full", "Full") };
         private static readonly (string Id, string Key)[] MenuOverlayPos = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom-right", "BottomRight") };
 
@@ -2721,7 +2728,8 @@ namespace Scarlett.Surfaces
         /// </summary>
         private double QuickWindowWidth => _menuSidebarWidth + 2 * QuickCardMargin + (_boardPanel != null ? _menuSidebarWidth + QuickCardMargin : 0);
 
-        private static string MenuTabGlyph(MenuTab tab) => tab switch
+        /// <summary>A built-in tab's glyph, in the strip and on Settings' Arrange tabs page.</summary>
+        internal static string MenuTabGlyph(MenuTab tab) => tab switch
         {
             MenuTab.Game => "\uE768",          // Play
             MenuTab.Achievements => "\uE734",  // FavoriteStar
@@ -4604,6 +4612,9 @@ namespace Scarlett.Surfaces
                             _ => _menuRail ? 1 : 0, i => SetGameMenuLayout(i == 1 ? MenuLayout.SideRail : MenuLayout.TopBar),
                             _ => L10n.Get(_menuRail ? "SideRail" : "TopBar"), L10n.Get("MenuLayoutDescription"));
                     Row(body, RowKind.Button, L10n.Get("Settings"), _ => "", () => OpenFromMenu(OpenSettings), null, icon: "");
+                    // Settings → In game → Arrange tabs, opened straight on its page.
+                    Row(body, RowKind.Button, L10n.Get("ArrangeTabs"), _ => "", () => OpenFromMenu(_host.OpenQuickTabsSettings), null,
+                        L10n.Get("ArrangeTabsDescription"), icon: QuickTabsGlyph);
                 });
             }
             if (narrow)

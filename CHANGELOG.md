@@ -42,6 +42,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Quick access shows four tabs at a time.** With more tabs than that (plugin tabs after the built-in ones), the tab
   bar moves along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way; a tap
   on a chevron moves one tab. Plugins can now add up to six tabs in all.
+- **Arrange Quick access's tabs.** **Settings → In game → Arrange tabs** (or the row at the foot of the System tab)
+  lists every tab, Scarlett's and the plugins': A picks one up, Up and Down move it, A puts it down; X hides or shows a
+  tab, and Y resets the order. Game and System always stay, and at least four tabs stay shown. Quick access and the
+  full menu's top bar and side rail all follow the same order.
 
 - **Scrolling under the search bar.** Scrolled, Game Pass's and the Store's shelves drew the games' names a little
   way into the search bar above them, and the Library's covers stopped at the right line while their glow went on up

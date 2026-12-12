@@ -438,6 +438,7 @@ namespace Scarlett.Pages
         internal void ShowShellToast(string text) => ShowToast(text);
 
         void IShellHost.OpenSettings() => OpenSettings();
+        void IShellHost.OpenQuickTabsSettings() => OpenQuickTabsSettings();
 
         void IShellHost.OpenControllerMap(Game? game, bool inGames) => _controllerPages.OpenControllerMap(game, inGames);
 
