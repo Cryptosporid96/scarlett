@@ -390,8 +390,7 @@ namespace Scarlett.Surfaces
         {
             Label = L10n.Get("FanMode"), Glyph = "",
             Detail = L10n.Get(thermal.DescriptionKey),
-            // While the device's own mode runs the fan (a Legion Go's level in one of Lenovo's modes), the row says so.
-            Blocked = () => NeedsPerformanceControl() ?? ((thermal.UnsupportedReasonKey ?? thermal.HeldReasonKey) is { } reason ? L10n.Get(reason) : null),
+            Blocked = () => NeedsPerformanceControl() ?? (thermal.UnsupportedReasonKey is { } reason ? L10n.Get(reason) : null),
             Options = thermal.Choices.Select(choice => L10n.Get(choice.Key)).ToArray(),
             Selected = () => System.Array.FindIndex(thermal.Choices, choice => choice.Id == thermal.Normalize(SettingsStore.Data.FanMode)),
             Choose = i => CommandCenterBridge.Run(new JsonObject { ["t"] = "fanMode", ["v"] = thermal.Choices[i].Id }),

@@ -6176,7 +6176,7 @@ Menu · M    View · V</value>
   
     <comment>PerformanceSettingsRows.cs — the Power levels preset that uses the ROG Ally's 13 / 17 / 25 W (brand name)</comment></data>
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>Sperimentale. Cosa usano Silenzioso, Prestazioni e Turbo. Lenovo: le modalità Silenziosa, Bilanciata e Prestazioni di Lenovo, con la loro ventola. ASUS: 13, 17 e 25 W, come sulla ROG Ally. Cambia un livello qui sotto per impostarne i watt. I livelli di Lenovo cambiano anche il colore del tasto di accensione; quelli ASUS e quelli modificati lo mostrano viola.</value>
+    <value>Sperimentale. Cosa usano Silenzioso, Prestazioni e Turbo. Lenovo: i watt delle modalità Silenziosa, Bilanciata e Prestazioni di Lenovo. ASUS: 13, 17 e 25 W, come sulla ROG Ally. Ogni livello resta esattamente ai suoi watt, senza picchi oltre, nella modalità Personalizzata di Lenovo con la tua modalità ventola. Cambia un livello qui sotto per impostarne i watt. Il tasto di accensione diventa viola.</value>
   
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names</comment></data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
@@ -6191,30 +6191,6 @@ Menu · M    View · V</value>
     <value>Riporta ogni livello ai watt del preset</value>
   
     <comment>PerformanceSettingsRows.cs — line under ResetPowerLevelsTo0</comment></data>
-  <data name="LegionLevelLenovoQuiet" xml:space="preserve">
-    <value>Usa la modalità Silenziosa di Lenovo</value>
-  
-    <comment>LegionPowerLevels.cs — quiet line under a power level's row: it runs as Lenovo's Quiet mode</comment></data>
-  <data name="LegionLevelLenovoBalanced" xml:space="preserve">
-    <value>Usa la modalità Bilanciata di Lenovo</value>
-  
-    <comment>LegionPowerLevels.cs — quiet line under a power level's row: it runs as Lenovo's Balanced mode</comment></data>
-  <data name="LegionLevelLenovoPerformance" xml:space="preserve">
-    <value>Usa la modalità Prestazioni di Lenovo</value>
-  
-    <comment>LegionPowerLevels.cs — quiet line under a power level's row: it runs as Lenovo's Performance mode</comment></data>
-  <data name="LegionLevelCustom" xml:space="preserve">
-    <value>Usa la modalità Personalizzata di Lenovo con questi watt</value>
-  
-    <comment>LegionPowerLevels.cs — quiet line under a power level's row: it runs in Lenovo's Custom mode with Scarlett's watts</comment></data>
-  <data name="LegionFanSetByLenovo" xml:space="preserve">
-    <value>Decide Lenovo</value>
-  
-    <comment>LegionThermal.cs — short value of the Fan mode row and tile while a power level runs in one of Lenovo's modes</comment></data>
-  <data name="LegionFanSetByLenovoNote" xml:space="preserve">
-    <value>La modalità di Lenovo per questo livello di potenza gestisce la ventola. La tua modalità ventola torna quando un livello usa i propri watt.</value>
-  
-    <comment>LegionThermal.cs — why Fan mode can't be changed while a power level runs in one of Lenovo's modes</comment></data>
   <data name="PowerButtonLight" xml:space="preserve">
     <value>Luce del tasto di accensione</value>
   
@@ -6521,19 +6497,15 @@ Menu · M    View · V</value>
   
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment></data>
   <data name="LegionPowerLevelsLenovoChoice" xml:space="preserve">
-    <value>Le modalità Silenziosa, Bilanciata e Prestazioni di Lenovo, come in Legion Space.</value>
+    <value>I watt delle modalità Silenziosa, Bilanciata e Prestazioni di Lenovo.</value>
   
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment></data>
   <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
     <value>13, 17 e 25 W, come sulla ROG Ally.</value>
   
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment></data>
-  <data name="LegionPowerLevelsLenovoPreview" xml:space="preserve">
-    <value>Il firmware di Lenovo gestisce la ventola per ogni modalità e il colore del tasto di accensione indica la modalità, come con Legion Space.</value>
-  
-    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment></data>
-  <data name="LegionPowerLevelsAsusPreview" xml:space="preserve">
-    <value>Funzionano nella modalità Personalizzata di Lenovo con i watt di Scarlett. Il tasto di accensione diventa viola.</value>
+  <data name="LegionPowerLevelsPreview" xml:space="preserve">
+    <value>Ogni livello resta esattamente a questi watt, senza picchi oltre, nella modalità Personalizzata di Lenovo con la tua modalità ventola. Il tasto di accensione diventa viola.</value>
   
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment></data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">

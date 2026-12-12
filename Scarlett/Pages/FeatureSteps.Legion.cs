@@ -207,7 +207,7 @@ namespace Scarlett.Pages
         internal bool WantsLegionPowerLevels => _preview || _controlWasOn || _controlAnswer != false;
 
         /// <summary>
-        /// Lenovo (recommended, Lenovo's own modes) or ASUS (the ROG Ally's watts), each level's watts shown on the right
+        /// Lenovo (recommended, the watts of Lenovo's own modes) or ASUS (the ROG Ally's watts), each level's watts shown on the right
         /// as the choices are browsed. Starts on the preset in use, which is Lenovo's unless it was changed.
         /// </summary>
         private UIElement RenderLegionPowerLevels()
@@ -282,7 +282,7 @@ namespace Scarlett.Pages
                 row.Children.Add(value);
                 column.Children.Add(row);
             }
-            column.Children.Add(OnboardingPage.Text(L10n.Get(preset == LegionPowerLevelRules.Asus ? "LegionPowerLevelsAsusPreview" : "LegionPowerLevelsLenovoPreview"),
+            column.Children.Add(OnboardingPage.Text(L10n.Get("LegionPowerLevelsPreview"),
                 TypeRamp.Body, OnboardingPage.Muted));
             return column;
         }

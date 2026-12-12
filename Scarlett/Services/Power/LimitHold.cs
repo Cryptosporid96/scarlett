@@ -12,11 +12,11 @@ namespace Scarlett.Services.Power
     /// <param name="Limit">The limit Scarlett has written and keeps writing (W).</param>
     /// <param name="LimitSince">When that limit (or the mode or power source with it) was last changed.</param>
     /// <param name="Eligible">
-    /// Whether this moment can say anything: Scarlett controls power on an Ally, a game is in front, on battery, no
+    /// Whether this moment can say anything: Scarlett controls power (an Ally or a Legion Go), a game is in front, no
     /// override (download mode) and no mode switch under way. Anything else starts the watch over.
     /// </param>
     /// <param name="Apu">The APU's power (W), when Windows' energy meter has it.</param>
-    /// <param name="Device">The whole device's draw (W) from the battery sensor, on battery.</param>
+    /// <param name="Device">The whole device's draw (W) from the battery sensor, on battery only (plugged in, the charger supplies part).</param>
     internal readonly record struct DrawSample(DateTime At, int Limit, DateTime LimitSince, bool Eligible, double? Apu, double? Device);
 
     /// <summary>A verdict over a full window: the limit is held, or what was drawn instead.</summary>
@@ -24,9 +24,9 @@ namespace Scarlett.Services.Power
 
     /// <summary>
     /// Whether the power limit Scarlett writes is really held (Callum's X20 drew about 39 W on a 13 W limit). Watches the
-    /// draw over a <see cref="Window"/> and gives a verdict only when every sample in it could tell: a game in front, on
-    /// battery, the limit unchanged and settled for <see cref="Settle"/> (a mode switch, its plan and the first writes take
-    /// a few seconds), and the same kind of reading throughout. The limit's boosts equal the sustained limit on the Allys,
+    /// draw over a <see cref="Window"/> and gives a verdict only when every sample in it could tell: a game in front, a
+    /// reading (the APU's, plugged in or not; the whole device's on battery), the limit unchanged and settled for <see cref="Settle"/> (a mode switch, its plan and the first writes take
+    /// a few seconds), and the same kind of reading throughout. The limit's boosts equal the sustained limit (Allys, Legion Go),
     /// so there is no boost window above it; short spikes are allowed by asking for most samples
     /// (<see cref="OverShare"/>) and the average to be over the limit by a margin: <see cref="ApuMargin"/> for the APU,
     /// <see cref="DeviceMargin"/> for the whole device (screen, memory, storage, fan and radios on top of the APU).
