@@ -51,7 +51,8 @@ namespace Scarlett.Services.Power
         /// <item>the pipe admits SYSTEM, Administrators and the signed-in user only, never the network, and has one
         /// instance, owned by Administrators (Scarlett checks that, so a program that took the name first isn't believed);</item>
         /// <item>it takes a fixed list of requests (<see cref="LegionHelperProtocol"/>), each value checked here against
-        /// this model's range and the firmware's own capability table; there is no request that calls an arbitrary method;</item>
+        /// this model's range and the firmware's own capability table (video memory: an index of the BIOS's own list, read
+        /// for each request); there is no request that calls an arbitrary method, and none restarts the device;</item>
         /// <item>it runs at normal task priority and raises its own process above normal, so a game at a low power limit
         /// can't starve it (and with it the request that would raise the limit);</item>
         /// <item>it keeps its WMI objects (fetched again once when a call on one throws), watches the firmware's mode-change event and the system's resume event, and
@@ -96,6 +97,7 @@ namespace Scarlett.Services.Power
                 $Charge = [uint32]0x{{LenovoFirmware.ChargeLongLife:X8}}
                 $ApuTemp = [uint32]0x{{LenovoFirmware.ApuTemperature:X8}}
                 $FanSpeed = [uint32]0x{{LenovoFirmware.FanSpeed:X8}}
+                $UmaFrame = [uint32]0x{{LenovoFirmware.UmaFrameBufferSize:X8}}
                 $Custom = [uint32]{{LenovoFirmware.ModeCustom}}
 
                 # One firmware object per class, kept for the life of the helper: fetching one is the slow part of a call.
@@ -235,6 +237,17 @@ namespace Scarlett.Services.Power
                     try { Write-Light $brightness $state } catch { Forget $LightClass; Write-Light $brightness $state }
                 }
 
+                # Video memory, as Legion Space sets it: the BIOS's UMA frame buffer size, stored as an index into the sizes its
+                # {{LegionVideoMemory.ListClass}} row lists (MB), applied at the next start. Only an index of that row,
+                # read from the firmware for each request, is ever written; the restart is Scarlett's to offer, never done here.
+                function Uma-Row {
+                    $row = $null
+                    try { $row = Get-WmiObject -Namespace root\WMI -Query 'SELECT * FROM {{LegionVideoMemory.ListClass}} WHERE Setup_ID = {{LenovoFirmware.UmaFrameBufferSize}}' | Select-Object -First 1 } catch { }
+                    if (-not $row -or $null -eq $row.Option_value -or @($row.Option_value).Count -lt 1) { throw '{{LegionVideoMemory.NoSetting}}' }
+                    $row
+                }
+                function Uma-Sizes($row) { (@($row.Option_value) | ForEach-Object { [string][uint32]$_ }) -join ',' }
+
                 function Check([bool]$ok) { if (-not $ok) { throw 'bad request' } }
 
                 function Answer([string]$line) {
@@ -317,6 +330,19 @@ namespace Scarlett.Services.Power
                                     $now = '-'
                                     try { $after = @(Get-Light); $now = [string]$after[1] } catch { }
                                     "ok light power $now was $($light[1])"
+                                }
+                            }
+                            'vram' {
+                                Check ($n -eq 1 -or ($n -eq 2 -and $words[1] -match '^\d{1,2}$'))
+                                $uma = Uma-Row
+                                $sizes = Uma-Sizes $uma
+                                if ($n -eq 1) { "ok vram index $(Try-Feature $UmaFrame) sizes $sizes" }
+                                else {
+                                    $index = [int]$words[1]
+                                    Check ($index -lt @($uma.Option_value).Count -and $index -ge [int]$uma.Min_Value -and $index -le [int]$uma.Max_Value)
+                                    $was = Get-Feature $UmaFrame
+                                    Set-Feature $UmaFrame ([uint32]$index)
+                                    "ok vram index $(Try-Feature $UmaFrame) was $was sizes $sizes"
                                 }
                             }
                             'sensors' { Check ($n -eq 1); "ok sensors apu $(Try-Feature $ApuTemp) fan $(Try-Feature $FanSpeed)" }

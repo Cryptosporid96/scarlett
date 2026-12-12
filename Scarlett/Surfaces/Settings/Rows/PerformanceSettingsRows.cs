@@ -205,15 +205,39 @@ namespace Scarlett.Surfaces
         /// <summary>The size stored for the next start when Settings first read it this run, null until then: what is in use now, unless changed before.</summary>
         private static long? _videoMemoryFirstRead;
 
-        /// <summary>The device's video memory, read again for this build of Settings, where the firmware has it; null otherwise.</summary>
-        private static Services.Devices.IGraphicsMemory? ShownGraphicsMemory()
+        /// <summary>Settings follows reads of video memory that finish in the background (a Legion's, through its helper).</summary>
+        private bool _watchingVideoMemory;
+
+        /// <summary>What the last build showed of video memory (whether it was there, and its sizes): a read that changes it builds Settings again.</summary>
+        private string? _videoMemoryShown;
+
+        /// <summary>
+        /// The device's video memory, read again for this build of Settings, where the firmware has it; null otherwise.
+        /// Where the read finishes in the background, the row comes (or goes) when it does.
+        /// </summary>
+        private Services.Devices.IGraphicsMemory? ShownGraphicsMemory()
         {
             if (Services.Devices.Handheld.Current.GraphicsMemory is not { } memory) return null;
+            if (!_watchingVideoMemory)
+            {
+                _watchingVideoMemory = true;
+                var ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+                memory.Changed += () => ui?.TryEnqueue(() =>
+                {
+                    // The sizes are the row's options and its presence is the build's: those need a new build, the stored size only a refresh.
+                    if (VideoMemoryShownKey(memory) != _videoMemoryShown) Settings.Rebuild();
+                    else Settings.Refresh();
+                });
+            }
             memory.Refresh();
+            _videoMemoryShown = VideoMemoryShownKey(memory);
             if (!memory.Available) return null;
             _videoMemoryFirstRead ??= memory.StoredMb;
             return memory;
         }
+
+        private static string VideoMemoryShownKey(Services.Devices.IGraphicsMemory memory) =>
+            memory.Available ? string.Join(",", memory.ChoicesMb) : "";
 
         /// <summary>
         /// Video memory: the sizes the firmware offers, the one stored for the next start ticked (none while it reads as
@@ -246,15 +270,26 @@ namespace Scarlett.Surfaces
 
         private static string VideoMemorySize(long megabytes) => megabytes == 0 ? L10n.Get("VideoMemoryAuto") : VideoMemoryRules.Size(megabytes);
 
+        /// <summary>A size is being written (a Legion's helper can take seconds): another choice meanwhile does nothing.</summary>
+        private bool _videoMemoryWriting;
+
         /// <summary>
         /// Write a size (the one stored already does nothing). Refused: an error, and the row shows what the firmware reads.
         /// Taken: a question offers to restart the device now, naming the games that close with it; no leaves the size for
         /// the next start, which the row's note says.
         /// </summary>
-        private void ChooseVideoMemory(Services.Devices.IGraphicsMemory memory, long megabytes)
+        private async void ChooseVideoMemory(Services.Devices.IGraphicsMemory memory, long megabytes)
         {
-            if (memory.StoredMb == megabytes) return;
-            bool taken = memory.Set(megabytes);
+            if (memory.StoredMb == megabytes || _videoMemoryWriting) return;
+            bool taken;
+            _videoMemoryWriting = true;
+            try { taken = await memory.Set(megabytes); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[VideoMemory] {megabytes} MB not written: {ex.GetType().Name} {ex.Message}");
+                taken = false;
+            }
+            finally { _videoMemoryWriting = false; }
             Settings.Refresh();
             if (!taken)
             {

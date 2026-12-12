@@ -4,8 +4,8 @@ using System.Globalization;
 using System.Linq;
 
 // What Scarlett and its elevated Legion helper (LegionScripts.HelperScript) say to each other, and the values it writes
-// for the fan, the charge limit, the power button light and the readings. Pure: no WMI, no pipe, so the tests can check
-// every line.
+// for the fan, the charge limit, the power button light, video memory and the readings. Pure: no WMI, no pipe, so the
+// tests can check every line.
 // The helper's design (a service answering one line per request on a named pipe, the firmware's mode-change event, the
 // fan table's layout and the Go S's factory curve) follows GoPilot by Daniel Lavía, MIT:
 // https://github.com/dlavia/GoPilot (src/GoSPanel.Service: PipeServer.cs, CommandRouter.cs, LenovoWmi.cs, FanCurve.cs).
@@ -14,14 +14,14 @@ namespace Scarlett.Services.Devices
     /// <summary>
     /// The helper's protocol, version <see cref="Version"/>. One line each way, ASCII words separated by single spaces:
     /// <code>
-    /// on connecting      helper:  hello scarlett-legion-helper 4
+    /// on connecting      helper:  hello scarlett-legion-helper 5
     /// a request          Scarlett: 17 state
     /// its answer         helper:  17 ok state mode 255 spl 15 sppt 15 fppt 15 full 0     ("17 error …" when refused)
     /// a firmware event   helper:  event mode 3   /   event resume
     /// </code>
     /// An answer is "ok", the request's verb, then name/value pairs ("-" for a value that couldn't be read). The requests:
     /// <list type="table">
-    /// <item><term>version</term><description>ok version is 4 (the helper's own version)</description></item>
+    /// <item><term>version</term><description>ok version is 5 (the helper's own version)</description></item>
     /// <item><term>state</term><description>mode, the three limits, full fan speed</description></item>
     /// <item><term>caps</term><description>the sustained limit's range in Custom, and its default in Quiet, Balanced and Performance</description></item>
     /// <item><term>mode [1|2|3]</term><description>read, or set one of Lenovo's own modes (never Custom: that is "watts")</description></item>
@@ -32,6 +32,7 @@ namespace Scarlett.Services.Devices
     /// <item><term>fanreset</term><description>the factory curve back (Custom mode entered again), same models only</description></item>
     /// <item><term>charge 0|1</term><description>the 80% charge limit off or on</description></item>
     /// <item><term>light [0|1]</term><description>read, or switch off or on and read back, the power button light (since 4: <see cref="LegionLight"/>)</description></item>
+    /// <item><term>vram [N]</term><description>read the video memory index and the BIOS's sizes, or store index N (one of those sizes, from the next start) and read it back (since 5: <see cref="LegionVideoMemory"/>)</description></item>
     /// <item><term>sensors</term><description>APU temperature and fan speed</description></item>
     /// <item><term>quit</term><description>the helper ends</description></item>
     /// </list>
@@ -45,13 +46,16 @@ namespace Scarlett.Services.Devices
         /// <item>2: the first to serve the pipe.</item>
         /// <item>3: runs at normal task priority and above-normal process priority, and keeps its firmware objects.</item>
         /// <item>4: "light", the power button light (<see cref="LightVersion"/>).</item>
+        /// <item>5: "vram", the BIOS's video memory size (<see cref="VideoMemoryVersion"/>).</item>
         /// </list>
         /// A device with an older pipe helper keeps using it for what it takes and is offered the handoff again, which
         /// renews it; a request it lacks waits until then (LegionLink.UnavailableReasonKeyFor).
         /// </summary>
-        internal const int Version = 4;
+        internal const int Version = 5;
         /// <summary>The first helper that answers "light".</summary>
         internal const int LightVersion = 4;
+        /// <summary>The first helper that answers "vram".</summary>
+        internal const int VideoMemoryVersion = 5;
         /// <summary>The first helper that serves the pipe: every version from it on speaks this protocol.</summary>
         internal const int FirstPipeVersion = 2;
         internal const string PipeName = "ScarlettLegionHelper";
@@ -60,7 +64,7 @@ namespace Scarlett.Services.Devices
         internal const string Greeting = "hello scarlett-legion-helper ";
         /// <summary>Seconds the helper waits for a client before it ends by itself.</summary>
         internal const int IdleSeconds = 60;
-        /// <summary>Longest request line the helper reads.</summary>
+        /// <summary>Longest request line the helper reads (answers aren't limited: "vram" answers with the BIOS's whole list).</summary>
         internal const int MaxLine = 200;
 
         /// <summary>
@@ -251,6 +255,93 @@ namespace Scarlett.Services.Devices
 
         /// <summary>The firmware said it has no lighting interface: this device has no light Scarlett can switch.</summary>
         internal static bool Missing(string? answer) => answer == "error " + NoInterface;
+    }
+
+    /// <summary>
+    /// The BIOS's video memory (UMA frame buffer) on a Legion Go, as Legion Space sets it (traced on a Go 2, BIOS RRCN16WW,
+    /// 2026-12-12): LENOVO_OTHER_METHOD's GetFeatureValue / SetFeatureValue with feature
+    /// <see cref="Power.LenovoFirmware.UmaFrameBufferSize"/>, whose value is an index into the sizes (MB, Option_value)
+    /// of the <see cref="ListClass"/> row with that Setup_ID; a Go 2 lists 18, 512 MB to 24 GB, and no Auto. A stored
+    /// index applies at the next start. Only an index of that list, as the firmware gives it when asked, is ever written.
+    /// <code>
+    /// vram       ok vram index 12 sizes 512,1024,2048,…,16384,24576
+    /// vram 11    ok vram index 11 was 12 sizes 512,1024,2048,…,16384,24576    (the index read back after the write, then the one before)
+    /// </code>
+    /// "-" for an index that couldn't be read. The firmware without the row answers "error no video memory setting".
+    /// </summary>
+    internal static class LegionVideoMemory
+    {
+        /// <summary>The data class whose row lists the sizes, Setup_ID = the feature id.</summary>
+        internal const string ListClass = "LENOVO_REPORT_DIRECT_BIOS_DATA";
+        /// <summary>The error the helper and LegionDirect answer when the firmware has no video memory setting.</summary>
+        internal const string NoSetting = "no video memory setting";
+        /// <summary>Largest index a request carries (two digits): what the helper takes.</summary>
+        internal const int MaxIndex = 99;
+
+        /// <summary>What an answer to "vram" says: the index stored (null: not read), the sizes in MB in the firmware's order, and the index before a write.</summary>
+        internal sealed record Reading(uint? Index, IReadOnlyList<long> Megabytes, uint? Was);
+
+        /// <summary>"vram" reads; "vram N" stores index N, then reads it back.</summary>
+        internal static string Request(int? index) =>
+            index is int i ? "vram " + i.ToString(CultureInfo.InvariantCulture) : "vram";
+
+        /// <summary>The answer to "vram": the index read (null: not read) and the sizes.</summary>
+        internal static string ReadAnswer(uint? index, IReadOnlyList<long> megabytes) =>
+            $"ok vram index {Text(index)} sizes {Sizes(megabytes)}";
+
+        /// <summary>The answer to "vram N": the index read back (null: not read), the one before, and the sizes.</summary>
+        internal static string SetAnswer(uint? index, uint was, IReadOnlyList<long> megabytes) =>
+            $"ok vram index {Text(index)} was {Text(was)} sizes {Sizes(megabytes)}";
+
+        private static string Text(uint? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "-";
+
+        private static string Sizes(IReadOnlyList<long> megabytes) =>
+            megabytes.Count == 0 ? "-" : string.Join(",", megabytes.Select(mb => mb.ToString(CultureInfo.InvariantCulture)));
+
+        /// <summary>
+        /// An answer to "vram" or "vram N", or null for anything else (an error, no answer). Its sizes are empty when the
+        /// list doesn't read as whole positive numbers.
+        /// </summary>
+        internal static Reading? Parse(string? answer)
+        {
+            if (answer == null || !answer.StartsWith("ok vram ", StringComparison.Ordinal)) return null;
+            var values = LegionHelperProtocol.Values(answer);
+            return new Reading(LegionHelperProtocol.Number(values, "index"),
+                values.TryGetValue("sizes", out var list) ? ParseSizes(list) : Array.Empty<long>(),
+                LegionHelperProtocol.Number(values, "was"));
+        }
+
+        private static long[] ParseSizes(string list)
+        {
+            var parts = list.Split(',');
+            var sizes = new long[parts.Length];
+            for (int i = 0; i < parts.Length; i++)
+                if (!long.TryParse(parts[i], NumberStyles.None, CultureInfo.InvariantCulture, out sizes[i]) || sizes[i] <= 0)
+                    return Array.Empty<long>();
+            return sizes;
+        }
+
+        /// <summary>The firmware said it has no video memory setting: the row isn't offered on this device.</summary>
+        internal static bool Missing(string? answer) => answer == "error " + NoSetting;
+
+        /// <summary>The size (MB) at a stored index, or null when the index isn't one of the list's.</summary>
+        internal static long? MegabytesAt(IReadOnlyList<long> megabytes, uint? index) =>
+            index is uint i && i < megabytes.Count ? megabytes[(int)i] : null;
+
+        /// <summary>The index to write for a size: its place in the list the firmware gave, or null when it isn't one of them.</summary>
+        internal static int? IndexFor(IReadOnlyList<long> megabytes, long size)
+        {
+            for (int i = 0; i < megabytes.Count && i <= MaxIndex; i++)
+                if (megabytes[i] == size) return i;
+            return null;
+        }
+
+        /// <summary>
+        /// An index the firmware takes, as the helper checks it: one of its list's (<paramref name="count"/> sizes) and inside
+        /// the row's own Min_Value..Max_Value.
+        /// </summary>
+        internal static bool ValidIndex(int index, int count, uint min, uint max) =>
+            index >= 0 && index <= MaxIndex && index < count && index >= min && index <= max;
     }
 
     /// <summary>Readings that make sense; anything else is no reading.</summary>

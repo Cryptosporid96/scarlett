@@ -162,6 +162,13 @@ namespace Scarlett.Services.Power
         internal const uint ChargeLongLife = 0x03010001;
         /// <summary>The APU's temperature (°C): GoPilot's ApuTempId. Read on a Go 2 too (50–54 °C, 2026-12-11).</summary>
         internal const uint ApuTemperature = 0x05040000;
+        /// <summary>
+        /// The BIOS's UMA frame buffer size (video memory), device byte 0D ("direct BIOS"), as Legion Space reads and writes
+        /// it (LegionOSSetting.dll's LNGetDirectBIOSRAM / LNSetDirectBIOSRAM): its value is an index into the sizes the
+        /// LENOVO_REPORT_DIRECT_BIOS_DATA row with this Setup_ID lists, never megabytes, and it applies at the next start.
+        /// Read 12 (12 GB) on a Go 2, 2026-12-12.
+        /// </summary>
+        internal const uint UmaFrameBufferSize = 0x0D010201;
     }
 
     internal enum LegionControllerKind

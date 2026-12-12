@@ -16,6 +16,7 @@ namespace Scarlett.Tests
         [InlineData("# Scarlett Legion helper, protocol 2", 2)]
         [InlineData("\uFEFF# Scarlett Legion helper, protocol 3", 3)]
         [InlineData("# Scarlett Legion helper, protocol 4", 4)]
+        [InlineData("# Scarlett Legion helper, protocol 5", 5)]
         [InlineData("# Scarlett Legion helper, protocol x", 0)]
         public void TellsTheHelpersApartByTheirFirstLine(string? line, int? version) =>
             Assert.Equal(version, LegionHelperProtocol.VersionOf(line));
