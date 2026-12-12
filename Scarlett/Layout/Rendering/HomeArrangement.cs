@@ -22,15 +22,12 @@ namespace Scarlett.Layout.Rendering
     /// layout can't be used, each problem is logged once under [Layout] and Home is arranged by
     /// <see cref="HomeLayout.LastResort"/>, so it still works. The time it took is logged as "[Layout] home: … ms".
     /// Home is then drawn again from the theme this start draws when it isn't Scarlett Default, and in Debug builds from
-    /// the development theme of docs/layout-renderer.md's proof when it is switched (<see cref="ArrangeTheme"/>).
+    /// the dev-theme file's package when F9 switches it (<see cref="ArrangeTheme"/>).
     /// </summary>
     internal static class HomeArrangement
     {
         /// <summary>How Scarlett Default's files are named in the app's resources (Scarlett.csproj). The shell reads them too.</summary>
         public const string ResourcePrefix = "Scarlett.Themes.scarlett.default/";
-
-        /// <summary>The development theme: Home as a list of games with a details pane (Debug builds only).</summary>
-        public const string DevListHome = "scarlett.dev.list-home";
 
         /// <summary>
         /// Moves Home's parts out of <paramref name="homeView"/> into the layout's tree, which then fills it, with

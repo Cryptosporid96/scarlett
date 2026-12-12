@@ -22,7 +22,7 @@ namespace Scarlett.Tests
         [MemberData(nameof(ThemeSchemaTests.BundledThemes), MemberType = typeof(ThemeSchemaTests))]
         public void ABundledThemeChecksAsScarlettLoadsIt(string id)
         {
-            string folder = Path.Combine(ThemeSchemaTests.RepoRoot(), "Scarlett", "Themes", id);
+            string folder = ThemeSchemaTests.BundledFolder(id);
             var checkedByTool = ThemeCheck.CheckFolder(folder, Official);
             var loadedByScarlett = ThemeLoader.LoadAndValidate(new FolderPackageFiles(folder), Official);
 

@@ -35,6 +35,15 @@ namespace Scarlett.Tests
 
         internal static string BladesPackageFolder() => Path.Combine(RepoRoot(), "Scarlett", "Themes", OfficialThemes.BladesId);
 
+        /// <summary>
+        /// A development package that lives only with the tests (Fixtures/Themes): Home as a list with a details pane,
+        /// a layout of each page of its own, colours, templates. It proves what a theme other than Scarlett Default can
+        /// do; the app ships no development package.
+        /// </summary>
+        internal static string ListFixtureFolder() => Path.Combine(RepoRoot(), "Scarlett.Tests", "Fixtures", "Themes", ListFixtureId);
+
+        internal const string ListFixtureId = "scarlett.dev.list-home";
+
         // ── Scarlett Default ─────────────────────────────────────────────────
 
         [Fact]

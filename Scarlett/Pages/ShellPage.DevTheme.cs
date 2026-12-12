@@ -87,9 +87,9 @@ namespace Scarlett.Pages
 #endif
         }
 
-        /// <summary>F9: Scarlett Default and the dev-theme file's package (the list Home when it names none) in turn.</summary>
+        /// <summary>F9: Scarlett Default and the dev-theme file's package (Blades when it names none) in turn.</summary>
         private void ToggleDevTheme() =>
-            ApplyDevTheme(_devTheme != null ? ThemeLoader.DefaultId : NotDefault(DevPreview.Theme) ?? HomeArrangement.DevListHome, keepCursor: true);
+            ApplyDevTheme(_devTheme != null ? ThemeLoader.DefaultId : NotDefault(DevPreview.Theme) ?? OfficialThemes.BladesId, keepCursor: true);
 
         private static string? NotDefault(string? id) => string.IsNullOrEmpty(id) || id == ThemeLoader.DefaultId ? null : id;
 

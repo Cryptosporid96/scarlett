@@ -53,7 +53,7 @@ appears twice in one JSON object is an error (the later one is used).
 | `schemaVersion` | whole number | must be `1` |
 | `kind` | text | must be `"theme"` |
 | `apiVersion` | whole number | must be `1` |
-| `id` | text | a lowercase reverse-DNS name: at least two parts joined by dots, each part lowercase letters and digits in groups joined by single hyphens (`example.midnight`, `scarlett.dev.list-home`) |
+| `id` | text | a lowercase reverse-DNS name: at least two parts joined by dots, each part lowercase letters and digits in groups joined by single hyphens (`example.midnight`, `scarlett.blades`) |
 | `name` | text | not empty; the name shown for the theme |
 | `version` | text | not empty, such as `"1.0.0"` (not checked further) |
 | `theme` | text | the path of the theme definition, normally `"theme.json"` |
@@ -1535,7 +1535,7 @@ walked on screen.
 ## 8. A complete small example
 
 A theme that moves the header to the bottom of the screen, puts the footer's hints at the top right, and changes a few
-token values. Its `shell.json` and tokens are the development theme's (`Scarlett/Themes/scarlett.dev.list-home/`);
+token values. Its `shell.json` and tokens are the tests' list fixture's (`Scarlett.Tests/Fixtures/Themes/scarlett.dev.list-home/`);
 the rest is inherited from Scarlett Default.
 
 `manifest.json`:
