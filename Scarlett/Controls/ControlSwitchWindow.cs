@@ -27,8 +27,8 @@ namespace Scarlett.Controls
         private enum StepState { Pending, Current, Done, Failed }
 
         private static Color Accent => Palette.Accent;
-        private static readonly Color Failure = Palette.DangerText;
-        private static readonly SolidColorBrush Muted = new(Palette.TextTertiary);
+        private static Color Failure => Palette.DangerText;
+        private static SolidColorBrush Muted => Palette.SharedPaint(Palette.TextTertiary);
 
         private readonly (string Label, string? Help)[] _steps;
         private readonly List<(Grid Icon, TextBlock Text)> _lines = new();

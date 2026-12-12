@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Switching themes back leaves no old colours behind.** Settings' tiles, the game page's buttons, the controller
+  pages and a few others kept the colours of the theme in use when they were first drawn (a theme's purple stayed after
+  going back to Scarlett Default); they now take the colours in use each time a screen is built.
+
 - **The Library in Blades.** Between Blades' blades the Library is narrower than its six columns of covers need, so
   it drew four while the cursor counted six: Down went to the wrong cover, and after a few rows the Library could
   stop answering. Its grid now shows the columns that fit (five on a 16:10 handheld), and the cursor moves by them.

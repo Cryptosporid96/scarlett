@@ -68,9 +68,9 @@ namespace Scarlett.Surfaces
     {
         private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
-        private static readonly SolidColorBrush XboxGreen = new(Palette.XboxGreen);
-        private static readonly SolidColorBrush PlayWhite = new(Palette.ButtonPrimary);
-        private static readonly SolidColorBrush Ink = new(Palette.Background);
+        private static SolidColorBrush XboxGreen => Palette.SharedPaint(Palette.XboxGreen);
+        private static SolidColorBrush PlayWhite => Palette.SharedPaint(Palette.ButtonPrimary);
+        private static SolidColorBrush Ink => Palette.SharedPaint(Palette.Background);
 
         private readonly IShellHost _host;
         private readonly ContributionRegistry _registry;
