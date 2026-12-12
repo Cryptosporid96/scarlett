@@ -22,6 +22,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   pages and a few others kept the colours of the theme in use when they were first drawn (a theme's purple stayed after
   going back to Scarlett Default); they now take the colours in use each time a screen is built.
 
+- **SteamGridDB banners for games without an official one.** With a SteamGridDB key (**Settings → Accounts**), a
+  game with no official banner (from Steam or the Microsoft Store) now gets the most popular SteamGridDB hero, on
+  Home and on its game page. Animated heroes, blurred ones, ones smaller than 1920 pixels wide, and ones marked
+  adult, joke or flashing are left out. A game from another store or added by hand is matched by its title, and only
+  when exactly one SteamGridDB game has that name. Scarlett looks for every game's banner in the background a minute
+  after it starts, one game at a time, and pauses while a game is in front. A banner never changes by itself: once a
+  game has one, it only changes when you pick new art for it or use **Re-download artwork**.
 - **The Library in Blades.** Between Blades' blades the Library is narrower than its six columns of covers need, so
   it drew fewer columns than the cursor counted: Down went to the wrong cover, and after a few rows the Library could
   stop answering. Its grid now shows the columns that fit (five on a 16:10 handheld), with a little room to spare so
