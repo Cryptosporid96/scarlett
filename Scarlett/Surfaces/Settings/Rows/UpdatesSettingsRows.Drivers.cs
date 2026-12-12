@@ -1,10 +1,6 @@
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
 using Scarlett.Services;
 using Scarlett.Services.Drivers;
-using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -14,14 +10,16 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// Settings → Updates and about → Drivers, on a ROG Ally or Legion Go (<see cref="DriverUpdates"/>): the newer
-    /// drivers found, each installed when chosen, a newer BIOS as a link only, and the drivers kept before updates, which
-    /// can be put back. While one installs a full-screen card covers Scarlett (the screen may go dark), and afterwards
-    /// Scarlett asks before restarting: it never restarts by itself.
+    /// drivers found, each installed when chosen or all at once, a newer BIOS as a link only, and the drivers kept before
+    /// updates, which can be put back. Installs run in the background (the user's ruling 2026-12-12, in place of a
+    /// full-screen card): each row shows its own driver's step with a spinner, the page can be left and opened again, and
+    /// a toast says how it ended. Scarlett asks before restarting: it never restarts by itself.
     /// </summary>
     internal sealed partial class UpdatesSettingsRows
     {
         private const string GlyphDriver = "";
         private PadPanel? _driversPage;
+        private bool _driversRefreshQueued;
 
         /// <summary>The Drivers row, only on a handheld whose maker's catalog Scarlett reads.</summary>
         private PadRow[] DriverRows() => !DriverUpdates.Supported ? Array.Empty<PadRow>() : new PadRow[]
@@ -30,56 +28,95 @@ namespace Scarlett.Surfaces
                 Value = DriversStatus, OpensPage = true, Invoke = OpenDriversPage },
         };
 
-        private static string DriversStatus() => DriverUpdates.Status switch
-        {
-            DriverUpdates.State.Checking => L10n.Get("CheckingForDriverUpdates"),
-            DriverUpdates.State.Available => L10n.Format("DriverUpdatesCount0", DriverUpdates.Offers.Count),
-            DriverUpdates.State.UpToDate => L10n.Get("UpToDate"),
-            DriverUpdates.State.Failed => L10n.Get("CouldntCheck"),
-            _ => L10n.Get("NotCheckedYet"),
-        };
+        private static string DriversStatus() =>
+            DriverUpdates.Installing ? L10n.Get("DriversInstalling")
+            : DriverUpdates.Status switch
+            {
+                DriverUpdates.State.Checking => L10n.Get("CheckingForDriverUpdates"),
+                DriverUpdates.State.Available => L10n.Format("DriverUpdatesCount0", DriverUpdates.Offers.Count),
+                DriverUpdates.State.UpToDate => L10n.Get("UpToDate"),
+                DriverUpdates.State.Failed => L10n.Get("CouldntCheck"),
+                _ => L10n.Get("NotCheckedYet"),
+            };
 
         private void OpenDriversPage()
         {
             var page = new PadPanel(PanelSide.Full, L10n.Get("UpdatesAndAbout"), L10n.Get("Drivers"), settingsRows: true);
             _driversPage = page;
-            Action changed = () => page.DispatcherQueue.TryEnqueue(() => { if (_driversPage == page) FillDriversPage(page); });
+            // The list changed (a check, an install ended): rows again, the focus kept where it was.
+            Action changed = () => page.DispatcherQueue.TryEnqueue(() => { if (_driversPage == page) FillDriversPage(page, keepFocus: true); });
+            // A row's step changed: the rows redrawn as they are, at most once per pass of the UI thread.
+            Action progress = () =>
+            {
+                if (_driversRefreshQueued) return;
+                _driversRefreshQueued = true;
+                page.DispatcherQueue.TryEnqueue(() => { _driversRefreshQueued = false; if (_driversPage == page) page.List.RefreshValues(); });
+            };
             DriverUpdates.Changed += changed;
-            page.Closed += () => { DriverUpdates.Changed -= changed; if (_driversPage == page) _driversPage = null; };
-            FillDriversPage(page);
+            DriverUpdates.Progress += progress;
+            page.Closed += () =>
+            {
+                DriverUpdates.Changed -= changed;
+                DriverUpdates.Progress -= progress;
+                if (_driversPage == page) _driversPage = null;
+            };
+            FillDriversPage(page, keepFocus: false);
             Settings.OpenPage(page, L10n.Get("Drivers"), L10n.Get(DriverUpdates.Maker == DriverSource.Lenovo ? "DriversSourcesLenovo" : "DriversSourcesAsus"));
             if (DriverUpdates.Status == DriverUpdates.State.NotChecked) _ = DriverUpdates.CheckAsync();
         }
 
-        private void FillDriversPage(PadPanel page)
+        private void FillDriversPage(PadPanel page, bool keepFocus)
         {
             var rows = new List<PadRow>
             {
                 new() { Label = L10n.Get("CheckForDriverUpdates"), Glyph = "", Value = DriversStatus,
                     Detail = DriverUpdates.CheckedAt is { } at ? L10n.Format("DriversLastChecked0", at.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)) : null,
-                    Blocked = () => DriverUpdates.Status == DriverUpdates.State.Checking || DriverUpdates.Installing ? L10n.Get("CheckingForDriverUpdates") : null,
+                    Blocked = () => DriverUpdates.Status == DriverUpdates.State.Checking ? L10n.Get("CheckingForDriverUpdates")
+                        : DriverUpdates.Installing ? L10n.Get("DriverBlockedBusy") : null,
                     Invoke = () => _ = DriverUpdates.CheckAsync(force: true) },
             };
-
-            var offers = DriverUpdates.Offers;
-            // The graphics driver's version even when nothing newer is offered for it, so "no update" can be checked.
-            if (DriverUpdates.Graphics is { Version: { } gpu } && !offers.Any(o => o.Package.Kind == DriverKind.Graphics))
+            if (DriverUpdates.RestartPending)
                 rows.Add(new()
                 {
-                    Label = L10n.Get("GraphicsDriver"), Glyph = "\uE7F4", Fact = true, Value = () => gpu,
+                    Label = L10n.Get("RestartToFinishDrivers"), Glyph = "", Value = () => L10n.Get("RestartNow"),
+                    Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("RestartToFinishDriver"), L10n.Get("RestartNow"), PowerActions.Restart),
+                });
+
+            var offers = DriverUpdates.Offers;
+            var done = DriverUpdates.Done;
+            // The graphics driver's version even when nothing newer is offered for it, so "no update" can be checked.
+            if (DriverUpdates.Graphics is { Version: { } gpu } && !offers.Concat(done).Any(o => o.Package.Kind == DriverKind.Graphics))
+                rows.Add(new()
+                {
+                    Label = L10n.Get("GraphicsDriver"), Glyph = "", Fact = true, Value = () => gpu,
                     Detail = L10n.Get(DriverUpdates.Maker == DriverSource.Lenovo ? "GraphicsDriverNewestLenovo" : "GraphicsDriverNewestAsus"),
                 });
-            if (offers.Count > 0)
+            if (offers.Count + done.Count > 0)
             {
                 rows.Add(PadRow.Section(L10n.Get("DriverUpdatesSection")));
-                foreach (var offer in offers)
+                if (offers.Count >= 2)
                     rows.Add(new()
                     {
-                        Label = offer.Package.Title, Glyph = GlyphDriver, Detail = OfferDetail(offer),
-                        Value = () => L10n.Get("Install"),
-                        Blocked = () => BlockText(DriverUpdates.Block()),
-                        Invoke = () => ConfirmInstall(offer),
+                        Label = L10n.Get("InstallAll"), Glyph = GlyphDriver, Detail = L10n.Format("InstallAllDetail0", offers.Count),
+                        Value = () => DriverUpdates.Installing ? L10n.Get("DriverStateInstalling") : "",
+                        Busy = () => DriverUpdates.Installing,
+                        Blocked = () => DriverUpdates.Installing ? null : BlockText(DriverUpdates.Block()),
+                        Invoke = () =>
+                        {
+                            if (DriverUpdates.Installing) return;
+                            StartInstall(DriverUpdates.Offers);
+                        },
                     });
+                foreach (var offer in offers) rows.Add(OfferRow(offer));
+                foreach (var offer in done)
+                {
+                    string key = offer.Key;
+                    rows.Add(new()
+                    {
+                        Label = offer.Package.Title, Glyph = "", Fact = true, Detail = DriverMatching.ShownVersion(offer.Package),
+                        Value = () => StepText(DriverUpdates.StateOf(key), L10n.Get("DriverStateInstalled")),
+                    });
+                }
             }
 
             if (DriverUpdates.Bios is { } bios)
@@ -99,19 +136,93 @@ namespace Scarlett.Surfaces
             {
                 rows.Add(PadRow.Section(L10n.Get("KeptDrivers")));
                 foreach (var k in kept)
+                {
+                    string key = DriverUpdates.KeptKey(k);
                     rows.Add(new()
                     {
                         Label = k.Device.Length > 0 ? k.Device : k.Title, Glyph = "",
                         Detail = L10n.Format("KeptDriverDetail01", k.Version, k.ReplacedBy),
-                        Value = () => L10n.Get("PutBack"),
-                        Blocked = () => BlockText(DriverUpdates.Block()),
-                        Invoke = () => ConfirmRollBack(k),
+                        Value = () => StepText(DriverUpdates.StateOf(key), L10n.Get("PutBack")),
+                        Busy = () => Spinning(DriverUpdates.StateOf(key)),
+                        Note = () => FailedText(DriverUpdates.StateOf(key)),
+                        Blocked = () => Running(DriverUpdates.StateOf(key)) ? null : BlockText(DriverUpdates.Block()),
+                        Invoke = () => { if (!Running(DriverUpdates.StateOf(key))) ConfirmRollBack(k); },
                     });
+                }
             }
 
             rows.Add(new() { Label = L10n.Get("DriversNote"), Glyph = "", Fact = true });
-            page.List.SetRows(rows);
+            page.List.SetRows(rows, keepFocus ? Math.Max(0, page.List.Index) : 0);
         }
+
+        /// <summary>A newer driver: Install, or where its install is, with a spinner while it runs.</summary>
+        private PadRow OfferRow(DriverOffer offer)
+        {
+            string key = offer.Key;
+            return new()
+            {
+                Label = offer.Package.Title, Glyph = GlyphDriver, Detail = OfferDetail(offer),
+                Value = () => StepText(DriverUpdates.StateOf(key), L10n.Get("Install")),
+                Busy = () => Spinning(DriverUpdates.StateOf(key)),
+                Note = () => FailedText(DriverUpdates.StateOf(key)),
+                // A row whose driver is in the install running stays focusable, to read its step.
+                Blocked = () => Running(DriverUpdates.StateOf(key)) ? null : BlockText(DriverUpdates.Block()),
+                Invoke = () => { if (!Running(DriverUpdates.StateOf(key))) StartInstall(new[] { offer }); },
+            };
+        }
+
+        private void StartInstall(IReadOnlyList<DriverOffer> offers)
+        {
+            if (BlockText(DriverUpdates.Block()) is { } reason) { Host.ShowToast(reason); return; }
+            // No question first: Windows' administrator prompt is the one.
+            if (!DriverUpdates.Install(offers)) Host.ShowToast(L10n.Get("DriverBlockedBusy"));
+        }
+
+        private void ConfirmRollBack(KeptDriver kept)
+        {
+            if (BlockText(DriverUpdates.Block()) is { } reason) { Host.ShowToast(reason); return; }
+            Host.Confirm(PanelSide.Full, L10n.Format("PutBackDriverQuestion01", kept.Device.Length > 0 ? kept.Device : kept.Title, kept.Version), L10n.Get("PutBack"), () =>
+            {
+                // Checked again: the game, the charger or a download may have changed while the question was up.
+                if (BlockText(DriverUpdates.Block()) is { } now) { Host.ShowToast(now); return; }
+                if (!DriverUpdates.RollBack(kept)) Host.ShowToast(L10n.Get("DriverBlockedBusy"));
+            });
+        }
+
+        /// <summary>In the install running (waiting its turn or under way).</summary>
+        private static bool Running(InstallState? state) =>
+            state?.Step is InstallStep.Waiting or InstallStep.Downloading or InstallStep.Checking or InstallStep.Approve or InstallStep.Installing;
+
+        private static bool Spinning(InstallState? state) =>
+            state?.Step is InstallStep.Downloading or InstallStep.Checking or InstallStep.Approve or InstallStep.Installing;
+
+        private static string? FailedText(InstallState? state) =>
+            state is { Step: InstallStep.Failed, Result: { } result } ? DriverResultText(result) : null;
+
+        /// <summary>A row's value: <paramref name="idle"/> (Install, Put back) or the step its driver is at.</summary>
+        private static string StepText(InstallState? state, string idle) => state?.Step switch
+        {
+            InstallStep.Waiting => L10n.Get("DriverStateWaiting"),
+            InstallStep.Downloading => state.Fraction is double f ? L10n.Format("DriverStateDownloading0", (int)Math.Round(f * 100)) : L10n.Get("DriverStateDownloading"),
+            InstallStep.Checking => L10n.Get("DriverStateChecking"),
+            InstallStep.Approve => L10n.Get("DriverStateApprove"),
+            InstallStep.Installing => L10n.Get("DriverStateInstalling"),
+            InstallStep.Installed => L10n.Get("DriverStateInstalled"),
+            InstallStep.NeedsRestart => L10n.Get("DriverStateRestart"),
+            InstallStep.Failed => L10n.Get("DriverStateTryAgain"),
+            _ => idle,
+        };
+
+        /// <summary>Why a driver didn't install (or wasn't put back), for its row and the toast.</summary>
+        internal static string DriverResultText(DriverScriptResult result) => result switch
+        {
+            DriverScriptResult.Declined => L10n.Get("DriverDeclined"),
+            DriverScriptResult.DownloadFailed => L10n.Get("DriverDownloadFailed"),
+            DriverScriptResult.HashMismatch or DriverScriptResult.BadSignature or DriverScriptResult.WrongSigner => L10n.Get("DriverNotTrusted"),
+            DriverScriptResult.NotOffered => L10n.Get("DriverNoLongerOffered"),
+            DriverScriptResult.NoBackup => L10n.Get("KeptDriverMissing"),
+            _ => L10n.Get("DriverInstallFailed"),
+        };
 
         /// <summary>"32.0.23033.5002 → 32.0.32029.2010 · ASUS · 829 MB · restart needed".</summary>
         private static string OfferDetail(DriverOffer offer)
@@ -122,6 +233,7 @@ namespace Scarlett.Surfaces
             if (p.Size is long size && size > 0) parts.Add(size >= 1 << 30 ? $"{size / (double)(1 << 30):0.0} GB" : $"{Math.Max(1, size >> 20)} MB");
             if (p.Released is { } released) parts.Add(released.ToLocalTime().ToString("d", CultureInfo.CurrentCulture));
             if (p.NeedsRestart) parts.Add(L10n.Get("RestartNeeded"));
+            if (p.Kind == DriverKind.Graphics) parts.Add(L10n.Get("ScreenMayBlink"));
             return string.Join(" · ", parts);
         }
 
@@ -135,99 +247,5 @@ namespace Scarlett.Surfaces
             DriverInstallBlock.Busy => L10n.Get("DriverBlockedBusy"),
             _ => null,
         };
-
-        private void ConfirmInstall(DriverOffer offer)
-        {
-            if (BlockText(DriverUpdates.Block()) is { } reason) { Host.ShowToast(reason); return; }
-            string version = DriverMatching.ShownVersion(offer.Package);
-            Host.Confirm(PanelSide.Full, L10n.Format("InstallDriverQuestion01", offer.Package.Title, version), L10n.Get("Install"), () =>
-            {
-                // Checked again: the game, the charger or a download may have changed while the question was up.
-                if (BlockText(DriverUpdates.Block()) is { } now) { Host.ShowToast(now); return; }
-                var card = OpenInstallCard(offer.Package.Title);
-                RunWithCard(card, DriverUpdates.InstallAsync(offer, (step, fraction) => card.DispatcherQueue.TryEnqueue(() => ShowStep(card, step, fraction))),
-                    $"{offer.Package.Title} {version}", offer.Package.NeedsRestart);
-            });
-        }
-
-        private void ConfirmRollBack(KeptDriver kept)
-        {
-            if (BlockText(DriverUpdates.Block()) is { } reason) { Host.ShowToast(reason); return; }
-            Host.Confirm(PanelSide.Full, L10n.Format("PutBackDriverQuestion01", kept.Device.Length > 0 ? kept.Device : kept.Title, kept.Version), L10n.Get("PutBack"), () =>
-            {
-                if (BlockText(DriverUpdates.Block()) is { } now) { Host.ShowToast(now); return; }
-                var card = OpenInstallCard(kept.Device.Length > 0 ? kept.Device : kept.Title);
-                ShowStep(card, "approve", null);
-                RunWithCard(card, DriverUpdates.RollBackAsync(kept, () => card.DispatcherQueue.TryEnqueue(() => ShowStep(card, "install", null))),
-                    $"{kept.Device} {kept.Version}", needsRestart: false);
-            });
-        }
-
-        /// <summary>The full-screen card while a driver installs: B does nothing, it closes when the install ends.</summary>
-        private PadPanel OpenInstallCard(string title)
-        {
-            var card = new PadPanel(PanelSide.Full, L10n.Get("Drivers"), L10n.Format("InstallingDriver0", title)) { Back = () => { } };
-            card.SetBody(new TextBlock
-            {
-                Text = L10n.Get("DriverStepPreparing"), FontSize = TypeRamp.Body, TextWrapping = TextWrapping.Wrap,
-                Foreground = new SolidColorBrush(Palette.Text), Margin = new Thickness(0, 12, 0, 0),
-            });
-            Host.OpenPanel(card);
-            return card;
-        }
-
-        private static void ShowStep(PadPanel card, string step, double? fraction)
-        {
-            if (card.Body is not TextBlock text) return;
-            text.Text = step switch
-            {
-                "download" => fraction is double f ? L10n.Format("DriverStepDownloading0", (int)Math.Round(f * 100)) : L10n.Get("DriverStepDownloadingNoSize"),
-                "verify" => L10n.Get("DriverStepVerifying"),
-                "approve" => L10n.Get("DriverStepApprove"),
-                "install" => L10n.Get("DriverStepInstalling"),
-                _ => L10n.Get("DriverStepPreparing"),
-            };
-        }
-
-        private async void RunWithCard(PadPanel card, System.Threading.Tasks.Task<DriverScriptResult> work, string what, bool needsRestart)
-        {
-            DriverScriptResult result;
-            try { result = await work; }
-            catch (Exception ex) { DebugLogger.Log($"[Drivers] {what}: {ex}"); result = DriverScriptResult.Failed; }
-            Host.ClosePanel();
-            switch (result)
-            {
-                case DriverScriptResult.Installed when !needsRestart:
-                    Host.ShowToast(L10n.Format("DriverInstalled0", what));
-                    break;
-                case DriverScriptResult.Installed:
-                case DriverScriptResult.InstalledNeedsRestart:
-                    Host.ShowToast(L10n.Format("DriverInstalled0", what));
-                    // Never restarts by itself: B leaves it for later.
-                    Host.Confirm(PanelSide.Full, L10n.Get("RestartToFinishDriver"), L10n.Get("RestartNow"), PowerActions.Restart);
-                    break;
-                case DriverScriptResult.Declined:
-                    Host.ShowToast(L10n.Get("DriverDeclined"));
-                    break;
-                case DriverScriptResult.DownloadFailed:
-                    Host.ShowToast(L10n.Get("DriverDownloadFailed"), NoticeKind.Error);
-                    break;
-                case DriverScriptResult.HashMismatch or DriverScriptResult.BadSignature or DriverScriptResult.WrongSigner:
-                    Host.ShowToast(L10n.Get("DriverNotTrusted"), NoticeKind.Error);
-                    break;
-                case DriverScriptResult.NotOffered:
-                    Host.ShowToast(L10n.Get("DriverNoLongerOffered"), NoticeKind.Error);
-                    _ = DriverUpdates.CheckAsync(force: true);
-                    break;
-                case DriverScriptResult.NoBackup:
-                    Host.ShowToast(L10n.Get("KeptDriverMissing"), NoticeKind.Error);
-                    break;
-                default:
-                    Host.ShowToast(L10n.Get("DriverInstallFailed"), NoticeKind.Error);
-                    break;
-            }
-            if (_driversPage is { } page) FillDriversPage(page);
-            Settings.Refresh();
-        }
     }
 }

@@ -357,9 +357,15 @@ namespace Scarlett.Pages
             _updateTimer.Tick += (_, _) => _ = AnnounceUpdateAsync();
             _updateTimer.Start();
             Lifetime.Defer(_updateTimer.Stop, "the update timer");
-            Action driversChanged = () => DispatcherQueue.TryEnqueue(UpdateUpdateDot);
+            Action driversChanged = () => DispatcherQueue.TryEnqueue(() => { UpdateUpdateDot(); ActiveSettings?.Refresh(); });
             Services.Drivers.DriverUpdates.Changed += driversChanged;
             Lifetime.Defer(() => Services.Drivers.DriverUpdates.Changed -= driversChanged, "the driver list");
+            Action<Services.Drivers.DriverBatchOutcome> driversInstalled = o => DispatcherQueue.TryEnqueue(() => DriversInstallEnded(o));
+            Services.Drivers.DriverUpdates.InstallEnded += driversInstalled;
+            Lifetime.Defer(() => Services.Drivers.DriverUpdates.InstallEnded -= driversInstalled, "the driver installs");
+            Action graphicsInstalling = () => DispatcherQueue.TryEnqueue(() => ShowToast(L10n.Get("DriverGraphicsInstalling")));
+            Services.Drivers.DriverUpdates.GraphicsInstalling += graphicsInstalling;
+            Lifetime.Defer(() => Services.Drivers.DriverUpdates.GraphicsInstalling -= graphicsInstalling, "the graphics driver notice");
 
             _clock.Tick += (_, _) => { UpdateStatus(); _gameOptions.OfferArtworkRefresh(); };
             Lifetime.Defer(_clock.Stop, "the clock");
@@ -516,10 +522,58 @@ namespace Scarlett.Pages
                 : L10n.Format("DriverUpdatesAvailable0", fresh.Count));
         }
 
+        /// <summary>
+        /// A driver install (one or all) or a put-back ended in the background: one toast for how it went, and when a
+        /// restart finishes it, Restart now / Later while Settings is open and no game runs (otherwise the toast says so
+        /// and the Drivers page keeps a Restart now row). Scarlett never restarts by itself.
+        /// </summary>
+        private void DriversInstallEnded(Services.Drivers.DriverBatchOutcome o)
+        {
+            static bool Ok(Services.Drivers.DriverScriptResult r) =>
+                r is Services.Drivers.DriverScriptResult.Installed or Services.Drivers.DriverScriptResult.InstalledNeedsRestart;
+            int ok = o.Results.Count(r => Ok(r.Result));
+            var failed = o.Results.Where(r => !Ok(r.Result) && r.Result != Services.Drivers.DriverScriptResult.Declined).ToList();
+            var parts = new List<string>();
+            var kind = NoticeKind.Info;
+            if (o.Results.Count > 0 && o.Results.All(r => r.Result == Services.Drivers.DriverScriptResult.Declined))
+                parts.Add(L10n.Get("DriverDeclined"));
+            else if (failed.Count > 0)
+            {
+                kind = NoticeKind.Error;
+                parts.Add(o.Results.Count == 1 ? UpdatesSettingsRows.DriverResultText(failed[0].Result) : L10n.Format("DriversPartlyInstalled01", ok, o.Results.Count));
+            }
+            else if (ok == 1) parts.Add(L10n.Format(o.PutBack ? "DriverPutBack0" : "DriverInstalled0", o.Results.First(r => Ok(r.Result)).Name));
+            else if (ok > 1) parts.Add(L10n.Format("DriversInstalled0", ok));
+            if (o.Held > 0)
+                parts.Add(o.HeldFor switch
+                {
+                    Services.Drivers.DriverInstallBlock.GameRunning or Services.Drivers.DriverInstallBlock.GameFrozen => L10n.Format("DriversHeldGame0", o.Held),
+                    Services.Drivers.DriverInstallBlock.OnBattery or Services.Drivers.DriverInstallBlock.BatteryLow => L10n.Format("DriversHeldPower01", o.Held, Services.Drivers.DriverMatching.MinBatteryPercent),
+                    _ => L10n.Format("DriversHeld0", o.Held),
+                });
+            bool ask = o.RestartNeeded && ActiveSettings != null && LauncherIsActive && PowerService.ForegroundGame == null;
+            if (o.RestartNeeded && !ask) parts.Add(L10n.Get("DriversRestartLater"));
+            if (parts.Count > 0) ShowToast(string.Join(" ", parts), kind);
+            if (ask) AskRestartForDrivers();
+        }
+
+        /// <summary>Restart now / Later after a driver that needs a restart: Later (or B) leaves it to the user.</summary>
+        private void AskRestartForDrivers()
+        {
+            string question = L10n.Get("RestartToFinishDriver");
+            var p = new PadPanel(PanelSide.Full, L10n.Get("Drivers"), question, 360, settingsRows: true);
+            p.List.SetRows(new[]
+            {
+                new PadRow { Label = L10n.Get("RestartNow"), Glyph = "\uE777", Invoke = () => { p.Back?.Invoke(); PowerActions.Restart(); } },
+                new PadRow { Label = L10n.Get("Later"), Glyph = "\uE711", Invoke = () => p.Back?.Invoke() },
+            }, 1);
+            PushSettingsPage(p, L10n.Get("Drivers"), question);
+        }
+
         /// <summary>Automatic updates close Scarlett: only on Home, with nothing open and no game running.</summary>
         private bool GoodMomentToUpdate() =>
             LauncherIsActive && ShowingTab == _homeSurface && _panels.Count == 0 && !_gamePage.IsOpen
-            && !QuickResume.HasSuspendedGames && PowerService.ForegroundGame == null;
+            && !QuickResume.HasSuspendedGames && PowerService.ForegroundGame == null && !Services.Drivers.DriverUpdates.Installing;
 
         private async void CheckForUpdate()
         {

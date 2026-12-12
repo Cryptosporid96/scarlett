@@ -9072,7 +9072,7 @@
     <comment>UpdatesSettingsRows.Drivers.cs: reinstall a kept (older) driver</comment>
   </data>
   <data name="DriversNote" xml:space="preserve">
-    <value>Before each install Scarlett makes a restore point and keeps the driver it replaces, so it can be put back here.</value>
+    <value>Installs carry on while you use Scarlett. Before each one Scarlett makes a restore point and keeps the driver it replaces, so it can be put back here.</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="SourceAsus" xml:space="preserve">
@@ -9115,41 +9115,9 @@
     <value>A driver is being installed</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
-  <data name="InstallDriverQuestion01" xml:space="preserve">
-    <value>Install {0} {1}? Windows asks for administrator approval, and the screen may go dark for a moment while it installs.</value>
-    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a driver name, {1} its version</comment>
-  </data>
   <data name="PutBackDriverQuestion01" xml:space="preserve">
     <value>Put back {0} {1}? Windows asks for administrator approval.</value>
     <comment>UpdatesSettingsRows.Drivers.cs: {0} is a device name, {1} a driver version</comment>
-  </data>
-  <data name="InstallingDriver0" xml:space="preserve">
-    <value>Installing {0}</value>
-    <comment>UpdatesSettingsRows.Drivers.cs: title of the full-screen card during an install; {0} is a driver or device name</comment>
-  </data>
-  <data name="DriverStepPreparing" xml:space="preserve">
-    <value>Getting ready…</value>
-    <comment>UpdatesSettingsRows.Drivers.cs</comment>
-  </data>
-  <data name="DriverStepDownloading0" xml:space="preserve">
-    <value>Downloading… {0}%</value>
-    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a percentage</comment>
-  </data>
-  <data name="DriverStepDownloadingNoSize" xml:space="preserve">
-    <value>Downloading…</value>
-    <comment>UpdatesSettingsRows.Drivers.cs</comment>
-  </data>
-  <data name="DriverStepVerifying" xml:space="preserve">
-    <value>Checking the maker's signature…</value>
-    <comment>UpdatesSettingsRows.Drivers.cs</comment>
-  </data>
-  <data name="DriverStepApprove" xml:space="preserve">
-    <value>Approve the administrator prompt to go on.</value>
-    <comment>UpdatesSettingsRows.Drivers.cs</comment>
-  </data>
-  <data name="DriverStepInstalling" xml:space="preserve">
-    <value>Installing. The screen may go dark for a moment. Don't turn off the handheld.</value>
-    <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="DriverInstalled0" xml:space="preserve">
     <value>{0} installed</value>
@@ -9182,6 +9150,94 @@
   <data name="DriverInstallFailed" xml:space="preserve">
     <value>The driver didn't install. Settings → Updates and about → Recent log says why.</value>
     <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriversInstalling" xml:space="preserve">
+    <value>Installing drivers…</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="InstallAll" xml:space="preserve">
+    <value>Install all</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="InstallAllDetail0" xml:space="preserve">
+    <value>{0} drivers, one after another. Windows asks for administrator approval once.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateWaiting" xml:space="preserve">
+    <value>Waiting</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateDownloading0" xml:space="preserve">
+    <value>Downloading {0}%</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateDownloading" xml:space="preserve">
+    <value>Downloading</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateChecking" xml:space="preserve">
+    <value>Checking</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateApprove" xml:space="preserve">
+    <value>Approve the prompt</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateInstalling" xml:space="preserve">
+    <value>Installing</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateInstalled" xml:space="preserve">
+    <value>Installed</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateRestart" xml:space="preserve">
+    <value>Restart needed</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateTryAgain" xml:space="preserve">
+    <value>Try again</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="ScreenMayBlink" xml:space="preserve">
+    <value>the screen may go dark for a moment while it installs</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RestartToFinishDrivers" xml:space="preserve">
+    <value>Restart to finish the driver updates</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverGraphicsInstalling" xml:space="preserve">
+    <value>Installing the graphics driver. The screen may go dark for a moment.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriverPutBack0" xml:space="preserve">
+    <value>{0} put back</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversInstalled0" xml:space="preserve">
+    <value>{0} drivers installed</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversPartlyInstalled01" xml:space="preserve">
+    <value>{0} of {1} drivers installed. Settings → Updates and about → Drivers says why the others weren't.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversHeldGame0" xml:space="preserve">
+    <value>{0} held back because a game started: install them from Settings → Updates and about → Drivers afterwards.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversHeldPower01" xml:space="preserve">
+    <value>{0} held back: drivers install only on the charger at {1}% or more.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversHeld0" xml:space="preserve">
+    <value>{0} held back: install them from Settings → Updates and about → Drivers later.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversRestartLater" xml:space="preserve">
+    <value>Restart to finish: Settings → Updates and about → Drivers.</value>
+    <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="DriverUpdateAvailable0" xml:space="preserve">
     <value>A newer driver is available: {0} · Settings → Updates and about → Drivers</value>

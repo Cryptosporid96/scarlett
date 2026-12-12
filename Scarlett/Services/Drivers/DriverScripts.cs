@@ -14,9 +14,15 @@ namespace Scarlett.Services.Drivers
         NotOffered, DownloadFailed, InstallerFailed, NoBackup, Failed,
     }
 
+    /// <summary>One driver of a batch: a maker's package the app downloaded and checked (<see cref="Downloaded"/>), or one Windows Update offers.</summary>
+    internal sealed record DriverBatchItem(DriverOffer Offer, string? Downloaded);
+
+    /// <summary>Where one driver of a batch is, as the result file says: not reached, installing, held back, or ended.</summary>
+    internal readonly record struct DriverItemState(bool Started, bool Held, DriverScriptResult? Result);
+
     /// <summary>
     /// The PowerShell scripts that install a driver or put the earlier one back, run as administrator through
-    /// <see cref="ElevatedCommand"/> (one admin prompt per install, as agreed). Kept free of Windows calls so the tests
+    /// <see cref="ElevatedCommand"/>: one admin prompt for a batch of drivers (one, or all offered). Kept free of Windows calls so the tests
     /// can read them.
     /// <para>
     /// What they guard against: the app is not elevated and its downloads sit in a folder the signed-in user can change,
@@ -87,26 +93,54 @@ namespace Scarlett.Services.Drivers
         };
 
         /// <summary>
-        /// Installs a maker's package that the app downloaded to <paramref name="downloaded"/> and has already checked.
-        /// Null when a value can't safely go into a script.
+        /// The script for one driver of a batch (<see cref="InstallBatch"/>): the body of its <c>RunItem</c> block, which
+        /// ends with the code its result is (0, 3010, or one of the failure codes <see cref="ResultOf"/> reads). Null when
+        /// a value can't safely go into a script.
         /// </summary>
-        internal static string? InstallPackage(DriverOffer offer, string downloaded, Guid run)
+        internal static string? ItemScript(DriverBatchItem item) =>
+            item.Offer.Package.Source == DriverSource.WindowsUpdate ? WindowsUpdateItem(item.Offer) : PackageItem(item.Offer, item.Downloaded);
+
+        /// <summary>
+        /// Installs <paramref name="items"/> one after another with one admin prompt for them all. Each driver's outcome is
+        /// written to the result file as it happens ("0=start", "0=3010", "1=held"), which the app reads while it runs.
+        /// Before each driver the script looks for <paramref name="holdFile"/> (in the app's own folder): once the app has
+        /// made it (a game started, the charger came out), the driver installing finishes and the rest are held. Null when
+        /// a value can't safely go into the script.
+        /// </summary>
+        internal static string? InstallBatch(IReadOnlyList<DriverBatchItem> items, Guid run, string? holdFile)
+        {
+            if (items.Count == 0) return null;
+            string? hold = holdFile == null ? "$null" : Quoted(holdFile);
+            if (hold == null) return null;
+            var first = items[0].Offer.Package;
+            string restoreName = items.Count == 1 ? $"Scarlett: before {Plain(first.Title)} {Plain(first.Version)}" : "Scarlett: before driver updates";
+            var script = new StringBuilder(Folders(run)).Append(BatchFunctions(hold, restoreName));
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (ItemScript(items[i]) is not { } body) return null;
+                script.Append("RunItem ").Append(i).Append(" {\n").Append(body).Append("}\n");
+            }
+            return script.Append("exit 0\n").ToString();
+        }
+
+        /// <summary>A maker's package that the app downloaded to <paramref name="downloaded"/> and has already checked.</summary>
+        private static string? PackageItem(DriverOffer offer, string? downloaded)
         {
             var p = offer.Package;
-            if (p.Source == DriverSource.WindowsUpdate || p.Sha256 is not { } sha || !Hex64.IsMatch(sha)) return null;
+            if (p.Source == DriverSource.WindowsUpdate || p.Sha256 is not { } sha || !Hex64.IsMatch(sha) || downloaded == null) return null;
             if (!CatalogRules.SafeArguments(p.Arguments) || p.Arguments.Trim().Length == 0) return null;
-            if (Quoted(downloaded) is not { } file || !InstanceIdChars.IsMatch(offer.Device.InstanceId)) return null;
+            if (Quoted(downloaded) is not { } file || ItemHeader(offer) is not { } header) return null;
             var signers = string.Join(", ", AllowedSigners(p.Source, p.Kind).Select(s => Quoted(s)));
-            return Common(run, offer) + $$"""
+            return header + $$"""
                 $source = {{file}}
                 $hash = '{{sha}}'
                 $arguments = {{Quoted(p.Arguments)}}
                 $signers = @({{signers}})
-                $stage = Join-Path $staging $run
+                $stage = Join-Path $staging "$run-$item"
                 New-Item -ItemType Directory -Path $stage -Force | Out-Null
                 $file = Join-Path $stage ([IO.Path]::GetFileName($source))
-                try { Copy-Item -LiteralPath $source -Destination $file -Force } catch { Fail 11 'copy' }
                 function Discard { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }
+                try { Copy-Item -LiteralPath $source -Destination $file -Force } catch { Discard; Fail 11 'copy' }
                 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $hash) { Discard; Fail 12 'hash' }
                 $sig = Get-AuthenticodeSignature -LiteralPath $file
                 if ($sig.Status -ne 'Valid') { Discard; Fail 13 "signature $($sig.Status)" }
@@ -120,17 +154,18 @@ namespace Scarlett.Services.Drivers
                 $code = $process.ExitCode
                 Result "installer=$code"
                 Discard
-                if ($code -eq 0) { exit 0 }
-                if ($code -eq 3010 -or $code -eq 1641) { exit 3010 }
-                exit 20
+                if ($code -eq 0) { return 0 }
+                if ($code -eq 3010 -or $code -eq 1641) { return 3010 }
+                return 20
+
                 """;
         }
 
-        /// <summary>Installs a driver Windows Update offers, by its update ID: Windows downloads and checks it itself.</summary>
-        internal static string? InstallWindowsUpdate(DriverOffer offer, Guid run)
+        /// <summary>A driver Windows Update offers, by its update ID: Windows downloads and checks it itself.</summary>
+        private static string? WindowsUpdateItem(DriverOffer offer)
         {
-            if (offer.Package.UpdateId is not { } id || !Guid.TryParse(id, out var updateId) || !InstanceIdChars.IsMatch(offer.Device.InstanceId)) return null;
-            return Common(run, offer) + $$"""
+            if (offer.Package.UpdateId is not { } id || !Guid.TryParse(id, out var updateId) || ItemHeader(offer) is not { } header) return null;
+            return header + $$"""
                 $id = '{{updateId:D}}'
                 $session = New-Object -ComObject Microsoft.Update.Session
                 $session.ClientApplicationID = 'Scarlett'
@@ -153,8 +188,21 @@ namespace Scarlett.Services.Drivers
                 $r = $installer.Install()
                 Result "installer=$($r.ResultCode)"
                 if ($r.ResultCode -ne 2 -and $r.ResultCode -ne 3) { Fail 20 "install $($r.ResultCode)" }
-                if ($r.RebootRequired) { exit 3010 }
-                exit 0
+                if ($r.RebootRequired) { return 3010 }
+                return 0
+
+                """;
+        }
+
+        /// <summary>The device, title and version Prepare reads, set at the start of one driver's block.</summary>
+        private static string? ItemHeader(DriverOffer offer)
+        {
+            if (!InstanceIdChars.IsMatch(offer.Device.InstanceId)) return null;
+            return $$"""
+                $device = '{{offer.Device.InstanceId}}'
+                $title = {{Quoted(Plain(offer.Package.Title))}}
+                $version = {{Quoted(Plain(offer.Package.Version))}}
+
                 """;
         }
 
@@ -217,13 +265,21 @@ namespace Scarlett.Services.Drivers
 
             """;
 
-        /// <summary><see cref="Folders"/>, plus Prepare: the restore point and the copy of the device's driver kept.</summary>
-        private static string Common(Guid run, DriverOffer offer) => Folders(run) + $$"""
-            $device = '{{offer.Device.InstanceId}}'
-            $title = {{Quoted(Plain(offer.Package.Title))}}
-            $version = {{Quoted(Plain(offer.Package.Version))}}
+        /// <summary>
+        /// What a batch adds to <see cref="Folders"/>: Fail ends one driver (not the script), Result writes that driver's
+        /// lines ("0.signer=…"), Prepare makes the restore point (once a batch) and keeps the device's driver, and RunItem
+        /// runs one driver's block unless the app has asked to hold the rest.
+        /// </summary>
+        private static string BatchFunctions(string hold, string restoreName) => $$"""
+            $hold = {{hold}}
+            $restoreName = {{Quoted(Plain(restoreName))}}
+            $script:item = 0
+            $script:restored = $false
+            function Mark([string]$line) { Add-Content -LiteralPath (Join-Path $results "$run.txt") -Value $line -Encoding UTF8 }
+            function Result([string]$line) { Mark "$($script:item).$line" }
+            function Fail([int]$code, [string]$why) { Result "failed=$why"; throw "scarlett-fail:$code" }
             function Prepare {
-                RestorePoint "Scarlett: before $title $version"
+                if (-not $script:restored) { $script:restored = $true; RestorePoint $restoreName }
                 $filter = "DeviceID='" + $device.Replace('\', '\\') + "'"
                 $present = Get-CimInstance Win32_PnPSignedDriver -Filter $filter | Select-Object -First 1
                 if (-not $present -or $present.InfName -notlike 'oem*.inf') { Result 'backup=none'; return }
@@ -232,7 +288,7 @@ namespace Scarlett.Services.Drivers
                 Get-ChildItem -LiteralPath $backups -Directory -ErrorAction SilentlyContinue | ForEach-Object {
                     try { if ((Get-Content -LiteralPath (Join-Path $_.FullName '{{BackupManifest}}') -Raw | ConvertFrom-Json).instanceId -eq $device) { Remove-Item -LiteralPath $_.FullName -Recurse -Force } } catch { }
                 }
-                $dir = Join-Path $backups ((Get-Date).ToString('yyyyMMdd-HHmmss') + '-' + $run.Substring(0, 8))
+                $dir = Join-Path $backups ((Get-Date).ToString('yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
                 New-Item -ItemType Directory -Path $dir -Force | Out-Null
                 & pnputil.exe /export-driver $present.InfName $dir | Out-Null
                 if ($LASTEXITCODE -ne 0) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue; Result "backup=failed $LASTEXITCODE"; return }
@@ -245,6 +301,20 @@ namespace Scarlett.Services.Drivers
                     made = (Get-Date).ToString('o')
                 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir '{{BackupManifest}}') -Encoding UTF8
                 Result "backup=$dir"
+            }
+            function RunItem([int]$n, [scriptblock]$body) {
+                $script:item = $n
+                if ($hold -and (Test-Path -LiteralPath $hold)) { Mark "$n=held"; return }
+                Mark "$n=start"
+                $code = 1
+                try {
+                    $out = @(& $body)
+                    if ($out.Count -gt 0) { $code = [int]$out[-1] }
+                } catch {
+                    if ("$($_.Exception.Message)" -match '^scarlett-fail:(\d+)$') { $code = [int]$Matches[1] }
+                    else { Result "error=$($_.Exception.Message)" }
+                }
+                Mark "$n=$code"
             }
 
             """;
@@ -265,6 +335,15 @@ namespace Scarlett.Services.Drivers
             var sb = new StringBuilder(text.Length);
             foreach (char c in text) sb.Append(char.IsLetterOrDigit(c) || c is ' ' or '.' or '-' or '_' or '(' or ')' or ',' ? c : ' ');
             return sb.ToString().Trim();
+        }
+
+        /// <summary>Where driver <paramref name="n"/> of a batch is, from its result file's lines (<see cref="ReadResult"/>).</summary>
+        internal static DriverItemState ItemState(IReadOnlyDictionary<string, string> lines, int n)
+        {
+            if (!lines.TryGetValue(n.ToString(System.Globalization.CultureInfo.InvariantCulture), out var value)) return new(false, false, null);
+            if (value == "held") return new(false, true, null);
+            if (int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int code)) return new(true, false, ResultOf(null, code));
+            return new(true, false, null);
         }
 
         /// <summary>The lines of a result file ("restore=made", "backup=…", "installer=0") as name and value.</summary>

@@ -17,6 +17,15 @@ using System.Threading.Tasks;
 
 namespace Scarlett.Services.Drivers
 {
+    /// <summary>The step a driver's install is at, shown on its row.</summary>
+    internal enum InstallStep { Waiting, Downloading, Checking, Approve, Installing, Installed, NeedsRestart, Failed }
+
+    /// <summary>A driver's install as its row shows it: the step, how much is downloaded, and how it ended.</summary>
+    internal sealed record InstallState(InstallStep Step, double? Fraction = null, DriverScriptResult? Result = null);
+
+    /// <summary>An install ended: each driver's result by name, how many were held back and why, and whether a restart finishes it.</summary>
+    internal sealed record DriverBatchOutcome(IReadOnlyList<(string Name, DriverScriptResult Result)> Results, int Held, DriverInstallBlock HeldFor, bool RestartNeeded, bool PutBack);
+
     /// <summary>A driver kept before an update (Program Files\Scarlett\DriverBackups), which can be put back.</summary>
     internal sealed record KeptDriver(string Name, string Title, string Device, string Version, string ReplacedBy, DateTime? Made);
 
@@ -24,9 +33,9 @@ namespace Scarlett.Services.Drivers
     /// Settings → Updates and about → Drivers on a ROG Ally or Legion Go (design agreed with the user 2026-12-12): once a
     /// day the maker's catalog (ASUS's support API, Lenovo's) and Windows Update's drivers are checked against the drivers
     /// the handheld has. Newer ones are announced with a toast and the dot on Settings and installed only when chosen,
-    /// one admin prompt each (<see cref="DriverScripts"/>), never during a game or with one frozen in Quick Resume, only
-    /// on the charger at 30% or more. Scarlett never restarts the handheld by itself, and never installs a BIOS: a newer
-    /// one is only listed, with the maker's page.
+    /// in the background with one admin prompt for one driver or all of them (<see cref="DriverScripts"/>), never during a
+    /// game or with one frozen in Quick Resume, only on the charger at 30% or more. Scarlett never restarts the handheld
+    /// by itself, and never installs a BIOS: a newer one is only listed, with the maker's page.
     /// </summary>
     internal static class DriverUpdates
     {
@@ -37,6 +46,9 @@ namespace Scarlett.Services.Drivers
         private static readonly SemaphoreSlim OneCheck = new(1, 1);
         private static readonly Lazy<(DriverSource Source, string Model, string Bios)?> Device = new(Detect);
         private static int _installing;
+        private static readonly object Gate = new();
+        private static readonly Dictionary<string, InstallState> States = new();
+        private static readonly List<DriverOffer> _finished = new();
 
         public static State Status { get; private set; } = State.NotChecked;
         public static IReadOnlyList<DriverOffer> Offers { get; private set; } = Array.Empty<DriverOffer>();
@@ -60,6 +72,8 @@ namespace Scarlett.Services.Drivers
         {
             if (Device.Value is not { } device) return Status;
             if (!force && Status != State.NotChecked && CheckedAt is { } last && DateTime.UtcNow - last < Interval) return Status;
+            // Not while drivers install: the list would change under the rows following them.
+            if (Installing) return Status;
             await OneCheck.WaitAsync().ConfigureAwait(false);
             try
             {
@@ -87,7 +101,9 @@ namespace Scarlett.Services.Drivers
                     Status = previous is State.Available or State.UpToDate ? previous : State.Failed;
                     return Status;
                 }
-                Offers = DriverMatching.Match(maker.Concat(windows ?? Array.Empty<DriverPackage>()), devices);
+                // One installed since Scarlett started may still read as the old version until the handheld restarts.
+                var done = Done.Select(o => o.Key).ToHashSet();
+                Offers = DriverMatching.Match(maker.Concat(windows ?? Array.Empty<DriverPackage>()), devices).Where(o => !done.Contains(o.Key)).ToList();
                 Graphics = DriverMatching.GraphicsDevice(devices);
                 Bios = bios;
                 Status = Offers.Count > 0 ? State.Available : State.UpToDate;
@@ -106,14 +122,17 @@ namespace Scarlett.Services.Drivers
             }
         }
 
-        /// <summary>Why a driver can't be installed now (read on the UI thread).</summary>
-        public static DriverInstallBlock Block() => DriverMatching.Block(
+        /// <summary>
+        /// Why a driver can't be installed now (read on the UI thread). <paramref name="ignoreBusy"/>: for the install
+        /// running, which asks whether it may go on.
+        /// </summary>
+        public static DriverInstallBlock Block(bool ignoreBusy = false) => DriverMatching.Block(
             gameRunning: PowerService.ForegroundGame != null,
             gameFrozen: QuickResume.HasSuspendedGames,
             pluggedIn: PowerService.Source == PowerSource.Plugged,
             batteryPercent: BatteryPercent(),
             downloading: DownloadManager.ActiveJobs.Any(),
-            busy: Installing);
+            busy: !ignoreBusy && Installing);
 
         private static int? BatteryPercent()
         {
@@ -125,79 +144,301 @@ namespace Scarlett.Services.Drivers
             catch { return null; }
         }
 
-        /// <summary>
-        /// Downloads (makers' drivers), checks and installs <paramref name="offer"/> with one admin prompt.
-        /// <paramref name="progress"/> gets the step: "download" with a fraction, "verify", "approve", "install".
-        /// </summary>
-        public static async Task<DriverScriptResult> InstallAsync(DriverOffer offer, Action<string, double?> progress, CancellationToken token = default)
+        // ── Installing ─────────────────────────────────────────────────────────────────────────────────────────
+
+        /// <summary>Where a driver's install is, as its row shows it (null: not being installed).</summary>
+        public static InstallState? StateOf(string key)
         {
-            if (Interlocked.Exchange(ref _installing, 1) == 1) return DriverScriptResult.CouldNotStart;
-            Changed?.Invoke();
+            lock (Gate) return States.TryGetValue(key, out var state) ? state : null;
+        }
+
+        /// <summary>The key a kept driver's state is under (<see cref="StateOf"/>).</summary>
+        public static string KeptKey(KeptDriver kept) => "kept:" + kept.Name;
+
+        /// <summary>The drivers installed since Scarlett started, shown as done until the handheld restarts.</summary>
+        public static IReadOnlyList<DriverOffer> Done
+        {
+            get { lock (Gate) return _finished.ToList(); }
+        }
+
+        /// <summary>A driver installed since Scarlett started needs a restart to finish.</summary>
+        public static bool RestartPending { get; private set; }
+
+        /// <summary>A row's step changed (raised on any thread): the rows are redrawn, not rebuilt.</summary>
+        public static event Action? Progress;
+        /// <summary>The graphics driver started installing: the screen may go dark for a moment (raised on any thread).</summary>
+        public static event Action? GraphicsInstalling;
+        /// <summary>An install (one driver or all of them) or a put-back ended (raised on any thread).</summary>
+        public static event Action<DriverBatchOutcome>? InstallEnded;
+
+        /// <summary>
+        /// Installs <paramref name="offers"/> in the background, one after another with one admin prompt for them all:
+        /// the makers' installers are downloaded and checked first, then one elevated script installs each, the graphics
+        /// driver last. Each row follows its own driver (<see cref="StateOf"/>, <see cref="Progress"/>). If a game starts,
+        /// a game is frozen in Quick Resume, the charger comes out or the battery falls under 30% meanwhile, the driver
+        /// installing finishes and the rest are held back. False when an install is already running. Call on the UI thread.
+        /// </summary>
+        public static bool Install(IReadOnlyList<DriverOffer> offers)
+        {
+            if (offers.Count == 0 || Interlocked.Exchange(ref _installing, 1) == 1) return false;
+            _ = RunBatchAsync(offers.ToList());
+            return true;
+        }
+
+        /// <summary>Puts back a kept driver in the background, with one admin prompt. False when an install is already running.</summary>
+        public static bool RollBack(KeptDriver kept)
+        {
+            if (Interlocked.Exchange(ref _installing, 1) == 1) return false;
+            _ = RollBackAsync(kept);
+            return true;
+        }
+
+        private static void SetState(string key, InstallState state)
+        {
+            lock (Gate)
+            {
+                if (States.TryGetValue(key, out var was) && was == state) return;
+                States[key] = state;
+            }
+            Progress?.Invoke();
+        }
+
+        /// <summary>The batch itself. Runs on the UI thread between its awaits, where the game and charger are read.</summary>
+        private static async Task RunBatchAsync(List<DriverOffer> offers)
+        {
             var run = Guid.NewGuid();
+            // The graphics driver last: the screen may go dark while it installs, and the others are done by then.
+            var order = offers.OrderBy(o => o.Package.Kind == DriverKind.Graphics ? 1 : 0).ToList();
+            var results = new Dictionary<string, DriverScriptResult>();
+            var heldFor = DriverInstallBlock.None;
+            // Windows' own sleep timers wait too (Scarlett's idle sleep does while Installing).
+            using var awake = Sleep.StayAwakeRequest.Create("Scarlett is installing drivers");
+            string holdFile = Path.Combine(Windows.Storage.ApplicationData.Current.TemporaryFolder.Path, "Drivers", $"hold-{run:N}.txt");
+            lock (Gate) foreach (var o in order) States[o.Key] = new(InstallStep.Waiting);
+            Changed?.Invoke();
+            Progress?.Invoke();
+            DebugLogger.Log($"[Drivers] installing {string.Join("; ", order.Select(o => $"{o.Package.Source} {o.Package.Title} {o.Package.Version}"))}");
             try
             {
-                string? script;
-                if (offer.Package.Source == DriverSource.WindowsUpdate)
-                    script = DriverScripts.InstallWindowsUpdate(offer, run);
-                else
+                var ready = new List<DriverBatchItem>();
+                foreach (var offer in order)
                 {
-                    var file = await DownloadAsync(offer.Package, f => progress("download", f), token).ConfigureAwait(false);
-                    if (file == null) return DriverScriptResult.DownloadFailed;
-                    progress("verify", null);
-                    string? signer = await Task.Run(() => Authenticode.ValidSigner(file), token).ConfigureAwait(false);
-                    if (signer == null) { TryDelete(file); return DriverScriptResult.BadSignature; }
-                    if (!DriverScripts.SignerAllowed(signer, offer.Package.Source, offer.Package.Kind))
+                    // Downloads stop too when a game starts: none of them has been installed yet.
+                    if (Block(ignoreBusy: true) is var block and not DriverInstallBlock.None) { heldFor = block; break; }
+                    DriverBatchItem item;
+                    if (offer.Package.Source == DriverSource.WindowsUpdate) item = new(offer, null);
+                    else
                     {
-                        DebugLogger.Log($"[Drivers] {offer.Package.Title} {offer.Package.Version} is signed by '{DriverScripts.Organisation(signer)}': not one {offer.Package.Source} packages may carry");
-                        TryDelete(file);
-                        return DriverScriptResult.WrongSigner;
+                        SetState(offer.Key, new(InstallStep.Downloading));
+                        var file = await DownloadAsync(offer.Package, f => SetState(offer.Key, new(InstallStep.Downloading, f)), CancellationToken.None);
+                        if (file == null) { Ended(offer, DriverScriptResult.DownloadFailed); continue; }
+                        SetState(offer.Key, new(InstallStep.Checking));
+                        string? signer = await Task.Run(() => Authenticode.ValidSigner(file));
+                        if (signer == null) { TryDelete(file); Ended(offer, DriverScriptResult.BadSignature); continue; }
+                        if (!DriverScripts.SignerAllowed(signer, offer.Package.Source, offer.Package.Kind))
+                        {
+                            DebugLogger.Log($"[Drivers] {offer.Package.Title} {offer.Package.Version} is signed by '{DriverScripts.Organisation(signer)}': not one {offer.Package.Source} packages may carry");
+                            TryDelete(file);
+                            Ended(offer, DriverScriptResult.WrongSigner);
+                            continue;
+                        }
+                        item = new(offer, file);
+                        SetState(offer.Key, new(InstallStep.Waiting));
                     }
-                    script = DriverScripts.InstallPackage(offer, file, run);
+                    if (DriverScripts.ItemScript(item) == null)
+                    {
+                        DebugLogger.Log($"[Drivers] {offer.Package.Title}: a value can't safely go into the install script");
+                        Ended(offer, DriverScriptResult.CouldNotStart);
+                        continue;
+                    }
+                    ready.Add(item);
                 }
-                if (script == null)
+                if (ready.Count > 0 && heldFor == DriverInstallBlock.None)
                 {
-                    DebugLogger.Log($"[Drivers] {offer.Package.Title}: a value can't safely go into the install script");
-                    return DriverScriptResult.CouldNotStart;
+                    if (Block(ignoreBusy: true) is var now and not DriverInstallBlock.None) heldFor = now;
+                    else heldFor = await RunElevatedAsync(ready, run, holdFile, Ended);
                 }
-                progress("approve", null);
-                var result = await RunAsync(script, run, $"install {offer.Package.Source} {offer.Package.Title} {offer.Package.Version}", () => progress("install", null)).ConfigureAwait(false);
-                if (result is DriverScriptResult.Installed or DriverScriptResult.InstalledNeedsRestart)
-                {
-                    Offers = Offers.Where(o => o.Key != offer.Key).ToList();
-                    if (Offers.Count == 0 && Status == State.Available) Status = State.UpToDate;
-                    if (offer.Package.Source != DriverSource.WindowsUpdate && offer.Package.Sha256 is { } sha) TryDelete(DownloadPath(sha));
-                }
-                return result;
             }
-            catch (OperationCanceledException) { return DriverScriptResult.Failed; }
             catch (Exception ex)
             {
-                DebugLogger.Log($"[Drivers] install {offer.Package.Title}: {ex}");
-                return DriverScriptResult.Failed;
+                DebugLogger.Log($"[Drivers] install: {ex}");
+                foreach (var o in order) if (!results.ContainsKey(o.Key)) Ended(o, DriverScriptResult.Failed);
             }
             finally
             {
-                Volatile.Write(ref _installing, 0);
-                Changed?.Invoke();
+                TryDelete(holdFile);
+                Finish(order, results, heldFor);
+            }
+
+            void Ended(DriverOffer offer, DriverScriptResult result)
+            {
+                results[offer.Key] = result;
+                SetState(offer.Key, StateAfter(offer, result));
             }
         }
 
-        /// <summary>Puts back a kept driver, with one admin prompt.</summary>
-        public static async Task<DriverScriptResult> RollBackAsync(KeptDriver kept, Action started)
+        /// <summary>
+        /// The one elevated script for <paramref name="items"/>, its result file read each second for each driver's step.
+        /// The hold file is made when something stops the rest (returned); the driver installing then finishes.
+        /// </summary>
+        private static async Task<DriverInstallBlock> RunElevatedAsync(List<DriverBatchItem> items, Guid run, string holdFile, Action<DriverOffer, DriverScriptResult> ended)
         {
-            if (Interlocked.Exchange(ref _installing, 1) == 1) return DriverScriptResult.CouldNotStart;
+            var heldFor = DriverInstallBlock.None;
+            if (DriverScripts.InstallBatch(items, run, holdFile) is not { } script || ElevatedCommand.Arguments(script) is not { } arguments)
+            {
+                DebugLogger.Log($"[Drivers] the install script for {items.Count} drivers can't be started (too long, or a value isn't safe)");
+                foreach (var i in items) ended(i.Offer, DriverScriptResult.CouldNotStart);
+                return heldFor;
+            }
+            foreach (var i in items) SetState(i.Offer.Key, new(InstallStep.Approve));
+            Process? process = null;
+            int? startError = null, exitCode = null;
+            try
+            {
+                // Off the UI thread: Process.Start waits for the admin prompt.
+                process = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", arguments)
+                {
+                    UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
+                }));
+                if (process == null) startError = -1;
+            }
+            catch (System.ComponentModel.Win32Exception ex) { startError = ex.NativeErrorCode; }
+            if (process == null)
+            {
+                var result = DriverScripts.ResultOf(startError, null);
+                DebugLogger.Log($"[Drivers] install: {result} (start error {startError})");
+                foreach (var i in items) ended(i.Offer, result);
+                return heldFor;
+            }
+            using (process)
+            {
+                foreach (var i in items) SetState(i.Offer.Key, new(InstallStep.Waiting));
+                bool graphicsShown = false;
+                var exited = process.WaitForExitAsync();
+                while (true)
+                {
+                    await Task.WhenAny(exited, Task.Delay(1000));
+                    var lines = ReadResultFile(run);
+                    for (int n = 0; n < items.Count; n++)
+                    {
+                        var state = DriverScripts.ItemState(lines, n);
+                        var offer = items[n].Offer;
+                        if (state.Result is { } done) SetState(offer.Key, StateAfter(offer, done));
+                        else if (state.Started)
+                        {
+                            SetState(offer.Key, new(InstallStep.Installing));
+                            if (offer.Package.Kind == DriverKind.Graphics && !graphicsShown) { graphicsShown = true; GraphicsInstalling?.Invoke(); }
+                        }
+                    }
+                    if (heldFor == DriverInstallBlock.None && Block(ignoreBusy: true) is var block and not DriverInstallBlock.None)
+                    {
+                        heldFor = block;
+                        try
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(holdFile)!);
+                            File.WriteAllText(holdFile, block.ToString());
+                            DebugLogger.Log($"[Drivers] {block}: the driver installing finishes, the rest are held back");
+                        }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DebugLogger.Log($"[Drivers] hold file: {ex.Message}"); }
+                    }
+                    if (exited.IsCompleted) break;
+                }
+                exitCode = process.ExitCode;
+            }
+            var final = ReadResultFile(run);
+            for (int n = 0; n < items.Count; n++)
+            {
+                var state = DriverScripts.ItemState(final, n);
+                if (state.Result is { } done) ended(items[n].Offer, done);
+                // Not reached: held back, or the script stopped before it (its own exit code says why).
+                else if (!state.Held)
+                    ended(items[n].Offer, state.Started || exitCode == 0 ? DriverScriptResult.Failed : DriverScripts.ResultOf(null, exitCode));
+            }
+            DebugLogger.Log($"[Drivers] install script ended (exit {exitCode})"
+                + (final.Count > 0 ? " · " + string.Join(", ", final.Select(kv => $"{kv.Key}={kv.Value}")) : ""));
+            return heldFor;
+        }
+
+        private static InstallState StateAfter(DriverOffer offer, DriverScriptResult result) => result switch
+        {
+            DriverScriptResult.InstalledNeedsRestart => new(InstallStep.NeedsRestart, Result: result),
+            DriverScriptResult.Installed => new(offer.Package.NeedsRestart ? InstallStep.NeedsRestart : InstallStep.Installed, Result: result),
+            _ => new(InstallStep.Failed, Result: result),
+        };
+
+        /// <summary>
+        /// After a batch: installed drivers leave the offers for the done list; one declined, held back or not reached
+        /// shows Install again; a failed one keeps its reason on its row.
+        /// </summary>
+        private static void Finish(List<DriverOffer> order, Dictionary<string, DriverScriptResult> results, DriverInstallBlock heldFor)
+        {
+            var installed = new HashSet<string>();
+            bool restart = false;
+            lock (Gate)
+            {
+                foreach (var o in order)
+                {
+                    if (!results.TryGetValue(o.Key, out var r) || r == DriverScriptResult.Declined) { States.Remove(o.Key); continue; }
+                    var state = StateAfter(o, r);
+                    States[o.Key] = state;
+                    if (state.Step is InstallStep.Installed or InstallStep.NeedsRestart)
+                    {
+                        installed.Add(o.Key);
+                        _finished.Add(o);
+                        restart |= state.Step == InstallStep.NeedsRestart;
+                    }
+                }
+            }
+            if (installed.Count > 0)
+            {
+                Offers = Offers.Where(o => !installed.Contains(o.Key)).ToList();
+                if (Offers.Count == 0 && Status == State.Available) Status = State.UpToDate;
+                foreach (var o in order)
+                    if (installed.Contains(o.Key) && o.Package.Source != DriverSource.WindowsUpdate && o.Package.Sha256 is { } sha) TryDelete(DownloadPath(sha));
+            }
+            RestartPending |= restart;
+            int held = order.Count(o => !results.ContainsKey(o.Key));
+            var outcome = new DriverBatchOutcome(order.Where(o => results.ContainsKey(o.Key)).Select(o => (o.Package.Title, results[o.Key])).ToList(),
+                held, heldFor, restart, PutBack: false);
+            DebugLogger.Log($"[Drivers] install done: {string.Join(", ", outcome.Results.Select(r => $"{r.Name} {r.Result}"))}"
+                + (held > 0 ? $"; {held} held back ({heldFor})" : ""));
+            Volatile.Write(ref _installing, 0);
             Changed?.Invoke();
+            Progress?.Invoke();
+            InstallEnded?.Invoke(outcome);
+        }
+
+        private static async Task RollBackAsync(KeptDriver kept)
+        {
+            string key = KeptKey(kept);
+            string name = kept.Device.Length > 0 ? kept.Device : kept.Title;
+            using var awake = Sleep.StayAwakeRequest.Create("Scarlett is putting back a driver");
+            SetState(key, new(InstallStep.Approve));
+            Changed?.Invoke();
+            DriverScriptResult result;
             try
             {
                 var run = Guid.NewGuid();
-                if (DriverScripts.RollBack(kept.Name, run) is not { } script) return DriverScriptResult.NoBackup;
-                return await RunAsync(script, run, $"put back {kept.Device} {kept.Version}", started).ConfigureAwait(false);
+                result = DriverScripts.RollBack(kept.Name, run) is { } script
+                    ? await RunAsync(script, run, $"put back {kept.Device} {kept.Version}", () => SetState(key, new(InstallStep.Installing))).ConfigureAwait(false)
+                    : DriverScriptResult.NoBackup;
             }
-            finally
+            catch (Exception ex)
             {
-                Volatile.Write(ref _installing, 0);
-                Changed?.Invoke();
+                DebugLogger.Log($"[Drivers] put back {kept.Device}: {ex}");
+                result = DriverScriptResult.Failed;
             }
+            bool restart = result == DriverScriptResult.InstalledNeedsRestart;
+            lock (Gate)
+            {
+                if (result is DriverScriptResult.Installed or DriverScriptResult.InstalledNeedsRestart or DriverScriptResult.Declined) States.Remove(key);
+                else States[key] = new(InstallStep.Failed, Result: result);
+            }
+            RestartPending |= restart;
+            Volatile.Write(ref _installing, 0);
+            Changed?.Invoke();
+            Progress?.Invoke();
+            InstallEnded?.Invoke(new DriverBatchOutcome(new[] { (name, result) }, 0, DriverInstallBlock.None, restart, PutBack: true));
         }
 
         /// <summary>The drivers kept before updates, newest first.</summary>

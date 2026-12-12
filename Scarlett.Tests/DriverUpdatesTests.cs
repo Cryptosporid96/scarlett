@@ -228,18 +228,49 @@ namespace Scarlett.Tests
         public void TheInstallScriptChecksItsOwnCopyAndRefusesUnsafeValues()
         {
             var offer = new DriverOffer(Package(DriverSource.Asus, "32.0.32029.2010", @"PCI\VEN_1002&DEV_150E&REV_C7") with { Arguments = "/SUPPRESSMSGBOXES /VERYSILENT /NORESTART" }, Gpu("32.0.1.1"));
-            var script = DriverScripts.InstallPackage(offer, @"C:\Users\me\AppData\Local\Packages\Scarlett_x\TempState\Drivers\a.exe", Guid.Empty);
+            string? Install(DriverOffer o, string file) => DriverScripts.InstallBatch(new[] { new DriverBatchItem(o, file) }, Guid.Empty, null);
+            var script = Install(offer, @"C:\Users\me\AppData\Local\Packages\Scarlett_x\TempState\Drivers\a.exe");
             Assert.NotNull(script);
             Assert.Contains($"$hash = '{Sha}'", script);
             Assert.Contains("Get-AuthenticodeSignature", script);
             Assert.Contains("Checkpoint-Computer", script);
             Assert.Contains("pnputil.exe /export-driver", script);
             Assert.Contains("'ASUSTeK Computer'", script);
-            Assert.Null(DriverScripts.InstallPackage(offer, @"C:\Users\o'brien\a.exe", Guid.Empty));
-            Assert.Null(DriverScripts.InstallPackage(offer with { Device = offer.Device with { InstanceId = "PCI\\X'; calc" } }, @"C:\a.exe", Guid.Empty));
-            Assert.Null(DriverScripts.InstallPackage(offer with { Package = offer.Package with { Arguments = "/S \"x\"" } }, @"C:\a.exe", Guid.Empty));
+            Assert.Null(Install(offer, @"C:\Users\o'brien\a.exe"));
+            Assert.Null(Install(offer with { Device = offer.Device with { InstanceId = "PCI\\X'; calc" } }, @"C:\a.exe"));
+            Assert.Null(Install(offer with { Package = offer.Package with { Arguments = "/S \"x\"" } }, @"C:\a.exe"));
+            Assert.Null(DriverScripts.ItemScript(new DriverBatchItem(offer, null))); // a maker's package needs its checked download
             Assert.Null(DriverScripts.RollBack(@"..\..\Windows", Guid.Empty));
             Assert.NotNull(DriverScripts.RollBack("20261212-181500-0a1b2c3d", Guid.Empty));
+        }
+
+        [Fact]
+        public void ABatchRunsEachDriverInItsOwnBlockUnderOnePrompt()
+        {
+            var gpu = new DriverOffer(Package(DriverSource.Asus, "32.0.32029.2010", @"PCI\VEN_1002&DEV_150E&REV_C7") with { Arguments = "/VERYSILENT" }, Gpu("32.0.1.1"));
+            var wifi = gpu with { Package = gpu.Package with { Source = DriverSource.WindowsUpdate, UpdateId = Guid.NewGuid().ToString() } };
+            var script = DriverScripts.InstallBatch(new[] { new DriverBatchItem(wifi, null), new DriverBatchItem(gpu, @"C:\a.exe") }, Guid.Empty, @"C:\Users\me\TempState\Drivers\hold-x.txt");
+            Assert.NotNull(script);
+            Assert.Contains("RunItem 0 {", script);
+            Assert.Contains("RunItem 1 {", script);
+            Assert.Contains("$hold = 'C:\\Users\\me\\TempState\\Drivers\\hold-x.txt'", script);
+            Assert.Contains("'Scarlett: before driver updates'", script);
+            // A failure ends its own driver, not the script: no exit inside a driver's block.
+            int blocks = script!.IndexOf("RunItem 0 {", StringComparison.Ordinal);
+            Assert.DoesNotContain("exit ", script.Substring(blocks, script.LastIndexOf("exit 0", StringComparison.Ordinal) - blocks));
+            Assert.Null(DriverScripts.InstallBatch(new[] { new DriverBatchItem(gpu, @"C:\a.exe") }, Guid.Empty, @"C:\Users\o'brien\hold.txt"));
+            Assert.Null(DriverScripts.InstallBatch(Array.Empty<DriverBatchItem>(), Guid.Empty, null));
+        }
+
+        [Fact]
+        public void EachDriverOfABatchIsReadFromTheResultFile()
+        {
+            var lines = DriverScripts.ReadResult(new[] { "0=start", "0.signer=ASUSTeK COMPUTER INC.", "0=3010", "1=start", "2=held" });
+            Assert.Equal(new DriverItemState(true, false, DriverScriptResult.InstalledNeedsRestart), DriverScripts.ItemState(lines, 0));
+            Assert.Equal(new DriverItemState(true, false, null), DriverScripts.ItemState(lines, 1));
+            Assert.Equal(new DriverItemState(false, true, null), DriverScripts.ItemState(lines, 2));
+            Assert.Equal(new DriverItemState(false, false, null), DriverScripts.ItemState(lines, 3));
+            Assert.Equal(DriverScriptResult.WrongSigner, DriverScripts.ItemState(DriverScripts.ReadResult(new[] { "4=14" }), 4).Result);
         }
 
         [Fact]
