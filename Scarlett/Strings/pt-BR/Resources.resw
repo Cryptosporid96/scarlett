@@ -7742,7 +7742,7 @@ Menu · M    Exibir · V</value>
     <value>Enquanto você segura este botão, os outros fazem a função secundária. Vale para todos os jogos.</value>
   </data>
   <data name="SecondaryBackButtonNote" xml:space="preserve">
-    <value>Experimental: em um Legion Go, os botões do controle mantêm o próprio toque, então o jogo ainda o recebe junto com a função secundária.</value>
+    <value>Experimental: em um Legion Go, um botão pressionado enquanto o botão traseiro é segurado ainda chega ao jogo como ele mesmo, e a função secundária também é executada.</value>
   </data>
   <data name="SecondaryFunctionHoldAnyOf0" xml:space="preserve">
     <value>Função secundária: segure qualquer um de {0}</value>
@@ -8508,6 +8508,15 @@ Menu · M    Exibir · V</value>
   <data name="PluggedInLower" xml:space="preserve">
     <value>na tomada</value>
     <comment>PowerService.SourceName — short suffix after a wattage, e.g. "25 W plugged in"</comment>
+  </data>
+  <data name="SecondaryHideOwnPress" xml:space="preserve">
+    <value>Esconder do jogo o toque dos próprios botões (experimental)</value>
+  </data>
+  <data name="SecondaryHideOwnPressDescription" xml:space="preserve">
+    <value>Enquanto o botão traseiro é segurado, um botão com função secundária não envia nada ao jogo, então só a função secundária é executada. Os gatilhos, View e Menu ainda chegam ao jogo. Igual em todos os mapas.</value>
+  </data>
+  <data name="SecondaryOwnPressHidden" xml:space="preserve">
+    <value>Enquanto o botão traseiro é segurado, os botões com função secundária não enviam nada ao jogo. Só as funções secundárias são executadas.</value>
   </data>
   <data name="ArmouryCrateIsOff" xml:space="preserve">
     <value>O Armoury Crate está desligado</value>

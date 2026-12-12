@@ -257,6 +257,15 @@ namespace Scarlett.Surfaces
                     Adjust = _ => ControllerMap.SetPaddleRole(id, !ControllerMap.IsSecondaryPaddle(id)),
                     Preview = preview,
                 });
+                // Whether the game still gets the other buttons' own press while the paddle is held (experimental).
+                rows.Add(new PadRow
+                {
+                    Label = L10n.Get("SecondaryHideOwnPress"),
+                    Detail = L10n.Get("SecondaryHideOwnPressDescription"),
+                    IsOn = () => ControllerMap.SecondaryHidesOwnPress,
+                    Adjust = _ => ControllerMap.SetSecondaryHidesOwnPress(!ControllerMap.SecondaryHidesOwnPress),
+                    Preview = preview,
+                });
             }
             rows.Add(PadRow.Section(L10n.Get("Reset")));
             rows.Add(new PadRow

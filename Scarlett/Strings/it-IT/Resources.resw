@@ -5984,7 +5984,7 @@ Menu · M    View · V</value>
   
     <comment>Controller panel — a Legion Go back button's press page, the Secondary function choice</comment></data>
   <data name="SecondaryBackButtonNote" xml:space="preserve">
-    <value>Sperimentale: su una Legion Go i tasti del controller mantengono la propria pressione, quindi il gioco la riceve comunque accanto alla funzione secondaria.</value>
+    <value>Sperimentale: su una Legion Go, un tasto premuto mentre tieni premuto il tasto posteriore raggiunge comunque il gioco come sé stesso, e viene eseguita anche la sua funzione secondaria.</value>
   
     <comment>Controller panel — the known limit where a Legion Go's back buttons hold the secondary layer</comment></data>
   <data name="SecondaryFunctionHoldAnyOf0" xml:space="preserve">
@@ -6834,6 +6834,15 @@ Menu · M    View · V</value>
   </data>
   <data name="BackgroundColorDescription" xml:space="preserve">
     <value>Il colore dietro ogni schermata e quello dei pannelli e delle schede che contiene. Ogni tema conserva il proprio sfondo e colore di evidenziazione; il colore principale è lo stesso in tutti i temi.</value>
+  </data>
+  <data name="SecondaryHideOwnPress" xml:space="preserve">
+    <value>Nascondi al gioco la pressione dei tasti (sperimentale)</value>
+  </data>
+  <data name="SecondaryHideOwnPressDescription" xml:space="preserve">
+    <value>Mentre il tasto posteriore è tenuto premuto, un tasto con una funzione secondaria non invia nulla al gioco, quindi viene eseguita solo la funzione secondaria. I grilletti, View e Menu raggiungono comunque il gioco. Uguale in tutte le mappe.</value>
+  </data>
+  <data name="SecondaryOwnPressHidden" xml:space="preserve">
+    <value>Mentre il tasto posteriore è tenuto premuto, i tasti con una funzione secondaria non inviano nulla al gioco. Vengono eseguite solo le loro funzioni secondarie.</value>
   </data>
   <data name="ArmouryCrateIsOff" xml:space="preserve">
     <value>Armoury Crate è disattivato</value>

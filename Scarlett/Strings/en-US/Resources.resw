@@ -7784,7 +7784,7 @@
     <comment>Controller panel — a Legion Go back button's press page, the Secondary function choice</comment>
   </data>
   <data name="SecondaryBackButtonNote" xml:space="preserve">
-    <value>Experimental: on a Legion Go, gamepad buttons keep their own press, so the game still sees it beside the secondary function.</value>
+    <value>Experimental: on a Legion Go, a button pressed while the back button is held still reaches the game as itself, and its secondary function runs as well.</value>
     <comment>Controller panel — the known limit where a Legion Go's back buttons hold the secondary layer</comment>
   </data>
   <data name="SecondaryFunctionHoldAnyOf0" xml:space="preserve">
@@ -8934,6 +8934,18 @@
   <data name="PluggedInLower" xml:space="preserve">
     <value>plugged in</value>
     <comment>PowerService.SourceName — short suffix after a wattage, e.g. "25 W plugged in"</comment>
+  </data>
+  <data name="SecondaryHideOwnPress" xml:space="preserve">
+    <value>Hide the buttons’ own press from the game (experimental)</value>
+    <comment>Controller panel — a back paddle's page: switch, keep the buttons' own press from the game while the paddle is held</comment>
+  </data>
+  <data name="SecondaryHideOwnPressDescription" xml:space="preserve">
+    <value>While the paddle is held, a button with a secondary function sends nothing to the game, so only its secondary function runs. The triggers, View and Menu still reach the game. The same in every map.</value>
+    <comment>Controller panel — under SecondaryHideOwnPress</comment>
+  </data>
+  <data name="SecondaryOwnPressHidden" xml:space="preserve">
+    <value>While the paddle is held, buttons with a secondary function send nothing to the game. Only their secondary functions run.</value>
+    <comment>Services/ControllerMap.cs — the secondary layer's note while SecondaryHideOwnPress is on</comment>
   </data>
   <data name="ArmouryCrateIsOff" xml:space="preserve">
     <value>Armoury Crate is switched off</value>

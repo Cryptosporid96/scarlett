@@ -12,7 +12,9 @@ namespace Scarlett.Services
     /// on the original ROG Ally), the way Armoury Crate does.
     /// Protocol from the Linux hid-asus Ally driver: feature report 0x5A on the vendor collection (usage page 0xFF31,
     /// usage 0x76), command 0x02 = set mapping for one button pair. Each button gets one output: a controller button,
-    /// or (back buttons only) a keyboard key. The chip's second "macro" slot does nothing on this model (tested).
+    /// or a keyboard key. Scarlett has the back buttons type keys, and the other buttons only while a Secondary-function
+    /// paddle is held (SecondarySilence; Handheld Daemon maps A to Enter the same way, unverified by Scarlett on a
+    /// device). The chip's second "macro" slot does nothing on this model (tested).
     /// Command 0x05 sets the trigger ranges (start, full, per trigger, in percent) on chips that report support for user
     /// calibration (command 0x0E answers 1 in byte 4). The chip forgets them when it resets, like the mappings.
     /// Commands 0x04 (stick dead zones), 0x06 and 0x1C (vibration strength) are built in <see cref="ControllerFeel"/>.
@@ -67,7 +69,10 @@ namespace Scarlett.Services
         private static readonly Dictionary<byte, (byte Type, byte Code, byte Type2, byte Code2)> _written = new();
         private static readonly object _lock = new();
 
-        /// <summary>What a button sends: a controller output (or Nothing), plus a key the chip types (back buttons only).</summary>
+        /// <summary>
+        /// What a button sends: a controller output (or Nothing), or else a key the chip types (0: none). Callers give
+        /// the other buttons a key only to keep their press from the game (SecondarySilence).
+        /// </summary>
         public readonly record struct Output(GamepadInputId Pad, int Key);
 
         /// <summary>
@@ -446,7 +451,7 @@ namespace Scarlett.Services
         private static (byte Type, byte Code) Encode(GamepadInputId button, Output o)
         {
             if (o.Pad != GamepadInputId.Nothing && PadCodes.TryGetValue(o.Pad, out var pad)) return (TypePad, pad);
-            if (IsBackButton(button) && o.Key > 0 && KeyCodes.TryGetValue(o.Key, out var kb)) return (TypeKeyboard, kb);
+            if (o.Key > 0 && KeyCodes.TryGetValue(o.Key, out var kb)) return (TypeKeyboard, kb);
             return (TypeNone, 0);
         }
 

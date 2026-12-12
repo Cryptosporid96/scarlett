@@ -158,6 +158,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   device buttons' secondary functions follow Global, In games and a game's or app's map, as their press and hold do.
   Which back button holds the secondary layer is still one setting for every map. Secondary functions set before
   this version are kept as the Global map's. Reported by TigerBeanst on Discord.
+- **A button's own press no longer reaches the game while the secondary layer is held (experimental).** On the ROG
+  Ally, Ally X, ROG Xbox Ally and ROG Xbox Ally X, pressing a button with a secondary function while a paddle set to
+  **Secondary function** is held also sent the button itself to the game. Now Scarlett changes those buttons on the
+  controller while the paddle is held and changes them back when it is let go, so only the secondary function runs.
+  The triggers, View and Menu still reach the game. It can be turned off with **Hide the buttons' own press from
+  the game** on the paddle's page. On a Legion Go the button still reaches the game as well, which the Controller
+  panel now says more plainly. Reported by TigerBeanst on Discord.
 
 ## 0.2.5 (2026-12-11)
 

@@ -7789,6 +7789,7 @@ X / Y · X / Y
     <comment>Controller panel — a Legion Go back button's press page, the Secondary function choice</comment>
   </data>
   <data name="SecondaryBackButtonNote" xml:space="preserve">
+    <value>实验性：在 Legion Go 上，按住背键时按下的按键仍会以自身传到游戏，同时也会执行其次要功能。</value>
     <value>实验性：在 Legion Go 上，手柄按键仍会发送自身的按下，游戏会在次要功能之外同时收到它。</value>
     <comment>Controller panel — the known limit where a Legion Go's back buttons hold the secondary layer</comment>
   </data>
@@ -8927,6 +8928,15 @@ X / Y · X / Y
   <data name="XboxAppInsteadOfGame" xml:space="preserve">
     <value>Xbox 没有直接启动游戏，而是在 Xbox 应用中打开了它的页面。显示它以从那里启动游戏。</value>
     <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="SecondaryHideOwnPress" xml:space="preserve">
+    <value>对游戏隐藏按键本身的按下（实验性）</value>
+  </data>
+  <data name="SecondaryHideOwnPressDescription" xml:space="preserve">
+    <value>按住背键时，设有次要功能的按键不会向游戏发送任何内容，只执行其次要功能。扳机键、View 和 Menu 仍会传到游戏。所有映射通用。</value>
+  </data>
+  <data name="SecondaryOwnPressHidden" xml:space="preserve">
+    <value>按住背键时，设有次要功能的按键不会向游戏发送任何内容，只执行其次要功能。</value>
   </data>
   <data name="NoAchievementsForThisGame" xml:space="preserve">
     <value>此游戏没有可显示的成就。</value>

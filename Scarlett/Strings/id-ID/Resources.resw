@@ -6191,7 +6191,7 @@
     <value>Selama kamu menahan tombol ini, tombol lain menjalankan fungsi sekundernya. Berlaku untuk semua game.</value>
   </data>
   <data name="SecondaryBackButtonNote" xml:space="preserve">
-    <value>Eksperimental: di Legion Go, tombol gamepad tetap mengirim tekanannya sendiri, jadi game masih menerimanya di samping fungsi sekunder.</value>
+    <value>Eksperimental: di Legion Go, tombol yang ditekan saat tombol belakang ditahan tetap diterima game sebagai tombol itu sendiri, dan fungsi sekundernya juga berjalan.</value>
   </data>
   <data name="SecondaryFunctionHoldAnyOf0" xml:space="preserve">
     <value>Fungsi sekunder: tahan salah satu dari {0}</value>
@@ -8397,6 +8397,15 @@
   <data name="XboxAppInsteadOfGame" xml:space="preserve">
     <value>Xbox tidak memulai game itu sendiri dan malah membuka halamannya di aplikasi Xbox. Tampilkan untuk memulai game dari sana.</value>
     <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="SecondaryHideOwnPress" xml:space="preserve">
+    <value>Sembunyikan tekanan asli tombol dari game (eksperimental)</value>
+  </data>
+  <data name="SecondaryHideOwnPressDescription" xml:space="preserve">
+    <value>Saat tombol dayung ditahan, tombol yang punya fungsi sekunder tidak mengirim apa pun ke game, jadi hanya fungsi sekundernya yang berjalan. Pelatuk, View, dan Menu tetap diteruskan ke game. Sama di semua peta.</value>
+  </data>
+  <data name="SecondaryOwnPressHidden" xml:space="preserve">
+    <value>Saat tombol dayung ditahan, tombol yang punya fungsi sekunder tidak mengirim apa pun ke game. Hanya fungsi sekundernya yang berjalan.</value>
   </data>
   <data name="ArmouryCrateIsOff" xml:space="preserve">
     <value>Armoury Crate dimatikan</value>
