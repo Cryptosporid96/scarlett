@@ -55,6 +55,14 @@ namespace Scarlett.Services.Downloads
             if (!File.Exists(Legendary.Exe) || !await Legendary.IsSignedInAsync())
                 throw new InvalidOperationException(L10n.Get("SignInToEpicGamesInSettingsFirst"));
             await Legendary.RunAsync("-y egl-sync --one-shot"); // make sure Legendary knows games the Epic launcher installed
+            // The new Epic launcher keeps its installs where egl-sync doesn't look, so Legendary never has those games,
+            // and its uninstall then says "not installed" and exits with 0: Scarlett said the game was uninstalled while
+            // every file stayed. Such a game is the launcher's to uninstall.
+            if (!LegendaryInstallCheck.Knows(Legendary.ReadInstalledJson(), g.SourceId))
+            {
+                DebugLogger.Log($"[Uninstall] {g.Key}: Legendary doesn't have it (installed by the new Epic launcher?); not uninstalled");
+                throw new InvalidOperationException(L10n.Get("UninstallItInTheEpicGamesLauncher"));
+            }
             var (code, output) = await Legendary.RunAsync($"-y uninstall {g.SourceId}");
             if (code != 0) throw new InvalidOperationException(output.Trim().Split('\n')[^1].Trim());
             await Legendary.RunAsync("-y egl-sync --one-shot");

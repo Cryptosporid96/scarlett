@@ -5093,6 +5093,10 @@
     <value>Masuk ke Epic Games di Pengaturan terlebih dahulu</value>
     <comment>Uninstaller.cs</comment>
   </data>
+  <data name="UninstallItInTheEpicGamesLauncher" xml:space="preserve">
+    <value>Copot pemasangannya dari Epic Games Launcher</value>
+    <comment>Uninstaller.cs: after "Couldn't uninstall {game}: ". The new Epic launcher installed the game, so only it can uninstall it.</comment>
+  </data>
   <data name="TheGameSPackageWasnTFound" xml:space="preserve">
     <value>Paket pemasangan game tidak ditemukan</value>
     <comment>Uninstaller.cs</comment>

@@ -1291,6 +1291,7 @@
   <data name="CloseTheSteamGameYouRePlayingFirst" xml:space="preserve"><value>Cierra primero el juego de Steam al que estás jugando</value></data>
   <data name="SteamSRecordOfThisGameIsMissing" xml:space="preserve"><value>Falta el registro de Steam de este juego</value></data>
   <data name="SignInToEpicGamesInSettingsFirst" xml:space="preserve"><value>Inicia sesión primero en Epic Games en Ajustes</value></data>
+  <data name="UninstallItInTheEpicGamesLauncher" xml:space="preserve"><value>Desinstálalo desde Epic Games Launcher</value></data>
   <data name="TheGameSPackageWasnTFound" xml:space="preserve"><value>No se encontró el paquete del juego</value></data>
   <data name="GOGSUninstallerWasnTFound" xml:space="preserve"><value>No se encontró el desinstalador de GOG</value></data>
   <data name="EpicLibraryCouldNotBeLoaded" xml:space="preserve"><value>No se pudo cargar la biblioteca de Epic.</value></data>
