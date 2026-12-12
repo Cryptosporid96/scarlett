@@ -188,7 +188,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the game** on the paddle's page. On a Legion Go the button still reaches the game as well, which the Controller
   panel now says more plainly. Reported by TigerBeanst on Discord.
 - **Scarlett says when the power limit isn't holding.** On the ROG Allys, while Scarlett controls performance and a
-  game runs on battery, it now checks that the device stays near the limit it sets: when the APU (or, without an APU
+  game runs, it now checks that the device stays near the limit it sets: when the APU (or, on battery without an APU
   reading, the whole device) stays well above it for 30 seconds, the Power card in the game menu says so and the log
   records the firmware's answers. The power draw rows are now named **Whole device draw** and show the limit beside
   it, so the device's draw is no longer read as the limit. Reported by Callum on Discord.
@@ -197,8 +197,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   20 W, on a Legion Go 2. Every level now runs in Lenovo's Custom mode with its watts as the limit and no boost above
   it, as on the ROG Ally; the Lenovo preset keeps the watts of Lenovo's modes (7, 15 and 20 W on the Legion Go 2).
   Your fan mode now applies at every level, and the power button shows purple (its colour can't be set directly).
-  The check that says when the limit isn't holding now runs on the Legion Go line-up too. Reported by Callum on
-  Discord.
+  The check that says when the limit isn't holding now runs on the Legion Go line-up too, and plugged in as well as
+  on battery wherever Windows reads the APU's power. Reported by Callum on Discord.
 
 ## 0.2.5 (2026-12-11)
 
