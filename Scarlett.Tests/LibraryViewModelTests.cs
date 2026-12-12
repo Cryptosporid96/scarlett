@@ -297,6 +297,19 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void OnlyScarlettsOwnCollectionsCountAsBuiltIn()
+        {
+            // The warm-up counts the built-ins ahead (their counts are kept); a plugin's code runs only when the Library asks.
+            var h = Library();
+            h.Registry.Add(LibraryCollections.Point, "favourites", Favourites(h, 1), order: 250, owner: "plugin.favourites");
+            Assert.True(h.Model.IsBuiltIn(LibraryViewModel.Installed));
+            Assert.True(h.Model.IsBuiltIn(LibraryViewModel.Apps));
+            Assert.False(h.Model.IsBuiltIn("favourites"));
+            Assert.False(h.Model.IsBuiltIn(LibraryViewModel.Downloads)); // a fixed page, not a collection
+            Assert.False(h.Model.IsBuiltIn("nothing"));
+        }
+
+        [Fact]
         public void HiddenListsTheHiddenGamesWithoutAnAddTile()
         {
             var h = Library();

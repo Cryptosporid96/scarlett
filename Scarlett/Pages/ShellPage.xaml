@@ -216,7 +216,7 @@
                         <TextBlock x:Name="SortText" Style="{StaticResource HintText}"/>
                     </StackPanel>
                     <!-- coverGrid -->
-                    <controls:CoverGrid x:Name="LibGrid"/>
+                    <controls:CoverGrid x:Name="LibGrid" WidensWithScreen="True"/>
                     <!-- library.downloads: the active download as a large card, then the queue, in the grid's place -->
                     <ScrollViewer x:Name="DownloadsScroll" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden">
                         <StackPanel x:Name="DownloadsList" Spacing="10" Padding="6,4,6,24"/>
@@ -243,7 +243,7 @@
                     <!-- shelves -->
                     <controls:ShelfView x:Name="GpShelves"/>
                     <!-- gamepass.results: the search results, in the shelves' place -->
-                    <controls:CoverGrid x:Name="GpSearchResults" Visibility="Collapsed"/>
+                    <controls:CoverGrid x:Name="GpSearchResults" WidensWithScreen="True" Visibility="Collapsed"/>
                     <!-- gamepass.loading: the spinner over the whole tab while the catalog loads -->
                     <StackPanel x:Name="GpLoading" Spacing="16" Visibility="Collapsed" IsHitTestVisible="False">
                         <ProgressRing x:Name="GpLoadingSpinner" Width="44" Height="44" Foreground="{x:Bind t:Palette.Paint(t:Palette.Text)}"/>

@@ -35,7 +35,7 @@ namespace Scarlett.Surfaces
         private void OpenArtPicker(Game g, ArtKind kind)
         {
             var name = L10n.Get(kind switch { ArtKind.Cover => "Cover", ArtKind.Landscape => "RectangleTile", ArtKind.Hero => "Banner", ArtKind.Square => "SquareTile", _ => "Logo" });
-            var grid = new CoverGrid();
+            var grid = new CoverGrid { WidensWithScreen = true }; // a full-screen panel
             switch (kind)
             {
                 case ArtKind.Cover: grid.SetAspectColumns(6, ArtworkService.CoverAspect); break;

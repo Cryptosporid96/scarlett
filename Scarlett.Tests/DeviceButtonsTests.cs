@@ -116,6 +116,33 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AGlobalPageChangeClearsTheInGamesValueForThatSlotOnly()
+        {
+            // An In games hold (kept from before the Global map) used to win in games over every later Global change.
+            var s = DeviceButtons.WithBase(null, true, CC, DeviceSlot.Hold, Of(HoldShortcuts.Keyboard));
+            s = DeviceButtons.WithBase(s, true, Lib, DeviceSlot.Hold, Of(HoldShortcuts.Record));
+            s = DeviceButtons.WithGame(s, Game, CC, DeviceSlot.Hold, Of(HoldShortcuts.TaskManager));
+
+            s = DeviceButtons.WithGlobal(s, CC, DeviceSlot.Hold, Of(HoldShortcuts.Screenshot));
+
+            Assert.Equal(Of(HoldShortcuts.Screenshot), Resolve(s, CC, DeviceSlot.Hold, null));
+            Assert.Equal(Of(HoldShortcuts.Screenshot), Resolve(s, CC, DeviceSlot.Hold, OtherGame));
+            Assert.Null(DeviceButtons.BaseOwn(s, true, CC, DeviceSlot.Hold));
+            // A game's own value stays, and so does the In games value of another slot.
+            Assert.Equal(Of(HoldShortcuts.TaskManager), Resolve(s, CC, DeviceSlot.Hold, Game));
+            Assert.Equal(Of(HoldShortcuts.Record), Resolve(s, Lib, DeviceSlot.Hold, OtherGame));
+        }
+
+        [Fact]
+        public void PuttingAGlobalSlotBackToDefaultAlsoClearsInGames()
+        {
+            var s = DeviceButtons.WithBase(null, true, CC, DeviceSlot.Press, Of(HoldShortcuts.Keyboard));
+            s = DeviceButtons.WithGlobal(s, CC, DeviceSlot.Press, null);
+            Assert.Null(s);
+            Assert.Equal(Of(DeviceButtons.Menu), Resolve(s, CC, DeviceSlot.Press, OtherGame));
+        }
+
+        [Fact]
         public void AGameWithoutItsOwnValueFollowsInGamesAndThenGlobal()
         {
             var s = DeviceButtons.WithBase(null, false, CC, DeviceSlot.Press, Of(HoldShortcuts.Screenshot));

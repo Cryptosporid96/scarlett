@@ -2710,4 +2710,12 @@
   <data name="BackgroundPlum" xml:space="preserve"><value>Ciruela</value></data>
   <data name="BackgroundForest" xml:space="preserve"><value>Bosque</value></data>
   <data name="BackgroundCocoa" xml:space="preserve"><value>Cacao</value></data>
+  <data name="XboxAppOpened0Page" xml:space="preserve">
+    <value>La aplicación Xbox abrió la página de {0}</value>
+    <comment>LaunchMonitor.cs — {0} is the game's name</comment>
+  </data>
+  <data name="XboxAppInsteadOfGame" xml:space="preserve">
+    <value>Xbox no inició el juego por sí mismo y abrió su página en la aplicación Xbox. Muéstrala para iniciar el juego desde ahí.</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
 </root>

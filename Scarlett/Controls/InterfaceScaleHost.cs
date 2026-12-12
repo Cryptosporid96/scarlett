@@ -1,7 +1,7 @@
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Scarlett.Models;
 using Scarlett.Services;
 using System;
 using Windows.Foundation;
@@ -29,13 +29,48 @@ namespace Scarlett.Controls
         /// </summary>
         public Size? ScaleBasis { get; set; }
 
+        /// <summary>
+        /// The window whose display decides whether the content is fitted to it (see <see cref="InterfaceScale.Fits"/>):
+        /// Scarlett's own window, or the game's for a pop-up over it. When zero, the window this host is in.
+        /// </summary>
+        public IntPtr ScaleWindow { get; set; }
+
+        /// <summary>The space the content is laid out in, in Scarlett's design units (the window's size over the scale).</summary>
+        public Size LayoutSize { get; private set; }
+
         // The device profile or the Interface size may have changed.
         private void OnSettingsChanged() => DispatcherQueue.TryEnqueue(InvalidateMeasure);
+
+        private bool _fits;
+        private string? _logged;
 
         private double ScaleFor(Size window)
         {
             var basis = ScaleBasis ?? window;
-            return InterfaceScale.For(basis.Width, basis.Height, DeviceProfile.IsLivingRoom, SettingsStore.Data.InterfaceSize);
+            _fits = InterfaceScale.Fits(FitWindow());
+            return InterfaceScale.For(basis.Width, basis.Height, _fits, SettingsStore.Data.InterfaceSize);
+        }
+
+        /// <summary>Log the space the content is laid out in when it changes ("layout 1720x720 at 2x, fitted to the display").</summary>
+        private void LogLayout(Size window, double scale)
+        {
+            if (window.Width <= 0 || window.Height <= 0) return;
+            string line = $"{(ScaleBasis != null ? "pop-up" : "window")} {window.Width:0}x{window.Height:0}: layout {LayoutSize.Width:0}x{LayoutSize.Height:0}"
+                + $" at {scale:0.##}x, {(_fits ? "fitted to the display" : "following Windows' scaling")}, Interface size {SettingsStore.Data.InterfaceSize}%";
+            if (line == _logged) return;
+            _logged = line;
+            DebugLogger.Log("[Scale] " + line);
+        }
+
+        private IntPtr FitWindow()
+        {
+            if (ScaleWindow != IntPtr.Zero) return ScaleWindow;
+            try
+            {
+                var id = XamlRoot?.ContentIslandEnvironment?.AppWindowId;
+                return id is { Value: not 0 } window ? Win32Interop.GetWindowFromWindowId(window) : IntPtr.Zero;
+            }
+            catch { return IntPtr.Zero; }
         }
 
         protected override Size MeasureOverride(Size availableSize)
@@ -51,6 +86,8 @@ namespace Scarlett.Controls
             double scale = ScaleFor(finalSize);
             _transform.ScaleX = _transform.ScaleY = scale;
             var inner = new Rect(0, 0, finalSize.Width / scale, finalSize.Height / scale);
+            LayoutSize = new Size(inner.Width, inner.Height);
+            LogLayout(finalSize, scale);
             foreach (var child in Children)
             {
                 if (!ReferenceEquals(child.RenderTransform, _transform)) child.RenderTransform = _transform;

@@ -1,6 +1,7 @@
 using Scarlett.Models;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace Scarlett.Services.Library
@@ -18,9 +19,54 @@ namespace Scarlett.Services.Library
         public bool Installed => Games.Count > 0;
         /// <summary>An emulated game (a ROM): its own entry, never grouped with store copies.</summary>
         public bool Emulated => Games.Count > 0 && Games.All(g => g.Source == GameSource.Emulated);
-        public Game? Primary => Games.OrderByDescending(g => g.LastPlayed).FirstOrDefault();
+        /// <summary>The copy played last; on a tie, the first of them.</summary>
+        public Game? Primary
+        {
+            get
+            {
+                // As Games.OrderByDescending(LastPlayed).FirstOrDefault(), which keeps the first of equals, without sorting.
+                Game? primary = null;
+                foreach (var g in Games)
+                    if (primary == null || g.LastPlayed > primary.LastPlayed) primary = g;
+                return primary;
+            }
+        }
         public long LastPlayed => Games.Count > 0 ? Games.Max(g => g.LastPlayed) : 0;
         public IEnumerable<GameSource> Sources => Games.Select(g => g.Source).Concat(Owned.Select(o => o.Source)).Distinct();
+    }
+
+    /// <summary>
+    /// Sorting by name as <see cref="StringComparer.CurrentCultureIgnoreCase"/> does, from sort keys worked out once per
+    /// name: a sort then compares bytes instead of asking the culture for every pair. A culture's sort keys compare as its
+    /// own comparisons do, so the order is the same. The keys are kept by name for the culture in use; another culture
+    /// starts afresh, and so does a cache grown past its limit (names are only ever added by new games and renames).
+    /// </summary>
+    internal static class NameOrder
+    {
+        private const int Limit = 20_000;
+        private static readonly object Gate = new();
+        private static string? _culture;
+        private static readonly Dictionary<string, SortKey> Keys = new(StringComparer.Ordinal);
+
+        /// <summary>Compares two keys from <see cref="Key"/>.</summary>
+        public static readonly IComparer<SortKey> Comparer = System.Collections.Generic.Comparer<SortKey>.Create(SortKey.Compare);
+
+        /// <summary>The name's sort key in the current culture, case ignored.</summary>
+        public static SortKey Key(string name)
+        {
+            var culture = CultureInfo.CurrentCulture;
+            lock (Gate)
+            {
+                if (_culture != culture.Name || Keys.Count >= Limit)
+                {
+                    Keys.Clear();
+                    _culture = culture.Name;
+                }
+                if (!Keys.TryGetValue(name, out var key))
+                    Keys[name] = key = culture.CompareInfo.GetSortKey(name, CompareOptions.IgnoreCase);
+                return key;
+            }
+        }
     }
 
     internal static class LibraryCatalog
@@ -106,7 +152,7 @@ namespace Scarlett.Services.Library
                     .ThenByDescending(e => e.LastPlayed),
                 _ => installedFirst,
             };
-            return ordered.ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase);
+            return ordered.ThenBy(e => NameOrder.Key(e.Name), NameOrder.Comparer);
         }
 
         public static bool MatchesSearch(string title, string query) =>

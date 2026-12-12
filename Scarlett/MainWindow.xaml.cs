@@ -104,6 +104,7 @@ namespace Scarlett
                 () => DispatcherQueue.TryEnqueue(() => HandleMenuRequest(quickMenuOutside: false, keyboard: true)),
                 () => DispatcherQueue.TryEnqueue(ReturnLivingRoomHome));
             App.MainHwnd = _hwnd;
+            if (Content is Controls.InterfaceScaleHost scaleHost) scaleHost.ScaleWindow = _hwnd; // fitted on an external display
             int square = DwmSquareCorners;
             DwmSetWindowAttribute(_hwnd, DwmCornerPreference, ref square, sizeof(int));
             // No open / restore animation: Scarlett appears in place (the in-game menu does its own fade).
@@ -860,6 +861,8 @@ namespace Scarlett
         {
             if (!DeviceButtonApplies(code))
             {
+                DebugLogger.Log($"[AllyButtons] button {code}: its map doesn't apply (Scarlett in control: {PowerService.ScarlettControl}, "
+                    + $"third-party app: {PowerService.ThirdPartyHasButtons}, device: {ControllerMap.DeviceFamily?.ToString() ?? "none"})");
                 OnAllyButton(code);
                 return;
             }
@@ -973,6 +976,10 @@ namespace Scarlett
             bool quickAccess = ControllerMap.QuickAccessReplacesGameBar;
             var function = held ? DeviceButtons.ForHold(settings, family, button, context, quickAccess)
                 : DeviceButtons.ForPress(settings, family, button, context, layer ?? GameControllerMapping.SecondaryLayerHeld, quickAccess);
+            // Which map the press or hold went by and what it ran: a report of a button "doing nothing" can be told apart
+            // from one Scarlett never heard (no "[AllyButtons] button …" line before it).
+            DebugLogger.Log($"[AllyButtons] {button} {(held ? "hold" : "press")} (map: {context ?? "global"}): "
+                + (function is { } set ? (set.IsKey ? "keys" : set.Action) : "nothing"));
             if (function is not { } run) return;
             if (held) Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
             RunDeviceFunction(run);

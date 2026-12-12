@@ -134,55 +134,64 @@ namespace Scarlett.Services
                 return Array.Empty<byte>();
 
             int count = width * height;
-            // Two working buffers, B G R per pixel, ping-ponged between blur passes.
-            var a = new float[count * 3];
-            var t = new float[count * 3];
-            for (int i = 0; i < count; i++)
+            // Two working buffers, B G R per pixel, ping-ponged between blur passes. Borrowed: at the largest sample each is
+            // past the large-object size, and every new one counts towards a full collection.
+            var a = System.Buffers.ArrayPool<float>.Shared.Rent(count * 3);
+            var t = System.Buffers.ArrayPool<float>.Shared.Rent(count * 3);
+            try
             {
-                int o = i * 4, p = i * 3;
-                if (o + 3 < bgra.Length && bgra[o + 3] >= MinAlpha)
+                for (int i = 0; i < count; i++)
                 {
-                    a[p] = bgra[o]; a[p + 1] = bgra[o + 1]; a[p + 2] = bgra[o + 2];
-                }
-                else
-                {
-                    a[p] = PageB; a[p + 1] = PageG; a[p + 2] = PageR;
-                }
-            }
-
-            int radius = Math.Max(MinBlurRadius, width / BlurDivisor);
-            for (int pass = 0; pass < BlurPasses; pass++)
-            {
-                for (int y = 0; y < height; y++)
-                    BoxBlur(a, t, y * width * 3, 3, width, radius);
-                for (int x = 0; x < width; x++)
-                    BoxBlur(t, a, x * 3, width * 3, height, radius);
-            }
-
-            var output = new byte[count * 4];
-            for (int i = 0; i < count; i++)
-            {
-                int p = i * 3, o = i * 4;
-                double b = a[p], g = a[p + 1], r = a[p + 2];
-
-                double luma = Luma(r, g, b);
-                r = Math.Clamp(luma + (r - luma) * BackdropSaturation, 0, 255);
-                g = Math.Clamp(luma + (g - luma) * BackdropSaturation, 0, 255);
-                b = Math.Clamp(luma + (b - luma) * BackdropSaturation, 0, 255);
-
-                luma = Luma(r, g, b) / 255.0;
-                if (luma > BackdropMaxLuma)
-                {
-                    double scale = BackdropMaxLuma / luma;
-                    r *= scale; g *= scale; b *= scale;
+                    int o = i * 4, p = i * 3;
+                    if (o + 3 < bgra.Length && bgra[o + 3] >= MinAlpha)
+                    {
+                        a[p] = bgra[o]; a[p + 1] = bgra[o + 1]; a[p + 2] = bgra[o + 2];
+                    }
+                    else
+                    {
+                        a[p] = PageB; a[p + 1] = PageG; a[p + 2] = PageR;
+                    }
                 }
 
-                output[o] = (byte)Math.Round(b);
-                output[o + 1] = (byte)Math.Round(g);
-                output[o + 2] = (byte)Math.Round(r);
-                output[o + 3] = 255;
+                int radius = Math.Max(MinBlurRadius, width / BlurDivisor);
+                for (int pass = 0; pass < BlurPasses; pass++)
+                {
+                    for (int y = 0; y < height; y++)
+                        BoxBlur(a, t, y * width * 3, 3, width, radius);
+                    for (int x = 0; x < width; x++)
+                        BoxBlur(t, a, x * 3, width * 3, height, radius);
+                }
+
+                var output = new byte[count * 4];
+                for (int i = 0; i < count; i++)
+                {
+                    int p = i * 3, o = i * 4;
+                    double b = a[p], g = a[p + 1], r = a[p + 2];
+
+                    double luma = Luma(r, g, b);
+                    r = Math.Clamp(luma + (r - luma) * BackdropSaturation, 0, 255);
+                    g = Math.Clamp(luma + (g - luma) * BackdropSaturation, 0, 255);
+                    b = Math.Clamp(luma + (b - luma) * BackdropSaturation, 0, 255);
+
+                    luma = Luma(r, g, b) / 255.0;
+                    if (luma > BackdropMaxLuma)
+                    {
+                        double scale = BackdropMaxLuma / luma;
+                        r *= scale; g *= scale; b *= scale;
+                    }
+
+                    output[o] = (byte)Math.Round(b);
+                    output[o + 1] = (byte)Math.Round(g);
+                    output[o + 2] = (byte)Math.Round(r);
+                    output[o + 3] = 255;
+                }
+                return output;
             }
-            return output;
+            finally
+            {
+                System.Buffers.ArrayPool<float>.Shared.Return(a);
+                System.Buffers.ArrayPool<float>.Shared.Return(t);
+            }
         }
 
         /// <summary>One box blur along a line of <paramref name="length"/> pixels, edges clamped, all three channels.</summary>

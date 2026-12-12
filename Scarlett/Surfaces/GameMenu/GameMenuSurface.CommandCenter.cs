@@ -29,6 +29,8 @@ namespace Scarlett.Surfaces
         // The card's foot: its usual hints, those on Command Center (Menu edits), and those while the board is edited, the
         // cursor on the board or in the panel beside it (SidebarHints, ShowCardHints).
         private FrameworkElement? _cardHintsNormal, _cardHintsBoard, _cardHintsEdit, _cardHintsPanel;
+        // Where the lines of hints sit, one over the other (SidebarHints); the two edit lines go in when first needed.
+        private Grid? _cardHintsHost;
         // The board's tiles as last drawn (what shows where the card is), and which tile each of the board's items is.
         private IReadOnlyList<BoardTile> _boardShown = Array.Empty<BoardTile>();
         private readonly Dictionary<MenuItem, string> _boardKeys = new();
@@ -797,6 +799,14 @@ namespace Scarlett.Surfaces
         private void ShowCardHints()
         {
             bool board = CardTilesShown && !_tourMenuShowing, editing = board && _model.Editing, panel = editing && CursorKey(_panelKeys) != null;
+            // The edit lines are made the first time the board is edited (SidebarHints leaves them out): most openings never show them.
+            if (editing && _cardHintsEdit == null && _cardHintsHost != null)
+            {
+                _cardHintsEdit = CardHintsLine(BoardEditHints(), TapFinishBoardEdit);
+                _cardHintsPanel = CardHintsLine(BoardPanelHints(), TapFinishBoardEdit);
+                _cardHintsHost.Children.Add(_cardHintsEdit);
+                _cardHintsHost.Children.Add(_cardHintsPanel);
+            }
             static void Show(FrameworkElement? hints, bool on)
             {
                 if (hints != null) hints.Visibility = on ? Visibility.Visible : Visibility.Collapsed;

@@ -71,7 +71,7 @@ namespace Scarlett.Services
         /// Input's (vendor 28DE), or a pad-emulation driver's shown as a wired Xbox 360 controller (045E:028E). Those ids
         /// are also a real wired Xbox 360 controller's and what many third-party pads and receivers report (8BitDo's
         /// 2.4 GHz adapters among them), so they count when such a pad is plugged into USB (<paramref name="real360"/>,
-        /// Xbox360Pads.RealPresent).
+        /// Xbox360Pads.ExternalCount: plugged in from outside, not virtual, not a handheld's own).
         /// </summary>
         public static bool IsOtherController(ushort vendorId, ushort productId, bool builtIn, bool real360) =>
             !builtIn && vendorId != 0x28DE && !(vendorId == 0x045E && productId == 0x028E && !real360);

@@ -12,22 +12,26 @@
                 <Grid Margin="6" CornerRadius="{x:Bind t:Shape.CornerMedium}" Background="{x:Bind Surface, Mode=OneWay}" Opacity="{x:Bind Opacity}">
                     <FontIcon Glyph="{x:Bind Icon}" FontSize="{x:Bind t:TypeRamp.Headline}" Visibility="{x:Bind IconVisibility}" Margin="0,0,0,24"/>
                     <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" Visibility="{x:Bind TitleVisibility, Mode=OneWay}"
-                               Margin="10" VerticalAlignment="Bottom" HorizontalAlignment="{x:Bind TitleAlignment}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextStrong)}"/>
+                               Margin="10" VerticalAlignment="Bottom" HorizontalAlignment="{x:Bind TitleAlignment}" Foreground="{x:Bind t:Palette.SharedPaint(t:Palette.TextStrong)}"/>
                     <Image Source="{x:Bind Art, Mode=OneWay}" Stretch="{x:Bind ArtStretch}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    <!-- Store icons (which stores you have this game on) -->
-                    <ItemsControl ItemsSource="{x:Bind StoreIcons}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8" IsHitTestVisible="False">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4"/></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="local:StoreIcon">
-                                <Border Width="24" Height="24" CornerRadius="{x:Bind t:Shape.PillCorner(24)}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.Shade, 217)}" Padding="4">
-                                    <Image Source="{x:Bind Image, Mode=OneWay}"/>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <Border Visibility="{x:Bind BadgeVisibility, Mode=OneWay}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.Shade, 217)}" CornerRadius="{x:Bind t:Shape.CornerSmall}" Padding="8,3"
+                    <!-- Store icons (which stores you have this game on): a slot for each store there is, in place of a list,
+                         so a tile made again for another game only changes what its slots show. The slots in use are the
+                         first ones, so the space between two icons is each slot's left margin. -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8" IsHitTestVisible="False">
+                        <Border Visibility="{x:Bind StoreVisibility0}" Width="24" Height="24" CornerRadius="{x:Bind t:Shape.PillCorner(24)}" Background="{x:Bind t:Palette.SharedPaintAlpha(t:Palette.Shade, 217)}" Padding="4">
+                            <Image Source="{x:Bind StoreIcon0.Image, Mode=OneWay}"/>
+                        </Border>
+                        <Border Visibility="{x:Bind StoreVisibility1}" Margin="4,0,0,0" Width="24" Height="24" CornerRadius="{x:Bind t:Shape.PillCorner(24)}" Background="{x:Bind t:Palette.SharedPaintAlpha(t:Palette.Shade, 217)}" Padding="4">
+                            <Image Source="{x:Bind StoreIcon1.Image, Mode=OneWay}"/>
+                        </Border>
+                        <Border Visibility="{x:Bind StoreVisibility2}" Margin="4,0,0,0" Width="24" Height="24" CornerRadius="{x:Bind t:Shape.PillCorner(24)}" Background="{x:Bind t:Palette.SharedPaintAlpha(t:Palette.Shade, 217)}" Padding="4">
+                            <Image Source="{x:Bind StoreIcon2.Image, Mode=OneWay}"/>
+                        </Border>
+                        <Border Visibility="{x:Bind StoreVisibility3}" Margin="4,0,0,0" Width="24" Height="24" CornerRadius="{x:Bind t:Shape.PillCorner(24)}" Background="{x:Bind t:Palette.SharedPaintAlpha(t:Palette.Shade, 217)}" Padding="4">
+                            <Image Source="{x:Bind StoreIcon3.Image, Mode=OneWay}"/>
+                        </Border>
+                    </StackPanel>
+                    <Border Visibility="{x:Bind BadgeVisibility, Mode=OneWay}" Background="{x:Bind t:Palette.SharedPaintAlpha(t:Palette.Shade, 217)}" CornerRadius="{x:Bind t:Shape.CornerSmall}" Padding="8,3"
                             HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
                         <TextBlock Text="{x:Bind Badge, Mode=OneWay}" FontSize="{x:Bind t:TypeRamp.Caption}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextTrimming="CharacterEllipsis"/>
                     </Border>
@@ -40,11 +44,11 @@
                 <StackPanel Margin="{x:Bind Inset}" Spacing="{x:Bind t:Shape.RadiusMedium}" VerticalAlignment="Center" Opacity="{x:Bind Opacity}">
                     <Grid Width="{x:Bind IconSize}" Height="{x:Bind IconSize}" HorizontalAlignment="Center">
                         <FontIcon Glyph="{x:Bind Icon}" FontSize="{x:Bind t:TypeRamp.Headline}" Visibility="{x:Bind IconMarkVisibility, Mode=OneWay}"
-                                  Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}"/>
+                                  Foreground="{x:Bind t:Palette.SharedPaint(t:Palette.TextSecondary)}"/>
                         <Image Source="{x:Bind Art, Mode=OneWay}" Stretch="Uniform"/>
                     </Grid>
                     <TextBlock Text="{x:Bind Title}" MaxLines="1" TextTrimming="CharacterEllipsis" TextAlignment="Center" Padding="{x:Bind Inset}"
-                               FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextStrong)}"/>
+                               FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" Foreground="{x:Bind t:Palette.SharedPaint(t:Palette.TextStrong)}"/>
                 </StackPanel>
             </Grid>
         </DataTemplate>
@@ -56,14 +60,19 @@
             <Grid x:Name="ScrollContent">
                 <!-- Glows behind every cover, so one card's glow never tints its neighbour's art -->
                 <Canvas x:Name="Glows" IsHitTestVisible="False"/>
-                <ItemsRepeater x:Name="Repeater" ItemTemplate="{StaticResource TileTemplates}">
+                <!-- Half a screen of tiles made ahead above and below (the default is a whole screen each way): each step down
+                     a row makes and drops a row either way, and coming back to the tab makes fewer. -->
+                <ItemsRepeater x:Name="Repeater" ItemTemplate="{StaticResource TileTemplates}" VerticalCacheLength="1">
                     <ItemsRepeater.Layout>
                         <UniformGridLayout x:Name="Layout" MinItemWidth="150" MinItemHeight="232" MinRowSpacing="4" MinColumnSpacing="4"
                                            ItemsStretch="Fill" MaximumRowsOrColumns="6"/>
                     </ItemsRepeater.Layout>
                 </ItemsRepeater>
                 <Canvas x:Name="Overlay" IsHitTestVisible="False">
-                    <Border x:Name="Ring" BorderBrush="{StaticResource TokenFocusRingBrush}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" CornerRadius="{x:Bind t:Shape.CornerFocusRing}" Opacity="0"/>
+                    <!-- The ring glides on the compositor: RingHost's visual moves, the ring fades through its own Opacity -->
+                    <Canvas x:Name="RingHost">
+                        <Border x:Name="Ring" BorderBrush="{StaticResource TokenFocusRingBrush}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" CornerRadius="{x:Bind t:Shape.CornerFocusRing}" Opacity="0"/>
+                    </Canvas>
                 </Canvas>
             </Grid>
         </ScrollViewer>

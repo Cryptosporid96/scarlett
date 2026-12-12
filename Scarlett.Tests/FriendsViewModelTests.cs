@@ -32,44 +32,47 @@ namespace Scarlett.Tests
             public string[] Names => Model.List.Select(p => p.Name).ToArray();
         }
 
-        // The words a time is shown as: whole hours, as the page would say "3 h ago".
-        private static string Hours(DateTimeOffset when) => $"{(int)(Now - when).TotalHours} h ago";
-
         [Fact]
-        public void ThePageIsNotBuiltAgainForATimeThatReadsTheSame()
+        public void ThePageIsNotBuiltAgainForATimeAlone()
         {
             var h = new Harness(Steam("Ada", last: "Hades", hoursAgo: 3), Steam("Bo", online: true));
-            string key = h.Model.ContentKey(Hours);
+            string key = h.Model.ContentKey();
 
-            // A refresh that moves the exact time but not the words shown.
+            // A refresh that moves the time, even into other words ("3 h ago" to "5 h ago"): the page changes those words in place.
             h.People[0] = h.People[0] with { LastSeen = Now.AddHours(-3).AddMinutes(-20) };
-            Assert.Equal(key, h.Model.ContentKey(Hours));
-
+            Assert.Equal(key, h.Model.ContentKey());
             h.People[0] = h.People[0] with { LastSeen = Now.AddHours(-5) };
-            Assert.NotEqual(key, h.Model.ContentKey(Hours));
+            Assert.Equal(key, h.Model.ContentKey());
+
+            // A time where there was none changes only the words too.
+            h.People[1] = h.People[1] with { Online = false, LastSeen = Now.AddDays(-2) };
+            string offline = h.Model.ContentKey();
+            Assert.NotEqual(key, offline); // went offline: drawn differently
+            h.People[1] = h.People[1] with { LastSeen = null };
+            Assert.Equal(offline, h.Model.ContentKey());
         }
 
         [Fact]
         public void ThePageIsBuiltAgainWhenAFriendOrTheOrderChanges()
         {
             var h = new Harness(Steam("Ada", last: "Hades", hoursAgo: 3), Steam("Bo", last: "Celeste", hoursAgo: 4), Xbox("Cy"));
-            string key = h.Model.ContentKey(Hours);
+            string key = h.Model.ContentKey();
 
             // Somebody starts a game.
             h.People[2] = h.People[2] with { Online = true, Game = "Forza Horizon 6" };
-            string playing = h.Model.ContentKey(Hours);
+            string playing = h.Model.ContentKey();
             Assert.NotEqual(key, playing);
 
             // The same words for both, but the other was seen last: they change places in the offline list.
             h.People[0] = h.People[0] with { LastSeen = Now.AddHours(-4).AddMinutes(-30) };
             h.People[1] = h.People[1] with { LastSeen = Now.AddHours(-4).AddMinutes(-10) };
-            string a = h.Model.ContentKey(Hours);
+            string a = h.Model.ContentKey();
             h.People[1] = h.People[1] with { LastSeen = Now.AddHours(-4).AddMinutes(-50) };
-            Assert.NotEqual(a, h.Model.ContentKey(Hours));
+            Assert.NotEqual(a, h.Model.ContentKey());
 
             // The filter is part of what is shown.
             h.Model.Run(FriendsViewModel.FilterNext);
-            Assert.NotEqual(a, h.Model.ContentKey(Hours));
+            Assert.NotEqual(a, h.Model.ContentKey());
         }
 
         [Fact]
