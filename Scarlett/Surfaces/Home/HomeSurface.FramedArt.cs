@@ -157,33 +157,26 @@ namespace Scarlett.Surfaces
 
             long asked = System.Diagnostics.Stopwatch.GetTimestamp();
             var tone = ArtTones.GetAsync(path); // sampled off the UI thread, once per file
-            // Decoded in full before the slide shows: a BitmapImage is "opened" before it is decoded, and a slide faded in
-            // then showed its dark background without the art for the first frames, a dark wash over the last game.
-            // Never waited on for long: a decode that hangs (or fails) falls back to the picture opened as before.
-            var decoding = DecodeFramedArtAsync(path);
-            bool decodedInTime = await System.Threading.Tasks.Task.WhenAny(decoding, System.Threading.Tasks.Task.Delay(HomeFramedArt.DecodeWaitMs)) == decoding;
+            // The picture is opened while the slide is hidden, and the fade waits for frames drawn with it in place: a
+            // slide faded in as soon as its picture was "opened" showed its dark background without the art for its first
+            // frames, a dark wash over the last game. (A picture decoded by hand into a SoftwareBitmapSource ended Scarlett
+            // inside XAML on the Go 2, so it's a BitmapImage, as before.) Never waited on for long.
+            var opened = new System.Threading.Tasks.TaskCompletionSource<bool>();
+            var picture = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
+            picture.ImageOpened += (_, _) => opened.TrySetResult(true);
+            picture.ImageFailed += (_, _) => opened.TrySetResult(false);
+            slide.Card.Background = new ImageBrush { ImageSource = picture, Stretch = Stretch.UniformToFill };
+            bool inTime = await System.Threading.Tasks.Task.WhenAny(opened.Task, System.Threading.Tasks.Task.Delay(HomeFramedArt.DecodeWaitMs)) == opened.Task;
             if (slide.Path != path) return;
-            var (picture, pixelWidth, pixelHeight) = decodedInTime ? decoding.Result : (null, 0, 0);
-            string how = picture != null ? "decoded" : decodedInTime ? "decode failed, opened" : "decode slow, opened";
-            if (picture == null)
-            {
-                var opened = new System.Threading.Tasks.TaskCompletionSource<bool>();
-                var image = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
-                image.ImageOpened += (_, _) => opened.TrySetResult(true);
-                image.ImageFailed += (_, _) => opened.TrySetResult(false);
-                slide.Card.Background = new ImageBrush { ImageSource = image, Stretch = Stretch.UniformToFill };
-                await System.Threading.Tasks.Task.WhenAny(opened.Task, System.Threading.Tasks.Task.Delay(HomeFramedArt.DecodeWaitMs));
-                if (slide.Path != path) return;
-                (pixelWidth, pixelHeight) = (image.PixelWidth, image.PixelHeight);
-            }
-            else slide.Card.Background = new ImageBrush { ImageSource = picture, Stretch = Stretch.UniformToFill };
+            string how = !inTime ? "open slow" : opened.Task.Result ? "opened" : "failed";
+            int pixelWidth = picture.PixelWidth, pixelHeight = picture.PixelHeight;
             if (pixelHeight > 0)
             {
                 slide.Aspect = (double)pixelWidth / pixelHeight;
                 FitHero();
             }
-            // One frame drawn with the art in place (still hidden) before the fade starts.
-            await System.Threading.Tasks.Task.WhenAny(NextFrameAsync(), System.Threading.Tasks.Task.Delay(100));
+            // Frames drawn with the art in place (still hidden) before the fade starts.
+            await System.Threading.Tasks.Task.WhenAny(NextFrameAsync(), System.Threading.Tasks.Task.Delay(150));
             if (slide.Path != path) return;
             // The tint fades in with the art rather than after it: a tone not sampled yet is waited for briefly.
             await System.Threading.Tasks.Task.WhenAny(tone, System.Threading.Tasks.Task.Delay(HomeFramedArt.TintWaitMs));
@@ -204,47 +197,7 @@ namespace Scarlett.Surfaces
 
         private readonly ScalarTransition _framedFade = new() { Duration = Motion.Slow };
 
-        /// <summary>
-        /// The picture at <paramref name="path"/> decoded (at most 1920 wide) into a source that draws at once, with its
-        /// own pixel size; nothing when it can't be read.
-        /// </summary>
-        private static async System.Threading.Tasks.Task<(SoftwareBitmapSource? Picture, int Width, int Height)> DecodeFramedArtAsync(string path)
-        {
-            try
-            {
-                var bitmap = await System.Threading.Tasks.Task.Run(async () =>
-                {
-                    // Opened by Scarlett itself, not through StorageFile: in the installed app Scarlett's own folder is the
-                    // package's private copy, which a StorageFile (opened outside the app) doesn't see.
-                    using var file = System.IO.File.OpenRead(path);
-                    using var stream = System.IO.WindowsRuntimeStreamExtensions.AsRandomAccessStream(file);
-                    var decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
-                    uint width = decoder.OrientedPixelWidth, height = decoder.OrientedPixelHeight;
-                    var transform = new Windows.Graphics.Imaging.BitmapTransform();
-                    if (width > 1920 && height > 0)
-                    {
-                        transform.ScaledWidth = 1920;
-                        transform.ScaledHeight = (uint)Math.Max(1, Math.Round(height * 1920.0 / width));
-                        transform.InterpolationMode = Windows.Graphics.Imaging.BitmapInterpolationMode.Fant;
-                    }
-                    var decoded = await decoder.GetSoftwareBitmapAsync(Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8,
-                        Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied, transform,
-                        Windows.Graphics.Imaging.ExifOrientationMode.RespectExifOrientation, Windows.Graphics.Imaging.ColorManagementMode.DoNotColorManage);
-                    return (decoded, (int)width, (int)height);
-                });
-                var source = new SoftwareBitmapSource();
-                await source.SetBitmapAsync(bitmap.decoded);
-                bitmap.decoded.Dispose();
-                return (source, bitmap.Item2, bitmap.Item3);
-            }
-            catch (Exception ex)
-            {
-                DebugLogger.Log($"[Home] framed art: couldn't decode {System.IO.Path.GetFileName(path)}: {ex.Message}");
-                return (null, 0, 0);
-            }
-        }
-
-        /// <summary>Completes once XAML has drawn the next frame.</summary>
+        /// <summary>Completes once XAML has drawn two more frames.</summary>
         private static System.Threading.Tasks.Task NextFrameAsync()
         {
             var drawn = new System.Threading.Tasks.TaskCompletionSource();
@@ -252,7 +205,7 @@ namespace Scarlett.Surfaces
             int frames = 0;
             handler = (_, _) =>
             {
-                if (++frames < 2) return; // the frame after the one the art was set in
+                if (++frames < 3) return; // two frames after the one this was asked in
                 CompositionTarget.Rendering -= handler;
                 drawn.TrySetResult();
             };

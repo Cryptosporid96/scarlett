@@ -31,7 +31,7 @@ namespace Scarlett.Services
         /// <summary>How long a new game's art waits for its tint colour before fading in without it (it is sampled once per file).</summary>
         internal const int TintWaitMs = 250;
 
-        /// <summary>The longest a new game's picture is waited for (decoded, or failing that opened) before its slide fades in anyway.</summary>
+        /// <summary>The longest a new game's picture is waited for (opened) before its slide fades in anyway.</summary>
         internal const int DecodeWaitMs = 1500;
         /// <summary>The tint fades out by this far down Home.</summary>
         internal const double TintReach = 0.75;
