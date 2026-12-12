@@ -3975,7 +3975,7 @@
     <comment>Services/OverlayService.cs</comment>
   </data>
   <data name="StandardGamepadLayoutChooseAHandheld" xml:space="preserve">
-    <value>Standard gamepad layout. Choose a handheld model in Device settings.</value>
+    <value>Standard gamepad layout. Choose a handheld model in Settings → System → Device profile.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="AutoShowsAGamepadWhenOneIsConnected" xml:space="preserve">
@@ -7165,8 +7165,8 @@
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar: what the switch does</comment>
   </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
-    <value>{0}: stays with Windows and opens Game Bar until the controller driver that keeps it from Windows is set up. Setting that up from Scarlett is coming.</value>
-    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
+    <value>{0}: stays with Windows and opens Game Bar until the controller driver that keeps it from Windows is set up.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide</comment>
   </data>
   <data name="DeviceButtons" xml:space="preserve">
     <value>Device buttons</value>
@@ -7841,11 +7841,11 @@
   </data>
   <data name="WindowsSettings" xml:space="preserve">
     <value>Windows Settings</value>
-    <comment>Command Center tile and Settings → Connections row: opens the Windows Settings app</comment>
+    <comment>Command Center tile and Settings → System → Windows row: opens the Windows Settings app</comment>
   </data>
   <data name="WindowsSettingsDescription" xml:space="preserve">
     <value>Opens the Windows Settings app over Scarlett. Close it to come back.</value>
-    <comment>ConnectionsSettingsRows.cs — under Windows Settings</comment>
+    <comment>SystemSettingsRows.cs — Settings → System → Windows: under Windows Settings</comment>
   </data>
   <data name="WiFiNetworks" xml:space="preserve">
     <value>Wi-Fi networks</value>
@@ -8158,10 +8158,6 @@
   <data name="LaunchBoxMetadataUpdated0" xml:space="preserve">
     <value>LaunchBox metadata updated · {0} games</value>
     <comment>LibrarySettingsRows.cs — success toast; {0} is the number of indexed games</comment>
-  </data>
-  <data name="Metadata" xml:space="preserve">
-    <value>Metadata</value>
-    <comment>LibrarySettingsRows.cs — Settings → Library section for optional game metadata sources</comment>
   </data>
   <data name="UpdateLaunchBoxMetadata" xml:space="preserve">
     <value>Update LaunchBox database</value>
@@ -9266,5 +9262,37 @@
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>The firmware isn’t keeping the {0} W limit: the whole device drew {1} W on average over the last 30 seconds.</value>
     <comment>In-game menu, Power card — the limit check found the whole device over the limit ({0} limit W, {1} average W)</comment>
+  </data>
+  <data name="GameDetailsAndArt" xml:space="preserve">
+    <value>Game details and art</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: section heading over LaunchBox metadata and the SteamGridDB key (was "Metadata")</comment>
+  </data>
+  <data name="SteamGridDBKeyInAccountsDescription" xml:space="preserve">
+    <value>Optional. Adds community covers, banners and logos to the artwork from stores. The key is kept in Accounts with the other API keys; this opens it there.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Game details and art: under the SteamGridDB API key row, which opens Settings → Accounts → API keys</comment>
+  </data>
+  <data name="LanguageAndSound" xml:space="preserve">
+    <value>Language and sound</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over Language and Navigation sounds</comment>
+  </data>
+  <data name="StartUp" xml:space="preserve">
+    <value>Start-up</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over starting at sign-in, Scarlett is the home app and Launcher display</comment>
+  </data>
+  <data name="Lights" xml:space="preserve">
+    <value>Lights</value>
+    <comment>StickLightingSettingsRows.cs, SystemSettingsRows.cs — Settings → System: section heading over stick lighting, the Xbox button light and the power button light</comment>
+  </data>
+  <data name="Troubleshooting" xml:space="preserve">
+    <value>Troubleshooting</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about: section heading over Recent log and Repair Scarlett</comment>
+  </data>
+  <data name="RecentLogDescription" xml:space="preserve">
+    <value>Scarlett's latest log entries, newest first, with a way to copy them for a bug report.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Recent log</comment>
+  </data>
+  <data name="RepairScarlettDescription" xml:space="preserve">
+    <value>Downloads the latest verified installer and installs Scarlett again. Setup asks before replacing files.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
   </data>
 </root>

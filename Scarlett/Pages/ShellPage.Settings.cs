@@ -81,7 +81,7 @@ namespace Scarlett.Pages
         /// hundred apart so a plugin's can go between two, and the groups of rows of each (settings.rows), a hundred apart
         /// within their category. Each registers itself (Scarlett/Surfaces/Settings/Rows); Controller and Desktop controls
         /// come last and are given the controller map editor (<see cref="ControllerPages"/>), whose pages share their rows.
-        /// Sleep is a tile of its own on the hub (only where the Sleep rows apply) and a group of Quick Resume in the rail.
+        /// Sleep is a category of its own in both layouts, shown where its rows apply.
         /// Each is built again on every build of Settings (<see cref="SettingsView.Rebuild"/>); categories without rows are
         /// left out by SettingsView. Called by the constructor, after the living room's menus (the System rows open one of
         /// them), ≡ Options' panels (Storage uninstalls through them), the text entry page and the sign-ins (Accounts opens

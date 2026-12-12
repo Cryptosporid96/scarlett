@@ -3967,7 +3967,7 @@ Menu · M    Exibir · V</value>
     <comment>Services/OverlayService.cs</comment>
   </data>
   <data name="StandardGamepadLayoutChooseAHandheld" xml:space="preserve">
-    <value>Layout de gamepad padrão. Escolha um modelo portátil nas configurações de dispositivo.</value>
+    <value>Layout de gamepad padrão. Escolha um modelo portátil em Configurações → Sistema → Perfil do dispositivo.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="AutoShowsAGamepadWhenOneIsConnected" xml:space="preserve">
@@ -7142,8 +7142,8 @@ Menu · M    Exibir · V</value>
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBarExperimental: what the switch does</comment>
   </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
-    <value>{0}: continua com o Windows e abre a Game Bar até que o driver de controle que o esconde do Windows seja configurado. Configurar isso pelo Scarlett virá no futuro.</value>
-    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBarExperimental on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
+    <value>{0}: continua com o Windows e abre a Game Bar até que o driver de controle que o esconde do Windows seja configurado.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBarExperimental on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide</comment>
   </data>
   <data name="DeviceButtons" xml:space="preserve">
     <value>Botões do dispositivo</value>
@@ -8071,10 +8071,6 @@ Menu · M    Exibir · V</value>
     <value>Metadados do LaunchBox atualizados · {0} jogos</value>
     <comment>LibrarySettingsRows.cs — success toast; {0} is the number of indexed games</comment>
   </data>
-  <data name="Metadata" xml:space="preserve">
-    <value>Metadados</value>
-    <comment>LibrarySettingsRows.cs — Settings → Library section for optional game metadata sources</comment>
-  </data>
   <data name="UpdateLaunchBoxMetadata" xml:space="preserve">
     <value>Atualizar banco de dados do LaunchBox</value>
     <comment>LibrarySettingsRows.cs — Settings → Library action to download and index Metadata.zip</comment>
@@ -8589,5 +8585,37 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>O firmware não está mantendo o limite de {0} W: o dispositivo inteiro consumiu em média {1} W nos últimos 30 segundos.</value>
+  </data>
+  <data name="GameDetailsAndArt" xml:space="preserve">
+    <value>Detalhes e artes dos jogos</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: section heading over LaunchBox metadata and the SteamGridDB key (was "Metadata")</comment>
+  </data>
+  <data name="SteamGridDBKeyInAccountsDescription" xml:space="preserve">
+    <value>Opcional. Adiciona capas, banners e logos da comunidade às artes das lojas. A chave fica em Contas, junto com as outras chaves de API; isto leva você até lá.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Game details and art: under the SteamGridDB API key row, which opens Settings → Accounts → API keys</comment>
+  </data>
+  <data name="LanguageAndSound" xml:space="preserve">
+    <value>Idioma e som</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over Language and Navigation sounds</comment>
+  </data>
+  <data name="StartUp" xml:space="preserve">
+    <value>Inicialização</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over starting at sign-in, Scarlett is the home app and Launcher display</comment>
+  </data>
+  <data name="Lights" xml:space="preserve">
+    <value>Luzes</value>
+    <comment>StickLightingSettingsRows.cs, SystemSettingsRows.cs — Settings → System: section heading over stick lighting, the Xbox button light and the power button light</comment>
+  </data>
+  <data name="Troubleshooting" xml:space="preserve">
+    <value>Solução de problemas</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about: section heading over Recent log and Repair Scarlett</comment>
+  </data>
+  <data name="RecentLogDescription" xml:space="preserve">
+    <value>As entradas mais recentes do log do Scarlett, das mais novas para as mais antigas, para copiar em um relatório de bug.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Recent log</comment>
+  </data>
+  <data name="RepairScarlettDescription" xml:space="preserve">
+    <value>Baixa o instalador verificado mais recente e instala o Scarlett de novo. A instalação pergunta antes de substituir arquivos.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
   </data>
 </root>

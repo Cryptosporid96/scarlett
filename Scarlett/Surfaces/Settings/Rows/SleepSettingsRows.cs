@@ -9,13 +9,14 @@ using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → Sleep: Enhanced sleep and the rows under it, only where Scarlett can take over the power button (the
-    /// handheld's IPowerButton, used as a handheld). On the hub Sleep is a tile of its own, without a "Sleep" heading
-    /// over its rows; in the rail its rows are a group of Quick Resume, after Quick Resume's own, under that heading.
+    /// Settings → Sleep, a category of its own in both layouts: Enhanced sleep and the rows under it, only where Scarlett
+    /// can take over the power button (the handheld's IPowerButton, used as a handheld), then how the controller comes
+    /// back after sleep, where the handheld has a gamepad to switch.
     /// </summary>
     internal sealed class SleepSettingsRows : SettingsRowsBase
     {
@@ -28,14 +29,15 @@ namespace Scarlett.Surfaces
         /// </summary>
         private bool _sleepPreviewDownload;
 
+        private bool _settingUpGamepadRestart;
+
         public SleepSettingsRows(SettingsRowsContext context) : base(context) { }
 
         public override void Register()
         {
-            AddCategory(SettingsViewModel.SleepId, rail: 450, hub: 200, () => new(L10n.Get("Sleep"), "\uE708", SleepSummary),
-                visible: hub => hub);
-            AddRows("sleep", SettingsViewModel.SleepId, 0, () => SleepRows(header: false));
-            AddRows("quickResume.sleep", SettingsViewModel.QuickResumeId, 300, () => SleepRows(), visible: hub => !hub);
+            AddCategory(SettingsViewModel.SleepId, rail: 450, hub: 200, () => new(L10n.Get("Sleep"), "\uE708", SleepSummary));
+            AddRows("sleep", SettingsViewModel.SleepId, 0, SleepRows);
+            AddRows("sleep.controllerReconnect", SettingsViewModel.SleepId, 100, ControllerReconnectRows);
             // A setup from Settings or from first-run setup's answer; the rows live as long as the shell page.
             Host.Lifetime.On(() => PowerButtonAccessService.Finished += OnEnhancedSleepSetupFinished,
                 () => PowerButtonAccessService.Finished -= OnEnhancedSleepSetupFinished, "PowerButtonAccessService.Finished");
@@ -57,9 +59,8 @@ namespace Scarlett.Surfaces
             catch (Exception ex) { DebugLogger.Log("[Sleep] couldn't read the screen-off set-up again: " + ex.Message); }
         }
 
-        /// <summary>The Sleep rows, only where Scarlett can take over the power button (PowerButtonService.CanRun).</summary>
-        /// <param name="header">Start with a "Sleep" section heading (not wanted where Sleep is a category of its own).</param>
-        private PadRow[] SleepRows(bool header = true)
+        /// <summary>The Sleep rows, only where Scarlett can take over the power button (PowerButtonService.CanRun) (sleep).</summary>
+        private PadRow[] SleepRows()
         {
             if (!PowerButtonService.CanRun) return Array.Empty<PadRow>();
             var d = SettingsStore.Data;
@@ -110,8 +111,7 @@ namespace Scarlett.Surfaces
                     PreviewOption = i => SleepPreview(SleepAnimations.All[i]),
                     ExtraLabel = SleepPreviewSwitchLabel, ExtraAction = SwitchSleepPreview },
             ];
-            if (!header) return rows;
-            return [PadRow.Section(L10n.Get("Sleep")), .. rows];
+            return rows;
 
             static int IndexOf(SleepAnimation animation)
             {
@@ -405,6 +405,48 @@ namespace Scarlett.Surfaces
 
         /// <summary>Whether a screen-off set-up or removal failed, rather than being done, declined or already running.</summary>
         private static bool PanelOffFailed(PanelOffSetupResult result) => result is PanelOffSetupResult.CouldNotStart or PanelOffSetupResult.Failed;
+
+        /// <summary>
+        /// Where the handheld has a gamepad to switch (IControllerPower): how Scarlett switches the controller around sleep
+        /// (and reconnects it for a resumed Steam game) (sleep.controllerReconnect). Switching the whole controller needs
+        /// nothing; switching only the gamepad needs one admin approval (<see cref="GamepadRestart"/>). A device where that
+        /// works differently says so under the row (IControllerPower.RestartNoteKey: a Legion Go has only the gamepad's
+        /// switch).
+        /// </summary>
+        private PadRow[] ControllerReconnectRows()
+        {
+            if (Services.Devices.Handheld.Current.ControllerPower?.RestartTasksAvailable != true) return [];
+            return
+            [
+                new() { Label = L10n.Get("ControllerReconnect"), Glyph = "\uE7FC",
+                    Detail = L10n.Get("ControllerReconnectDescription"),
+                    Note = () => Services.Devices.Handheld.Current.ControllerPower?.RestartNoteKey is string note ? L10n.Get(note) : null,
+                    Options = new[] { L10n.Get("WholeController"), L10n.Get("GamepadOnly") },
+                    Selected = () => Services.Devices.Handheld.Current.ControllerPower?.RestartTasksInstalled == true ? 1 : 0,
+                    Choose = i => { if ((i == 1) != (Services.Devices.Handheld.Current.ControllerPower?.RestartTasksInstalled == true)) _ = ChangeGamepadRestartAsync(i == 1); } },
+            ];
+        }
+
+        private async Task ChangeGamepadRestartAsync(bool install)
+        {
+            if (_settingUpGamepadRestart) return;
+            _settingUpGamepadRestart = true;
+            try
+            {
+                if (install)
+                {
+                    switch (await GamepadRestart.SetUpAsync())
+                    {
+                        case GamepadRestart.SetupResult.Done: Host.ShowToast(L10n.Get("ScarlettNowSwitchesOnlyTheGamepad")); break;
+                        case GamepadRestart.SetupResult.NoGamepad: Host.ShowToast(L10n.Get("ScarlettCouldntFindTheBuiltInGamepad"), NoticeKind.Error); break;
+                        case GamepadRestart.SetupResult.Failed: Host.ShowToast(L10n.Get("CouldntSetUpTheGamepadRestart"), NoticeKind.Error); break;
+                    }
+                }
+                else if (!await GamepadRestart.RemoveAsync()) Host.ShowToast(L10n.Get("CouldntRemoveTheGamepadRestart"), NoticeKind.Error);
+            }
+            finally { _settingUpGamepadRestart = false; }
+            Host.Rebuild();
+        }
 
         /// <summary>Settings → Sleep summary: "Enhanced sleep off", or "Enhanced sleep on · Lights out".</summary>
         private static string SleepSummary()

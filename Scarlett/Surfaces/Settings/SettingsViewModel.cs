@@ -21,7 +21,7 @@ namespace Scarlett.Surfaces
     /// <summary>
     /// settings.rows: a group of rows of one Settings category (<paramref name="Category"/>, a settings.category ID), built
     /// afresh by <paramref name="Build"/> on every build of Settings, for the layout (true: the hub). Its order hint places
-    /// it among the category's groups. Visible for the layout: Sleep's rows are a group of Quick Resume in the rail only.
+    /// it among the category's groups. Visible for the layout.
     /// </summary>
     internal sealed record SettingsRowGroup<TRow>(string Category, Func<bool, IReadOnlyList<TRow>> Build);
 
@@ -111,9 +111,6 @@ namespace Scarlett.Surfaces
             }
             return rows;
         }
-
-        /// <summary>Where a category of the other layout is in this one: Sleep is a section of Quick Resume in the rail.</summary>
-        public static string? InLayout(string? id, bool hub) => !hub && id == SleepId ? QuickResumeId : id;
 
         /// <summary>
         /// Settings is built in a layout with these categories shown, at <paramref name="startId"/> and

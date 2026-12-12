@@ -14,9 +14,9 @@ using System.Text.Json.Nodes;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → Performance: who controls performance and the apps kept running beside it, the AMD driver's graphics
-    /// options, Lossless Scaling, and the power defaults. Its rows follow the control apps that start or stop while
-    /// Settings is open.
+    /// Settings → Performance: who controls performance and the apps kept running beside it, the power defaults, video
+    /// memory, the AMD driver's graphics options (where the driver offers any), and Lossless Scaling. Its rows follow the
+    /// control apps that start or stop while Settings is open.
     /// </summary>
     internal sealed class PerformanceSettingsRows : SettingsRowsBase
     {
@@ -33,9 +33,10 @@ namespace Scarlett.Surfaces
             AddCategory(SettingsViewModel.PerformanceId, rail: 100, hub: 500,
                 () => new(L10n.Get("Performance"), "\uE945", PerformanceSummary));
             AddRows("performance.control", SettingsViewModel.PerformanceId, 0, PerformanceControlRows);
-            AddRows("performance.graphics", SettingsViewModel.PerformanceId, 100, GraphicsSettingsRows);
-            AddRows("performance.losslessScaling", SettingsViewModel.PerformanceId, 200, LosslessScalingSettingsRows);
-            AddRows("performance.power", SettingsViewModel.PerformanceId, 300, PerformancePowerRows);
+            AddRows("performance.power", SettingsViewModel.PerformanceId, 100, PerformancePowerRows);
+            AddRows("performance.videoMemory", SettingsViewModel.PerformanceId, 200, VideoMemoryRows);
+            AddRows("performance.graphics", SettingsViewModel.PerformanceId, 300, GraphicsSettingsRows);
+            AddRows("performance.losslessScaling", SettingsViewModel.PerformanceId, 400, LosslessScalingSettingsRows);
             // Settings closes before a live rebuild tears the page down; this covers it if it didn't.
             Host.Lifetime.Defer(SettingsClosed, "PowerService.ControlStatusChanged");
         }
@@ -68,19 +69,10 @@ namespace Scarlett.Surfaces
         /// <summary>Performance control and, under it, the apps kept running beside it (performance.control).</summary>
         private PadRow[] PerformanceControlRows() => ShowDeviceControl() ? [PerformanceControlRow(), .. KeepAppRows()] : [];
 
-        /// <summary>
-        /// The power defaults, where Scarlett can set power, and video memory where the device has it (performance.power).
-        /// Video memory is the firmware's own setting, whoever controls performance: without the power rows it has a
-        /// section of its own.
-        /// </summary>
+        /// <summary>The power defaults, where Scarlett can set power (performance.power).</summary>
         private PadRow[] PerformancePowerRows()
         {
-            var memory = ShownGraphicsMemory();
-            if (!PowerService.Supported)
-            {
-                if (memory == null) return [];
-                return [PadRow.Section(L10n.Get("VideoMemory")), VideoMemoryRow(memory)];
-            }
+            if (!PowerService.Supported) return [];
             var rows = new List<PadRow>
             {
                 PadRow.Section(L10n.Get("Power")),
@@ -92,9 +84,15 @@ namespace Scarlett.Surfaces
             rows.Add(CpuBoostRow());
             if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal) rows.Add(FanModeRow(thermal));
             if (Services.Devices.Handheld.Current.ChargeLimit is { } charge) rows.Add(ChargeLimitRow(charge));
-            if (memory != null) rows.Add(VideoMemoryRow(memory));
             return rows.ToArray();
         }
+
+        /// <summary>
+        /// Video memory, where the device has it, in a section of its own (performance.videoMemory): it is the firmware's
+        /// own setting, whoever controls performance.
+        /// </summary>
+        private PadRow[] VideoMemoryRows() =>
+            ShownGraphicsMemory() is { } memory ? [PadRow.Section(L10n.Get("VideoMemory")), VideoMemoryRow(memory)] : [];
 
         /// <summary>
         /// Who controls performance and the built-in controls: Scarlett, or one of the control apps found on the device
@@ -298,8 +296,14 @@ namespace Scarlett.Surfaces
             return string.Join(" · ", parts);
         }
 
+        /// <summary>
+        /// The AMD driver's graphics options (performance.graphics). The whole section is left out when the driver offers
+        /// none of them: each row is blocked on its own feature's support, and every one would be.
+        /// </summary>
         private IReadOnlyList<PadRow> GraphicsSettingsRows()
         {
+            var amd = AmdGraphics.Read();
+            if (!amd.Fsr4.Supported && !amd.Rsr.Supported && !amd.FrameGen.Supported && !amd.Sharpening.Supported) return [];
             // Without the AMD driver's support a row can't be used ("Not available" before, now with the reason).
             string? Unsupported(AmdGraphics.Feature f) => f.Supported ? null : L10n.Get("NotAvailableWithThisGraphicsDriver");
             string? Needs(AmdGraphics.Feature f, string parent) => Unsupported(f) ?? (f.On ? null : L10n.Format("Needs0", L10n.Get(parent)));

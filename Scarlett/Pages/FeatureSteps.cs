@@ -263,13 +263,8 @@ namespace Scarlett.Pages
         private static bool PreviewHasSleep =>
             (AllyModel.PreviewBoard != null || LegionModel.PreviewProduct != null) && Handheld.Current.PowerButton?.CanRun == true;
 
-        /// <summary>
-        /// Where the Sleep rows are in the Settings layout the user has (or has just chosen on the Settings layout page),
-        /// for the hints: "Settings → Quick Resume" in the sidebar, "Settings → Sleep" in the tiles (see
-        /// SettingsPlaces.SleepCategoryKey).
-        /// </summary>
-        private string SleepSettingsPlace() =>
-            SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get(SettingsPlaces.SleepCategoryKey(SettingsPlaces.Layout(_settingsHub))));
+        /// <summary>Where the Sleep rows are, for the hints: "Settings → Sleep", in both Settings layouts.</summary>
+        private static string SleepSettingsPlace() => SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("Sleep"));
 
         private UIElement RenderEnhancedSleep()
         {
@@ -799,7 +794,7 @@ namespace Scarlett.Pages
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateEmulatedHow"), L10n.Get("UpdateEmulatedHowDescription")));
             // Descriptions and artwork for them from LaunchBox's games database: off unless turned on, as it is a large
             // download, which starts once setup is over (MainWindow, ShellPage.GetLaunchBoxMetadata). Setup only: this
-            // page is never on the update screen, where Settings → Library → Metadata has it.
+            // page is never on the update screen, where Settings → Library → Game details and art has it.
             if (_setup && !SettingsStore.Data.LaunchBoxMetadataEnabled)
             {
                 var launchBox = OnboardingPage.DetailRow(L10n.Get("SetupLaunchBoxTitle"), L10n.Get("SetupLaunchBoxDetail"), "\ue8f1",

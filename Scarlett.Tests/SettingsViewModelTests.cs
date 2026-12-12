@@ -12,8 +12,8 @@ namespace Scarlett.Tests
         // The built-in categories in each layout, as the shell registers them (ShellPage.RegisterSettingsCategories).
         private static readonly string[] Rail =
         {
-            "home", "appearance", "connections", "performance", "inGame", "overlay", "quickResume", "library", "storage",
-            "accounts", "controller", "desktopControlsSettings", "system", "plugins", "updates",
+            "home", "appearance", "connections", "performance", "inGame", "overlay", "quickResume", "sleep", "library",
+            "storage", "accounts", "controller", "desktopControlsSettings", "system", "plugins", "updates",
         };
         private static readonly string[] Hub =
         {
@@ -59,13 +59,13 @@ namespace Scarlett.Tests
                     rail, visible);
             Add("system", 200, 100);
             Add("home", 0, 0);
-            Add("sleep", 150, 50, visible: hub => hub);
+            Add("example.tile", 150, 50, visible: hub => hub);
             Add("library", 100, 200);
 
             Assert.Equal(new[] { "home", "library", "system" }, Ids(SettingsViewModel.Order(registry, Categories, hub: false)));
-            Assert.Equal(new[] { "home", "sleep", "system", "library" }, Ids(SettingsViewModel.Order(registry, Categories, hub: true)));
+            Assert.Equal(new[] { "home", "example.tile", "system", "library" }, Ids(SettingsViewModel.Order(registry, Categories, hub: true)));
             // Each is built for the layout asked for.
-            Assert.Equal("sleep tile", SettingsViewModel.Order(registry, Categories, hub: true)[1].Value.Build(true));
+            Assert.Equal("example.tile tile", SettingsViewModel.Order(registry, Categories, hub: true)[1].Value.Build(true));
         }
 
         private static readonly ContributionPoint<SettingsRowGroup<string>, bool> RowGroups = new(SettingsViewModel.RowsPointId);
@@ -79,15 +79,15 @@ namespace Scarlett.Tests
             var registry = new ContributionRegistry();
             void Add(string id, string category, int order, params string[] rows) =>
                 registry.Add(RowGroups, id, new SettingsRowGroup<string>(category, _ => rows), order);
-            Add("performance.power", "performance", 300, "Power", "On battery", "Plugged in");
+            Add("performance.graphics", "performance", 300, "AMD Radeon", "RSR");
             Add("home", "home", 0, "Look", "Theme");
             Add("performance.control", "performance", 0, "Performance control");
-            Add("performance.graphics", "performance", 100, "Graphics", "RSR");
+            Add("performance.power", "performance", 100, "Power", "On battery", "Plugged in");
             // A plugin's group between two of Scarlett's, and one with the same hint as the last: after it, as added later.
             Add("example.fan", "performance", 150, "Fan curve");
             Add("example.more", "performance", 300, "More");
 
-            Assert.Equal(new[] { "Performance control", "Graphics", "RSR", "Fan curve", "Power", "On battery", "Plugged in", "More" },
+            Assert.Equal(new[] { "Performance control", "Power", "On battery", "Plugged in", "Fan curve", "AMD Radeon", "RSR", "More" },
                 SettingsViewModel.Rows(registry, RowGroups, "performance", hub: false));
             Assert.Equal(new[] { "Look", "Theme" }, SettingsViewModel.Rows(registry, RowGroups, "home", hub: true));
             // No group: no rows, and the view leaves the category out unless it has a page of its own.
@@ -97,16 +97,17 @@ namespace Scarlett.Tests
         [Fact]
         public void AGroupShowsForTheLayoutAndIsBuiltForIt()
         {
-            // Sleep's rows: a group of Quick Resume in the rail, with their header; the Sleep tile's own on the hub.
+            // A plugin's group that shows in the rail only, and one built differently for each layout.
             var registry = new ContributionRegistry();
             registry.Add(RowGroups, "quickResume", new SettingsRowGroup<string>("quickResume", hub => new[] { hub ? "Suspend (tile)" : "Suspend" }), 0);
-            registry.Add(RowGroups, "quickResume.sleep", new SettingsRowGroup<string>("quickResume", _ => new[] { "Sleep", "Enhanced sleep" }), 100,
+            registry.Add(RowGroups, "example.railOnly", new SettingsRowGroup<string>("quickResume", _ => new[] { "Example", "Rail row" }), 100,
                 visible: hub => !hub);
             registry.Add(RowGroups, "sleep", new SettingsRowGroup<string>("sleep", _ => new[] { "Enhanced sleep" }), 0);
 
-            Assert.Equal(new[] { "Suspend", "Sleep", "Enhanced sleep" }, SettingsViewModel.Rows(registry, RowGroups, "quickResume", hub: false));
+            Assert.Equal(new[] { "Suspend", "Example", "Rail row" }, SettingsViewModel.Rows(registry, RowGroups, "quickResume", hub: false));
             Assert.Equal(new[] { "Suspend (tile)" }, SettingsViewModel.Rows(registry, RowGroups, "quickResume", hub: true));
             Assert.Equal(new[] { "Enhanced sleep" }, SettingsViewModel.Rows(registry, RowGroups, "sleep", hub: true));
+            Assert.Equal(new[] { "Enhanced sleep" }, SettingsViewModel.Rows(registry, RowGroups, "sleep", hub: false));
         }
 
         [Fact]
@@ -162,24 +163,18 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheHubHasTheRailsCategoriesAndSleep()
+        public void BothLayoutsHaveTheSameCategories()
         {
             Assert.Equal("settings.category", SettingsViewModel.PointId);
-            Assert.Equal(15, Rail.Length);
+            Assert.Equal(16, Rail.Length);
             Assert.Equal(16, Hub.Length);
             // Appearance is second in both, right after Home.
             Assert.Equal(SettingsViewModel.AppearanceId, Rail[1]);
             Assert.Equal(SettingsViewModel.AppearanceId, Hub[1]);
-            Assert.Equal(Rail.OrderBy(id => id), Hub.Where(id => id != SettingsViewModel.SleepId).OrderBy(id => id));
-        }
-
-        [Fact]
-        public void SleepIsQuickResumeInTheRail()
-        {
-            Assert.Equal("quickResume", SettingsViewModel.InLayout("sleep", hub: false));
-            Assert.Equal("sleep", SettingsViewModel.InLayout("sleep", hub: true));
-            Assert.Equal("storage", SettingsViewModel.InLayout("storage", hub: false));
-            Assert.Null(SettingsViewModel.InLayout(null, hub: false));
+            Assert.Equal(Rail.OrderBy(id => id), Hub.OrderBy(id => id));
+            // Sleep is a category of its own in both, right after Quick Resume.
+            Assert.Equal(Array.IndexOf(Rail, SettingsViewModel.QuickResumeId) + 1, Array.IndexOf(Rail, SettingsViewModel.SleepId));
+            Assert.Equal(Array.IndexOf(Hub, SettingsViewModel.QuickResumeId) + 1, Array.IndexOf(Hub, SettingsViewModel.SleepId));
         }
 
         [Fact]
@@ -208,7 +203,7 @@ namespace Scarlett.Tests
             Assert.Equal("hub", model.Read(SettingsViewModel.LayoutFeed));
 
             // One that isn't shown (nothing in it here): the top.
-            Assert.Equal(0, model.Open(hub: false, Rail, "sleep", null, NoRows));
+            Assert.Equal(0, model.Open(hub: false, Rail.Where(id => id != "sleep").ToArray(), "sleep", null, NoRows));
             Assert.Equal("home", model.Selected);
         }
 
@@ -218,8 +213,10 @@ namespace Scarlett.Tests
             // The other layout's place: the row's own category first, then any category holding it, then the ID alone.
             var rows = new Dictionary<string, string[]>
             {
-                ["quickResume"] = new[] { "Position", "Enhanced sleep" },
-                ["sleep"] = new[] { "Enhanced sleep" },
+                ["quickResume"] = new[] { "Position" },
+                ["sleep"] = new[] { "Enhanced sleep", "Controller reconnect after sleep" },
+                ["accounts"] = new[] { "SteamGridDB API key" },
+                ["library"] = new[] { "LaunchBox metadata", "SteamGridDB API key" },
                 ["system"] = new[] { "Language", "Restart in safe mode" },
                 ["appearance"] = new[] { "Interface size", "Settings layout", "Menu layout", "Tile style" },
             };
@@ -230,8 +227,13 @@ namespace Scarlett.Tests
             Assert.Equal(Array.IndexOf(Hub, "sleep"), model.Open(hub: true, Hub, "sleep", "Enhanced sleep", (i, row) => Holds(Hub, i, row)));
             Assert.Equal("sleep", model.Selected);
 
-            // In the rail, Sleep's rows are in Quick Resume.
-            Assert.Equal(Array.IndexOf(Rail, "quickResume"), model.Open(hub: false, Rail, "quickResume", "Enhanced sleep", (i, row) => Holds(Rail, i, row)));
+            Assert.Equal(Array.IndexOf(Rail, "sleep"), model.Open(hub: false, Rail, "sleep", "Enhanced sleep", (i, row) => Holds(Rail, i, row)));
+            // A place saved while Sleep's rows were in Quick Resume in the rail, or before Controller reconnect moved: Sleep.
+            Assert.Equal(Array.IndexOf(Rail, "sleep"), model.Open(hub: false, Rail, "quickResume", "Enhanced sleep", (i, row) => Holds(Rail, i, row)));
+            Assert.Equal(Array.IndexOf(Hub, "sleep"), model.Open(hub: true, Hub, "quickResume", "Controller reconnect after sleep", (i, row) => Holds(Hub, i, row)));
+            // A label two categories have: the one asked for (Library's row that opens Accounts on the key, and the key's own).
+            Assert.Equal(Array.IndexOf(Rail, "accounts"), model.Open(hub: false, Rail, "accounts", "SteamGridDB API key", (i, row) => Holds(Rail, i, row)));
+            Assert.Equal(Array.IndexOf(Rail, "library"), model.Open(hub: false, Rail, "library", "SteamGridDB API key", (i, row) => Holds(Rail, i, row)));
             Assert.Equal(Array.IndexOf(Rail, "system"), model.Open(hub: false, Rail, "home", "Language", (i, row) => Holds(Rail, i, row)));
             // A row that moved to another category: the category holding it now.
             Assert.Equal(Array.IndexOf(Rail, "appearance"), model.Open(hub: false, Rail, "system", "Interface size", (i, row) => Holds(Rail, i, row)));

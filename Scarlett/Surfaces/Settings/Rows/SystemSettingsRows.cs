@@ -14,11 +14,11 @@ using Windows.ApplicationModel;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → System: the device (its profile, the language, the navigation sounds, the power button light where
-    /// Scarlett can switch it, how Scarlett starts, safe mode and how to leave it); stick lighting follows it
-    /// (<see cref="StickLightingSettingsRows"/>). The colours, the interface size and the layouts are under Appearance
-    /// (<see cref="AppearanceSettingsRows"/>).
-    /// The Language page opens inside Settings.
+    /// Settings → System: the device and its profile, the language and the navigation sounds, how Scarlett starts, the
+    /// lights (the stick lighting and the Xbox button light, from <see cref="StickLightingSettingsRows"/>, then the power
+    /// button light where Scarlett can switch it), the Windows Settings app, then safe mode and how to leave Scarlett, a
+    /// group of rows each. The colours, the interface size and the layouts are under Appearance
+    /// (<see cref="AppearanceSettingsRows"/>). The Language page opens inside Settings.
     /// </summary>
     internal sealed class SystemSettingsRows : SettingsRowsBase
     {
@@ -36,6 +36,12 @@ namespace Scarlett.Surfaces
         {
             AddCategory(SettingsViewModel.SystemId, rail: 1000, hub: 1100, () => new(L10n.Get("System"), "\uE713", SystemSummary));
             AddRows("system.device", SettingsViewModel.SystemId, 100, DeviceRows);
+            AddRows("system.languageAndSound", SettingsViewModel.SystemId, 200, LanguageAndSoundRows);
+            AddRows("system.startUp", SettingsViewModel.SystemId, 300, StartUpRows);
+            // system.stickLighting (400), the Lights' stick lighting and Xbox button light, is StickLightingSettingsRows'.
+            AddRows("system.powerLight", SettingsViewModel.SystemId, 450, PowerLightRows);
+            AddRows("system.windows", SettingsViewModel.SystemId, 500, WindowsRows);
+            AddRows("system.end", SettingsViewModel.SystemId, 600, EndRows);
         }
 
         /// <summary>
@@ -50,13 +56,13 @@ namespace Scarlett.Surfaces
             return !hadStartup && DeviceProfile.IsLivingRoom;
         }
 
-        /// <summary>The device, the language, starting at sign-in, safe mode, and leaving for the desktop (system.device).</summary>
+        /// <summary>The hardware Scarlett found, and the device profile it goes by (system.device).</summary>
         private PadRow[] DeviceRows()
         {
             var d = SettingsStore.Data;
             var detectedDevice = DeviceProfile.Detected;
-            var rows = new List<PadRow>
-            {
+            return
+            [
                 PadRow.Section(L10n.Get("Device")),
                 new() { Label = L10n.Get("HardwareDetected"), Glyph = "", Fact = true,
                     Value = () => detectedDevice?.DisplayName ?? AllyModel.Unrecognized?.Name ?? L10n.Get("OtherWindowsPC") },
@@ -74,11 +80,33 @@ namespace Scarlett.Surfaces
                         // Categories and rows follow the profile (living-room rows, power, hold shortcuts, the controller).
                         Settings.Rebuild();
                     } },
+            ];
+        }
+
+        /// <summary>Scarlett's language and its navigation sounds (system.languageAndSound).</summary>
+        private PadRow[] LanguageAndSoundRows()
+        {
+            var d = SettingsStore.Data;
+            return
+            [
+                PadRow.Section(L10n.Get("LanguageAndSound")),
                 new() { Label = L10n.Get("Language"), Glyph = "", OpensPage = true, Detail = L10n.Get("LanguageDescription"),
                     Value = () => AppLanguage.Override is { Length: > 0 } tag ? AppLanguage.Name(tag) : L10n.Get("WindowsDefaultLanguage"),
                     Invoke = OpenLanguagePage },
                 new() { Label = L10n.Get("NavigationSounds"), Glyph = "", Detail = L10n.Get("NavigationSoundsDescription"),
                     IsOn = () => d.Sounds, Adjust = _ => { d.Sounds = !d.Sounds; Saved(nameof(d.Sounds)); } },
+            ];
+        }
+
+        /// <summary>
+        /// How Scarlett starts: at sign-in (Xbox mode, or Scarlett itself on a living-room PC), whether it is the home app,
+        /// and on a living-room PC the display it opens on (system.startUp).
+        /// </summary>
+        private PadRow[] StartUpRows()
+        {
+            var rows = new List<PadRow>
+            {
+                PadRow.Section(L10n.Get("StartUp")),
                 DeviceProfile.IsLivingRoom
                     ? new() { Label = L10n.Get("StartScarlettAtSignIn"), Glyph = "",
                         Detail = L10n.Get("StartScarlettAtSignInDescription"), Enabled = _livingRoomStartup != null,
@@ -88,11 +116,7 @@ namespace Scarlett.Surfaces
                         IsOn = () => StartupToXboxMode, Adjust = _ => StartupToXboxMode = !StartupToXboxMode },
                 new() { Label = L10n.Get("ScarlettIsTheHomeApp"), Glyph = "", Fact = true, Detail = L10n.Get("ScarlettIsTheHomeAppDescription"),
                     Value = () => XboxMode.IsScarlettHomeApp ? L10n.Get("Yes") : L10n.Get("No") },
-                SafeModeRow(),
-                DesktopModeRow(),
             };
-            // Before safe mode and the desktop mode row, which stay last of the device's own.
-            if (PowerLightRow() is { } powerLight) rows.Insert(rows.Count - 2, powerLight);
             // The living-room Quick Settings page, opened from here too.
             if (DeviceProfile.IsLivingRoom)
                 rows.Add(new() { Label = L10n.Get("LauncherDisplay"), Glyph = "", OpensPage = true,
@@ -100,6 +124,27 @@ namespace Scarlett.Surfaces
                     Value = _livingRoom.LauncherDisplayName, Invoke = _livingRoom.OpenLauncherDisplays });
             return rows.ToArray();
         }
+
+        /// <summary>
+        /// The power button light, last of the Lights (system.powerLight), after the stick lighting and the Xbox button light
+        /// (<see cref="StickLightingSettingsRows"/>), whose group has the Lights heading where it shows.
+        /// </summary>
+        private PadRow[] PowerLightRows()
+        {
+            if (PowerLightRow() is not { } powerLight) return [];
+            return StickLightingSettingsRows.HasLights ? [powerLight] : [PadRow.Section(L10n.Get("Lights")), powerLight];
+        }
+
+        /// <summary>The Windows Settings app, over Scarlett (system.windows).</summary>
+        private PadRow[] WindowsRows() =>
+        [
+            PadRow.Section(L10n.Get("Windows")),
+            new() { Label = L10n.Get("WindowsSettings"), Glyph = "", Detail = L10n.Get("WindowsSettingsDescription"),
+                Invoke = () => Host.OpenUri("ms-settings:") },
+        ];
+
+        /// <summary>Last: restart in safe mode, and leave for the desktop (system.end).</summary>
+        private PadRow[] EndRows() => [SafeModeRow(), DesktopModeRow()];
 
         /// <summary>
         /// The power button light on or off, where the device has one Scarlett can switch (a Legion Go's): the switch shows

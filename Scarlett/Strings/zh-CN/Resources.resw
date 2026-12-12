@@ -3980,7 +3980,7 @@ X / Y · X / Y
     <comment>Services/OverlayService.cs</comment>
   </data>
   <data name="StandardGamepadLayoutChooseAHandheld" xml:space="preserve">
-    <value>标准手柄布局。请在「设置 → 设备」中选择一款掌机型号。</value>
+    <value>标准手柄布局。请在「设置 → 系统 → 设备配置文件」中选择一款掌机型号。</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="AutoShowsAGamepadWhenOneIsConnected" xml:space="preserve">
@@ -7170,8 +7170,8 @@ X / Y · X / Y
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar: what the switch does</comment>
   </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
-    <value>{0}：在设置好将其对 Windows 隐藏的控制器驱动之前，仍由 Windows 处理并打开 Game Bar。即将支持在 Scarlett 中进行设置。</value>
-    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
+    <value>{0}：在设置好将其对 Windows 隐藏的控制器驱动之前，仍由 Windows 处理并打开 Game Bar。</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide</comment>
   </data>
   <data name="DeviceButtons" xml:space="preserve">
     <value>设备按键</value>
@@ -8165,10 +8165,6 @@ X / Y · X / Y
     <value>LaunchBox 元数据已更新 · {0} 款游戏</value>
     <comment>LibrarySettingsRows.cs — success toast; {0} is the number of indexed games</comment>
   </data>
-  <data name="Metadata" xml:space="preserve">
-    <value>元数据</value>
-    <comment>LibrarySettingsRows.cs — Settings → Library section for optional game metadata sources</comment>
-  </data>
   <data name="UpdateLaunchBoxMetadata" xml:space="preserve">
     <value>更新 LaunchBox 数据库</value>
     <comment>LibrarySettingsRows.cs — Settings → Library action to download and index Metadata.zip</comment>
@@ -9010,5 +9006,37 @@ X / Y · X / Y
   </data>
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>固件没有保持 {0} W 的限制：过去 30 秒内整机平均功耗为 {1} W。</value>
+  </data>
+  <data name="GameDetailsAndArt" xml:space="preserve">
+    <value>游戏详情和图像</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: section heading over LaunchBox metadata and the SteamGridDB key (was "Metadata")</comment>
+  </data>
+  <data name="SteamGridDBKeyInAccountsDescription" xml:space="preserve">
+    <value>可选。为商店提供的图像添加社区封面、横幅和 Logo。密钥与其他 API 密钥一起保存在「账户」中，按下即可前往。</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Game details and art: under the SteamGridDB API key row, which opens Settings → Accounts → API keys</comment>
+  </data>
+  <data name="LanguageAndSound" xml:space="preserve">
+    <value>语言和声音</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over Language and Navigation sounds</comment>
+  </data>
+  <data name="StartUp" xml:space="preserve">
+    <value>启动</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over starting at sign-in, Scarlett is the home app and Launcher display</comment>
+  </data>
+  <data name="Lights" xml:space="preserve">
+    <value>灯光</value>
+    <comment>StickLightingSettingsRows.cs, SystemSettingsRows.cs — Settings → System: section heading over stick lighting, the Xbox button light and the power button light</comment>
+  </data>
+  <data name="Troubleshooting" xml:space="preserve">
+    <value>故障排除</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about: section heading over Recent log and Repair Scarlett</comment>
+  </data>
+  <data name="RecentLogDescription" xml:space="preserve">
+    <value>Scarlett 最近的日志条目，最新的在前，可复制用于问题反馈。</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Recent log</comment>
+  </data>
+  <data name="RepairScarlettDescription" xml:space="preserve">
+    <value>下载最新的已验证安装程序并重新安装 Scarlett。安装程序会在替换文件前询问。</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
   </data>
 </root>

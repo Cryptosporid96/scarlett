@@ -3194,8 +3194,8 @@ Menu · M    View · V</value>
     <value>I tasti impostati per aprire la Game Bar o il widget Command Center aprono invece Quick access, la barra laterale di Scarlett sopra il gioco. Le impostazioni dei tasti restano invariate: disattiva l’opzione per tornare indietro. Su un touchscreen, anche uno scorrimento dal bordo sinistro apre Quick access.</value>
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar: what the switch does</comment>
   </data>  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
-    <value>{0}: resta a Windows e apre la Game Bar finché non è configurato il driver che lo nasconde a Windows. Presto si potrà configurare da Scarlett.</value>
-    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
+    <value>{0}: resta a Windows e apre la Game Bar finché non è configurato il driver che lo nasconde a Windows.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide</comment>
   </data>  <data name="XboxPressWindowsDescription" xml:space="preserve">
     <value>Fa ciò che farebbe Windows: apre la Game Bar. Windows non rileva il tasto finché il driver del controller lo tiene nascosto.</value>
     <comment>ControllerPages.cs — Controller panel, the Xbox button's press assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Windows can't hear it and Scarlett does what Windows would</comment>
@@ -4258,7 +4258,7 @@ Menu · M    View · V</value>
     <value>GPU</value>
     <comment>Services/OverlayService.cs</comment>
   </data>  <data name="StandardGamepadLayoutChooseAHandheld" xml:space="preserve">
-    <value>Layout standard del controller. Scegli un modello handheld nelle impostazioni del dispositivo.</value>
+    <value>Layout standard del controller. Scegli un modello handheld in Impostazioni → Sistema → Profilo del dispositivo.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>  <data name="StandardGamepad" xml:space="preserve">
     <value>Controller standard</value>
@@ -6518,13 +6518,6 @@ Menu · M    View · V</value>
     <value>Premi il tasto di accensione e aspetta 10 secondi. Solo questa volta la tua Legion Go va in sospensione nel modo normale di Windows. Poi premilo di nuovo per riattivarla e Scarlett completerà la configurazione qui.</value>
   
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment></data>
-  <data name="Metadata" xml:space="preserve">
-
-    <value>Metadati</value>
-
-    <comment>LibrarySettingsRows.cs — Settings → Library section for optional game metadata sources</comment>
-
-  </data>
 
   <data name="XboxAppOpened0Page" xml:space="preserve">
     <value>L'app Xbox ha aperto la pagina di {0}</value>
@@ -6910,5 +6903,37 @@ Menu · M    View · V</value>
   </data>
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>Il firmware non mantiene il limite di {0} W: l’intero dispositivo ha consumato in media {1} W negli ultimi 30 secondi.</value>
+  </data>
+  <data name="GameDetailsAndArt" xml:space="preserve">
+    <value>Dettagli e immagini dei giochi</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: section heading over LaunchBox metadata and the SteamGridDB key (was "Metadata")</comment>
+  </data>
+  <data name="SteamGridDBKeyInAccountsDescription" xml:space="preserve">
+    <value>Opzionale. Aggiunge copertine, banner e loghi della community a quelli degli store. La chiave si trova in Account, con le altre API key: da qui ci arrivi.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Game details and art: under the SteamGridDB API key row, which opens Settings → Accounts → API keys</comment>
+  </data>
+  <data name="LanguageAndSound" xml:space="preserve">
+    <value>Lingua e suoni</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over Language and Navigation sounds</comment>
+  </data>
+  <data name="StartUp" xml:space="preserve">
+    <value>Avvio</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over starting at sign-in, Scarlett is the home app and Launcher display</comment>
+  </data>
+  <data name="Lights" xml:space="preserve">
+    <value>Luci</value>
+    <comment>StickLightingSettingsRows.cs, SystemSettingsRows.cs — Settings → System: section heading over stick lighting, the Xbox button light and the power button light</comment>
+  </data>
+  <data name="Troubleshooting" xml:space="preserve">
+    <value>Risoluzione dei problemi</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about: section heading over Recent log and Repair Scarlett</comment>
+  </data>
+  <data name="RecentLogDescription" xml:space="preserve">
+    <value>Le ultime voci del log di Scarlett, dalle più recenti, da copiare in una segnalazione di bug.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Recent log</comment>
+  </data>
+  <data name="RepairScarlettDescription" xml:space="preserve">
+    <value>Scarica l'ultimo programma di installazione verificato e reinstalla Scarlett. L'installazione chiede conferma prima di sostituire i file.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
   </data>
 </root>

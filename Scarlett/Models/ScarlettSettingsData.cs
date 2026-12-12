@@ -223,8 +223,9 @@ namespace Scarlett.Models
         /// <summary>Battery charge limit (%) set from the Command Center widget.</summary>
         public int? ChargeLimit { get; set; }
         /// <summary>
-        /// The power button light on or off, as last switched in Settings → System (a Legion Go's, LegionPowerLight). Null
-        /// until then: Scarlett leaves the light alone. Written again at start and after sleep where the light reads otherwise.
+        /// The power button light on or off, as last switched in Settings → System → Lights (a Legion Go's, LegionPowerLight).
+        /// Null until then: Scarlett leaves the light alone. Written again at start and after sleep where the light reads
+        /// otherwise.
         /// </summary>
         public bool? PowerButtonLight { get; set; }
         /// <summary>

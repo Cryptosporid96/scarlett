@@ -1003,7 +1003,7 @@
   <data name="Cpu" xml:space="preserve"><value>CPU</value></data>
   <data name="Gpu" xml:space="preserve"><value>GPU</value></data>
   <data name="Ram" xml:space="preserve"><value>RAM</value></data>
-  <data name="StandardGamepadLayoutChooseAHandheld" xml:space="preserve"><value>Disposición de mando estándar. Elige un modelo de portátil en los ajustes del dispositivo.</value></data>
+  <data name="StandardGamepadLayoutChooseAHandheld" xml:space="preserve"><value>Disposición de mando estándar. Elige un modelo de portátil en Ajustes → Sistema → Perfil del dispositivo.</value></data>
   <data name="AutoShowsAGamepadWhenOneIsConnected" xml:space="preserve"><value>Auto muestra un mando cuando hay uno conectado. Elige Integrado para seguir mostrando tu {0}.</value></data>
   <data name="StandardGamepad" xml:space="preserve"><value>Mando estándar</value></data>
   <data name="BuiltIn" xml:space="preserve"><value>Integrado</value></data>
@@ -1797,7 +1797,7 @@
   <data name="XboxHoldWindowsDescription" xml:space="preserve"><value>Hace lo que haría Windows: abre la Vista de tareas.</value></data>
   <data name="QuickAccessReplacesGameBar" xml:space="preserve"><value>Abrir Quick access en lugar de Game Bar</value></data>
   <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve"><value>Los botones configurados para abrir Game Bar o el widget de Command Center abren Quick access, la barra lateral de Scarlett sobre el juego. Tus ajustes de botones no cambian: desactívalo para volver. En una pantalla táctil, deslizar desde el borde izquierdo también abre Quick access.</value></data>
-  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve"><value>{0}: sigue con Windows y abre Game Bar hasta que se configure el controlador que lo oculta de Windows. Pronto se podrá configurar desde Scarlett.</value></data>
+  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve"><value>{0}: sigue con Windows y abre Game Bar hasta que se configure el controlador que lo oculta de Windows.</value></data>
   <data name="DeviceButtons" xml:space="preserve"><value>Botones del dispositivo</value></data>
   <data name="DevicePress" xml:space="preserve"><value>Pulsar</value></data>
   <data name="DeviceHold" xml:space="preserve"><value>Mantener</value></data>
@@ -2802,5 +2802,37 @@
   </data>
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>El firmware no mantiene el límite de {0} W: todo el dispositivo consumió {1} W de media en los últimos 30 segundos.</value>
+  </data>
+  <data name="GameDetailsAndArt" xml:space="preserve">
+    <value>Detalles e imágenes de los juegos</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: section heading over LaunchBox metadata and the SteamGridDB key (was "Metadata")</comment>
+  </data>
+  <data name="SteamGridDBKeyInAccountsDescription" xml:space="preserve">
+    <value>Opcional. Añade portadas, banners y logotipos de la comunidad a las imágenes de las tiendas. La clave está en Cuentas, con las demás claves de API; esto te lleva allí.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Game details and art: under the SteamGridDB API key row, which opens Settings → Accounts → API keys</comment>
+  </data>
+  <data name="LanguageAndSound" xml:space="preserve">
+    <value>Idioma y sonido</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over Language and Navigation sounds</comment>
+  </data>
+  <data name="StartUp" xml:space="preserve">
+    <value>Arranque</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over starting at sign-in, Scarlett is the home app and Launcher display</comment>
+  </data>
+  <data name="Lights" xml:space="preserve">
+    <value>Luces</value>
+    <comment>StickLightingSettingsRows.cs, SystemSettingsRows.cs — Settings → System: section heading over stick lighting, the Xbox button light and the power button light</comment>
+  </data>
+  <data name="Troubleshooting" xml:space="preserve">
+    <value>Solución de problemas</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about: section heading over Recent log and Repair Scarlett</comment>
+  </data>
+  <data name="RecentLogDescription" xml:space="preserve">
+    <value>Las últimas entradas del registro de Scarlett, las más recientes primero, para copiarlas en un informe de error.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Recent log</comment>
+  </data>
+  <data name="RepairScarlettDescription" xml:space="preserve">
+    <value>Descarga el último instalador verificado y vuelve a instalar Scarlett. El instalador pregunta antes de reemplazar archivos.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
   </data>
 </root>
