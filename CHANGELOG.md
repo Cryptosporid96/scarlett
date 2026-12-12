@@ -11,6 +11,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   uninstalled while it stayed on the device and in the library. Scarlett now says it couldn't, and to uninstall it
   from the Epic Games Launcher. Games from the old launcher, or installed through Scarlett, uninstall as before. The
   Italian message for a failed uninstall also said "install". Reported by MontAle on Discord.
+- **AMD frame generation on the Legion Go 2.** Its graphics driver only changes AFMF (and may only change the other
+  AMD settings) while AMD Software runs in the background, which it doesn't after a restart. When the driver turns
+  a change down and AMD Software isn't running, Scarlett now starts it in the background, with no window and without
+  taking focus from the game, and tries the change once more. A notice says when it's starting and how it went.
+  Devices where the driver takes the change straight away, such as the ROG Ally, are unchanged.
+
 - **Quick access shows four tabs at a time.** With more tabs than that (plugin tabs after the built-in ones), the tab
   bar moves along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way; a tap
   on a chevron moves one tab. Plugins can now add up to six tabs in all.
