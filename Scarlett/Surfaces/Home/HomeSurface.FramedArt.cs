@@ -159,16 +159,31 @@ namespace Scarlett.Surfaces
             var tone = ArtTones.GetAsync(path); // sampled off the UI thread, once per file
             // Decoded in full before the slide shows: a BitmapImage is "opened" before it is decoded, and a slide faded in
             // then showed its dark background without the art for the first frames, a dark wash over the last game.
-            var (picture, pixelWidth, pixelHeight) = await DecodeFramedArtAsync(path);
+            // Never waited on for long: a decode that hangs (or fails) falls back to the picture opened as before.
+            var decoding = DecodeFramedArtAsync(path);
+            bool decodedInTime = await System.Threading.Tasks.Task.WhenAny(decoding, System.Threading.Tasks.Task.Delay(HomeFramedArt.DecodeWaitMs)) == decoding;
             if (slide.Path != path) return;
-            slide.Card.Background = picture != null ? new ImageBrush { ImageSource = picture, Stretch = Stretch.UniformToFill } : null;
+            var (picture, pixelWidth, pixelHeight) = decodedInTime ? decoding.Result : (null, 0, 0);
+            string how = picture != null ? "decoded" : decodedInTime ? "decode failed, opened" : "decode slow, opened";
+            if (picture == null)
+            {
+                var opened = new System.Threading.Tasks.TaskCompletionSource<bool>();
+                var image = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
+                image.ImageOpened += (_, _) => opened.TrySetResult(true);
+                image.ImageFailed += (_, _) => opened.TrySetResult(false);
+                slide.Card.Background = new ImageBrush { ImageSource = image, Stretch = Stretch.UniformToFill };
+                await System.Threading.Tasks.Task.WhenAny(opened.Task, System.Threading.Tasks.Task.Delay(HomeFramedArt.DecodeWaitMs));
+                if (slide.Path != path) return;
+                (pixelWidth, pixelHeight) = (image.PixelWidth, image.PixelHeight);
+            }
+            else slide.Card.Background = new ImageBrush { ImageSource = picture, Stretch = Stretch.UniformToFill };
             if (pixelHeight > 0)
             {
                 slide.Aspect = (double)pixelWidth / pixelHeight;
                 FitHero();
             }
             // One frame drawn with the art in place (still hidden) before the fade starts.
-            await NextFrameAsync();
+            await System.Threading.Tasks.Task.WhenAny(NextFrameAsync(), System.Threading.Tasks.Task.Delay(100));
             if (slide.Path != path) return;
             // The tint fades in with the art rather than after it: a tone not sampled yet is waited for briefly.
             await System.Threading.Tasks.Task.WhenAny(tone, System.Threading.Tasks.Task.Delay(HomeFramedArt.TintWaitMs));
@@ -179,7 +194,7 @@ namespace Scarlett.Surfaces
             slide.Root.Opacity = 1;
             slide.Shown = true;
             DebugLogger.Log(FormattableString.Invariant(
-                $"[Home] framed art: fading in over {(last.Shown ? "the last game" : "nothing")} after {System.Diagnostics.Stopwatch.GetElapsedTime(asked).TotalMilliseconds:F0} ms ({(picture != null ? $"{pixelWidth}x{pixelHeight}" : "no picture")}, tint {(tone.IsCompletedSuccessfully ? "ready" : "late")})"));
+                $"[Home] framed art: fading in over {(last.Shown ? "the last game" : "nothing")} after {System.Diagnostics.Stopwatch.GetElapsedTime(asked).TotalMilliseconds:F0} ms ({how} {pixelWidth}x{pixelHeight}, tint {(tone.IsCompletedSuccessfully ? "ready" : "late")})"));
             if (!tone.IsCompleted)
             {
                 var late = await tone;
@@ -199,8 +214,10 @@ namespace Scarlett.Surfaces
             {
                 var bitmap = await System.Threading.Tasks.Task.Run(async () =>
                 {
-                    var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(path);
-                    using var stream = await file.OpenReadAsync();
+                    // Opened by Scarlett itself, not through StorageFile: in the installed app Scarlett's own folder is the
+                    // package's private copy, which a StorageFile (opened outside the app) doesn't see.
+                    using var file = System.IO.File.OpenRead(path);
+                    using var stream = System.IO.WindowsRuntimeStreamExtensions.AsRandomAccessStream(file);
                     var decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
                     uint width = decoder.OrientedPixelWidth, height = decoder.OrientedPixelHeight;
                     var transform = new Windows.Graphics.Imaging.BitmapTransform();
