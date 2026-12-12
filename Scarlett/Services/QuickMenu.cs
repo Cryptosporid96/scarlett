@@ -2,7 +2,7 @@ using System;
 
 namespace Scarlett.Services
 {
-    /// <summary>What asking for the quick menu does now (QuickMenu.ForRequest, QuickMenu.Presentation, QuickMenu.Fallback).</summary>
+    /// <summary>What asking for the quick menu does now (QuickMenu.ForAction, QuickMenu.OverFront, QuickMenu.Presentation, QuickMenu.FocusRefused).</summary>
     internal enum QuickMenuStep
     {
         /// <summary>Nothing: the full in-game menu is open and holds the screen.</summary>
@@ -21,6 +21,13 @@ namespace Scarlett.Services
         CloseGameBar,
         /// <summary>No window is in front at this moment: look once more shortly.</summary>
         LookAgain,
+        /// <summary>Game Bar is on screen and Quick access replaces it: Game Bar closes, then Quick access opens over what is under it.</summary>
+        CloseGameBarThenOpen,
+        /// <summary>
+        /// Windows refused the sidebar the focus (an elevated window in front, Game Bar's frame, an app taking it back):
+        /// it stays on screen without it, reading the controller in the background as it always does.
+        /// </summary>
+        WithoutFocus,
     }
 
     /// <summary>
@@ -55,22 +62,18 @@ namespace Scarlett.Services
         public const int LookAgainMs = 350;
 
         /// <summary>
-        /// What a press for the sidebar does with what is in front, before anything opens.
-        /// Game Bar on screen: the press closes it, as the button that opens it does, rather than opening the sidebar
-        /// under it.
-        /// Game Bar's frame in front with Game Bar closed: in Xbox mode Game Bar hands the focus back to whatever had it
-        /// when it opened, and when that was nothing (or its own frame) the hidden frame keeps it. Windows gives the
-        /// sidebar no focus over that frame, so it would show, fail its check and fall back to Game Bar, at every press
-        /// (seen on an Xbox Ally X with 0.2.4). Scarlett's own window is what shows behind it: the menu over Home.
+        /// What a press for the sidebar does with what is in front, before anything opens. What is in front is the window
+        /// the player sees (MenuFront): Game Bar's closed frame, Start or the taskbar in front are looked under.
+        /// Game Bar on screen: with Quick access in its place (Settings → In game) Game Bar closes and Quick access opens
+        /// over what is under it, since the press asked for Quick access; otherwise the press closes Game Bar, as the
+        /// button that opens it does, rather than opening the sidebar under it.
         /// No window in front (one is closing or on its way, as while a game comes back from Quick Resume): look once
-        /// more after <see cref="LookAgainMs"/>. Still none then: the Command Center widget as before the quick menu,
-        /// unless Quick access replaces Game Bar (Settings → In game), when nothing opens: Game Bar opened over nothing
-        /// is how its frame comes to keep the focus.
+        /// more after <see cref="LookAgainMs"/>, that time also down the windows on screen. Still none then: the Command
+        /// Center widget as before the quick menu, unless Quick access replaces Game Bar, when nothing opens.
         /// </summary>
-        public static QuickMenuStep OverFront(bool gameBarOnScreen, bool gameBarFrameInFront, bool somethingToOpenOver, bool lookedAgain, bool replacesGameBar)
+        public static QuickMenuStep OverFront(bool gameBarOnScreen, bool somethingToOpenOver, bool lookedAgain, bool replacesGameBar)
         {
-            if (gameBarOnScreen) return QuickMenuStep.CloseGameBar;
-            if (gameBarFrameInFront) return QuickMenuStep.HomeMenu;
+            if (gameBarOnScreen) return replacesGameBar ? QuickMenuStep.CloseGameBarThenOpen : QuickMenuStep.CloseGameBar;
             if (somethingToOpenOver) return QuickMenuStep.Sidebar;
             if (!lookedAgain) return QuickMenuStep.LookAgain;
             return replacesGameBar ? QuickMenuStep.Ignore : QuickMenuStep.Widget;
@@ -85,11 +88,31 @@ namespace Scarlett.Services
             exclusiveFullScreen && gameInFront && inGameMenu ? QuickMenuStep.FullMenu : QuickMenuStep.Sidebar;
 
         /// <summary>
-        /// The sidebar could not take the focus (Windows refused it): the full menu over a recognised game while the in-game
-        /// menu is on, otherwise the Command Center widget as before.
+        /// The sidebar could not take the focus (Windows refused it, or something took it back): over a recognised game
+        /// while the in-game menu is on, the full menu, which freezes the game so it stops reading the controller;
+        /// otherwise the sidebar stays on screen without the focus. It never falls back to Game Bar: Game Bar is what
+        /// Quick access stands in for, and over the same windows it would only fight for the focus too.
         /// </summary>
-        public static QuickMenuStep Fallback(bool gameInFront, bool inGameMenu) =>
-            gameInFront && inGameMenu ? QuickMenuStep.FullMenu : QuickMenuStep.Widget;
+        public static QuickMenuStep FocusRefused(bool gameInFront, bool inGameMenu) =>
+            gameInFront && inGameMenu ? QuickMenuStep.FullMenu : QuickMenuStep.WithoutFocus;
+
+        /// <summary>
+        /// The sidebar couldn't open at all (its window failed, another menu holds the screen): the Command Center widget
+        /// as before the quick menu, or nothing while Quick access replaces Game Bar.
+        /// </summary>
+        public static QuickMenuStep CouldNotOpen(bool replacesGameBar) => replacesGameBar ? QuickMenuStep.Ignore : QuickMenuStep.Widget;
+
+        /// <summary>
+        /// The foreground moved while the sidebar is open without the focus (<see cref="QuickMenuStep.WithoutFocus"/>):
+        /// to the sidebar (touched, or Windows let it have the focus after all), it has it now; to nothing (mid-switch) or
+        /// back to the window that kept it when the sidebar opened, it stays; to anything else (another app, Start, the
+        /// window under it clicked), it closes and leaves the focus there.
+        /// </summary>
+        public static QuickWithoutFocus WithoutFocusFrontChanged(bool toSidebar, bool toNothing, bool toKeeper)
+        {
+            if (toSidebar) return QuickWithoutFocus.Focused;
+            return toNothing || toKeeper ? QuickWithoutFocus.Stays : QuickWithoutFocus.Closes;
+        }
 
         /// <summary>The "Full menu" row (and Y): only over a recognised library game, and only while the in-game menu is on.</summary>
         public static bool OffersFullMenu(bool gameUnder, bool inGameMenu) => gameUnder && inGameMenu;
@@ -157,5 +180,16 @@ namespace Scarlett.Services
         Now,
         /// <summary>Back to what the menu was over once the controller's buttons are let go; the sidebar's window keeps it meanwhile.</summary>
         Wait,
+    }
+
+    /// <summary>What the sidebar open without the focus does when the foreground moves (<see cref="QuickMenu.WithoutFocusFrontChanged"/>).</summary>
+    internal enum QuickWithoutFocus
+    {
+        /// <summary>It stays open as it is.</summary>
+        Stays,
+        /// <summary>It has the focus now, and goes on as a sidebar opened with it.</summary>
+        Focused,
+        /// <summary>It closes, leaving the focus where it went.</summary>
+        Closes,
     }
 }

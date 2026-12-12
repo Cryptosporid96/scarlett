@@ -74,6 +74,22 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   now you can look at the list from the card. The full-screen in-game menu has the tab too, filling the screen in
   as many columns as fit. Hidden achievements stay hidden until you unlock them. Contributed by
   [hayahsc3](https://github.com/hayahsc3).
+- **Quick access opens over everything, as Game Bar does.** The full in-game menu is only for games in your library;
+  anything else gets Quick access:
+  - **Over windows that won't give up the focus** (a program running as administrator, or one that takes the focus
+    back), Quick access now stays open beside it instead of closing and opening Game Bar. The controller and touch
+    work on it as usual, and it closes when you move on to another window.
+  - **It opens over what you see.** With Game Bar's closed frame, Start, Search or the taskbar in front, it opens
+    over the app or game showing under them, and a library game there gets the full menu. Before, Scarlett's Home
+    came to the front, even over a running game.
+  - **With "Open Quick access instead of Game Bar" on**, a press while Game Bar is on screen closes Game Bar and
+    opens Quick access, and Scarlett never opens Game Bar as a fallback.
+  - **Nothing opens on the lock screen or behind a UAC prompt**, where Quick access used to open hidden under the
+    lock screen or Game Bar opened behind the prompt.
+  - **An emulator opened on its own gets Quick access**, not the full menu named after the last game you played in
+    it.
+  - Windows keeps a few windows above anything Scarlett can show: Task Manager set to Always on top, the
+    On-Screen Keyboard and Magnifier.
 - **Epic achievements in your language.** Their names and descriptions follow Scarlett's language, where Epic
   has the game in it. Contributed by [hayahsc3](https://github.com/hayahsc3).
 - **The power line follows your language.** "on battery", "plugged in" and the Silent / Performance / Turbo

@@ -173,6 +173,19 @@ namespace Scarlett.Services.Library
             return null;
         }
 
+        /// <summary>How far before a game's launch (LastPlayed, whole seconds) its emulator's process may have started and still count.</summary>
+        public const long LaunchSlackSeconds = 2;
+
+        /// <summary>
+        /// Whether an emulator's process, started at <paramref name="processStart"/> (Unix seconds), runs the emulated game
+        /// last launched at <paramref name="lastPlayed"/> (Unix seconds): only when it started with that launch or after
+        /// it. One started earlier was opened on its own (from Apps, the desktop) and runs no game of the library, and
+        /// neither does any emulator for a game never launched (no LastPlayed). An unknown start counts, as before this
+        /// was asked.
+        /// </summary>
+        public static bool StartedForGame(long? processStart, long lastPlayed) =>
+            lastPlayed > 0 && (processStart is not long start || start >= lastPlayed - LaunchSlackSeconds);
+
         /// <summary>
         /// Of the games matched to a running process, the ones being played. Emulated games share their emulator's
         /// program, so every game added for it matches: only the one started last is running. Other games pass through.
