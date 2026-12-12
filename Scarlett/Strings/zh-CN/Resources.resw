@@ -5135,6 +5135,10 @@ X / Y · X / Y
     <value>请先在设置中登录 Epic Games</value>
     <comment>Uninstaller.cs</comment>
   </data>
+  <data name="UninstallItInTheEpicGamesLauncher" xml:space="preserve">
+    <value>请在 Epic Games 启动器中卸载</value>
+    <comment>Uninstaller.cs: after "Couldn't uninstall {game}: ". The new Epic launcher installed the game, so only it can uninstall it.</comment>
+  </data>
   <data name="TheGameSPackageWasnTFound" xml:space="preserve">
     <value>未找到该游戏的安装包</value>
     <comment>Uninstaller.cs</comment>

@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Uninstalling an Epic game no longer says it worked when it didn't.** A game installed by Epic's new launcher
+  can't be uninstalled through Scarlett's Epic downloader (Legendary), which doesn't know that launcher's games: it
+  answered "not installed" as if all was well, so **Settings → Storage** and the game's options said the game was
+  uninstalled while it stayed on the device and in the library. Scarlett now says it couldn't, and to uninstall it
+  from the Epic Games Launcher. Games from the old launcher, or installed through Scarlett, uninstall as before. The
+  Italian message for a failed uninstall also said "install". Reported by MontAle on Discord.
 - **Quick access shows four tabs at a time.** With more tabs than that (plugin tabs after the built-in ones), the tab
   bar moves along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way; a tap
   on a chevron moves one tab. Plugins can now add up to six tabs in all.

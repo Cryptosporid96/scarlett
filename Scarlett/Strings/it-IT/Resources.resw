@@ -412,7 +412,7 @@
     <value>Impossibile ricaricare gli artwork Xbox</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>  <data name="CouldnTUninstall01" xml:space="preserve">
-    <value>Impossibile installare {0}: {1}</value>
+    <value>Impossibile disinstallare {0}: {1}</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
   </data>  <data name="CouldntConnectToEpicGamesTryAgain" xml:space="preserve">
     <value>Impossibile connettersi ad Epic Games. Riprova.</value>
@@ -4806,6 +4806,10 @@ Menu · M    View · V</value>
   </data>  <data name="SignInToEpicGamesInSettingsFirst" xml:space="preserve">
     <value>Accedi a Epic Games nelle impostazioni prima</value>
     <comment>Uninstaller.cs</comment>
+  </data>
+  <data name="UninstallItInTheEpicGamesLauncher" xml:space="preserve">
+    <value>Disinstallalo dall'Epic Games Launcher</value>
+    <comment>Uninstaller.cs: after "Couldn't uninstall {game}: ". The new Epic launcher installed the game, so only it can uninstall it.</comment>
   </data>  <data name="TheGameSPackageWasnTFound" xml:space="preserve">
     <value>Il pacchetto del gioco non è stato trovato</value>
     <comment>Uninstaller.cs</comment>

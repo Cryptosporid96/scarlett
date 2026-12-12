@@ -34,6 +34,13 @@ namespace Scarlett.Services.Downloads
             catch (JsonException) { return false; }
         }
 
+        /// <summary>
+        /// The app is in installed.json at all, whether or not its folder is still there: the one thing `legendary
+        /// uninstall` can act on. For a game it doesn't have (one the new Epic launcher installed, which Legendary's
+        /// egl-sync can't take over) it prints "not installed, cannot uninstall!" and exits with 0, as if it had worked.
+        /// </summary>
+        public static bool Knows(string? installedJson, string appName) => IsInstalled(installedJson, appName, _ => true);
+
         /// <summary>Null when the install worked; otherwise the short message the failed job shows.</summary>
         public static string? Failure(int code, string stdout, string stderr, string? installedJson, string appName, Func<string, bool> folderExists)
         {

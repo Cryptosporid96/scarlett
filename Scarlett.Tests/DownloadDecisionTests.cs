@@ -47,6 +47,23 @@ namespace Scarlett.Tests
             Assert.Equal(LegendaryInstallCheck.NotInstalledMessage, LegendaryInstallCheck.Failure(0, "", "", Installed(App, @"C:\Games\Epic\Borderlands3"), App, Missing));
 
         [Fact]
+        public void LegendaryKnowsAGameItHasEvenWithItsFolderGone() =>
+            Assert.True(LegendaryInstallCheck.Knows(Installed(App, @"C:\Games\Epic\Borderlands3"), App));
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("{}")]
+        [InlineData("not json")]
+        [InlineData("[]")]
+        public void LegendaryDoesntKnowAGameMissingFromItsRecord(string? installed) =>
+            Assert.False(LegendaryInstallCheck.Knows(installed, App));
+
+        [Fact]
+        public void LegendaryDoesntKnowAGameOnlyTheNewLauncherHas() =>
+            Assert.False(LegendaryInstallCheck.Knows(Installed("Sugar", @"C:\Games\Epic\Hades"), App));
+
+        [Fact]
         public void AnEmptyInstallPathFails() =>
             Assert.False(LegendaryInstallCheck.IsInstalled(Installed(App, ""), App, Exists));
 
