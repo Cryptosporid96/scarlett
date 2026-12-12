@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The Library in Blades.** Between Blades' blades the Library is narrower than its six columns of covers need, so
+  it drew four while the cursor counted six: Down went to the wrong cover, and after a few rows the Library could
+  stop answering. Its grid now shows the columns that fit (five on a 16:10 handheld), and the cursor moves by them.
+  Game Pass's grid gets the same fix. Scarlett Default's Library is unchanged.
 - **Desktop controls in the Start menu.** Desktop controls switched fully off the moment Start opened (Windows drives
   Start with the controller itself), so the pointer froze. Over Start, Search and the notification centre the
   pointer and the mouse buttons now keep working, while the D-pad, A, B and the left stick are left to Windows, so
