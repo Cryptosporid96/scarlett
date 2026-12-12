@@ -31,8 +31,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   - **Blades, a second official theme.** Every tab but the open one folds into a tall blade at the edge of the
     screen, those before it at the left and those after it at the right; LB and RB slide the next one open, and
     tapping a blade opens its tab. Home sits in the middle (Friends, Library, Home, Game Pass, Store) and is still
-    where Scarlett opens, with its game art fitted to the room between the blades. It keeps your accent, highlight and Background choice. Like Scarlett Default, it
-    can't be removed and updates with Scarlett.
+    where Scarlett opens, with its game art fitted and centred between the blades. It keeps your accent, highlight
+    and Background choice. Like Scarlett Default, it can't be removed and updates with Scarlett.
   - Themes can't be previewed yet.
 - **Plugins, first part: Settings → Extensions → Plugins.** Import a `.scarlett-plugin` the same way as a theme; a
   plugin comes in off and runs only once you approve exactly what it asks for (its permissions and the sites it may
