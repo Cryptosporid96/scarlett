@@ -308,7 +308,8 @@ namespace Scarlett.Controls
         /// <summary>
         /// The scroller reaches TopBleed above the grid's own top, so the top row's glow and ring aren't cut off there.
         /// The tiles themselves stop at the grid's top: scrolled, a row partly above would otherwise be drawn in that strip,
-        /// up against what sits over the grid (the search bar over the results). The clip follows the scroller on the
+        /// up against what sits over the grid (the search bar over the results). Their glows and the ring stop there too
+        /// once scrolled (ScrollTopClip): only the tiles did, and the glows of a row scrolled away stayed up to the search bar. The clip follows the scroller on the
         /// compositor, so it keeps up with an animated scroll.
         /// </summary>
         private void ClipTilesAtTheTop()
@@ -325,6 +326,9 @@ namespace Scarlett.Controls
             follow.SetReferenceParameter("scroll", ElementCompositionPreview.GetScrollViewerManipulationPropertySet(Scroll));
             area.StartAnimation(nameof(CompositionRectangleGeometry.Offset), follow);
             visual.Clip = compositor.CreateGeometricClip(area);
+            // The glows and the ring stop at the same line once scrolled; at rest the top row's still reach above it.
+            ScrollTopClip.Apply(Glows, Scroll, 0, TopBleed);
+            ScrollTopClip.Apply(Overlay, Scroll, 0, TopBleed);
         }
 
         private bool _ringVisible = true;
