@@ -21,7 +21,7 @@ namespace Scarlett.Services
         LegionGoS,
     }
 
-    /// <summary>A device button's slots: Press and Hold per map, one global Secondary.</summary>
+    /// <summary>A device button's slots, each per map: Press, Hold, and Secondary (what a press does while the secondary layer is held).</summary>
     internal enum DeviceSlot { Press, Hold, Secondary }
 
     /// <summary>
@@ -87,7 +87,8 @@ namespace Scarlett.Services
 
     /// <summary>
     /// The device buttons' maps: what a press and a hold of each button does everywhere (Global), in games and in one
-    /// game or app, and what a press does while a Secondary-function paddle (on a Legion Go, back button) is held. The buttons are the two
+    /// game or app, and, in the same maps, what a press does while a Secondary-function paddle (on a Legion Go, back
+    /// button) is held. The buttons are the two
     /// HoldShortcuts slots: <see cref="CommandCenter"/> (press code 166: Command Center on the Ally and Ally X, Armoury
     /// Crate on the Xbox Allys, Legion L on a Legion Go) and <see cref="Library"/> (147 and 56: the Library button, the
     /// older Allys' Armoury Crate button, Legion R). The Xbox Allys add <see cref="Xbox"/>, the Xbox button, read from the
@@ -95,8 +96,8 @@ namespace Scarlett.Services
     /// until changed. A family can add buttons of its own (<see cref="ExtrasOn"/>: the Legion Go's back buttons and its
     /// wheel's click), each with a press. With a library game or app in front a slot's value comes from its own map, else from the In games
     /// map, else from the Global map, else the default; with nothing from the library in front, from the Global map, else
-    /// the default. The secondary is one global value per button and replaces the press, since Scarlett handles the
-    /// press in software.
+    /// the default. The secondary follows the same rule (its default is nothing) and replaces the press while the layer
+    /// is held, since Scarlett handles the press in software.
     /// This is the part that decides; MainWindow listens and runs, ControllerMap edits. Free of Windows calls so it can
     /// be tested. Settings are never changed in place: every change returns a new <see cref="DeviceButtonSettings"/>.
     /// </summary>
@@ -358,28 +359,28 @@ namespace Scarlett.Services
             CanBeController(button) && Array.IndexOf(ControllerButtons, pad) >= 0;
 
         /// <summary>
-        /// A base map's own value for a press or hold (<paramref name="inGames"/>: the In games map, else the Global map),
-        /// or null when it sets none.
+        /// A base map's own value for a slot (<paramref name="inGames"/>: the In games map, else the Global map), or null
+        /// when it sets none.
         /// </summary>
         internal static DeviceFunction? BaseOwn(DeviceButtonSettings? settings, bool inGames, string button, DeviceSlot slot) =>
             SlotOf(inGames ? settings?.InGames : settings?.Global, button, slot);
 
         /// <summary>
-        /// What a press or hold does in a base map: the Global map's own value, else the default (the family's:
+        /// What a slot does in a base map: the Global map's own value, else the default (the family's:
         /// <see cref="Default"/>); the In games map's own value, else the Global map's.
         /// </summary>
         internal static DeviceFunction BaseValue(DeviceButtonSettings? settings, bool inGames, string button, DeviceSlot slot,
             DeviceButtonFamily? family = null) =>
             (inGames ? BaseOwn(settings, true, button, slot) : null) ?? BaseOwn(settings, false, button, slot) ?? Default(button, slot, family);
 
-        /// <summary>A game's or app's own value for a press or hold, or null when it follows the In games map.</summary>
+        /// <summary>A game's or app's own value for a slot, or null when it follows the In games map.</summary>
         internal static DeviceFunction? GameOwn(DeviceButtonSettings? settings, string gameKey, string button, DeviceSlot slot) =>
             settings != null && settings.Games.TryGetValue(gameKey, out var map) ? SlotOf(map, button, slot) : null;
 
         /// <summary>
-        /// What a press or hold does in a context. gameKey: the library game or app in front (its own map, over the In
-        /// games map, over the Global map); null: nothing from the library is in front (the Global map). The default is
-        /// the family's (<see cref="Default"/>).
+        /// What a slot does in a context. gameKey: the library game or app in front (its own map, over the In games map,
+        /// over the Global map); null: nothing from the library is in front (the Global map). The default is the
+        /// family's (<see cref="Default"/>).
         /// </summary>
         internal static DeviceFunction Resolve(DeviceButtonSettings? settings, string button, DeviceSlot slot, string? gameKey,
             DeviceButtonFamily? family = null) =>
@@ -414,9 +415,12 @@ namespace Scarlett.Services
         internal static string? ContextOf(bool quickMenuOpen, bool gameMenuOpen, string? gameMenuGame, bool scarlettInFront, Func<string?> foreground) =>
             quickMenuOpen ? foreground() : gameMenuOpen ? gameMenuGame : scarlettInFront ? null : foreground();
 
-        /// <summary>A button's secondary function (global), <see cref="DeviceFunction.None"/> when it has none.</summary>
-        internal static DeviceFunction SecondaryOf(DeviceButtonSettings? settings, string button) =>
-            settings != null && settings.Secondary.TryGetValue(button, out var saved) && Read(saved, button) is { } f ? f : DeviceFunction.None;
+        /// <summary>
+        /// A button's secondary function in a context (as <see cref="Resolve"/>: a game's or app's own, over the In games
+        /// map, over the Global map; gameKey null: the Global map), <see cref="DeviceFunction.None"/> when it has none.
+        /// </summary>
+        internal static DeviceFunction SecondaryOf(DeviceButtonSettings? settings, string button, string? gameKey = null) =>
+            Resolve(settings, button, DeviceSlot.Secondary, gameKey);
 
         /// <summary>Whether the game or app has any setting of its own.</summary>
         internal static bool HasGameMap(DeviceButtonSettings? settings, string gameKey) =>
@@ -427,8 +431,9 @@ namespace Scarlett.Services
         /// <summary>
         /// What a press runs, or null for nothing (also the Xbox button's Windows while the button isn't free: Windows
         /// has the press then, and a controller button: the controller sends it, Scarlett runs nothing). While a
-        /// Secondary-function paddle or back button is held (layerHeld) a button with a secondary runs that instead of
-        /// its press; one without keeps its press. A button with the Secondary function role itself runs nothing: it
+        /// Secondary-function paddle or back button is held (layerHeld) a button with a secondary in the same context
+        /// (<paramref name="gameKey"/>, as for the press) runs that instead of its press; one without, or whose map sets
+        /// it to nothing, keeps its press. A button with the Secondary function role itself runs nothing: it
         /// only holds the layer. What runs is the effective function (<see cref="Effective"/>):
         /// <paramref name="quickAccess"/> is "Open Quick access instead of Game Bar", <paramref name="systemButtonFree"/>
         /// whether the Xbox button is free.
@@ -437,7 +442,7 @@ namespace Scarlett.Services
             bool quickAccess = false, bool systemButtonFree = false)
         {
             if (IsLayerButton(settings, family, button)) return null;
-            if (layerHeld && SlotExists(family, button, DeviceSlot.Secondary) && SecondaryOf(settings, button) is { IsNothing: false, IsPad: false } secondary)
+            if (layerHeld && SlotExists(family, button, DeviceSlot.Secondary) && SecondaryOf(settings, button, gameKey) is { IsNothing: false, IsPad: false } secondary)
                 return Effective(secondary, DeviceSlot.Secondary, quickAccess, systemButtonFree);
             var press = Effective(Resolve(settings, button, DeviceSlot.Press, gameKey, family), DeviceSlot.Press, quickAccess, systemButtonFree);
             return press.IsNothing || press.IsWindows || press.IsPad ? null : press;
@@ -532,7 +537,7 @@ namespace Scarlett.Services
         // ------------------------------------------------------------------ changing
 
         /// <summary>
-        /// A base map (<paramref name="inGames"/>: In games, else Global) with a press or hold set; value null: not set,
+        /// A base map (<paramref name="inGames"/>: In games, else Global) with a slot set; value null: not set,
         /// so the Global map has the default and the In games map follows the Global map. The Global map doesn't keep a
         /// value equal to the default (the family's: <see cref="Default"/>), which is what not set means there; the In
         /// games map does, since there it stands against what the Global map says. Returns the new settings, null when no
@@ -563,23 +568,14 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// A game's or app's map with a press or hold set; value null: follow the In games map again. A value equal to
-        /// the In games map's is kept: it stays when that map changes.
+        /// A game's or app's map with a slot set; value null: follow the In games map again. A value equal to the In
+        /// games map's is kept: it stays when that map changes.
         /// </summary>
         internal static DeviceButtonSettings? WithGame(DeviceButtonSettings? settings, string gameKey, string button, DeviceSlot slot, DeviceFunction? value)
         {
             var next = Copy(settings);
             if (!next.Games.TryGetValue(gameKey, out var map)) next.Games[gameKey] = map = new();
             SetSlot(map, button, slot, value);
-            return Trim(next);
-        }
-
-        /// <summary>A button's secondary set; null or nothing removes it.</summary>
-        internal static DeviceButtonSettings? WithSecondary(DeviceButtonSettings? settings, string button, DeviceFunction? value)
-        {
-            var next = Copy(settings);
-            if (value is { IsNothing: false } v) next.Secondary[button] = Write(v);
-            else next.Secondary.Remove(button);
             return Trim(next);
         }
 
@@ -617,7 +613,8 @@ namespace Scarlett.Services
         {
             if (settings == null) return 0;
             var map = gameKey != null ? settings.Games.GetValueOrDefault(gameKey) : inGames ? settings.InGames : settings.Global;
-            return map == null ? 0 : map.Sum(entry => (Read(entry.Value.Press, entry.Key) != null ? 1 : 0) + (Read(entry.Value.Hold, entry.Key) != null ? 1 : 0));
+            return map == null ? 0 : map.Sum(entry => (Read(entry.Value.Press, entry.Key) != null ? 1 : 0) + (Read(entry.Value.Hold, entry.Key) != null ? 1 : 0)
+                + (Read(entry.Value.Secondary, entry.Key) != null ? 1 : 0));
         }
 
         // ------------------------------------------------------------------ settings from before the maps
@@ -653,35 +650,48 @@ namespace Scarlett.Services
         // ------------------------------------------------------------------ maps from before the Global map
 
         /// <summary>
-        /// How the maps are read now (<see cref="DeviceButtonSettings.Version"/>). 1: Global, In games and a game's own,
-        /// each over the one before, and on a Legion Go, Legion L in the Command Center slot and Legion R in the Library
-        /// slot. 0: In games and Outside games side by side, each over the defaults, with Legion L and R the other way round.
+        /// How the maps are read now (<see cref="DeviceButtonSettings.Version"/>). 2: Global, In games and a game's own,
+        /// each over the one before, for the secondary function as for the press and hold, and on a Legion Go, Legion L
+        /// in the Command Center slot and Legion R in the Library slot. 1: the same, with one secondary per button beside
+        /// the maps that applied in all of them (<see cref="DeviceButtonSettings.LegacySecondary"/>). 0: In games and
+        /// Outside games side by side, each over the defaults, with Legion L and R the other way round.
         /// </summary>
-        internal const int CurrentVersion = 1;
+        internal const int CurrentVersion = 2;
 
         /// <summary>
-        /// Maps saved by an older build (version 0), read as they are now without any button doing something else. The
-        /// Outside games map became the Global map, which now applies in games too: where it sets a slot that the In games
-        /// map doesn't, the In games map gets the default written into it, which is what it did there before. Then, on a
-        /// Legion Go (<paramref name="legionGo"/>), Legion L and R have swapped slots, so every map's and the secondary's
-        /// Library and Command Center entries swap too, and a choice made for a button stays with that button. Returns
-        /// the settings stamped with <see cref="CurrentVersion"/>; settings already at it come back unchanged.
+        /// Maps saved by an older build (version 0 or 1), read as they are now without any button doing something else.
+        /// From version 0: the Outside games map became the Global map, which now applies in games too: where it sets a
+        /// slot that the In games map doesn't, the In games map gets the default written into it, which is what it did
+        /// there before. Then, on a Legion Go (<paramref name="legionGo"/>), Legion L and R have swapped slots, so every
+        /// map's and the secondary's Library and Command Center entries swap too, and a choice made for a button stays
+        /// with that button. From version 1 (and 0): the one secondary per button, which applied in every map, becomes
+        /// the Global map's secondary. No map below Global set one then, so every context still gets the same; a game's
+        /// own can be set from now on. Returns the settings stamped with <see cref="CurrentVersion"/>; settings already at
+        /// it come back unchanged.
         /// </summary>
         internal static DeviceButtonSettings? Upgrade(DeviceButtonSettings? settings, bool legionGo)
         {
             if (settings == null || settings.Version >= CurrentVersion) return settings;
             var next = Copy(settings);
-            foreach (var button in settings.Global.Keys)
-                foreach (var slot in new[] { DeviceSlot.Press, DeviceSlot.Hold })
-                    if (BaseOwn(settings, false, button, slot) != null && BaseOwn(settings, true, button, slot) == null)
-                        SetSlot(next.InGames, button, slot, Default(button, slot, legionGo ? DeviceButtonFamily.LegionGo : null));
-            if (legionGo)
+            var secondary = (settings.LegacySecondary ?? new()).Where(e => e.Value != null).ToDictionary(e => e.Key, e => e.Value);
+            if (settings.Version < 1)
             {
-                SwapLegionSlots(next.InGames);
-                SwapLegionSlots(next.Global);
-                foreach (var map in next.Games.Values) SwapLegionSlots(map);
-                SwapLegionSlots(next.Secondary);
+                foreach (var button in settings.Global.Keys)
+                    foreach (var slot in new[] { DeviceSlot.Press, DeviceSlot.Hold })
+                        if (BaseOwn(settings, false, button, slot) != null && BaseOwn(settings, true, button, slot) == null)
+                            SetSlot(next.InGames, button, slot, Default(button, slot, legionGo ? DeviceButtonFamily.LegionGo : null));
+                if (legionGo)
+                {
+                    SwapLegionSlots(next.InGames);
+                    SwapLegionSlots(next.Global);
+                    foreach (var map in next.Games.Values) SwapLegionSlots(map);
+                    SwapLegionSlots(secondary);
+                }
             }
+            // A secondary that does nothing, or one this version doesn't know, was never run: nothing to keep.
+            foreach (var (button, saved) in secondary)
+                if (Read(saved, button) is { IsNothing: false } value && BaseOwn(next, false, button, DeviceSlot.Secondary) == null)
+                    SetSlot(next.Global, button, DeviceSlot.Secondary, value);
             next.Version = CurrentVersion;
             return Trim(next);
         }
@@ -733,14 +743,23 @@ namespace Scarlett.Services
         // ------------------------------------------------------------------ storage
 
         private static DeviceFunction? SlotOf(Dictionary<string, DeviceButtonSlots>? map, string button, DeviceSlot slot) =>
-            map != null && map.TryGetValue(button, out var slots) ? Read(slot == DeviceSlot.Hold ? slots.Hold : slots.Press, button) : null;
+            map != null && map.TryGetValue(button, out var slots) && slots != null ? Read(slot switch
+            {
+                DeviceSlot.Hold => slots.Hold,
+                DeviceSlot.Secondary => slots.Secondary,
+                _ => slots.Press,
+            }, button) : null;
 
         private static void SetSlot(Dictionary<string, DeviceButtonSlots> map, string button, DeviceSlot slot, DeviceFunction? value)
         {
-            if (slot == DeviceSlot.Secondary) return;
             if (!map.TryGetValue(button, out var slots)) map[button] = slots = new();
             var saved = value is { } v ? Write(v) : null;
-            if (slot == DeviceSlot.Hold) slots.Hold = saved; else slots.Press = saved;
+            switch (slot)
+            {
+                case DeviceSlot.Hold: slots.Hold = saved; break;
+                case DeviceSlot.Secondary: slots.Secondary = saved; break;
+                default: slots.Press = saved; break;
+            }
         }
 
         private static DeviceButtonFunction Write(DeviceFunction f) =>
@@ -752,16 +771,22 @@ namespace Scarlett.Services
             f == null ? null : new DeviceButtonFunction { Key = f.Key, Action = f.Action, Pad = f.Pad };
 
         private static Dictionary<string, DeviceButtonSlots> CopyOf(Dictionary<string, DeviceButtonSlots>? map) =>
-            (map ?? new()).ToDictionary(e => e.Key, e => new DeviceButtonSlots { Press = CopyOf(e.Value?.Press), Hold = CopyOf(e.Value?.Hold) });
+            (map ?? new()).ToDictionary(e => e.Key, e => new DeviceButtonSlots
+            {
+                Press = CopyOf(e.Value?.Press), Hold = CopyOf(e.Value?.Hold), Secondary = CopyOf(e.Value?.Secondary),
+            });
 
-        /// <summary>A copy to change; new settings are made at <see cref="CurrentVersion"/>.</summary>
+        /// <summary>
+        /// A copy to change; new settings are made at <see cref="CurrentVersion"/>. The old secondaries
+        /// (<see cref="DeviceButtonSettings.LegacySecondary"/>) are not carried: <see cref="Upgrade"/> reads them from the
+        /// settings it was given.
+        /// </summary>
         private static DeviceButtonSettings Copy(DeviceButtonSettings? s) => new()
         {
             Version = s?.Version ?? CurrentVersion,
             InGames = CopyOf(s?.InGames),
             Global = CopyOf(s?.Global),
             Games = (s?.Games ?? new()).ToDictionary(e => e.Key, e => CopyOf(e.Value)),
-            Secondary = (s?.Secondary ?? new()).Where(e => e.Value != null).ToDictionary(e => e.Key, e => CopyOf(e.Value)!),
             LayerButtons = (s?.LayerButtons ?? new()).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList(),
         };
 
@@ -775,12 +800,12 @@ namespace Scarlett.Services
                 Prune(s.Games[key]);
                 if (s.Games[key].Count == 0) s.Games.Remove(key);
             }
-            return s.InGames.Count == 0 && s.Global.Count == 0 && s.Games.Count == 0 && s.Secondary.Count == 0 && s.LayerButtons.Count == 0 ? null : s;
+            return s.InGames.Count == 0 && s.Global.Count == 0 && s.Games.Count == 0 && s.LayerButtons.Count == 0 ? null : s;
 
             static void Prune(Dictionary<string, DeviceButtonSlots> map)
             {
                 foreach (var key in map.Keys.ToList())
-                    if (map[key].Press == null && map[key].Hold == null) map.Remove(key);
+                    if (map[key].Press == null && map[key].Hold == null && map[key].Secondary == null) map.Remove(key);
             }
         }
     }

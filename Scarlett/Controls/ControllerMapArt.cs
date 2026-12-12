@@ -94,7 +94,7 @@ namespace Scarlett.Controls
         {
             bool locked = ControllerMap.PadIsItself;
             return ControllerMap.Buttons()
-                .Where(b => b.Exists && (((b.IsPaddle || !locked) && !ControllerMap.GetPrimary(map, b.Id).IsDefault) || ControllerMap.HasSecondary(b.Id)))
+                .Where(b => b.Exists && (((b.IsPaddle || !locked) && !ControllerMap.GetPrimary(map, b.Id).IsDefault) || ControllerMap.HasSecondary(map, b.Id)))
                 .Select(b => b.Id).ToHashSet();
         }
 

@@ -5714,10 +5714,6 @@
     <value>Only a back paddle can be set to Secondary function.</value>
     <comment>Services/ControllerMap.cs — Secondary function offered for another button</comment>
   </data>
-  <data name="SecondaryIsGlobal" xml:space="preserve">
-    <value>Secondary functions are the same in every game.</value>
-    <comment>Services/ControllerMap.cs — why a secondary has no Use default</comment>
-  </data>
   <data name="NeedsChipRemapping" xml:space="preserve">
     <value>Scarlett can’t remap this device’s controller. A keyboard key still works, typed in games.</value>
     <comment>Services/ControllerMap.cs — why Controller button / Nothing aren't available</comment>
@@ -5753,10 +5749,6 @@
   <data name="0SecondaryFunction" xml:space="preserve">
     <value>{0} · Secondary function</value>
     <comment>Controller panel — assign page title, {0} = button</comment>
-  </data>
-  <data name="SecondaryFunctionEveryGame" xml:space="preserve">
-    <value>Secondary function · every game</value>
-    <comment>Controller panel — section above a button's secondary function</comment>
   </data>
   <data name="SetABackPaddleToSecondaryFunction" xml:space="preserve">
     <value>Set a back paddle to Secondary function to use it</value>
@@ -5999,11 +5991,11 @@
     <comment>Controller panel — label menu, default map</comment>
   </data>
   <data name="ResetThisButtonInGameDescription" xml:space="preserve">
-    <value>This game follows the In games map for this button again. Secondary functions are the same in every game and stay.</value>
+    <value>This game follows the In games map for this button again, its secondary function too.</value>
     <comment>Controller panel — label menu, a game's map</comment>
   </data>
   <data name="ResetThisButtonInGamesMapDescription" xml:space="preserve">
-    <value>The In games map follows the Global map for this button again. Its secondary function is cleared too.</value>
+    <value>The In games map follows the Global map for this button again, its secondary function too.</value>
     <comment>ControllerPages.cs — Controller panel — label menu, In games map</comment>
   </data>
   <data name="ResetTheseButtons" xml:space="preserve">

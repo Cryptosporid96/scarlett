@@ -54,9 +54,9 @@ namespace Scarlett.Services
         public static Game? PadMap => _editing is { IsApp: false } game ? game : null;
 
         /// <summary>
-        /// Why the gamepad buttons' primaries can't be changed in the map being edited (a resource key), or null when
-        /// they can: in the In games map they follow the Global map (or a game's own), and in apps every button is
-        /// itself and the back paddles do what the Global map says.
+        /// Why the gamepad buttons' primaries and secondary functions can't be changed in the map being edited (a
+        /// resource key), or null when they can: in the In games map they follow the Global map (or a game's own), and in
+        /// apps every button is itself, and the back paddles and the secondary functions do what the Global map says.
         /// </summary>
         public static string? PadLockedReasonKey =>
             EditingInGames ? "PadFixedInGamesMap" : _editing is { IsApp: true } ? "PadFixedInApps" : null;
@@ -181,17 +181,12 @@ namespace Scarlett.Services
             slot == DeviceSlot.Secondary && ChipRemapping && !SecondaryLayerActive ? "SecondaryInactive" : null;
 
         /// <summary>
-        /// A slot of a button in the map being edited (the secondary is the same in every map). A game's or app's map
-        /// without its own value follows the In games map, and the In games map without its own follows the Global map.
+        /// A slot of a button in the map being edited: press, hold and secondary alike. A game's or app's map without its
+        /// own value follows the In games map, and the In games map without its own follows the Global map.
         /// </summary>
         public static DeviceSlotState GetDeviceSlot(string button, DeviceSlot slot)
         {
             var settings = SettingsStore.Data.DeviceButtons;
-            if (slot == DeviceSlot.Secondary)
-            {
-                var secondary = DeviceButtons.SecondaryOf(settings, button);
-                return new DeviceSlotState(secondary, secondary.IsNothing, false);
-            }
             bool globalDefault = DeviceButtons.BaseOwn(settings, false, button, slot) == null;
             if (_editing is { } game)
             {
@@ -226,8 +221,8 @@ namespace Scarlett.Services
 
         /// <summary>
         /// X on a slot: the Global map's slot goes back to its default (the In games map's own value with it, as for any
-        /// change made on the Global page: <see cref="DeviceButtons.WithGlobal"/>), the In games map's follows the Global map again,
-        /// a game's or app's follows the In games map again, a secondary is removed.
+        /// change made on the Global page: <see cref="DeviceButtons.WithGlobal"/>; a secondary's default is nothing), the
+        /// In games map's follows the Global map again, a game's or app's follows the In games map again.
         /// </summary>
         public static bool ResetDeviceSlot(string button, DeviceSlot slot)
         {
@@ -237,24 +232,21 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// A button back to default in the map being edited: its press and hold. The secondary and the Secondary function
-        /// role are the same in every map, so they are cleared only while a base map is edited (as for the gamepad
-        /// buttons and the paddles' role).
+        /// A button back to default in the map being edited: its press, hold and secondary function, each as X on the
+        /// slot does (<see cref="ResetDeviceSlot"/>). The Secondary function role is the same in every map, so it is
+        /// taken away only while a base map is edited (as the paddles' role is).
         /// </summary>
         public static void ResetDeviceButton(string button)
         {
             var data = SettingsStore.Data;
             var before = data.DeviceButtons;
-            foreach (var slot in new[] { DeviceSlot.Press, DeviceSlot.Hold })
+            foreach (var slot in new[] { DeviceSlot.Press, DeviceSlot.Hold, DeviceSlot.Secondary })
                 data.DeviceButtons = _editing is { } game
                     ? DeviceButtons.WithGame(data.DeviceButtons, game.Key, button, slot, null)
                     : EditingInGames ? DeviceButtons.WithBase(data.DeviceButtons, true, button, slot, null, DeviceFamily)
                     : DeviceButtons.WithGlobal(data.DeviceButtons, button, slot, null, DeviceFamily);
-            if (_editing == null)
-            {
-                data.DeviceButtons = DeviceButtons.WithSecondary(data.DeviceButtons, button, null);
-                if (DeviceButtonIsLayer(button)) data.DeviceButtons = DeviceButtons.WithLayerButton(data.DeviceButtons, button, false);
-            }
+            if (_editing == null && DeviceButtonIsLayer(button))
+                data.DeviceButtons = DeviceButtons.WithLayerButton(data.DeviceButtons, button, false);
             if (!ReferenceEquals(before, data.DeviceButtons)) SettingsStore.Save();
         }
 
@@ -262,8 +254,7 @@ namespace Scarlett.Services
         private static void WriteDeviceSlot(string button, DeviceSlot slot, DeviceFunction? value)
         {
             var data = SettingsStore.Data;
-            data.DeviceButtons = slot == DeviceSlot.Secondary ? DeviceButtons.WithSecondary(data.DeviceButtons, button, value)
-                : _editing is { } game ? DeviceButtons.WithGame(data.DeviceButtons, game.Key, button, slot, value)
+            data.DeviceButtons = _editing is { } game ? DeviceButtons.WithGame(data.DeviceButtons, game.Key, button, slot, value)
                 : EditingInGames ? DeviceButtons.WithBase(data.DeviceButtons, true, button, slot, value, DeviceFamily)
                 // From the Global page an edit applies in games too: the In games map's own value for the slot goes.
                 : DeviceButtons.WithGlobal(data.DeviceButtons, button, slot, value, DeviceFamily);
@@ -346,14 +337,14 @@ namespace Scarlett.Services
             };
 
         /// <summary>
-        /// What a press or hold does in the map a slot left unset follows, as its "Use …" choice names it: in a game's or
-        /// app's map the In games map (which may have it from the Global map), in the In games map the Global map.
+        /// What a slot does in the map a slot left unset follows, as its "Use …" choice names it: in a game's or app's
+        /// map the In games map (which may have it from the Global map), in the In games map the Global map.
         /// </summary>
         public static string DeviceInheritedText(string button, DeviceSlot slot) =>
             DeviceFunctionName(DeviceButtons.BaseValue(SettingsStore.Data.DeviceButtons, _editing != null, button, slot, DeviceFamily), slot);
 
         /// <summary>A slot in the map being edited can follow the map before it: in a game's or app's map, and in the In games map.</summary>
-        public static bool DeviceSlotCanInherit(DeviceSlot slot) => slot != DeviceSlot.Secondary && (_editing != null || EditingInGames);
+        public static bool DeviceSlotCanInherit(DeviceSlot slot) => _editing != null || EditingInGames;
 
         /// <summary>
         /// A slot as one line in the map being edited: "In-game menu", "Task View  ·  default" (following a changed map
@@ -367,7 +358,7 @@ namespace Scarlett.Services
             if (state.Inherited && !state.IsDefault) return text + L10n.Get("DefaultSuffixMid");
             // On the Global page: an In games value for the slot wins in games until the slot is changed here (which
             // clears it), so say what it is rather than show a Global value that games don't get.
-            if (_editing == null && !EditingInGames && slot != DeviceSlot.Secondary
+            if (_editing == null && !EditingInGames
                 && DeviceButtons.BaseOwn(SettingsStore.Data.DeviceButtons, true, button, slot) is { } inGames && inGames != state.Function)
                 return text + L10n.Format("InGamesDiffersSuffix", DeviceFunctionName(inGames, slot));
             return text;

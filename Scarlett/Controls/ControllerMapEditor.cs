@@ -668,7 +668,7 @@ namespace Scarlett.Controls
                 : !label.Buttons.Any(SecondaryLayerPaddle));
             card.SecondaryLine.Visibility = secondary ? Visibility.Visible : Visibility.Collapsed;
             if (!secondary) return;
-            var (text, changed) = SecondarySummary(label);
+            var (text, changed) = SecondarySummary(label, map);
             // While no paddle has the role, secondary functions are kept but do nothing: greyed.
             bool live = ControllerMap.SecondaryLayerActive;
             PaintText(card.Secondary, text, !live ? 0.35 : changed ? 0.95 : 0.5, changed && live);
@@ -773,18 +773,22 @@ namespace Scarlett.Controls
             };
         }
 
-        /// <summary>A label's secondary line: "Nothing" (quiet) or the function; a group: "Nothing", the one ("A: Task View"), or "2 set".</summary>
-        public static (string Text, bool Changed) SecondarySummary(Label label)
+        /// <summary>
+        /// A label's secondary line in a map (the gamepad side's: a game's own, else Global): "Nothing" (quiet) or the
+        /// function, with "· default" where a game's map follows the Global map's; a group: "Nothing", the one
+        /// ("A: Task View"), or "2 set". A device button: its secondary in the map being edited, as its press reads.
+        /// </summary>
+        public static (string Text, bool Changed) SecondarySummary(Label label, Game? map)
         {
             if (label.DeviceButton is { } device)
                 return (ControllerMap.DeviceSlotText(device, DeviceSlot.Secondary), !ControllerMap.GetDeviceSlot(device, DeviceSlot.Secondary).IsDefault);
             if (!label.IsGroup)
-                return ControllerMap.HasSecondary(label.First) ? (ControllerMap.SecondaryText(label.First), true) : (L10n.Get("Nothing"), false);
-            var set = label.Buttons.Where(ControllerMap.HasSecondary).ToList();
+                return ControllerMap.HasSecondary(map, label.First) ? (ControllerMap.SecondaryText(map, label.First), true) : (L10n.Get("Nothing"), false);
+            var set = label.Buttons.Where(id => ControllerMap.HasSecondary(map, id)).ToList();
             return set.Count switch
             {
                 0 => (L10n.Get("Nothing"), false),
-                1 => (L10n.Format("Button0Does1", ControllerMap.ButtonLabel(set[0]), ControllerMap.SecondaryText(set[0])), true),
+                1 => (L10n.Format("Button0Does1", ControllerMap.ButtonLabel(set[0]), ControllerMap.SecondaryText(map, set[0])), true),
                 _ => (L10n.Format("0Set", set.Count), true),
             };
         }

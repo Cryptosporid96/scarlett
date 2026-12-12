@@ -130,6 +130,17 @@ namespace Scarlett.Services
             return settings.DefaultControllerMap.GetValueOrDefault(id);
         }
 
+        /// <summary>
+        /// The secondary functions in effect in a map (game = null: the Global map's): a game's own over the Global map's
+        /// per button, a game's own nothing leaving the button out (SecondaryLayer.InEffect).
+        /// </summary>
+        internal static Dictionary<GamepadInputId, SecondaryFunction> SecondariesOf(Game? game)
+        {
+            var settings = SettingsStore.Data;
+            return SecondaryLayer.InEffect(settings.SecondaryFunctions,
+                game != null && settings.GameSecondaryFunctions.TryGetValue(game.Key, out var own) ? own : null);
+        }
+
         private static GameControllerMapping? _instance;
         private static int _rawTriggers;
 
@@ -396,11 +407,12 @@ namespace Scarlett.Services
                 uint mask = Buttons.FirstOrDefault(b => b.Id == output).Mask;
                 if (mask != 0) _bindings[mask] = KeyCombo.Keys(key);
             }
-            // Secondary functions are the same in every game and outside games, and do nothing while no paddle has the
-            // role. The button is seen on the controller as what the chip sends for it: the game's map while a game is in
-            // front, the button itself everywhere else.
+            // Secondary functions follow the map in front, as the primaries do: a game's own over the Global map's while
+            // it is in front, the Global map's everywhere else. They do nothing while no paddle has the role. The button
+            // is seen on the controller as what the chip sends for it: the game's map while a game is in front, the
+            // button itself everywhere else.
             if (SecondaryLayerActive)
-                _chords.AddRange(SecondaryLayer.Build(SettingsStore.Data.SecondaryFunctions,
+                _chords.AddRange(SecondaryLayer.Build(SecondariesOf(game),
                     other => Buttons.FirstOrDefault(b => b.Id == (game != null ? OutputOf(game, other) : other)).Mask));
             // XInput gave Scarlett nothing on the Ally, with a game in front and with Scarlett itself in front: the
             // controller's raw reports reach Scarlett either way (BackgroundGamepad, as gyro aim and desktop controls).

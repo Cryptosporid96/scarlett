@@ -127,8 +127,8 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// X on a label: its button(s) back to default in the map being edited. Secondary functions are the same in every
-        /// game, so they are cleared only while editing a base map. A group asks first.
+        /// X on a label: its button(s) back to default in the map being edited, secondary functions included (in a game's
+        /// map they follow the Global map's again). A group asks first.
         /// </summary>
         private void ResetLabel(ControllerMapEditor.Label label)
         {
@@ -156,15 +156,14 @@ namespace Scarlett.Surfaces
                 return;
             }
             var map = ControllerMap.PadMap;
-            // In the In games map and in apps the primaries are fixed: nothing of theirs to reset there.
+            // In the In games map and in apps the primaries and secondaries are fixed: nothing of theirs to reset there.
             bool locked = ControllerMap.PadLockedReasonKey != null;
-            bool baseMap = ControllerMap.Editing == null;
             foreach (var id in buttons)
             {
                 var primary = ControllerMap.GetPrimary(map, id);
                 bool own = map == null ? !primary.IsDefault : !primary.Inherited;
                 if (!locked && own && ControllerMap.Changeable(id)) ControllerMap.ClearPrimary(map, id);
-                if (baseMap && ControllerMap.HasSecondary(id)) ControllerMap.ClearSecondary(id);
+                if (!locked && ControllerMap.SecondaryIsOwn(map, id)) ControllerMap.ClearSecondary(map, id);
             }
         }
 
@@ -232,14 +231,15 @@ namespace Scarlett.Surfaces
             if (id is GamepadInputId.LS or GamepadInputId.RS) rows.AddRange(StickRows(map, onlyLeft: id == GamepadInputId.LS));
             if (ControllerMap.SecondaryRowsShown && !paddle)
             {
-                rows.Add(PadRow.Section(L10n.Get("SecondaryFunctionEveryGame")));
+                rows.Add(PadRow.Section(L10n.Get("SecondaryFunction")));
                 if (offerRoles) rows.AddRange(PaddleRoleRows());
                 rows.Add(new PadRow
                 {
                     Label = L10n.Get("SecondaryFunction"), OpensPage = true,
-                    Value = () => ControllerMap.SecondaryText(id),
-                    // Greyed (with the reason) while no paddle has the role; the rows above fix that in one press.
-                    Blocked = () => ControllerMap.Options(map, id, MapSlot.Secondary).InactiveReasonKey is { } reason ? L10n.Get(reason) : null,
+                    Value = () => ControllerMap.SecondaryText(map, id),
+                    // Why it can't be changed in this map (as the primary), else greyed (with the reason) while no paddle
+                    // has the role; the rows above fix that in one press.
+                    Blocked = () => SecondaryBlocked(ControllerMap.Options(map, id, MapSlot.Secondary)),
                     Note = () => ControllerMap.Options(map, id, MapSlot.Secondary).NoteKey is { } note ? L10n.Get(note) : null,
                     Preview = preview,
                     Invoke = () => OpenAssignPage(id, MapSlot.Secondary),
@@ -247,8 +247,8 @@ namespace Scarlett.Surfaces
             }
             if (ControllerMap.ChipRemapping && paddle && ControllerMap.Changeable(id))
             {
-                // The paddle's role, on or off right here; either paddle or both can have it.
-                rows.Add(PadRow.Section(L10n.Get("SecondaryFunctionEveryGame")));
+                // The paddle's role, on or off right here; either paddle or both can have it, the same in every map.
+                rows.Add(PadRow.Section(L10n.Get("SecondaryFunction")));
                 rows.Add(new PadRow
                 {
                     Label = L10n.Get(id == GamepadInputId.BackLeft ? "SetLeftPaddleToSecondaryFunction" : "SetRightPaddleToSecondaryFunction"),
@@ -268,6 +268,11 @@ namespace Scarlett.Surfaces
             });
             return rows;
         }
+
+        /// <summary>Why a secondary can't be changed in the map being edited, else why it is greyed (no paddle has the role), else null.</summary>
+        private static string? SecondaryBlocked(SlotOptions options) =>
+            !options.Slot.Available ? L10n.Get(options.Slot.ReasonKey ?? "ButtonNotOnThisDevice")
+            : options.InactiveReasonKey is { } reason ? L10n.Get(reason) : null;
 
         /// <summary>A paddle set to Secondary function keeps its own function for when the role is removed.</summary>
         private static string? PausedNote(Game? map, GamepadInputId id) =>
@@ -316,8 +321,7 @@ namespace Scarlett.Surfaces
                     return new ControllerSlotTable.SlotRow(id, ControllerMap.ButtonLabel(id),
                         ControllerMap.PrimaryText(map, id), !ControllerMap.GetPrimary(map, id).IsDefault,
                         primary.Slot.Available ? null : L10n.Get(primary.Slot.ReasonKey ?? "ButtonNotOnThisDevice"),
-                        ControllerMap.SecondaryText(id), ControllerMap.HasSecondary(id),
-                        secondary.InactiveReasonKey is { } reason ? L10n.Get(reason) : null);
+                        ControllerMap.SecondaryText(map, id), ControllerMap.HasSecondary(map, id), SecondaryBlocked(secondary));
                 }).ToList();
                 var actions = new List<ControllerSlotTable.ActionRow>();
                 if (offerRoles)
@@ -388,14 +392,14 @@ namespace Scarlett.Surfaces
 
             // What the slot does now. A game map's button that follows the default map ticks only "Use default".
             var state = ControllerMap.GetPrimary(map, id);
-            var current = primary ? state.Function : ControllerMap.GetSecondary(id);
-            bool inherited = primary && state.Inherited;
+            var current = primary ? state.Function : ControllerMap.GetSecondary(map, id);
+            bool inherited = primary ? state.Inherited : ControllerMap.SecondaryInherited(map, id);
             bool Is(FunctionKind kind) => !inherited && current.Kind == kind;
             string? Reason(Availability a) => a.Available ? null : L10n.Get(a.ReasonKey ?? "ButtonNotOnThisDevice");
 
             void Pick(ButtonFunction function)
             {
-                bool done = primary ? ControllerMap.SetPrimary(map, id, function) : ControllerMap.SetSecondary(id, function);
+                bool done = primary ? ControllerMap.SetPrimary(map, id, function) : ControllerMap.SetSecondary(map, id, function);
                 if (!done) DebugLogger.Log($"[Controller] {id} {slot} can't take {function.Kind}");
                 panel.Back?.Invoke();
             }
@@ -410,12 +414,15 @@ namespace Scarlett.Surfaces
             };
 
             var rows = new List<PadRow>();
-            if (primary && map is { } game)
-                rows.Add(Choice(L10n.Format("UseDefault0", ControllerMap.PrimaryText(null, id)), inherited, options.UseDefault, () =>
-                {
-                    ControllerMap.UsePrimaryDefault(game, id);
-                    panel.Back?.Invoke();
-                }, L10n.Get("UseDefaultDescription")));
+            // A game's map: follow the default (Global) map for this slot, primary or secondary alike.
+            if (map is { } game)
+                rows.Add(Choice(L10n.Format("UseDefault0", primary ? ControllerMap.PrimaryText(null, id) : ControllerMap.SecondaryText(null, id)),
+                    inherited, options.UseDefault, () =>
+                    {
+                        if (primary) ControllerMap.UsePrimaryDefault(game, id);
+                        else ControllerMap.UseSecondaryDefault(game, id);
+                        panel.Back?.Invoke();
+                    }, L10n.Get("UseDefaultDescription")));
             // A paddle's default is to send nothing, so it only gets "Nothing"; a secondary's default is nothing too.
             if (primary && !paddle)
                 rows.Add(Choice(ControllerMap.FunctionName(id, slot, ButtonFunction.Default), Is(FunctionKind.Default), options.Default,
@@ -513,7 +520,7 @@ namespace Scarlett.Surfaces
                     var own = ControllerMap.GetDesktop(id);
                     return DesktopMap.KindOf(own) == DesktopFunctionKind.Key ? own.Key : null;
                 }
-                var function = primary ? ControllerMap.GetPrimary(map, id).Function : ControllerMap.GetSecondary(id);
+                var function = primary ? ControllerMap.GetPrimary(map, id).Function : ControllerMap.GetSecondary(map, id);
                 return function.Kind == FunctionKind.Keyboard ? function.Key : null;
             }
             string title = desktop ? DesktopAssignTitle(id)
@@ -522,7 +529,7 @@ namespace Scarlett.Surfaces
             OpenKeyPicker(title, Current, () => ControllerMapArt.Picture(new[] { id }),
                 key => desktop ? ControllerMap.SetDesktop(id, DesktopMap.Key(key))
                     : primary ? ControllerMap.SetPrimary(map, id, ButtonFunction.Keyboard(key))
-                    : ControllerMap.SetSecondary(id, ButtonFunction.Keyboard(key)),
+                    : ControllerMap.SetSecondary(map, id, ButtonFunction.Keyboard(key)),
                 assign, note + L10n.Get("ForACombinationPickAModifierFirst"));
         }
 
@@ -557,8 +564,8 @@ namespace Scarlett.Surfaces
         // ── Device buttons ──────────────────────────────────────────────
 
         /// <summary>
-        /// A device button (Command Center, Library, Legion L…): its press and hold in the map being edited, its
-        /// secondary function (every game) where the device has one, and Reset this button.
+        /// A device button (Command Center, Library, Legion L…): its press, hold and secondary function (where the device
+        /// has one) in the map being edited, and Reset this button.
         /// </summary>
         private void OpenDeviceButtonMenu(string button, string name)
         {
@@ -606,7 +613,7 @@ namespace Scarlett.Surfaces
             }
             if (ControllerMap.DeviceSlotShown(button, DeviceSlot.Secondary))
             {
-                rows.Add(PadRow.Section(L10n.Get("SecondaryFunctionEveryGame")));
+                rows.Add(PadRow.Section(L10n.Get("SecondaryFunction")));
                 if (offerRoles && ControllerMap.DeviceSlotAvailable(button, DeviceSlot.Secondary).Available) rows.AddRange(PaddleRoleRows());
                 rows.Add(new PadRow
                 {
@@ -765,11 +772,12 @@ namespace Scarlett.Surfaces
                         Preview = preview,
                         Invoke = () => OpenDeviceAssignPage(button, DeviceSlot.Press),
                     });
-                // Once a back button has the role: the others' secondary functions (every game), as Legion L and R have theirs.
+                // Once a back button has the role: the others' secondary functions in the map being edited, as Legion L and
+                // R have theirs.
                 var secondaries = group.Where(button => ControllerMap.DeviceSlotShown(button, DeviceSlot.Secondary)).ToList();
                 if (secondaries.Count > 0)
                 {
-                    rows.Add(PadRow.Section(L10n.Get("SecondaryFunctionEveryGame")));
+                    rows.Add(PadRow.Section(L10n.Get("SecondaryFunction")));
                     foreach (var button in secondaries)
                         rows.Add(new PadRow
                         {
