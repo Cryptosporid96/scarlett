@@ -559,14 +559,41 @@ namespace Scarlett.Controls
         {
             switch (b)
             {
-                case PadButton.Left when Index % Columns > 0: return SetIndex(Index - 1);
-                case PadButton.Right when Index % Columns < Columns - 1: return SetIndex(Index + 1);
-                case PadButton.Up: return SetIndex(Index - Columns);
-                case PadButton.Down: return SetIndex(Math.Min(Index + Columns, _items.Count - 1));
+                case PadButton.Left when Index % Step() > 0: return SetIndex(Index - 1);
+                case PadButton.Right when Index % Step() < Step() - 1: return SetIndex(Index + 1);
+                case PadButton.Up: return SetIndex(Index - Step());
+                case PadButton.Down: return SetIndex(Math.Min(Index + Step(), _items.Count - 1));
                 case PadButton.A when Current != null: Activated?.Invoke(Current); return true;
             }
             return false;
         }
+
+        /// <summary>
+        /// The columns the cursor steps by: the ones the layout drew, read off the tiles it placed (the most in one row),
+        /// so Down lands on the tile under the cursor even when the layout fits another number than <see cref="Columns"/>.
+        /// A mismatch is logged once for each width.
+        /// </summary>
+        private int Step()
+        {
+            var rows = new Dictionary<int, int>();
+            foreach (var element in _realized.Keys)
+                if (element is FrameworkElement { ActualWidth: > 0 } tile)
+                {
+                    int y = (int)Math.Round(tile.ActualOffset.Y);
+                    rows[y] = rows.GetValueOrDefault(y) + 1;
+                }
+            if (rows.Count < 2) return Math.Max(1, Columns); // one row: nothing below to land on
+            int drawn = rows.Values.Max();
+            if (drawn == Columns) return Columns;
+            if (_stepMismatchWidth != ActualWidth)
+            {
+                _stepMismatchWidth = ActualWidth;
+                DebugLogger.Log(FormattableString.Invariant($"[CoverGrid] {LogName ?? "grid"}: {ActualWidth:0.##} wide draws {drawn} columns of {Layout.MinItemWidth:0.##}, not {Columns}: the cursor steps by {drawn}"));
+            }
+            return drawn;
+        }
+
+        private double _stepMismatchWidth = -1;
 
         public bool SetIndex(int i)
         {
