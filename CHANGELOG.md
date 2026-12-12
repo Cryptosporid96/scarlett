@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Opening Armoury Crate while Scarlett controls performance.** Scarlett switches Armoury Crate's services off when
+  it takes over, so Armoury Crate kept asking for administrator approval and asking again each time it was reopened.
+  Now, when Armoury Crate opens, Scarlett offers to hand performance control to it (one approval, which turns its
+  services back on) or to keep control and close Armoury Crate. In desktop mode a Windows notification says where to
+  switch. Reported by Don_Mystery [LOFT] on Discord.
 - **The Xbox button lights up on the ROG Xbox Ally X20 with Scarlett in control.** Its light is switched on by
   Armoury Crate each time the handheld starts or wakes, so with Scarlett in control of the device it stayed dark.
   Scarlett now switches it on at those moments itself, and turns it off with the screen in download mode. To keep it
