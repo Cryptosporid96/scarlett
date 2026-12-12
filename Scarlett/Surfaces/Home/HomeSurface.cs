@@ -1623,6 +1623,12 @@ namespace Scarlett.Surfaces
             // puts it beside its tabs (Blades), so the art shows whole there too.
             double across = HeroHost.Parent is FrameworkElement { ActualWidth: > 0 } backdrop ? backdrop.ActualWidth : width;
             HeroHost.Height = BannerFit.Height(across, height);
+            // Art wider than the room it fills is cut off on the right. Across the whole window (Scarlett Default) that
+            // keeps its left edge at the screen's; between the blades it is centred instead, so both sides give up the
+            // same and the middle of the art, where a game's art puts its subject, stays in view.
+            var align = across < width - 0.5 ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+            if (HeroA.HorizontalAlignment != align) HeroA.HorizontalAlignment = align;
+            if (HeroB.HorizontalAlignment != align) HeroB.HorizontalAlignment = align;
 
             double top = _heroCompact ? 84 : 124, spacing = _heroCompact ? 8 : 12, logo = _heroCompact ? 92 : 120;
             double fontSize = _heroCompact ? TypeRamp.Spotlight : TypeRamp.Hero, lineHeight = _heroCompact ? 44 : 52;
