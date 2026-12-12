@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Home's game art is centred.** Where a game's art is wider than the space behind Home, Scarlett Default kept its
+  left side and cut off the right, so on a 16:10 or 16:9 screen the figure in the middle of the art often ended at the
+  screen's edge. The art is now cut evenly from both sides, so its middle stays in view. Its top still lines up with the
+  top of the screen.
+
 - **Quick access shows four tabs at a time.** With more tabs than that (plugin tabs after the built-in ones), the tab
   bar moves along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way; a tap
   on a chevron moves one tab. Plugins can now add up to six tabs in all.

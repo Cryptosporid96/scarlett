@@ -35,7 +35,8 @@ namespace Scarlett.Surfaces
         public required FrameworkElement Root;
         public required Grid HomeView;
         public required Grid HeroHost;
-        public required Image HeroA, HeroB;
+        /// <summary>The two layers the art cross-fades between, each painted by an <see cref="ImageBrush"/>.</summary>
+        public required Border HeroA, HeroB;
         public required UIElement DockScrim;
         /// <summary>
         /// The stack Home fits the hero's lines in: Scarlett Default's <c>hero</c> stack, drawn again with each layout
@@ -268,8 +269,8 @@ namespace Scarlett.Surfaces
         private FrameworkElement Root => _ui.Root;
         private Grid HomeView => _ui.HomeView;
         private Grid HeroHost => _ui.HeroHost;
-        private Image HeroA => _ui.HeroA;
-        private Image HeroB => _ui.HeroB;
+        private Border HeroA => _ui.HeroA;
+        private Border HeroB => _ui.HeroB;
         private UIElement DockScrim => _ui.DockScrim;
         private StackPanel HeroPanel => _ui.HeroPanel;
         private Border HeroSourcePill => _ui.HeroSourcePill;
@@ -1064,7 +1065,7 @@ namespace Scarlett.Surfaces
             var back = _heroOnA ? HeroA : HeroB;
             _heroOnA = !_heroOnA;
             if (path != null)
-                front.Source = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
+                ((ImageBrush)front.Background).ImageSource = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
             front.Opacity = path != null ? 1 : 0;
             back.Opacity = 0;
             ShowFramedArtFor(path);
