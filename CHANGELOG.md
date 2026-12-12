@@ -16,6 +16,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   a change down and AMD Software isn't running, Scarlett now starts it in the background, with no window and without
   taking focus from the game, and tries the change once more. A notice says when it's starting and how it went.
   Devices where the driver takes the change straight away, such as the ROG Ally, are unchanged.
+- **Turning on a plugin just installed.** After installing a plugin, Turn on did turn it on, but the page stayed as it
+  was until you went back. The plugin's own page now opens straight after Install, and Turn on, Turn off, Go back to
+  version and Remove each show their result on it at once, with the focus kept on Turn on / Turn off.
 
 - **Quick access shows four tabs at a time.** With more tabs than that (plugin tabs after the built-in ones), the tab
   bar moves along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way; a tap
