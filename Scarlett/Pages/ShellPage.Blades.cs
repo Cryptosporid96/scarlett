@@ -36,6 +36,8 @@ namespace Scarlett.Pages
             OrderTabs(frame?.Plan);
             HangTabDot(frame?.Plan);
             _bladesFrame = frame?.Plan is { } plan && ShellLayout.HasBlades(plan);
+            // Between the blades Home is too narrow for its art cut to a banner: it shows the art whole there.
+            _homeSurface?.ShowWholeArt(_bladesFrame);
             _bladesPanel = _bladesFrame ? frame!.TabPanel : null;
             if (_blades == null) return;
             _blades.Attach(_bladesFrame, _bladesPanel);
@@ -65,6 +67,7 @@ namespace Scarlett.Pages
             Action repaint = () => DispatcherQueue.TryEnqueue(() => _blades?.Repaint());
             Lifetime.On(() => Palette.Changed += repaint, () => Palette.Changed -= repaint, "Palette.Changed (blades)");
             _blades.Attach(_bladesFrame, _bladesPanel);
+            _homeSurface.ShowWholeArt(_bladesFrame);
         }
 
         /// <summary>The tabs the player shows, by their place among all the tabs, in the frame's order.</summary>

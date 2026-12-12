@@ -9,6 +9,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Start with the controller itself), so the pointer froze. Over Start, Search and the notification centre the
   pointer and the mouse buttons now keep working, while the D-pad, A, B and the left stick are left to Windows, so
   nothing acts twice. Quick settings keeps full desktop controls. Reported by Don_Mystery [LOFT] on Discord.
+- **Opening Armoury Crate while Scarlett controls performance.** Scarlett switches Armoury Crate's services off when
+  it takes over, so Armoury Crate kept asking for administrator approval and asking again each time it was reopened.
+  Now, when Armoury Crate opens, Scarlett offers to hand performance control to it (one approval, which turns its
+  services back on) or to keep control and close Armoury Crate. In desktop mode a Windows notification says where to
+  switch. Reported by Don_Mystery [LOFT] on Discord.
 - **The Xbox button lights up on the ROG Xbox Ally X20 with Scarlett in control.** Its light is switched on by
   Armoury Crate each time the handheld starts or wakes, so with Scarlett in control of the device it stayed dark.
   Scarlett now switches it on at those moments itself, and turns it off with the screen in download mode. To keep it
@@ -36,8 +41,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   - **Blades, a second official theme.** Every tab but the open one folds into a tall blade at the edge of the
     screen, those before it at the left and those after it at the right; LB and RB slide the next one open, and
     tapping a blade opens its tab. Home sits in the middle (Friends, Library, Home, Game Pass, Store) and is still
-    where Scarlett opens, with its game art fitted and centred between the blades. It keeps your accent, highlight
-    and Background choice. Like Scarlett Default, it can't be removed and updates with Scarlett.
+    where Scarlett opens. Its game art shows whole across Home, fading into a blurred copy of itself below, so no
+    part of it is lost under the blades. It keeps your accent, highlight and Background choice. Like Scarlett
+    Default, it can't be removed and updates with Scarlett.
   - Themes can't be previewed yet.
 - **Plugins, first part: Settings → Extensions → Plugins.** Import a `.scarlett-plugin` the same way as a theme; a
   plugin comes in off and runs only once you approve exactly what it asks for (its permissions and the sites it may

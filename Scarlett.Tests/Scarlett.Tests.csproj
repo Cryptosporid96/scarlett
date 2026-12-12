@@ -96,6 +96,7 @@
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionHelperBacklog.cs" Link="Devices/LegionHelperBacklog.cs" />
     <Compile Include="../Scarlett/Services/Power/ControlSoftware.cs" Link="Power/ControlSoftware.cs" />
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateScripts.cs" Link="Power/ArmouryCrateScripts.cs" />
+    <Compile Include="../Scarlett/Services/Power/ArmouryCrateApp.cs" Link="Power/ArmouryCrateApp.cs" />
     <Compile Include="../Scarlett/Services/FpsSetup.cs" Link="Services/FpsSetup.cs" />
     <Compile Include="../Scarlett/Services/ElevatedCommand.cs" Link="Services/ElevatedCommand.cs" />
     <Compile Include="../Scarlett/Services/FrameTally.cs" Link="Services/FrameTally.cs" />

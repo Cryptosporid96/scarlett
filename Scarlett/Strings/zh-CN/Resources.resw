@@ -7229,4 +7229,32 @@
     <value>Xbox 没有直接启动游戏，而是在 Xbox 应用中打开了它的页面。显示它以从那里启动游戏。</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
+  <data name="ArmouryCrateIsOff" xml:space="preserve">
+    <value>Armoury Crate 已关闭</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOff" xml:space="preserve">
+    <value>Scarlett 控制性能时，Armoury Crate 无法启动</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOffDescription" xml:space="preserve">
+    <value>Scarlett 接管时关闭了它的服务，所以 Armoury Crate 会一直请求管理员批准。</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedHandOverDescription" xml:space="preserve">
+    <value>重新开启 Armoury Crate 的服务。Windows 会请求一次管理员批准，之后再次打开 Armoury Crate 即可。</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="KeepScarlett" xml:space="preserve">
+    <value>继续由 Scarlett 控制</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="KeepScarlettDescription" xml:space="preserve">
+    <value>Armoury Crate 会关闭。之后可以在“设置 → 性能 → 性能控制”中把控制权交给它。</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOffNotice" xml:space="preserve">
+    <value>Scarlett 控制性能时，Armoury Crate 无法启动。如需使用，请在 Scarlett 的“设置 → 性能 → 性能控制”中选择 Armoury Crate。</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
 </root>
