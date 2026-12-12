@@ -300,6 +300,29 @@ namespace Scarlett.Controls
             // The ring sits in the scrolled content, so scrolling doesn't move it: it is only looked at again while it
             // hasn't found its cover (one being made as the grid scrolls to it).
             Scroll.ViewChanged += (_, _) => { if (!_ringPlaced) Kick(); };
+            ClipTilesAtTheTop();
+        }
+
+        /// <summary>
+        /// The scroller reaches TopBleed above the grid's own top, so the top row's glow and ring aren't cut off there.
+        /// The tiles themselves stop at the grid's top: scrolled, a row partly above would otherwise be drawn in that strip,
+        /// up against what sits over the grid (the search bar over the results). The clip follows the scroller on the
+        /// compositor, so it keeps up with an animated scroll.
+        /// </summary>
+        private void ClipTilesAtTheTop()
+        {
+            // A rectangle far wider and taller than any grid, its top edge at the scroller's offset (the tiles' own
+            // coordinates start at the grid's top): a geometric clip doesn't go by the visual's size, which XAML doesn't set.
+            const float Far = 1_000_000;
+            var visual = ElementCompositionPreview.GetElementVisual(Repeater);
+            var compositor = visual.Compositor;
+            var area = compositor.CreateRectangleGeometry();
+            area.Size = new Vector2(2 * Far, 2 * Far);
+            var follow = compositor.CreateExpressionAnimation("Vector2(-far, Max(0, -scroll.Translation.Y))");
+            follow.SetScalarParameter("far", Far);
+            follow.SetReferenceParameter("scroll", ElementCompositionPreview.GetScrollViewerManipulationPropertySet(Scroll));
+            area.StartAnimation(nameof(CompositionRectangleGeometry.Offset), follow);
+            visual.Clip = compositor.CreateGeometricClip(area);
         }
 
         private bool _ringVisible = true;
