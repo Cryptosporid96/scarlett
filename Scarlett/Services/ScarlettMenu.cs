@@ -154,6 +154,20 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// The first of <paramref name="shown"/> tabs a window over a strip of <paramref name="count"/> shows so the tab at
+        /// <paramref name="index"/> is in it: where it was (<paramref name="first"/>; -1 before it was placed) if the tab
+        /// already is, else moved by the least that brings it in, so going round the ends jumps to the other end.
+        /// </summary>
+        public static int WindowStart(int first, int index, int count, int shown)
+        {
+            if (count <= shown) return 0;
+            if (first < 0) first = 0;
+            if (index < first) first = index;
+            else if (index >= first + shown) first = index - shown + 1;
+            return Math.Clamp(first, 0, count - shown);
+        }
+
+        /// <summary>
         /// What a menu button press does, in this order: an open menu closes; while a game starts, a press from the
         /// device's button waits (the launch screen is up) and other presses do what they did before the menu came to
         /// Home; a recognized game in front gets the menu when the in-game menu is on; Scarlett in front gets the menu

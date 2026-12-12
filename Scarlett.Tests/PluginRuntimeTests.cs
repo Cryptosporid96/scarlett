@@ -367,7 +367,7 @@ namespace Scarlett.Tests
             registry.RemoveOwner("example.alpha");
             Assert.Equal(new[] { "example.zeta/z" }, QuickAccessTabs.In(registry, where).Select(t => t.Key));
 
-            for (int i = 0; i < 6; i++) Add(Tab("example.many", "t" + i), 30);
+            for (int i = 0; i < 9; i++) Add(Tab("example.many", "t" + i), 30);
             Assert.Equal(QuickAccessTabs.MaxShown, QuickAccessTabs.In(registry, where).Count);
         }
     }

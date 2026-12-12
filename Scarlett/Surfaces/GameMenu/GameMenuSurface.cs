@@ -2852,8 +2852,14 @@ namespace Scarlett.Surfaces
             icons.Children.Add(_tabDotCanvas);
             // Placed once the icons have a size (and again if they are laid out anew), without the slide.
             icons.SizeChanged += (_, _) => MoveTabDot(_model.TabIndex, animate: false);
-            Grid.SetColumn(icons, 1);
-            strip.Children.Add(icons);
+            // More tabs than fit: the icons (and the dot, which moves with them) show through a window of a few at a time,
+            // with a chevron on each side that has more (TabWindow).
+            FrameworkElement middle = row.Children.Count > TabWindow.Shown
+                ? TabWindow.Build(row, icons, () => { if (_model.Run(GameMenuViewModel.PreviousTab)) ShowMenuTab(); },
+                    () => { if (_model.Run(GameMenuViewModel.NextTab)) ShowMenuTab(); })
+                : icons;
+            Grid.SetColumn(middle, 1);
+            strip.Children.Add(middle);
             var rb = TabGlyph("RB");
             Grid.SetColumn(rb, 2);
             strip.Children.Add(rb);
@@ -2960,6 +2966,8 @@ namespace Scarlett.Surfaces
             if (_tabDotCanvas == null || _tabDotEdges is not { } edges) return;
             if (index < 0 || index >= _tabIcons.Count || _tabIcons[index].ActualWidth <= 0) return;
             var icon = _tabIcons[index];
+            // The card's strip with more tabs than it shows: its window moves to keep this one in view first.
+            if ((icon.Parent as FrameworkElement)?.Tag is TabWindow window) window.Show(index, animate);
             Windows.Foundation.Point mid;
             try { mid = icon.TransformToVisual(_tabDotCanvas).TransformPoint(new Windows.Foundation.Point(icon.ActualWidth / 2, icon.ActualHeight / 2)); }
             catch (ArgumentException) { return; } // not in the same tree (yet)
