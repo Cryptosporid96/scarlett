@@ -85,6 +85,7 @@ namespace Scarlett.Tests
                 LenovoItem("AMD Chipset Driver for Windows 10", "AMD_8.07.16.2041_PSP_5.46.0.0", os: "Windows 10 (64-bit)"),
                 LenovoItem("Realtek Audio Driver for Windows 11 (64-bit)", "RTK_6.0.10016.1;Nahimic_5.0.7.1", host: "evil.example")));
             var vga = Assert.Single(drivers);
+            Assert.Equal("AMD VGA Driver", vga.Title);
             Assert.Equal(DriverKind.Graphics, vga.Kind);
             Assert.Equal(Sha2, vga.Sha256);
             Assert.Equal(LenovoCatalog.SilentArguments, vga.Arguments);
@@ -162,14 +163,53 @@ namespace Scarlett.Tests
             Assert.Equal(DriverInstallBlock.Busy, DriverMatching.Block(false, false, true, 80, false, true));
         }
 
-        [Fact]
-        public void WindowsUpdateTitlesGiveTheVersionAndFirmwareIsLeftOut()
+        [Theory]
+        // As a Legion Go 2 was offered them on 2026-12-12.
+        [InlineData("Advanced Micro Devices, Inc. Sensor Driver Update (1.1.0.37)", "1.1.0.37", "Advanced Micro Devices, Inc. Sensor Driver Update")]
+        [InlineData("Realtek SoftwareComponent Driver Update (1.0.1018.0)", "1.0.1018.0", "Realtek SoftwareComponent Driver Update")]
+        [InlineData("ASIX - Net - 10/26/2018 12:00:00 AM - 3.20.1.0", "3.20.1.0", "ASIX - Net - 10/26/2018 12:00:00 AM")]
+        [InlineData("Advanced Micro Devices, Inc. - Display - 32.0.23033.5002", "32.0.23033.5002", "Advanced Micro Devices, Inc. - Display")]
+        [InlineData("Lenovo - Firmware - RRCN17WW", null, "Lenovo - Firmware - RRCN17WW")]
+        [InlineData("Some Driver Update (Beta)", null, "Some Driver Update (Beta)")]
+        public void WindowsUpdateTitlesGiveTheVersionAndTheName(string title, string? version, string name)
         {
-            Assert.Equal("32.0.23033.5002", DriverMatching.WindowsUpdateVersion("Advanced Micro Devices, Inc. - Display - 32.0.23033.5002"));
-            Assert.Null(DriverMatching.WindowsUpdateVersion("Lenovo - Firmware - RRCN17WW"));
+            Assert.Equal(version, DriverMatching.WindowsUpdateVersion(title));
+            Assert.Equal(name, DriverMatching.WindowsUpdateName(title));
+        }
+
+        [Fact]
+        public void WindowsUpdateClassesGiveTheKindAndFirmwareIsLeftOut()
+        {
             Assert.Null(DriverMatching.WindowsUpdateKind("Firmware"));
             Assert.Equal(DriverKind.Graphics, DriverMatching.WindowsUpdateKind("Display"));
-            Assert.Equal(DriverKind.Other, DriverMatching.WindowsUpdateKind("HIDClass"));
+            Assert.Equal(DriverKind.Network, DriverMatching.WindowsUpdateKind("Networking"));
+            Assert.Equal(DriverKind.Audio, DriverMatching.WindowsUpdateKind("Sound"));
+            Assert.Equal(DriverKind.Other, DriverMatching.WindowsUpdateKind("OtherHardware"));
+        }
+
+        [Fact]
+        public void ADriverWithoutAVersionIsNotListed()
+        {
+            var sensor = new InstalledDevice(@"ACPI\AMDI0080\0", "AMD Sensor Fusion Hub", "SENSOR", "1.1.0.30", new[] { @"ACPI\AMDI0080" });
+            var versionless = new DriverPackage(DriverSource.WindowsUpdate, DriverKind.Other, "Some Driver Update (Beta)", "", null, null, null, 1, "", false, new[] { @"acpimdi0080" }, UpdateId: Guid.Empty.ToString());
+            Assert.Empty(DriverMatching.Match(new[] { versionless }, new[] { sensor }));
+            var dated = versionless with { Version = "1.1.0.37" };
+            Assert.Single(DriverMatching.Match(new[] { dated }, new[] { sensor })); // hardware IDs match whatever their case
+        }
+
+        [Fact]
+        public void LenovoVersionsAreShownAsCompared()
+        {
+            var audio = new DriverPackage(DriverSource.Lenovo, DriverKind.Audio, "Realtek Audio Driver", "RTK_6.0.10016.1;Nahimic_5.0.7.1", null, "https://x/y.exe", Sha, 1, "/S", true, Array.Empty<string>());
+            Assert.Equal("6.0.10016.1", DriverMatching.ShownVersion(audio));
+            Assert.Equal("1.1.0.37", DriverMatching.ShownVersion(audio with { Source = DriverSource.WindowsUpdate, Version = "1.1.0.37" }));
+        }
+
+        [Fact]
+        public void TheGraphicsDeviceIsTheAmdAdapterNotAVirtualDisplay()
+        {
+            var virtualDisplay = new InstalledDevice(@"ROOT\DISPLAY\0000", "Virtual Display Driver", "DISPLAY", "26.12.3.103", new[] { @"Root\MttVDD" });
+            Assert.Equal("32.0.23033.5002", DriverMatching.GraphicsDevice(new[] { virtualDisplay, Gpu("32.0.23033.5002") })?.Version);
         }
 
         [Fact]

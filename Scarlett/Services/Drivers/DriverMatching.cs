@@ -41,11 +41,11 @@ namespace Scarlett.Services.Drivers
             var offers = new List<DriverOffer>();
             foreach (var package in packages)
             {
-                Version? offered = DriverVersion.Parse(package.Version, LenovoCatalog.RuleFor(package)?.VersionLabel);
-                if (offered == null && package.Source != DriverSource.WindowsUpdate) continue;
+                // No version to show (and compare): not listed, from any source.
+                if (DriverVersion.Parse(package.Version, LenovoCatalog.RuleFor(package)?.VersionLabel) is not { } offered) continue;
                 var device = DeviceFor(package, devices);
                 if (device == null) continue;
-                if (offered != null && device.ParsedVersion is { } installed)
+                if (device.ParsedVersion is { } installed)
                 {
                     if (!DriverVersion.IsNewer(offered, installed)) continue;
                     // Lenovo's version is the package's, matched by title: a different numbering (a MediaTek package
@@ -59,6 +59,11 @@ namespace Scarlett.Services.Drivers
             }
             return OnePerDevice(offers);
         }
+
+        /// <summary>The AMD display adapter (the handheld's own graphics), not a virtual display or a dock's adapter.</summary>
+        internal static InstalledDevice? GraphicsDevice(IReadOnlyList<InstalledDevice> devices) =>
+            devices.FirstOrDefault(d => d.Class.Equals("DISPLAY", StringComparison.OrdinalIgnoreCase)
+                && d.HardwareIds.Any(h => h.StartsWith(@"PCI\VEN_1002", StringComparison.OrdinalIgnoreCase)));
 
         /// <summary>The device a package is for: by hardware ID, or for Lenovo by its rule.</summary>
         internal static InstalledDevice? DeviceFor(DriverPackage package, IReadOnlyList<InstalledDevice> devices)
@@ -107,27 +112,54 @@ namespace Scarlett.Services.Drivers
         }
 
         /// <summary>
-        /// A Windows Update driver's version from its title ("Advanced Micro Devices, Inc. - Display - 32.0.23033.5002"):
-        /// the last " - " part when it is a version; null otherwise.
+        /// A Windows Update driver's version from its title. Two shapes are in use: the current one puts it in brackets at
+        /// the end ("Advanced Micro Devices, Inc. Sensor Driver Update (1.1.0.37)", as a Legion Go 2 was offered them on
+        /// 2026-12-12), the older one after the last " - " ("ASIX - Net - 10/26/2018 12:00:00 AM - 3.20.1.0"). Null
+        /// when neither gives a version: such a driver isn't listed, since what it would install can't be shown.
         /// </summary>
         internal static string? WindowsUpdateVersion(string title)
         {
-            int at = title.LastIndexOf(" - ", StringComparison.Ordinal);
-            if (at < 0) return null;
-            string tail = title.Substring(at + 3).Trim();
-            return DriverVersion.Parse(tail) != null && tail.All(c => char.IsDigit(c) || c == '.') ? tail : null;
+            string t = title.Trim();
+            if (t.EndsWith(')'))
+            {
+                int open = t.LastIndexOf('(');
+                if (open >= 0 && Plain(t.Substring(open + 1, t.Length - open - 2).Trim()) is { } bracketed) return bracketed;
+            }
+            int at = t.LastIndexOf(" - ", StringComparison.Ordinal);
+            return at < 0 ? null : Plain(t.Substring(at + 3).Trim());
+
+            static string? Plain(string text) => DriverVersion.Parse(text) != null && text.All(c => char.IsDigit(c) || c == '.') ? text : null;
         }
 
-        /// <summary>The kind of a Windows Update driver by its device class; Firmware (a BIOS or capsule) is left out (null).</summary>
+        /// <summary>A Windows Update driver's title without its version: "Advanced Micro Devices, Inc. Sensor Driver Update".</summary>
+        internal static string WindowsUpdateName(string title)
+        {
+            string t = title.Trim();
+            if (WindowsUpdateVersion(t) is not { } v) return t;
+            if (t.EndsWith("(" + v + ")", StringComparison.Ordinal)) return t.Substring(0, t.Length - v.Length - 2).TrimEnd();
+            return t.EndsWith(v, StringComparison.Ordinal) ? t.Substring(0, t.Length - v.Length).TrimEnd(' ', '-') : t;
+        }
+
+        /// <summary>
+        /// The kind of a Windows Update driver by the class Windows Update gives it ("Display", "Networking", "Sound",
+        /// "OtherHardware"…, not the device class names); Firmware (a BIOS or capsule) is left out (null).
+        /// </summary>
         internal static DriverKind? WindowsUpdateKind(string driverClass) => driverClass.Trim().ToUpperInvariant() switch
         {
             "FIRMWARE" => null,
             "DISPLAY" => DriverKind.Graphics,
             "SYSTEM" => DriverKind.Chipset,
-            "NET" => DriverKind.Network,
+            "NET" or "NETWORKING" => DriverKind.Network,
             "BLUETOOTH" => DriverKind.Bluetooth,
-            "MEDIA" or "AUDIOENDPOINT" or "AUDIOPROCESSINGOBJECT" => DriverKind.Audio,
+            "SOUND" or "MEDIA" or "AUDIOENDPOINT" or "AUDIOPROCESSINGOBJECT" => DriverKind.Audio,
             _ => DriverKind.Other,
         };
+
+        /// <summary>
+        /// The version a package installs, as compared: the number in a Lenovo package's own writing ("26.40.2.589" for
+        /// "MTK_26.40.2.589", "6.0.10016.1" for "RTK_6.0.10016.1;Nahimic_5.0.7.1"); the catalog's text when it has none.
+        /// </summary>
+        internal static string ShownVersion(DriverPackage p) =>
+            DriverVersion.Parse(p.Version, LenovoCatalog.RuleFor(p)?.VersionLabel)?.ToString() ?? p.Version;
     }
 }

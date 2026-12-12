@@ -41,6 +41,8 @@ namespace Scarlett.Services.Drivers
         public static State Status { get; private set; } = State.NotChecked;
         public static IReadOnlyList<DriverOffer> Offers { get; private set; } = Array.Empty<DriverOffer>();
         public static BiosOffer? Bios { get; private set; }
+        /// <summary>The handheld's graphics (the AMD display adapter) as the last check found it, for its version on the page.</summary>
+        public static InstalledDevice? Graphics { get; private set; }
         public static DateTime? CheckedAt => SettingsStore.Data.DriversCheckedAt;
         /// <summary>The check or the list changed (raised on whatever thread finished the check).</summary>
         public static event Action? Changed;
@@ -86,13 +88,15 @@ namespace Scarlett.Services.Drivers
                     return Status;
                 }
                 Offers = DriverMatching.Match(maker.Concat(windows ?? Array.Empty<DriverPackage>()), devices);
+                Graphics = DriverMatching.GraphicsDevice(devices);
                 Bios = bios;
                 Status = Offers.Count > 0 ? State.Available : State.UpToDate;
                 SettingsStore.Data.DriversCheckedAt = DateTime.UtcNow;
                 DebugLogger.Log($"[Drivers] checked {device.Source} {device.Model} in {watch.ElapsedMilliseconds} ms: {devices.Count} devices, "
                     + $"{maker.Count} maker drivers, {windows?.Count.ToString() ?? "no"} from Windows Update; offering "
-                    + (Offers.Count == 0 ? "nothing" : string.Join("; ", Offers.Select(o => $"{o.Package.Source} {o.Package.Title} {o.Device.Version} → {o.Package.Version}")))
-                    + (bios != null ? $"; BIOS {bios.Installed} → {bios.Version} (link only)" : ""));
+                    + (Offers.Count == 0 ? "nothing" : string.Join("; ", Offers.Select(o => $"{o.Package.Source} {o.Package.Title} {o.Device.Version} → {DriverMatching.ShownVersion(o.Package)}")))
+                    + (Graphics != null ? $"; graphics {Graphics.Version}" : "")
+                + (bios != null ? $"; BIOS {bios.Installed} → {bios.Version} (link only)" : ""));
                 return Status;
             }
             finally
@@ -343,7 +347,7 @@ namespace Scarlett.Services.Drivers
                     try { date = (DateTime)u.DriverVerDate; } catch { }
                     long? size = null;
                     try { size = Convert.ToInt64(u.MaxDownloadSize); } catch { }
-                    list.Add(new DriverPackage(DriverSource.WindowsUpdate, kind, Shorten(title), DriverMatching.WindowsUpdateVersion(title) ?? "", date,
+                    list.Add(new DriverPackage(DriverSource.WindowsUpdate, kind, DriverMatching.WindowsUpdateName(title), DriverMatching.WindowsUpdateVersion(title) ?? "", date,
                         null, null, size, "", NeedsRestart: false, new[] { hardwareId }, UpdateId: (string)u.Identity.UpdateID));
                 }
                 return list;
@@ -354,9 +358,6 @@ namespace Scarlett.Services.Drivers
                 return null;
             }
 
-            // "Advanced Micro Devices, Inc. - Display - 32.0.23033.5002" → "Advanced Micro Devices, Inc. - Display"
-            static string Shorten(string title) =>
-                DriverMatching.WindowsUpdateVersion(title) is { } v ? title.Substring(0, title.Length - v.Length).TrimEnd(' ', '-') : title;
         }
 
         /// <summary>The maker's catalog to read: an Ally's model code ("RC73XA") or a Legion's machine type ("83N0").</summary>

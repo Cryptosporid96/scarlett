@@ -62,6 +62,13 @@ namespace Scarlett.Surfaces
             };
 
             var offers = DriverUpdates.Offers;
+            // The graphics driver's version even when nothing newer is offered for it, so "no update" can be checked.
+            if (DriverUpdates.Graphics is { Version: { } gpu } && !offers.Any(o => o.Package.Kind == DriverKind.Graphics))
+                rows.Add(new()
+                {
+                    Label = L10n.Get("GraphicsDriver"), Glyph = "\uE7F4", Fact = true, Value = () => gpu,
+                    Detail = L10n.Get(DriverUpdates.Maker == DriverSource.Lenovo ? "GraphicsDriverNewestLenovo" : "GraphicsDriverNewestAsus"),
+                });
             if (offers.Count > 0)
             {
                 rows.Add(PadRow.Section(L10n.Get("DriverUpdatesSection")));
@@ -110,7 +117,7 @@ namespace Scarlett.Surfaces
         private static string OfferDetail(DriverOffer offer)
         {
             var p = offer.Package;
-            var parts = new List<string> { $"{offer.Device.Version ?? "?"} → {(p.Version.Length > 0 ? p.Version : "?")}" };
+            var parts = new List<string> { offer.Device.Version is { } installed ? $"{installed} → {DriverMatching.ShownVersion(p)}" : DriverMatching.ShownVersion(p) };
             parts.Add(L10n.Get(p.Source switch { DriverSource.Asus => "SourceAsus", DriverSource.Lenovo => "SourceLenovo", _ => "SourceWindowsUpdate" }));
             if (p.Size is long size && size > 0) parts.Add(size >= 1 << 30 ? $"{size / (double)(1 << 30):0.0} GB" : $"{Math.Max(1, size >> 20)} MB");
             if (p.Released is { } released) parts.Add(released.ToLocalTime().ToString("d", CultureInfo.CurrentCulture));
@@ -132,13 +139,14 @@ namespace Scarlett.Surfaces
         private void ConfirmInstall(DriverOffer offer)
         {
             if (BlockText(DriverUpdates.Block()) is { } reason) { Host.ShowToast(reason); return; }
-            Host.Confirm(PanelSide.Full, L10n.Format("InstallDriverQuestion01", offer.Package.Title, offer.Package.Version), L10n.Get("Install"), () =>
+            string version = DriverMatching.ShownVersion(offer.Package);
+            Host.Confirm(PanelSide.Full, L10n.Format("InstallDriverQuestion01", offer.Package.Title, version), L10n.Get("Install"), () =>
             {
                 // Checked again: the game, the charger or a download may have changed while the question was up.
                 if (BlockText(DriverUpdates.Block()) is { } now) { Host.ShowToast(now); return; }
                 var card = OpenInstallCard(offer.Package.Title);
                 RunWithCard(card, DriverUpdates.InstallAsync(offer, (step, fraction) => card.DispatcherQueue.TryEnqueue(() => ShowStep(card, step, fraction))),
-                    $"{offer.Package.Title} {offer.Package.Version}", offer.Package.NeedsRestart);
+                    $"{offer.Package.Title} {version}", offer.Package.NeedsRestart);
             });
         }
 

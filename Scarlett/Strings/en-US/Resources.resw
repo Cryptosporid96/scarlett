@@ -9191,4 +9191,16 @@
     <value>{0} newer drivers are available · Settings → Updates and about → Drivers</value>
     <comment>ShellPage.AnnounceDriversAsync: {0} is a number</comment>
   </data>
+  <data name="GraphicsDriver" xml:space="preserve">
+    <value>Graphics driver</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the installed graphics driver version, shown when no newer one is offered</comment>
+  </data>
+  <data name="GraphicsDriverNewestLenovo" xml:space="preserve">
+    <value>Nothing newer from Lenovo or Windows Update. AMD's own drivers aren't offered: AMD doesn't support them on handhelds.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="GraphicsDriverNewestAsus" xml:space="preserve">
+    <value>Nothing newer from ASUS or Windows Update. AMD's own drivers aren't offered: AMD doesn't support them on handhelds.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
 </root>

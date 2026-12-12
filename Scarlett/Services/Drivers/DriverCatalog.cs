@@ -273,6 +273,9 @@ namespace Scarlett.Services.Drivers
             {
                 if (item.ValueKind != JsonValueKind.Object || !ForWindows11(item)) continue;
                 string title = AsusCatalog.Text(item, "Title").Trim();
+                // "AMD VGA Driver for Windows 11 (64-bit) - Legion Go 8ASP2, Legion Go 8AHP2" → "AMD VGA Driver"
+                int forWindows = title.IndexOf(" for Windows", StringComparison.OrdinalIgnoreCase);
+                if (forWindows > 0 && !title.StartsWith("BIOS Update", StringComparison.OrdinalIgnoreCase)) title = title.Substring(0, forWindows).Trim();
                 string page = AsusCatalog.Text(item, "DocId") is { Length: > 0 } doc2 ? Page(doc2) : "";
                 if (title.StartsWith("BIOS Update", StringComparison.OrdinalIgnoreCase))
                 {
