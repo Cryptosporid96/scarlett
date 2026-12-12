@@ -28,6 +28,8 @@ namespace Scarlett.Services
         internal const double HeightShare = 0.45;
         /// <summary>The card's proportions before its art is open: Steam's library hero, 3840×1240.</summary>
         internal const double DefaultAspect = 3840.0 / 1240;
+        /// <summary>How long a new game's art waits for its tint colour before fading in without it (it is sampled once per file).</summary>
+        internal const int TintWaitMs = 250;
         /// <summary>The tint fades out by this far down Home.</summary>
         internal const double TintReach = 0.75;
 
