@@ -96,7 +96,11 @@ namespace Scarlett.Surfaces
                 {
                     // WinUI refused a kept part (one still held somewhere): the kept parts are dropped and the tab is built
                     // anew below, so the card still opens. Before, the whole opening failed, at every other press.
-                    DebugLogger.Log($"[GameMenu] putting the Game tab back failed, building it anew: {ex.Message}");
+                    // Not tried again this run: on a Legion Go 2 it failed at every opening once it had failed, and each
+                    // failure costs an exception before the build it ends in anyway.
+                    _quickGameReuseFailed = true;
+                    DebugLogger.Log($"[GameMenu] putting the Game tab back failed (0x{ex.HResult:X8}, scroller in "
+                        + $"{VisualTreeHelper.GetParent(last.Scroller)?.GetType().Name ?? "nothing"}), building it anew from now on: {ex.Message.Trim()}");
                     if (last.Scroller != null) _menuBody?.Children.Remove(last.Scroller);
                     if (_menuItems.Count > before) _menuItems.RemoveRange(before, _menuItems.Count - before);
                     _quickGameBuild = null;
@@ -188,7 +192,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>The Game tab as last built, when <paramref name="plan"/> says it would come out the same now; otherwise null.</summary>
         private QuickGameBuild? ReusableQuickGame(QuickGamePlan plan) =>
-            plan.Keep && _quickGameBuild is { } last && last.Key == plan.Key && last.Refs.SequenceEqual(plan.Refs, ReferenceEqualityComparer.Instance)
+            plan.Keep && !_quickGameReuseFailed && _quickGameBuild is { } last && last.Key == plan.Key && last.Refs.SequenceEqual(plan.Refs, ReferenceEqualityComparer.Instance)
                 && last.Pending.All(arrived => arrived()) && KeptScrollersAtStart(last)
                 ? last : null;
 
@@ -256,6 +260,8 @@ namespace Scarlett.Surfaces
         }
 
         private QuickGameBuild? _quickGameBuild;
+        // Putting the kept tab back failed once (ReuseQuickGameTab): it is built anew at each opening for the rest of the run.
+        private bool _quickGameReuseFailed;
         // Counts the drops, so a build that something changed under isn't kept (the events can come from any thread).
         private int _quickGameEpoch;
         // While the Game tab is built to be kept: the pictures it waits for, and the Apps row's parts (QuickAppsRow).
