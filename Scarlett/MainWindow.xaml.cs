@@ -1233,7 +1233,9 @@ namespace Scarlett
             if (!lookedAgain) _quickMenuPress++;
             bool quickOpen = ShellPageControl.QuickMenuOpen;
             bool fullOpen = ShellPageControl.GameMenuOverGame && !quickOpen;
-            bool scarlettInFront = GameSession.IsForeground(_hwnd);
+            // Under a game's loading screen Scarlett's window is in front but Home isn't what shows: Quick access opens
+            // over the loading screen (OpenQuickMenu) rather than the menu over Home behind it.
+            bool scarlettInFront = GameSession.IsForeground(_hwnd) && !ShellPageControl.GameStarting;
             var step = QuickMenu.ForAction(quickOpen, fullOpen, scarlettInFront);
             DebugLogger.Log($"[QuickMenu] {why}: {step} (quick open={quickOpen}, full menu open={fullOpen}, Scarlett in front={scarlettInFront})");
             switch (step)
@@ -1385,6 +1387,15 @@ namespace Scarlett
             var player = GameSession.PlayerForeground;
             int pid = GameSession.ForegroundProcessId;
             if (MenusUnavailable(player, why)) return;
+            // A game is starting and Scarlett's own window has the focus under its loading screen: Quick access opens over
+            // the loading screen, with Home's tabs (the game's window isn't up yet). The launch goes on underneath; when
+            // the game's window takes over, the card closes as it does when anything else takes the focus.
+            if (ShellPageControl.GameStarting && player != IntPtr.Zero && pid == Environment.ProcessId)
+            {
+                DebugLogger.Log($"[QuickMenu] {why}: a game is starting; opening over the loading screen");
+                if (!ShellPageControl.OpenQuickMenu(_hwnd, null)) OnQuickMenuFailed(null, _hwnd);
+                return;
+            }
             // Scarlett's own windows in front count as nothing, and in desktop mode the desktop stands in for nothing
             // (DesktopModeRules.QuickMenuTarget). Then what shows: under Game Bar, Start or the taskbar.
             var front = DesktopMode.QuickMenuTarget(player, pid);
@@ -1438,7 +1449,8 @@ namespace Scarlett
             var game = PowerService.GameForForegroundProcess(targetPid);
             bool inGameMenu = InGameMenuNow;
             bool exclusive = game != null && GameSession.ExclusiveFullScreen();
-            if (QuickMenu.Presentation(exclusive, game != null, inGameMenu) == QuickMenuStep.FullMenu)
+            // Not while the game is still starting (its loading screen is still Scarlett's to hand over): Quick access then.
+            if (!ShellPageControl.GameStarting && QuickMenu.Presentation(exclusive, game != null, inGameMenu) == QuickMenuStep.FullMenu)
             {
                 DebugLogger.Log($"[QuickMenu] {why}: {game!.Name} is in exclusive full screen, opening the full menu instead");
                 OpenGameMenu(game, target, preferKeyboard: false);
@@ -1494,7 +1506,7 @@ namespace Scarlett
         private void OnQuickMenuFailed(Game? game, IntPtr window)
         {
             if (_shuttingDown) return;
-            if (game != null && InGameMenuNow && LaunchMonitor.IsAlive(window))
+            if (game != null && InGameMenuNow && !ShellPageControl.GameStarting && LaunchMonitor.IsAlive(window))
             {
                 DebugLogger.Log($"[QuickMenu] fallback: the full menu over {game.Name}");
                 LaunchMonitor.BringToFront(window);

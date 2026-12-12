@@ -398,6 +398,8 @@ namespace Scarlett.Pages
 
         void IShellHost.LoadingScreenInput(PadButton button) => _launch.HandleInput(button);
 
+        void IShellHost.KeepQuickMenuOnTop() => _gameMenu.KeepQuickOnTop();
+
         void IShellHost.ClosePanel() => Pop();
 
         Task IShellHost.GetStoreItemAsync(StoreItem item) => GetStoreItemAsync(item);

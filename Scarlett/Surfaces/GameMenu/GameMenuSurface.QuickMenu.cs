@@ -106,6 +106,12 @@ namespace Scarlett.Surfaces
         /// <summary>The quick menu is open.</summary>
         public bool QuickOpen => _menuOpen && _menuInQuickWindow;
 
+        /// <summary>The open card's window goes back above the topmost windows (the loading screen raised again under it).</summary>
+        public void KeepQuickOnTop()
+        {
+            if (QuickOpen && _quickWindow is { } window) window.ReturnOnTop();
+        }
+
         /// <summary>The Full menu row (Y) asks for the full in-game menu over this game, in front of it.</summary>
         public event Action<Game, IntPtr>? FullMenuRequested;
 
