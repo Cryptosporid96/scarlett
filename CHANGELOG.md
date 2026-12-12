@@ -6,9 +6,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 ## Unreleased
 
 - **The Library in Blades.** Between Blades' blades the Library is narrower than its six columns of covers need, so
-  it drew four while the cursor counted six: Down went to the wrong cover, and after a few rows the Library could
-  stop answering. Its grid now shows the columns that fit (five on a 16:10 handheld), and the cursor moves by them.
-  Game Pass's grid gets the same fix. Scarlett Default's Library is unchanged.
+  it drew fewer columns than the cursor counted: Down went to the wrong cover, and after a few rows the Library could
+  stop answering. Its grid now shows the columns that fit (five on a 16:10 handheld), with a little room to spare so
+  the layout can't drop one, and the cursor moves by the columns drawn. Game Pass's grid gets the same fix.
 - **Video memory on the ROG Ally.** The memory set aside for the graphics can now be changed without opening Armoury
   Crate: **Settings → Performance → Video memory** lists Auto and the sizes the device itself offers, with what is in
   use now. A new size applies after a restart, so Scarlett offers to restart the device right away and says which

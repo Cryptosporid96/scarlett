@@ -223,6 +223,10 @@ namespace Scarlett.Controls
         {
             InitializeComponent();
             Scroll.Margin = new Thickness(-SideBleed, -TopBleed, -SideBleed, 0);
+            // No scroll anchoring: the grid says where to scroll (BringIntoView). Anchoring moved the offset again as the
+            // repeater laid rows out while a scroll ran, and on the Go 2 (150 %) up and down presses in quick turns ended
+            // in a layout cycle, after which nothing drew again until Scarlett was restarted.
+            Scroll.VerticalAnchorRatio = double.NaN;
             ScrollContent.Padding = new Thickness(SideBleed, TopBleed, SideBleed, 0);
             Repeater.ElementPrepared += (_, e) =>
             {
@@ -559,14 +563,41 @@ namespace Scarlett.Controls
         {
             switch (b)
             {
-                case PadButton.Left when Index % Columns > 0: return SetIndex(Index - 1);
-                case PadButton.Right when Index % Columns < Columns - 1: return SetIndex(Index + 1);
-                case PadButton.Up: return SetIndex(Index - Columns);
-                case PadButton.Down: return SetIndex(Math.Min(Index + Columns, _items.Count - 1));
+                case PadButton.Left when Index % Step() > 0: return SetIndex(Index - 1);
+                case PadButton.Right when Index % Step() < Step() - 1: return SetIndex(Index + 1);
+                case PadButton.Up: return SetIndex(Index - Step());
+                case PadButton.Down: return SetIndex(Math.Min(Index + Step(), _items.Count - 1));
                 case PadButton.A when Current != null: Activated?.Invoke(Current); return true;
             }
             return false;
         }
+
+        /// <summary>
+        /// The columns the cursor steps by: the ones the layout drew, read off the tiles it placed (the most in one row),
+        /// so Down lands on the tile under the cursor even when the layout fits another number than <see cref="Columns"/>.
+        /// A mismatch is logged once for each width.
+        /// </summary>
+        private int Step()
+        {
+            var rows = new Dictionary<int, int>();
+            foreach (var element in _realized.Keys)
+                if (element is FrameworkElement { ActualWidth: > 0 } tile)
+                {
+                    int y = (int)Math.Round(tile.ActualOffset.Y);
+                    rows[y] = rows.GetValueOrDefault(y) + 1;
+                }
+            if (rows.Count < 2) return Math.Max(1, Columns); // one row: nothing below to land on
+            int drawn = rows.Values.Max();
+            if (drawn == Columns) return Columns;
+            if (_stepMismatchWidth != ActualWidth)
+            {
+                _stepMismatchWidth = ActualWidth;
+                DebugLogger.Log(FormattableString.Invariant($"[CoverGrid] {LogName ?? "grid"}: {ActualWidth:0.##} wide draws {drawn} columns of {Layout.MinItemWidth:0.##}, not {Columns}: the cursor steps by {drawn}"));
+            }
+            return drawn;
+        }
+
+        private double _stepMismatchWidth = -1;
 
         public bool SetIndex(int i)
         {
@@ -581,20 +612,16 @@ namespace Scarlett.Controls
         public void BringIntoView(bool animate)
         {
             if (!_active || !IsLoaded || Index >= _items.Count) return;
-            try
-            {
-                // Prefer the realized tile; creating one can fail while the repeater is mid-refresh.
-                var el = Repeater.TryGetElement(Index) ?? Repeater.GetOrCreateElement(Index);
-                // 35% down the visible grid; the viewport also covers the glow's strip above it, so aim past that.
-                double h = el is FrameworkElement { ActualHeight: > 0 } fe ? fe.ActualHeight : Layout.MinItemHeight;
-                double room = Scroll.ViewportHeight - h;
-                double ratio = room > TopBleed ? (TopBleed + 0.35 * (room - TopBleed)) / room : 0.35;
-                el.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = animate, VerticalAlignmentRatio = ratio });
-            }
-            catch (Exception ex)
-            {
-                DebugLogger.Log($"[Cover] bring into view skipped: {ex.Message}");
-            }
+            // Where the row is, from the grid's own shape: no tile is made for it (making one while the repeater lays
+            // out could feed back into its layout), and the scroll is the ScrollViewer's own, so nothing else moves it.
+            double h = Repeater.TryGetElement(Index) is FrameworkElement { ActualHeight: > 0 } fe ? fe.ActualHeight : Layout.MinItemHeight;
+            double top = TopBleed + Index / Step() * (h + Layout.MinRowSpacing);
+            // 35% down the visible grid; the viewport also covers the glow's strip above it, so aim past that.
+            double room = Scroll.ViewportHeight - h;
+            double ratio = room > TopBleed ? (TopBleed + 0.35 * (room - TopBleed)) / room : 0.35;
+            double offset = Math.Clamp(top - ratio * Math.Max(0, room), 0, Math.Max(0, Scroll.ScrollableHeight));
+            if (Math.Abs(offset - Scroll.VerticalOffset) >= 0.5)
+                Scroll.ChangeView(null, offset, null, disableAnimation: !animate);
             Kick();
         }
 
