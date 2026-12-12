@@ -150,6 +150,9 @@ namespace Scarlett.Surfaces
             // A game preset turned on or off, or put in force or back as the game in front changed: the menu shows what applies now.
             Action presets = () => { if (_menuOpen) RefreshMenuState(); };
             host.Lifetime.On(() => GamePresets.Changed += presets, () => GamePresets.Changed -= presets, "GamePresets.Changed");
+            // A graphics change taken in the background once AMD Software ran (AmdGraphics): the menu shows it.
+            Action graphics = () => DispatcherQueue.TryEnqueue(() => { if (_menuOpen) RefreshMenuState(); });
+            host.Lifetime.On(() => AmdGraphics.Changed += graphics, () => AmdGraphics.Changed -= graphics, "AmdGraphics.Changed");
             // The menu's own windows (over a game, Quick access) go with the page.
             host.Lifetime.Defer(CloseGameMenuWindow, "the game menu's windows");
         }

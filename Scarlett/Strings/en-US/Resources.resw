@@ -9243,4 +9243,12 @@
     <value>The firmware isn’t keeping the {0} W limit: the whole device drew {1} W on average over the last 30 seconds.</value>
     <comment>In-game menu, Power card — the limit check found the whole device over the limit ({0} limit W, {1} average W)</comment>
   </data>
+  <data name="AmdSoftwareStarting0" xml:space="preserve">
+    <value>Starting AMD Software in the background to change {0}…</value>
+    <comment>ShellPage.xaml.cs: toast when the graphics driver turned a change down and Scarlett starts AMD Software (no window) to try again; {0} is the setting, such as "frame generation"</comment>
+  </data>
+  <data name="AmdSoftwareChanged0" xml:space="preserve">
+    <value>Changed {0} through AMD Software.</value>
+    <comment>ShellPage.xaml.cs: toast when the change took on the second try, with AMD Software running; {0} is the setting, such as "frame generation"</comment>
+  </data>
 </root>
