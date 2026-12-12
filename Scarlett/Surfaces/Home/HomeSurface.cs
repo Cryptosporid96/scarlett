@@ -73,7 +73,7 @@ namespace Scarlett.Surfaces
     /// shell keeps the cursor: on Home it can also be on the hero's buttons or the Quick Resume cards. The game page, the
     /// resume screen, ≡ Options and the panels are the shell's, reached through <see cref="IShellHost"/>.
     /// </summary>
-    internal sealed class HomeSurface : ISurface, IOptionsSurface, IFocusSurface, ILayoutSurface
+    internal sealed partial class HomeSurface : ISurface, IOptionsSurface, IFocusSurface, ILayoutSurface
     {
         private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
@@ -1067,6 +1067,7 @@ namespace Scarlett.Surfaces
                 front.Source = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
             front.Opacity = path != null ? 1 : 0;
             back.Opacity = 0;
+            ShowWholeArtFor(path);
         }
 
         private void HomeInput(PadButton b)
@@ -1621,14 +1622,11 @@ namespace Scarlett.Surfaces
             if (width <= 0 || height <= 0) return;
             // The banner follows the width it is drawn across: the backdrop's, narrower than the window in a theme that
             // puts it beside its tabs (Blades), so the art shows whole there too.
-            double across = HeroHost.Parent is FrameworkElement { ActualWidth: > 0 } backdrop ? backdrop.ActualWidth : width;
-            HeroHost.Height = BannerFit.Height(across, height);
-            // Art wider than the room it fills is cut off on the right. Across the whole window (Scarlett Default) that
-            // keeps its left edge at the screen's; between the blades it is centred instead, so both sides give up the
-            // same and the middle of the art, where a game's art puts its subject, stays in view.
-            var align = across < width - 0.5 ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
-            if (HeroA.HorizontalAlignment != align) HeroA.HorizontalAlignment = align;
-            if (HeroB.HorizontalAlignment != align) HeroB.HorizontalAlignment = align;
+            var backdrop = HeroHost.Parent as FrameworkElement;
+            double across = backdrop is { ActualWidth: > 0 } ? backdrop.ActualWidth : width;
+            // Shown whole (Blades), the art and its blur fill all of Home, and the banner's fade darkens its lower half;
+            // otherwise the banner is as tall as BannerFit makes it.
+            HeroHost.Height = _wholeArt && backdrop is { ActualHeight: > 0 } ? backdrop.ActualHeight : BannerFit.Height(across, height);
 
             double top = _heroCompact ? 84 : 124, spacing = _heroCompact ? 8 : 12, logo = _heroCompact ? 92 : 120;
             double fontSize = _heroCompact ? TypeRamp.Spotlight : TypeRamp.Hero, lineHeight = _heroCompact ? 44 : 52;
