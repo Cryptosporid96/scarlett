@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Turning on a plugin just installed.** After installing a plugin, Turn on did turn it on, but the page stayed as it
+  was until you went back. The plugin's own page now opens straight after Install, and Turn on, Turn off, Go back to
+  version and Remove each show their result on it at once, with the focus kept on Turn on / Turn off.
+
 - **Quick access shows four tabs at a time.** With more tabs than that (plugin tabs after the built-in ones), the tab
   bar moves along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way; a tap
   on a chevron moves one tab. Plugins can now add up to six tabs in all.
