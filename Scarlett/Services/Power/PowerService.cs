@@ -908,17 +908,19 @@ namespace Scarlett.Services.Power
         internal static LimitVerdict? LimitNotHolding { get; private set; }
 
         /// <summary>
-        /// Every 2 s (UI thread): whether the limit written is held, on the Allys while Scarlett controls power and a game
-        /// is in front on battery. The readings are taken off the UI thread (the energy meter's first read can be slow).
-        /// Not on the Legion Go: its power goes through Lenovo's own modes, and whether Windows' APU meter reads the same
-        /// there is unchecked.
+        /// Every 2 s (UI thread): whether the limit written is held, on the Allys and the Legion Go line-up while Scarlett
+        /// controls power and a game is in front, on battery or plugged in. Both write all three limits equal (AllyPower,
+        /// LegionPower in Lenovo's Custom mode), so the APU stays near the limit when it holds; Windows' "Apu Power" energy
+        /// meter reads on a Go 2 as on an Ally. Plugged in only the APU meter counts: the battery then gives only what the
+        /// charger doesn't, so without the meter there is nothing to check. The readings are taken off the UI thread (the
+        /// energy meter's first read can be slow).
         /// </summary>
         private static void WatchLimit()
         {
-            if (Backend is not AllyPower backend) return;
+            if (Backend is not ({ } backend and (AllyPower or LegionPower))) return;
             var now = DateTime.UtcNow;
             bool eligible = Supported && ScarlettControl && !backend.Busy && _applied > 0 && _overrideWatts == null
-                && Source == PowerSource.Battery && ForegroundGame != null && !GameSession.IsForeground(App.MainHwnd);
+                && ForegroundGame != null && !GameSession.IsForeground(App.MainHwnd);
             if (!eligible)
             {
                 lock (Hold) Hold.Reset();
@@ -926,13 +928,14 @@ namespace Scarlett.Services.Power
             }
             if (Interlocked.Exchange(ref _holdSampling, 1) == 1) return;
             int limit = _applied;
+            bool onBattery = Source == PowerSource.Battery;
             var since = _limitSince;
             var ui = _gameDispatcher;
             _ = Task.Run(() =>
             {
                 try
                 {
-                    var sample = new DrawSample(now, limit, since, true, ApuWatts(), SystemDrawWatts);
+                    var sample = new DrawSample(now, limit, since, true, ApuWatts(), onBattery ? SystemDrawWatts : null);
                     LimitVerdict? verdict;
                     lock (Hold) verdict = Hold.Add(sample);
                     if (verdict is { } v) ui?.TryEnqueue(() => OnLimitVerdict(v));

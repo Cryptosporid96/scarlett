@@ -201,6 +201,10 @@ namespace Scarlett.Models
         public bool UpdateNotify { get; set; } = true;
         /// <summary>Opt-in: install new versions without asking, once you're back on Home with no game running.</summary>
         public bool AutoUpdate { get; set; }
+        /// <summary>When Settings → Updates and about → Drivers last checked the maker's catalog and Windows Update (UTC); once a day.</summary>
+        public System.DateTime? DriversCheckedAt { get; set; }
+        /// <summary>Drivers already announced with a toast (DriverPackage.Key), so each is mentioned once.</summary>
+        public List<string> DriversAnnounced { get; set; } = new();
         public bool Sounds { get; set; } = true;
         public int RecentCount { get; set; } = 10;
         public List<string> DisabledSources { get; set; } = new();
@@ -368,7 +372,7 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, string>? PowerLevelOf { get; set; }
-        /// <summary>A Legion Go's power levels: "lenovo" (Lenovo's own modes; also when missing) or "asus" (13 / 17 / 25 W).</summary>
+        /// <summary>A Legion Go's power levels: "lenovo" (the watts of Lenovo's own modes; also when missing) or "asus" (13 / 17 / 25 W).</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? PowerLevelPreset { get; set; }
         /// <summary>A Legion Go's power levels set apart from their preset (level id → watts); a level missing follows the preset.</summary>

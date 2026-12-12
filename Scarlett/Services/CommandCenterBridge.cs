@@ -654,10 +654,8 @@ namespace Scarlett.Services
                             // The device's own choices for the widget, where they aren't the Ally's it knows (a Legion Go's).
                             ["fanChoices"] = PowerService.Supported && Handheld.Current.Thermal is { Available: true } fans && fans.Choices != FanProfiles.Choices
                                 ? new JsonArray(fans.Choices.Select(x => (JsonNode)new JsonObject { ["id"] = x.Id, ["label"] = L10n.Get(x.Key) }).ToArray()) : null,
-                            // While the device's own mode runs the fan (HeldReasonKey), the note says so in place of what the choices do.
                             ["fanNote"] = PowerService.Supported && Handheld.Current.Thermal is { Available: true } note
-                                && (note.HeldReasonKey != null || note.DescriptionKey != "FanModeDescription")
-                                ? L10n.Get(note.HeldReasonKey ?? note.DescriptionKey) : null,
+                                && note.DescriptionKey != "FanModeDescription" ? L10n.Get(note.DescriptionKey) : null,
                             ["chargeChoices"] = PowerService.Supported && Handheld.Current.ChargeLimit is { } charge
                                 ? new JsonArray(charge.Choices.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()) : null,
                             ["chargeNote"] = PowerService.Supported && Handheld.Current.ChargeLimit is { } chargeNote

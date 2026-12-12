@@ -102,9 +102,10 @@ namespace Scarlett.Services.Sleep
                 Restart(now);
                 return;
             }
-            if (SleepCoordinator.Active || _screenOff)
+            if (SleepCoordinator.Active || _screenOff || Drivers.DriverUpdates.Installing)
             {
-                // A sleep flow runs, or the screen is off: nothing to count, and the idle time starts from when it's over.
+                // A sleep flow runs, the screen is off, or a driver installs in the background: nothing to count, and the
+                // idle time starts from when it's over.
                 Restart(now);
                 return;
             }

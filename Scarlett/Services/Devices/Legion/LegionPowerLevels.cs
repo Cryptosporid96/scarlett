@@ -6,9 +6,10 @@ namespace Scarlett.Services.Devices
 {
     /// <summary>
     /// The power levels on a Legion Go, experimental (rules: <see cref="LegionPowerLevelRules"/>): Silent, Performance and
-    /// Turbo are Lenovo's own Quiet, Balanced and Performance modes by default, with the watts the firmware gives each,
-    /// or the ROG Ally's 13 / 17 / 25 W; each level can be set apart in Settings → Performance. LegionPower runs a limit
-    /// through <see cref="Decide"/>. Kept in ScarlettSettingsData.PowerLevelPreset and PowerLevelWatts. UI thread.
+    /// Turbo take the sustained watts the firmware gives Lenovo's own Quiet, Balanced and Performance modes by default,
+    /// or the ROG Ally's 13 / 17 / 25 W; each level can be set apart in Settings → Performance. Every level runs in
+    /// Lenovo's Custom mode at exactly its watts (LegionPower). Kept in ScarlettSettingsData.PowerLevelPreset and
+    /// PowerLevelWatts. UI thread.
     /// </summary>
     internal sealed class LegionPowerLevels : IPowerLevels
     {
@@ -96,25 +97,8 @@ namespace Scarlett.Services.Devices
             PowerService.Reapply();
         }
 
-        public string? LevelNoteKey(string level)
-        {
-            if (Watts(level) is not int watts) return null;
-            return Decide(level, watts, Firmware, Limits).LenovoMode switch
-            {
-                LenovoFirmware.ModeQuiet => "LegionLevelLenovoQuiet",
-                LenovoFirmware.ModeBalanced => "LegionLevelLenovoBalanced",
-                LenovoFirmware.ModePerformance => "LegionLevelLenovoPerformance",
-                _ => "LegionLevelCustom",
-            };
-        }
-
-        /// <summary>
-        /// How a limit runs (LegionPower.Apply): <paramref name="level"/> is the level it stands for, or null for a limit
-        /// that is no level (Manual, the idle limit, download mode's). <paramref name="firmware"/> and
-        /// <paramref name="limits"/> are LegionPower's own (Lenovo's watts per mode, the range it writes in).
-        /// </summary>
-        internal static LegionLevelRun Decide(string? level, int watts, IReadOnlyList<int> firmware, (int Min, int Max) limits) =>
-            LegionPowerLevelRules.Decide(level, watts, SavedPreset, SavedWatts, firmware, limits.Min, limits.Max);
+        /// <summary>Every level runs in Custom at its watts: nothing to say under a level's row.</summary>
+        public string? LevelNoteKey(string level) => null;
 
         /// <summary>A level's name for the log: "Silent", "Performance", "Turbo".</summary>
         internal static string Name(string? level) => level switch
