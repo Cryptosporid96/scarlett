@@ -30,6 +30,7 @@
     <Compile Include="../Scarlett/Services/HomeFramedArt.cs" Link="Services/HomeFramedArt.cs" />
     <Compile Include="../Scarlett/Services/ArtToneMath.cs" Link="Services/ArtToneMath.cs" />
     <Compile Include="../Scarlett/Services/Library/IconTileMath.cs" Link="Library/IconTileMath.cs" />
+    <Compile Include="../Scarlett/Services/Library/SgdbPick.cs" Link="Library/SgdbPick.cs" />
     <Compile Include="../Scarlett/Services/Library/AppIconCorrections.cs" Link="Library/AppIconCorrections.cs" />
     <Compile Include="../Scarlett/Models/Game.cs" Link="Models/Game.cs" />
     <Compile Include="../Scarlett/Models/SuspendedGame.cs" Link="Models/SuspendedGame.cs" />

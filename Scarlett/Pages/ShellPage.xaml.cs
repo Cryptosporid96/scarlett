@@ -416,6 +416,8 @@ namespace Scarlett.Pages
             ShowTab(_homeSurface);
             StartWarmingTabs();
             if (first) _ = LibraryService.RefreshAsync();
+            // Every game's banner, a minute in, when the start's own work is done.
+            if (first) ArtworkService.FillHeroesSoon(TimeSpan.FromMinutes(1));
             StartPerfProbe(first);
             session.ServicesStarted = true;
         }
