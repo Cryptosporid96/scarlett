@@ -5719,10 +5719,6 @@ X / Y · X / Y
     <value>只有背键可以设为「第二功能」。</value>
     <comment>Services/ControllerMap.cs — Secondary function offered for another button</comment>
   </data>
-  <data name="SecondaryIsGlobal" xml:space="preserve">
-    <value>第二功能在所有游戏中都相同。</value>
-    <comment>Services/ControllerMap.cs — why a secondary has no Use default</comment>
-  </data>
   <data name="NeedsChipRemapping" xml:space="preserve">
     <value>Scarlett 无法重映射此设备的控制器。键盘按键仍可用，会在游戏中输入。</value>
     <comment>Services/ControllerMap.cs — why Controller button / Nothing aren't available</comment>
