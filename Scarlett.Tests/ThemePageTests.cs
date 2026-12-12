@@ -42,7 +42,9 @@ namespace Scarlett.Tests
         public void ScarlettDefaultComesFirstAndIsInUseUntilAnotherIsSelected()
         {
             var store = Store();
-            var only = Assert.Single(Entries(store));
+            var entries = Entries(store);
+            Assert.Equal(new[] { ThemeLoader.DefaultId, OfficialThemes.BladesId }, entries.Select(e => e.Id));
+            var only = entries[0];
             Assert.Equal(ThemeLoader.DefaultId, only.Id);
             Assert.True(only.InUse);
             Assert.True(only.Listing.IsOfficial);
@@ -51,6 +53,15 @@ namespace Scarlett.Tests
             Assert.False(only.CanRemove);
             Assert.False(only.CanGoBack);
             Assert.False(ThemePage.ShowsReset(store.SelectedId));
+            // Blades is listed after it, can be applied and can't be removed or taken back to another version.
+            var blades = entries[1];
+            Assert.Equal(("Blades", "Scarlett"), (blades.Name, blades.Author));
+            Assert.True(blades.Listing.IsOfficial);
+            Assert.Equal(ThemeHealth.Fine, blades.Health);
+            Assert.False(blades.InUse);
+            Assert.True(blades.CanApply);
+            Assert.False(blades.CanRemove);
+            Assert.False(blades.CanGoBack);
         }
 
         [Fact]
@@ -62,14 +73,15 @@ namespace Scarlett.Tests
             Assert.Equal(StoreResult.Done, store.Select("example.zebra"));
 
             var entries = Entries(store);
-            Assert.Equal(new[] { ThemeLoader.DefaultId, "example.aurora", "example.zebra" }, entries.Select(e => e.Id));
-            Assert.Equal(new[] { false, false, true }, entries.Select(e => e.InUse));
-            var aurora = entries[1];
+            Assert.Equal(new[] { ThemeLoader.DefaultId, OfficialThemes.BladesId, "example.aurora", "example.zebra" }, entries.Select(e => e.Id));
+            Assert.Equal(new[] { false, false, false, true }, entries.Select(e => e.InUse));
+            var aurora = entries[2];
             Assert.Equal(("aurora", "Ada", "Soft lights."), (aurora.Name, aurora.Author, aurora.Description));
             Assert.True(aurora.CanApply);
             Assert.True(aurora.CanRemove);
-            Assert.False(entries[2].CanApply);
+            Assert.False(entries[3].CanApply);
             Assert.True(entries[0].CanApply);
+            Assert.True(entries[1].CanApply);
             Assert.True(ThemePage.ShowsReset(store.SelectedId));
         }
 
@@ -78,9 +90,9 @@ namespace Scarlett.Tests
         {
             var store = Store();
             Install(store, Theme("example.midnight", "Midnight", "1.0.0"));
-            Assert.False(Entries(store)[1].CanGoBack);
+            Assert.False(Entries(store)[2].CanGoBack);
             Install(store, Theme("example.midnight", "Midnight", "1.1.0"));
-            var midnight = Entries(store)[1];
+            var midnight = Entries(store)[2];
             Assert.True(midnight.CanGoBack);
             Assert.Equal(("1.1.0", "1.0.0"), (midnight.Listing.Version, midnight.Listing.PreviousVersion));
         }

@@ -348,7 +348,7 @@ namespace Scarlett.Services.Library
         /// <summary>The game's definitions: with icons when Epic answers that form, otherwise the form that always worked.</summary>
         private static async Task<List<EpicDefinition>> EpicDefinitionsAsync(string token, string sandbox, Game g)
         {
-            var variables = new Dictionary<string, string> { ["sandboxId"] = sandbox, ["locale"] = "en-US" };
+            var variables = new Dictionary<string, string> { ["sandboxId"] = sandbox, ["locale"] = EpicAchievementData.Locale(AppLanguage.Tag) };
             if (_epicIcons != false)
             {
                 string? problem;

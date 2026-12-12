@@ -621,7 +621,8 @@ namespace Scarlett.Services
                     var state = new JsonObject
                     {
                         ["v"] = 1,
-                        // The color choices of the theme in use, so the widget's highlight matches Scarlett's (Theming.Palette.ApplyChoices).
+                        // The accent choice (one for every theme) and the highlight of the theme in use, so the
+                        // widget's highlight matches Scarlett's (Theming.Palette.ApplyChoices).
                         ["accent"] = Appearance.Accent,
                         ["highlight"] = Appearance.Highlight,
                         ["scarlett"] = PowerService.ScarlettControl,

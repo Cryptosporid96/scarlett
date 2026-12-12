@@ -40,6 +40,26 @@ namespace ScarlettSetup
                 OnStart(s, e);
                 if (CheckNext.IsEnabled) OnInstall(s, e);
             };
+            new GamepadNavigation(this, PageButtons, GamepadBack);
+        }
+
+        /// <summary>The current page's buttons, left to right, for <see cref="GamepadNavigation"/>.</summary>
+        private Button[] PageButtons()
+        {
+            switch (_page)
+            {
+                case 0: return new[] { InstallButton, LicenseButton };
+                case 1: return new[] { CheckNext, BackButton };
+                case 2: return new[] { RetryButton, LogButton };
+                default: return _opening ? new Button[0] : new[] { ReadyPrimary, ReadySecondary, ReadyClose };
+            }
+        }
+
+        private bool GamepadBack()
+        {
+            if (_page != 1 || _running) return false;
+            OnBack(BackButton, new RoutedEventArgs());
+            return true;
         }
 
         // ── Pages ───────────────────────────────────────────────────────────────

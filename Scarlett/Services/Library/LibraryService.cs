@@ -34,23 +34,70 @@ namespace Scarlett.Services.Library
         public static event Action? Changed = HostApi.HostEvents.LibraryChanged;
 
         /// <summary>Every game: scanned from stores, plus ones added by hand and emulated games.</summary>
-        public static IReadOnlyList<Game> Games => Named(_games.Where(g => !g.IsApp).Concat(ManualLibrary.Entries.Where(e => !e.IsApp))
-            .Concat(EmulatedLibrary.Entries).ToList());
+        public static IReadOnlyList<Game> Games => Current().Games;
 
         /// <summary>Apps (Library → Apps): software installed through Steam, plus apps added by hand.</summary>
-        public static IReadOnlyList<Game> Apps => Named(_games.Where(g => g.IsApp).Concat(ManualLibrary.Entries.Where(e => e.IsApp)).ToList());
-
-        private static List<Game> Named(List<Game> games)
-        {
-            GameNames.Apply(games);
-            return games;
-        }
+        public static IReadOnlyList<Game> Apps => Current().Apps;
 
         public static bool IsHidden(Game g) => SettingsStore.Data.HiddenGames.Contains(g.Key);
 
         /// <summary>Games and apps you hid, by name.</summary>
-        public static IReadOnlyList<Game> Hidden => Named(_games.Concat(ManualLibrary.Entries).Concat(EmulatedLibrary.Entries).Where(IsHidden).ToList())
-            .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        public static IReadOnlyList<Game> Hidden => Current().Hidden;
+
+        // ── The lists, kept until the library changes ──────────────────
+        //
+        // Games, Apps and Hidden are asked for many times a second (the Library on every press, Game Pass on every visit,
+        // the power and controller services as games start), and each used to copy the whole library and name every
+        // game again, which looks at the registry and Steam's files. They are now made once per change and handed out
+        // read-only until then. A change is: the generation, bumped after anything here changes the library (a scan, a
+        // game added, removed, hidden, renamed or launched); the counts of the hand-added and emulated lists and of the
+        // hidden and renamed games, which catch a change made without going through here; and the names' version
+        // (GameDisplayName: the language and Steam's appinfo.vdf).
+
+        private static long _generation;
+        private static volatile Lists? _lists;
+        private static readonly object ListsGate = new();
+
+        /// <summary>What the lists were made from (see above): equal inputs make equal lists.</summary>
+        private readonly record struct ListInputs(long Generation, long Names, int Manual, int Emulated, int Hidden, int Renamed);
+
+        private sealed record Lists(ListInputs From, IReadOnlyList<Game> Games, IReadOnlyList<Game> Apps, IReadOnlyList<Game> Hidden);
+
+        private static ListInputs Inputs()
+        {
+            var settings = SettingsStore.Data;
+            return new ListInputs(Interlocked.Read(ref _generation), GameDisplayName.Version(), ManualLibrary.Entries.Count,
+                EmulatedLibrary.Entries.Count, settings.HiddenGames.Count, settings.GameNames.Count);
+        }
+
+        private static Lists Current()
+        {
+            var inputs = Inputs();
+            if (_lists is { } lists && lists.From == inputs) return lists;
+            lock (ListsGate)
+            {
+                // Another thread may have made them while this one waited.
+                inputs = Inputs();
+                if (_lists is { } made && made.From == inputs) return made;
+                // Tagged with the inputs read before making them: a change while they're made shows on the next call.
+                var scanned = _games;
+                var all = scanned.Concat(ManualLibrary.Entries).Concat(EmulatedLibrary.Entries).ToList();
+                GameNames.Apply(all);
+                var games = scanned.Where(g => !g.IsApp).Concat(ManualLibrary.Entries.Where(e => !e.IsApp)).Concat(EmulatedLibrary.Entries).ToList();
+                var apps = scanned.Where(g => g.IsApp).Concat(ManualLibrary.Entries.Where(e => e.IsApp)).ToList();
+                var hidden = all.Where(IsHidden).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+                var fresh = new Lists(inputs, games.AsReadOnly(), apps.AsReadOnly(), hidden.AsReadOnly());
+                _lists = fresh;
+                return fresh;
+            }
+        }
+
+        /// <summary>The library changed: the lists are made again the next time they're asked for, and whoever listens hears.</summary>
+        private static void Notify()
+        {
+            Interlocked.Increment(ref _generation);
+            Changed?.Invoke();
+        }
 
         /// <summary>Hide games or apps from Home and the Library (or show them again).</summary>
         public static void SetHidden(IEnumerable<Game> games, bool hidden)
@@ -62,7 +109,7 @@ namespace Scarlett.Services.Library
                 if (hidden) list.Add(g.Key);
             }
             SettingsStore.Save();
-            Changed?.Invoke();
+            Notify();
         }
 
         /// <summary>Rename games (null = back to the store's name). Kept across refreshes.</summary>
@@ -70,7 +117,7 @@ namespace Scarlett.Services.Library
         {
             foreach (var g in games) GameNames.Set(g, name);
             Save();
-            Changed?.Invoke();
+            Notify();
         }
 
         public static IEnumerable<Game> Recent => Games
@@ -81,7 +128,7 @@ namespace Scarlett.Services.Library
         public static Game AddManual(string name, LaunchKind kind, string target, bool isApp)
         {
             var g = ManualLibrary.Add(name, kind, target, isApp);
-            Changed?.Invoke();
+            Notify();
             return g;
         }
 
@@ -89,14 +136,14 @@ namespace Scarlett.Services.Library
         public static void ChangeManualProgram(Game g, LaunchKind kind, string target)
         {
             ManualLibrary.SetProgram(g.Key, kind, target);
-            Changed?.Invoke();
+            Notify();
         }
 
         /// <summary>Add a game file you picked, started with the emulator you picked.</summary>
         internal static Game AddEmulatedByHand(string name, EmuPlatform platform, string rom, string emulator, EmulatorCommand command)
         {
             var game = EmulatedLibrary.AddByHand(name, platform, rom, emulator, command);
-            Changed?.Invoke();
+            Notify();
             return game;
         }
 
@@ -104,7 +151,7 @@ namespace Scarlett.Services.Library
         internal static int AddEmulated(IEnumerable<FoundRom> roms)
         {
             int added = EmulatedLibrary.Add(roms);
-            if (added > 0) Changed?.Invoke();
+            if (added > 0) Notify();
             return added;
         }
 
@@ -114,14 +161,14 @@ namespace Scarlett.Services.Library
             ManualLibrary.Remove(g.Key);
             EmulatedLibrary.Remove(g.Key);
             if (SettingsStore.Data.GameLaunchOptions.Remove(g.Key)) SettingsStore.Save();
-            Changed?.Invoke();
+            Notify();
         }
 
         /// <summary>Re-scan and always notify (used after settings change which stores are scanned).</summary>
         public static async Task ForceRefreshAsync()
         {
             await RefreshAsync();
-            Changed?.Invoke();
+            Notify();
         }
 
         public static void LoadCache()
@@ -135,6 +182,7 @@ namespace Scarlett.Services.Library
                 GameNames.Apply(_games);
                 foreach (var m in ManualLibrary.Entries.Concat(EmulatedLibrary.Entries))
                     if (_played.TryGetValue(m.Key, out var t)) m.LastPlayed = t;
+                Interlocked.Increment(ref _generation);
                 DebugLogger.Log($"[Library] cache loaded: {_games.Count} games");
             }
             catch (Exception ex)
@@ -151,17 +199,19 @@ namespace Scarlett.Services.Library
             {
                 var sw = Stopwatch.StartNew();
                 var scanned = await Task.Run(GameSources.ScanAll);
+                GameDisplayName.Recheck(); // name the scan from Steam's file as it is now
                 GameNames.Apply(scanned);
                 foreach (var g in scanned)
                     if (_played.TryGetValue(g.Key, out var ours) && ours > g.LastPlayed) g.LastPlayed = ours;
 
                 bool changed = !SameLibrary(_games, scanned);
                 _games = scanned;
+                Interlocked.Increment(ref _generation); // new objects even when nothing changed: the lists hand these out
                 DebugLogger.Log($"[Library] scan done in {sw.ElapsedMilliseconds} ms: {scanned.Count} games, changed={changed}");
                 if (changed)
                 {
                     Save();
-                    Changed?.Invoke();
+                    Notify();
                 }
                 EnsureWatchers();
             }
@@ -201,7 +251,7 @@ namespace Scarlett.Services.Library
                 {
                     var result = await Downloads.Legendary.RunAsync(GameLaunchOptions.LegendaryCommand(game, options));
                     if (result.Code != 0) throw new InvalidOperationException(L10n.Get("LegendaryLaunchOptionsFailed"));
-                    Changed?.Invoke();
+                    Notify();
                     return null;
                 }
                 _ = Downloads.Legendary.RunAsync($"launch {game.SourceId}").ContinueWith(t =>
@@ -213,7 +263,7 @@ namespace Scarlett.Services.Library
                             _ = Windows.System.Launcher.LaunchUriAsync(new Uri(game.LaunchTarget));
                     }
                 });
-                Changed?.Invoke();
+                Notify();
                 return null;
             }
 
@@ -234,6 +284,25 @@ namespace Scarlett.Services.Library
                     Process.Start(new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\" + game.LaunchTarget) { UseShellExecute = true });
                     break;
                 case LaunchKind.Exe:
+                    // GOG games can start through GOG Galaxy instead, which syncs their cloud saves (Settings →
+                    // Library → GOG), when the player turned that on. Galaxy can't pass on arguments, so the game's
+                    // saved options don't apply to that launch — the trace says so.
+                    if (SettingsStore.Data.LaunchGogViaGalaxy)
+                    {
+                        string? galaxy = GogGalaxy.ClientPath();
+                        if (galaxy != null && GogGalaxy.Launches(game, galaxy))
+                        {
+                            DebugLogger.Log($"[Library] launch {game.Key} via GOG Galaxy"
+                                + (options is { Length: > 0 } saved ? $" (not passing on its saved options: {saved})" : "")
+                                + $": {game.LaunchTarget}");
+                            Process.Start(new ProcessStartInfo(galaxy, GogGalaxy.RunGameArguments(game.SourceId, game.InstallDir))
+                                { UseShellExecute = true })?.Dispose();
+                            break;
+                        }
+                        DebugLogger.Log(galaxy == null
+                            ? $"[Library] launch {game.Key}: GOG Galaxy launch is on, but Galaxy isn't installed; starting directly"
+                            : $"[Library] launch {game.Key}: GOG Galaxy can't pass on this game's launch arguments; starting directly");
+                    }
                     using (var process = Process.Start(GameLaunchOptions.Executable(game, options)))
                     {
                         try { started = process?.Id; }
@@ -241,7 +310,7 @@ namespace Scarlett.Services.Library
                     }
                     break;
             }
-            Changed?.Invoke();
+            Notify();
             return started;
         }
 
@@ -255,7 +324,7 @@ namespace Scarlett.Services.Library
             game.RunsAs = program;
             ManualLibrary.SetRunsAs(game.Key, program);
             DebugLogger.Log($"[Library] {game.Key} runs as {program}");
-            Changed?.Invoke();
+            Notify();
         }
 
 

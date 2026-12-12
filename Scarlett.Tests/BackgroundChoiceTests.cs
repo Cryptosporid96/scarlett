@@ -10,8 +10,8 @@ namespace Scarlett.Tests
 {
     /// <summary>
     /// The Background choice of Settings → System: Scarlett's own greys are Scarlett Default's values, every tint keeps
-    /// their brightness steps, the Theme entry gives the theme's own family, and the widget is sent the background that
-    /// shows.
+    /// their brightness steps but for brighter outlines, the Theme entry gives the theme's own family, and the widget is
+    /// sent the background that shows.
     /// </summary>
     public sealed class BackgroundChoiceTests
     {
@@ -36,6 +36,15 @@ namespace Scarlett.Tests
                 Assert.Equal(scarlettDefault.Color(name), family[name]);
         }
 
+        // The steps a tint's outlines sit on: brighter than Scarlett's divider (0x2E) and border (0x4A).
+        private static readonly Dictionary<string, int> TintOutlines = new() { ["divider"] = 0x3C, ["border"] = 0x5E };
+
+        private static int Spread(uint argb)
+        {
+            int[] channels = { (int)(argb >> 16) & 0xFF, (int)(argb >> 8) & 0xFF, (int)argb & 0xFF };
+            return channels.Max() - channels.Min();
+        }
+
         [Fact]
         public void EveryTintKeepsScarlettsBrightnessStepsAndIsTinted()
         {
@@ -47,19 +56,57 @@ namespace Scarlett.Tests
                 foreach (var name in BackgroundChoice.Tokens)
                 {
                     Assert.Equal(0xFFu, tint[name] >> 24);
-                    Assert.InRange(Brightness(tint[name]), Brightness(scarlett[name]) - 1, Brightness(scarlett[name]) + 1);
+                    int step = TintOutlines.TryGetValue(name, out int outline) ? outline : Brightness(scarlett[name]);
+                    Assert.InRange(Brightness(tint[name]), step - 1, step + 1);
                 }
                 // Quiet, but not grey: the lightest step shows the tint.
-                uint border = tint["border"];
-                int spread = new[] { (int)(border >> 16) & 0xFF, (int)(border >> 8) & 0xFF, (int)border & 0xFF }.Max()
-                    - new[] { (int)(border >> 16) & 0xFF, (int)(border >> 8) & 0xFF, (int)border & 0xFF }.Min();
-                Assert.InRange(spread, 8, 48);
+                Assert.InRange(Spread(tint["border"]), 8, 64);
                 // Darker steps stay darker: the surfaces keep their order.
                 Assert.True(Brightness(tint["background"]) < Brightness(tint["surfaceSunken"]));
                 Assert.True(Brightness(tint["surfaceSunken"]) < Brightness(tint["surface"]));
                 Assert.True(Brightness(tint["surface"]) < Brightness(tint["surfaceRaised"]));
                 Assert.True(Brightness(tint["surfaceRaised"]) < Brightness(tint["surfaceFocused"]));
             }
+        }
+
+        [Fact]
+        public void ATintsOutlinesAreBrighterThanScarlettsAndKeepTheTint()
+        {
+            var scarlett = BackgroundChoice.Family(BackgroundChoice.Scarlett);
+            foreach (var id in BackgroundChoice.Ids.Where(BackgroundChoice.IsTint))
+            {
+                var tint = BackgroundChoice.Family(id);
+                foreach (var name in TintOutlines.Keys)
+                {
+                    Assert.True(Brightness(tint[name]) > Brightness(scarlett[name]) + 8, $"{id} {name}");
+                    // Easier to see on the surfaces around them, the border above the most raised one.
+                    Assert.True(Brightness(tint[name]) > Brightness(tint["surfaceRaised"]), $"{id} {name}");
+                    Assert.True(Spread(tint[name]) >= 8, $"{id} {name}");
+                }
+                Assert.True(Brightness(tint["border"]) > Brightness(tint["surfaceFocused"]));
+                Assert.True(Brightness(tint["divider"]) < Brightness(tint["border"]));
+                // The same colour as the rest of the family: the channel that leads on the surface leads on the outlines.
+                Assert.Equal(Leading(tint["surface"]), Leading(tint["divider"]));
+                Assert.Equal(Leading(tint["surface"]), Leading(tint["border"]));
+            }
+
+            static int Leading(uint argb)
+            {
+                int[] channels = { (int)(argb >> 16) & 0xFF, (int)(argb >> 8) & 0xFF, (int)argb & 0xFF };
+                return Array.IndexOf(channels, channels.Max());
+            }
+        }
+
+        [Fact]
+        public void ScarlettsOwnOutlinesStayAsTheyWere()
+        {
+            var scarlett = BackgroundChoice.Family(BackgroundChoice.Scarlett);
+            Assert.Equal(0xFF2E2E2Eu, scarlett["divider"]);
+            Assert.Equal(0xFF4A4A4Au, scarlett["border"]);
+            // A theme's own background keeps its outlines; the ones it leaves out are Scarlett's own.
+            var theme = BackgroundChoice.ThemeFamily(new Dictionary<string, uint> { ["border"] = 0xFF303040 });
+            Assert.Equal(0xFF303040u, theme["border"]);
+            Assert.Equal(0xFF2E2E2Eu, theme["divider"]);
         }
 
         [Fact]

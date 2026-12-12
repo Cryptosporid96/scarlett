@@ -225,7 +225,8 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// X on a slot: the Global map's slot goes back to its default, the In games map's follows the Global map again,
+        /// X on a slot: the Global map's slot goes back to its default (the In games map's own value with it, as for any
+        /// change made on the Global page: <see cref="DeviceButtons.WithGlobal"/>), the In games map's follows the Global map again,
         /// a game's or app's follows the In games map again, a secondary is removed.
         /// </summary>
         public static bool ResetDeviceSlot(string button, DeviceSlot slot)
@@ -247,7 +248,8 @@ namespace Scarlett.Services
             foreach (var slot in new[] { DeviceSlot.Press, DeviceSlot.Hold })
                 data.DeviceButtons = _editing is { } game
                     ? DeviceButtons.WithGame(data.DeviceButtons, game.Key, button, slot, null)
-                    : DeviceButtons.WithBase(data.DeviceButtons, EditingInGames, button, slot, null, DeviceFamily);
+                    : EditingInGames ? DeviceButtons.WithBase(data.DeviceButtons, true, button, slot, null, DeviceFamily)
+                    : DeviceButtons.WithGlobal(data.DeviceButtons, button, slot, null, DeviceFamily);
             if (_editing == null)
             {
                 data.DeviceButtons = DeviceButtons.WithSecondary(data.DeviceButtons, button, null);
@@ -262,7 +264,9 @@ namespace Scarlett.Services
             var data = SettingsStore.Data;
             data.DeviceButtons = slot == DeviceSlot.Secondary ? DeviceButtons.WithSecondary(data.DeviceButtons, button, value)
                 : _editing is { } game ? DeviceButtons.WithGame(data.DeviceButtons, game.Key, button, slot, value)
-                : DeviceButtons.WithBase(data.DeviceButtons, EditingInGames, button, slot, value, DeviceFamily);
+                : EditingInGames ? DeviceButtons.WithBase(data.DeviceButtons, true, button, slot, value, DeviceFamily)
+                // From the Global page an edit applies in games too: the In games map's own value for the slot goes.
+                : DeviceButtons.WithGlobal(data.DeviceButtons, button, slot, value, DeviceFamily);
             if (slot == DeviceSlot.Press && DeviceButtonIsLayer(button))
                 data.DeviceButtons = DeviceButtons.WithLayerButton(data.DeviceButtons, button, false);
             SettingsStore.Save();
@@ -360,7 +364,13 @@ namespace Scarlett.Services
             if (slot == DeviceSlot.Press && DeviceButtonIsLayer(button)) return L10n.Get("SecondaryFunction");
             var state = GetDeviceSlot(button, slot);
             string text = DeviceFunctionName(state.Function, slot);
-            return state.Inherited && !state.IsDefault ? text + L10n.Get("DefaultSuffixMid") : text;
+            if (state.Inherited && !state.IsDefault) return text + L10n.Get("DefaultSuffixMid");
+            // On the Global page: an In games value for the slot wins in games until the slot is changed here (which
+            // clears it), so say what it is rather than show a Global value that games don't get.
+            if (_editing == null && !EditingInGames && slot != DeviceSlot.Secondary
+                && DeviceButtons.BaseOwn(SettingsStore.Data.DeviceButtons, true, button, slot) is { } inGames && inGames != state.Function)
+                return text + L10n.Format("InGamesDiffersSuffix", DeviceFunctionName(inGames, slot));
+            return text;
         }
     }
 }

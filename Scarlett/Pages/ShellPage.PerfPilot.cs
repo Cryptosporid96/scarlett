@@ -43,6 +43,21 @@ namespace Scarlett.Pages
 
         private async Task RunPerfWalkAsync()
         {
+            // What Scarlett builds ahead while idle (tabs, the menu over Home, Options) is held back during a walk: wait for
+            // it first, as a user would have, so the walk measures what they get. At most 60 s.
+            // In a VM Windows may not count Scarlett in front, which pauses the warm-up: the walk runs what is left itself,
+            // a piece every 50 ms, as the idle timer would.
+            _perfWarming = true;
+            try
+            {
+                for (int waited = 0; waited < 60000 && (_warmStep < _views.Length * 2 || _warmMore != null || _warmAgain.Count > 0); waited += 50)
+                {
+                    WarmNextTab();
+                    await Wait(50);
+                }
+            }
+            finally { _perfWarming = false; }
+            await Wait(3000); // the menu's own steps run a few frames apart after the shell asked
             _perfRunning = true;
             DebugLogger.Log("[Frame] walk start");
             try
@@ -66,6 +81,19 @@ namespace Scarlett.Pages
                 await Seg("library-open", async () => { ShowTab(_librarySurface); await Wait(1500); });
                 await Seg("library-held", async () => { await Press(PadButton.Down, 10, 95); await Press(PadButton.Right, 4, 95); await Press(PadButton.Up, 10, 95); });
                 await Seg("library-step", async () => { await Press(PadButton.Down, 6, 250); await Press(PadButton.Up, 6, 250); });
+                await Seg("library-across", async () => { await Press(PadButton.Right, 5, 250); await Press(PadButton.Left, 5, 250); });
+                await Seg("library-rail", async () =>
+                {
+                    await Press(PadButton.Left, 6, 250); // to the rail
+                    await Press(PadButton.Down, 4, 300);
+                    await Press(PadButton.Up, 4, 300);
+                    await Press(PadButton.Right, 1, 400);
+                });
+                await Seg("library-back", async () =>
+                {
+                    // Away and back: what returning to the Library costs once its tab has gone far off.
+                    for (int i = 0; i < 3; i++) { await Press(PadButton.LB, 1, 900); await Press(PadButton.RB, 1, 900); }
+                });
 
                 if (IsTabVisible(_gamePassSurface))
                 {
@@ -132,7 +160,7 @@ namespace Scarlett.Pages
                     for (int i = 0; i < shown; i++)
                     {
                         var button = round == 4 ? PadButton.LB : PadButton.RB;
-                        string to = ShellTabs.Step(_tabs, SettingsStore.Data, ShowingTab.Id, button == PadButton.RB ? 1 : -1);
+                        string to = ShellTabs.Step(_tabOrder, SettingsStore.Data, ShowingTab.Id, button == PadButton.RB ? 1 : -1);
                         await Seg($"to-{to} {round}", async () => await Press(button, 1, 900));
                         // What the compositor has for each tab's layer once the switch has settled: only the one
                         // showing may be visible.
@@ -283,9 +311,11 @@ namespace Scarlett.Pages
             for (int i = 0; i < times; i++)
             {
                 if (_panels.Count == 0 && !_gamePage.IsOpen && b is PadButton.A) return; // never launch anything
+                FrameProbe.Mark();
                 long t = FrameProbe.Stamp();
                 OnPad(b);
                 FrameProbe.AddWorkSince("input", t);
+                if (t != 0) FrameProbe.AddPressWork(System.Diagnostics.Stopwatch.GetElapsedTime(t).TotalMilliseconds);
                 await Task.Delay(gapMs);
             }
         }

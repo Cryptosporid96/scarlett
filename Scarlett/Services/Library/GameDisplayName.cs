@@ -1,6 +1,7 @@
 using Scarlett.Models;
 using System;
 using System.Collections.Generic;
+using System.IO;
 
 namespace Scarlett.Services.Library
 {
@@ -35,18 +36,87 @@ namespace Scarlett.Services.Library
         /// </remarks>
         public static string StoreCode() => Code() ?? "english";
 
-        /// <summary>Every app Steam knows about, or null when Steam isn't installed. Read once per scan, not per game.</summary>
+        // What the names were last worked out from: the language, where Steam is and when its appinfo.vdf was written.
+        // Looking costs a registry read and two file checks, and the Library asks for its games on every press, so the
+        // look is made at most once every few seconds (and again at once by Recheck, when the library is scanned).
+        private const long RecheckMs = 5000;
+        private static readonly object Gate = new();
+        private static bool _looked;
+        private static long _lookedAt;
+        private static string? _lookedCode, _steam;
+        private static DateTime _written;
+        private static long _version;
+        private static IReadOnlyDictionary<string, SteamAppInfo.App>? _apps;
+        private static (string Steam, DateTime Written)? _appsFrom;
+
+        /// <summary>
+        /// Every app Steam knows about, or null when Steam isn't installed. Read once per change of Steam's file, which is
+        /// looked at no more than every few seconds (see <see cref="Recheck"/>).
+        /// </summary>
         public static IReadOnlyDictionary<string, SteamAppInfo.App>? Apps()
         {
+            lock (Gate)
+            {
+                Look(force: false);
+                if (_steam is not string steam) return null;
+                if (_appsFrom is { } from && from.Steam == steam && from.Written == _written) return _apps;
+                try
+                {
+                    _apps = SteamAppInfo.All(steam);
+                    _appsFrom = (steam, _written);
+                    return _apps;
+                }
+                catch (Exception ex)
+                {
+                    // Not remembered: the next call tries again, as it always did.
+                    DebugLogger.Log($"[Library] Steam names unavailable: {ex.Message}");
+                    return null;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Changes when the names to show may have changed: another language, Steam installed or moved, or Steam's
+        /// appinfo.vdf written again. Looked at no more than every few seconds; the library's lists are kept until it changes.
+        /// </summary>
+        public static long Version()
+        {
+            lock (Gate)
+            {
+                Look(force: false);
+                return _version;
+            }
+        }
+
+        /// <summary>Look at the language and Steam's file now rather than within a few seconds (a library scan is starting to name games).</summary>
+        public static void Recheck()
+        {
+            lock (Gate) Look(force: true);
+        }
+
+        private static void Look(bool force)
+        {
+            long now = Environment.TickCount64;
+            if (_looked && !force && now - _lookedAt < RecheckMs) return;
+            _looked = true;
+            _lookedAt = now;
+            string? code = Code(), steam = null;
+            DateTime written = default;
             try
             {
-                return GameSources.SteamPath() is string steam ? SteamAppInfo.All(steam) : null;
+                steam = GameSources.SteamPath();
+                if (steam != null)
+                {
+                    var file = Path.Combine(steam, "appcache", "appinfo.vdf");
+                    if (File.Exists(file)) written = File.GetLastWriteTimeUtc(file);
+                }
             }
-            catch (Exception ex)
-            {
-                DebugLogger.Log($"[Library] Steam names unavailable: {ex.Message}");
-                return null;
-            }
+            catch (Exception ex) { DebugLogger.Log($"[Library] Steam names unavailable: {ex.Message}"); }
+            if (code == _lookedCode && steam == _steam && written == _written) return;
+            _lookedCode = code;
+            _steam = steam;
+            _written = written;
+            _version++;
         }
 
         /// <summary>

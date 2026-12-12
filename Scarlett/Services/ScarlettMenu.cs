@@ -7,7 +7,7 @@ namespace Scarlett.Services
     /// A tab of Scarlett's full-screen menu (GameMenuSurface). <see cref="Plugin"/> stands for every plugin's tab: which
     /// one shows is GameMenuViewModel.PluginTab, so built-in tabs can be added here without touching plugins'.
     /// </summary>
-    internal enum MenuTab { Game, Performance, Controller, System, Plugin = 100 }
+    internal enum MenuTab { Game, Achievements, Performance, Controller, System, Plugin = 100 }
 
     /// <summary>
     /// How the menu over a game shows its tabs (ScarlettSettingsData.GameMenuLayout): along a bar at the top, or down a

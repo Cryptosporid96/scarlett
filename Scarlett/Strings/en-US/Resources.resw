@@ -677,6 +677,10 @@
     <value>Go to Library</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
+  <data name="GogGalaxyNotInstalled" xml:space="preserve">
+    <value>GOG Galaxy isn't installed on this PC.</value>
+    <comment>LibrarySettingsRows.cs</comment>
+  </data>
   <data name="Graphics" xml:space="preserve">
     <value>Graphics</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -2292,6 +2296,14 @@
   <data name="LaunchOptionsUnavailable" xml:space="preserve">
     <value>The current launcher cannot pass these options. Clear them in Game options to use its default launch.</value>
     <comment>GameLaunchOptions.cs, LibraryService.cs</comment>
+  </data>
+  <data name="LaunchViaGOG" xml:space="preserve">
+    <value>Launch via GOG</value>
+    <comment>LibrarySettingsRows.cs — an option under the GOG source switch</comment>
+  </data>
+  <data name="LaunchViaGOGDescription" xml:space="preserve">
+    <value>Start GOG games through GOG Galaxy, so its cloud saves sync and its updates are checked first. Games start through their own program when Galaxy isn't installed. Options set under Game options don't apply when a game starts through Galaxy.</value>
+    <comment>LibrarySettingsRows.cs</comment>
   </data>
   <data name="LegendaryLaunchOptionsFailed" xml:space="preserve">
     <value>Legendary could not launch this game with its saved options.</value>
@@ -3993,6 +4005,10 @@
   <data name="PreviewGamepad" xml:space="preserve">
     <value>Gamepad</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="InGamesDiffersSuffix" xml:space="preserve">
+    <value>  ·  In games: {0}</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel, Global map: after a device button slot's value when the In games map sets something else for it; {0} is that action (e.g. "Keyboard"). Changing the slot on the Global page clears it.</comment>
   </data>
   <data name="DefaultSuffixMid" xml:space="preserve">
     <value>  ·  default</value>
@@ -8664,7 +8680,7 @@
     <comment>SystemSettingsRows.cs — Settings → System → Colors: the row that picks the background family</comment>
   </data>
   <data name="BackgroundColorDescription" xml:space="preserve">
-    <value>The color behind every screen and of the panels and cards on it. Each theme keeps its own colors.</value>
+    <value>The color behind every screen and of the panels and cards on it. Each theme keeps its own background and highlight color; the accent color is the same in every theme.</value>
     <comment>SystemSettingsRows.cs — under Background</comment>
   </data>
   <data name="BackgroundScarlett" xml:space="preserve">
@@ -8898,5 +8914,25 @@
   <data name="PluginTabEmpty" xml:space="preserve">
     <value>Nothing here yet</value>
     <comment>Quick access: a plugin's tab with no rows</comment>
+  </data>
+  <data name="XboxAppOpened0Page" xml:space="preserve">
+    <value>The Xbox app opened the page for {0}</value>
+    <comment>LaunchMonitor.cs — {0} is the game's name</comment>
+  </data>
+  <data name="XboxAppInsteadOfGame" xml:space="preserve">
+    <value>Xbox didn't start the game itself and opened its page in the Xbox app instead. Show it to start the game from there.</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="NoAchievementsForThisGame" xml:space="preserve">
+    <value>This game has no achievements to show.</value>
+    <comment>GameMenuSurface.QuickAchievementsTab.cs — the card's Achievements tab: shown when the game in front has none, or no game is in front</comment>
+  </data>
+  <data name="OnBatteryLower" xml:space="preserve">
+    <value>on battery</value>
+    <comment>PowerService.SourceName — short suffix after a wattage, e.g. "17 W on battery"</comment>
+  </data>
+  <data name="PluggedInLower" xml:space="preserve">
+    <value>plugged in</value>
+    <comment>PowerService.SourceName — short suffix after a wattage, e.g. "25 W plugged in"</comment>
   </data>
 </root>

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "kind": "theme",
+  "apiVersion": 1,
+  "id": "scarlett.blades",
+  "name": "Blades",
+  "version": "1.0.0",
+  "theme": "theme.json",
+  "author": "Scarlett",
+  "description": "Every tab but the open one folds into a tall blade at the screen's edge; LB and RB slide the next one open."
+}

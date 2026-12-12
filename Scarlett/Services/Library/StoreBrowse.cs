@@ -111,12 +111,15 @@ namespace Scarlett.Services.Library
             if (cents == 0) return "Free";
             try
             {
-                var culture = CultureInfo.GetCultures(CultureTypes.SpecificCultures)
-                    .FirstOrDefault(c => { try { return new RegionInfo(c.Name).ISOCurrencySymbol == currency; } catch { return false; } });
+                // Kept per currency: looking through every culture costs hundreds of objects.
+                var culture = MoneyCultures.GetOrAdd(currency, code => CultureInfo.GetCultures(CultureTypes.SpecificCultures)
+                    .FirstOrDefault(c => { try { return new RegionInfo(c.Name).ISOCurrencySymbol == code; } catch { return false; } }));
                 return (cents / 100m).ToString("C", culture ?? CultureInfo.CurrentCulture);
             }
             catch { return $"{cents / 100m:0.00} {currency}"; }
         }
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, CultureInfo?> MoneyCultures = new();
 
         // ── Xbox / Microsoft Store ──────────────────────────────────────
 

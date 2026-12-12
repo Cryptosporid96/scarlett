@@ -1,3 +1,4 @@
+using Scarlett.Extensions;
 using Scarlett.Layout;
 using System;
 using System.Collections.Generic;
@@ -128,9 +129,13 @@ namespace Scarlett.Tests
             .Add("templates/card.json", Card)
             .Add("LICENSE.txt", "Free to use.");
 
-        /// <summary>The official themes as tests have them: Scarlett Default from the repository, and nothing else.</summary>
-        internal static IPackageFiles? Official(string id) =>
-            id == ThemeLoader.DefaultId ? new FolderPackageFiles(LayoutCatalogTests.DefaultPackageFolder()) : null;
+        /// <summary>The official themes as tests have them: Scarlett Default and Blades from the repository, and nothing else.</summary>
+        internal static IPackageFiles? Official(string id) => id switch
+        {
+            ThemeLoader.DefaultId => new FolderPackageFiles(LayoutCatalogTests.DefaultPackageFolder()),
+            OfficialThemes.BladesId => new FolderPackageFiles(LayoutCatalogTests.BladesPackageFolder()),
+            _ => null,
+        };
 
         private static LayoutProblem Refused(TestZip zip)
         {

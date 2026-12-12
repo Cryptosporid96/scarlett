@@ -1,4 +1,5 @@
 using Scarlett.HostApi;
+using Scarlett.Extensions;
 using Scarlett.Layout;
 using Scarlett.Models;
 using Scarlett.Services;
@@ -31,6 +32,8 @@ namespace Scarlett.Tests
         }
 
         internal static string DefaultPackageFolder() => Path.Combine(RepoRoot(), "Scarlett", "Themes", ThemeLoader.DefaultId);
+
+        internal static string BladesPackageFolder() => Path.Combine(RepoRoot(), "Scarlett", "Themes", OfficialThemes.BladesId);
 
         // ── Scarlett Default ─────────────────────────────────────────────────
 
@@ -204,7 +207,7 @@ namespace Scarlett.Tests
                 $"{kv.Key}: {kv.Value}"));
             // The other node types are available everywhere, except the shell's own, the Library's own and the panels' (below).
             Assert.All(LayoutCatalog.NodeTypes.Values.Where(t => t.Type is not ("carousel" or "tabStrip" or "statusArea" or "clock" or "hints"
-                    or "rail" or "searchBar" or "coverGrid" or "shelves" or "padList")),
+                    or "tabPanel" or "rail" or "searchBar" or "coverGrid" or "shelves" or "padList")),
                 t => Assert.Null(t.Availability));
         }
 
@@ -212,14 +215,26 @@ namespace Scarlett.Tests
         public void TheTabStripStatusAreaClockAndHintsAreOnlyTheShellsOwnForNow()
         {
             // Each is the shell's own element, placed like a part: none of its properties is available, but for the
-            // hints' padding, which takes any value.
+            // tab strip's dot and style and the hints' padding, which take any of their values.
             foreach (var type in new[] { "tabStrip", "statusArea", "clock" })
             {
                 var availability = LayoutCatalog.NodeTypes[type].Availability!;
                 Assert.Equal(new[] { "shell" }, availability.Keys);
-                Assert.Empty(availability["shell"]);
+                if (type == "tabStrip") Assert.Equal(new[] { "dot", "order", "style" }, Sorted(availability["shell"].Keys));
+                else Assert.Empty(availability["shell"]);
                 Assert.False(LayoutCatalog.NodeTypes[type].TakesCursor);
             }
+            Assert.Null(LayoutCatalog.NodeTypes["tabStrip"].Availability!["shell"]["dot"]);
+            Assert.Null(LayoutCatalog.NodeTypes["tabStrip"].Availability!["shell"]["style"]);
+            Assert.Equal(new[] { LayoutCatalog.TabIcons, LayoutCatalog.TabBlades }, LayoutCatalog.NodeTypes["tabStrip"].Properties["style"].Words);
+            // The open tab's panel is the shell's too: a container, with its padding, that doesn't take the cursor and isn't supplied.
+            var tabPanel = LayoutCatalog.NodeTypes["tabPanel"];
+            Assert.Equal(new[] { "shell" }, tabPanel.Availability!.Keys);
+            Assert.Equal(new[] { "padding" }, tabPanel.Availability["shell"].Keys);
+            Assert.True(tabPanel.HoldsChildren);
+            Assert.False(tabPanel.TakesCursor);
+            Assert.DoesNotContain("tabPanel", LayoutResolver.Supplied);
+            Assert.Contains("tabPanel", LayoutResolver.Drawn);
             var hints = LayoutCatalog.NodeTypes["hints"].Availability!;
             Assert.Equal(new[] { "game-page", "media-viewer", "shell" }, Sorted(hints.Keys));
             Assert.Equal(new[] { "padding" }, hints["shell"].Keys);
@@ -231,7 +246,7 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "carousel", "clock", "coverGrid", "hints", "padList", "rail", "searchBar", "shelves", "statusArea", "tabStrip" }, Sorted(LayoutResolver.Supplied));
             Assert.All(LayoutResolver.Supplied, type => Assert.Contains(type, LayoutResolver.Drawn));
             // Padding: the containers' and the hints'.
-            Assert.Equal(new[] { "grid", "hints", "layer", "stack" },
+            Assert.Equal(new[] { "grid", "hints", "layer", "stack", "tabPanel" },
                 Sorted(LayoutCatalog.NodeTypes.Values.Where(t => t.Properties.ContainsKey("padding")).Select(t => t.Type)));
         }
 

@@ -23,7 +23,9 @@
   },
   "measures": {
     "focusRingWidth": 4,
-    "list.rowHeight": 60
+    "list.rowHeight": 60,
+    "shell.contentTop": 56,
+    "shell.contentBottom": 88
   },
   "templates": {
     "game-list-row": "templates/game-list-row.json",

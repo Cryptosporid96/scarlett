@@ -51,12 +51,46 @@ namespace Scarlett.Pages
         // none when the tab was laid out ahead (WarmTabs), and the Library opened empty.
         private TranslateTransform[] _viewShifts = Array.Empty<TranslateTransform>();
         private const double TabFar = 100000;
+        // What the views were last given, kept here so a tab switch writes only what changes, and only to the views
+        // involved: every read or write of a XAML property is a call into Windows, and a switch used to make a few of
+        // them for every view. Only ShowTab, TabFadedOut and the warm-up (LayOutView) change these properties.
+        private bool[] _viewLaidOut = Array.Empty<bool>();   // Visibility is Visible
+        private bool[] _viewAway = Array.Empty<bool>();      // _viewShifts[i].X is TabFar
+        private bool[] _viewTouchable = Array.Empty<bool>(); // IsHitTestVisible
+        // The tab whose icon is at full strength (-1: none yet), and PlainBackdrop's Opacity.
+        private int _tabLit = -1;
+        private double _plainOpacity;
 
         private LayerFade? _homeBackdropFade;
         private bool _shellActive, _launcherForeground;
         private bool LauncherIsActive => _shellActive && _launcherForeground;
 
         public event EventHandler? ExitToDesktopRequested;
+
+        /// <summary>
+        /// The Library, Game Pass, Store and Friends clear the shell's header and hints by the theme's
+        /// <c>shell.contentTop</c> and <c>shell.contentBottom</c> (76 and 52 in Scarlett Default, as these margins were in
+        /// ShellPage.xaml), so a theme that moves the header still gets them out from under it. Read when the page is built.
+        /// </summary>
+        private void PlaceTabViews()
+        {
+            double top = Theming.Metrics.Shell.ContentTop, bottom = Theming.Metrics.Shell.ContentBottom;
+            LibraryView.Margin = new Thickness(48, top + 4, 48, bottom);
+            GamePassView.Margin = new Thickness(32, top, 32, bottom);
+            StoreView.Margin = new Thickness(32, top, 32, bottom);
+            FriendsView.Margin = new Thickness(48, top + 4, 48, bottom);
+        }
+
+        /// <summary>
+        /// Hangs the current tab's dot under the tabs' icons, or over them where the frame's tabStrip says <c>dot: above</c>
+        /// (a tab bar at the bottom of the screen). Either way it takes no room, so LB and RB stay level with the icons.
+        /// </summary>
+        private void HangTabDot(LayoutPlan? frame)
+        {
+            bool above = frame?.Root.DescendantsAndSelf().Any(n => n.Type == ShellLayout.Tabs && n.DotAbove) == true;
+            TabDotHost.VerticalAlignment = above ? VerticalAlignment.Top : VerticalAlignment.Bottom;
+            TabDotHost.Margin = above ? new Thickness(0, -TabDot.Size, 0, 0) : new Thickness(0, 0, 0, -TabDot.Size);
+        }
 
         /// <summary>
         /// The launcher, built by MainWindow with the session it keeps (<see cref="ShellSession"/>): once at start-up, and
@@ -74,6 +108,7 @@ namespace Scarlett.Pages
             _friendsFeed = session.FriendsFeed;
             _contributions = session.Contributions;
             InitializeComponent();
+            PlaceTabViews();
             // The frame goes where Scarlett Default's layout puts it, first, before anything reads where its pieces are.
             _shellParts = new Dictionary<string, FrameworkElement>
             {
@@ -83,11 +118,14 @@ namespace Scarlett.Pages
             _shellSmart = new Dictionary<string, FrameworkElement>
             {
                 [ShellLayout.Tabs] = HeaderTabs, [ShellLayout.Status] = BatteryPanel, [ShellLayout.Clock] = ClockText, [ShellLayout.Hints] = FooterHints,
+                // A frame whose tab strip is drawn as blades places these in its place.
+                [ShellLayout.Blades] = TabBladesHost,
             };
             // Every screen gets its layouts' tv variant on a living-room PC; the profile is read once, here.
             var shell = _shellArranged = ShellArrangement.Arrange(ShellFrame, _shellParts, _shellSmart,
                 DeviceProfile.IsLivingRoom ? LayoutDevice.LivingRoom : LayoutDevice.Handheld);
             MakeFocus(shell.Layout?.Plan);
+            FrameDrawn(shell.Layout);
             // Every other screen is arranged once, below, from the theme the frame and Home are drawn from at start (a
             // development theme in a Debug build) where it has a usable layout of its own, otherwise from Scarlett Default's.
             var layouts = _layouts = new LayoutSources(shell.ScarlettDefault, StartTheme(shell.ScarlettDefault));
@@ -252,7 +290,7 @@ namespace Scarlett.Pages
                 TourCard = TourCard, TourPrompt = TourPrompt, TourSkipBar = TourSkipBar, WelcomeTourCount = WelcomeTourCount,
                 WelcomeTourTitle = WelcomeTourTitle, WelcomeTourBody = WelcomeTourBody, TourPromptRow = TourPromptRow,
                 WelcomeTourSkip = WelcomeTourSkip, RowHost = RowHost, OptionsButton = OptionsButton, HeaderPower = HeaderPower,
-                TabStripHost = TabStripHost, LibraryView = LibraryView, QrDock = QrDock, QrStripRow = QrStripRow,
+                TabsTarget = TourTabsTarget, LibraryView = LibraryView, QrDock = QrDock, QrStripRow = QrStripRow,
             });
             // Adding games: the Library and Settings open it, ≡ Options' Change program picks with it, and emulated games
             // asked for by setup open when the tour is over.
@@ -270,6 +308,7 @@ namespace Scarlett.Pages
             RegisterSettingsCategories();
             _gameOptions.RegisterGameActions();
             _tabs = _contributions.All(ShellContributions.Tabs);
+            int home = TabPlace(_homeSurface);
             // Home is the tab from the start: ShowTab brings it up once the rest is ready.
             _surfaces.SetBase(_homeSurface);
             _homeSurface.UseRegions(_homeArranged.Layout);
@@ -277,13 +316,16 @@ namespace Scarlett.Pages
             _views = _tabs.Select(t => t.Value.Surface.View).ToArray();
 
             var fade = Motion.Normal;
-            for (int i = 1; i < _views.Length; i++) _views[i].Visibility = Visibility.Collapsed;
-            for (int i = 1; i < _views.Length; i++) _views[i].IsHitTestVisible = false;
+            for (int i = 0; i < _views.Length; i++) if (i != home) _views[i].Visibility = Visibility.Collapsed;
+            for (int i = 0; i < _views.Length; i++) if (i != home) _views[i].IsHitTestVisible = false;
+            _viewLaidOut = _views.Select((_, i) => i == home).ToArray();
+            _viewTouchable = _views.Select((_, i) => i == home).ToArray();
+            _viewAway = new bool[_views.Length];
             _viewShifts = _views.Select(_ => new TranslateTransform()).ToArray();
             for (int i = 0; i < _views.Length; i++) _views[i].RenderTransform = _viewShifts[i];
             // The views and Home's backdrop fade and slide on the compositor (LayerFade), so they get none of XAML's own
             // transitions: an element with one doesn't give its visual out.
-            _viewFades = _views.Select((view, i) => new LayerFade(view, shown: i == 0, aside: TabAside(right: true), away: () => TabFadedOut(i))).ToArray();
+            _viewFades = _views.Select((view, i) => new LayerFade(view, shown: i == home, aside: TabAside(right: i > home), away: () => TabFadedOut(i))).ToArray();
             _homeBackdropFade = new LayerFade(HomeBackdrop, shown: true);
             foreach (var el in new UIElement[] { PlainBackdrop, Scrim })
                 el.OpacityTransition = new ScalarTransition { Duration = fade };
@@ -292,16 +334,7 @@ namespace Scarlett.Pages
             // Icons, as the in-game menu's tabs: the current one at full strength, the others dimmed.
             foreach (var tab in _tabs)
             {
-                // Two lines of small capitals take the height of a glyph.
-                FrameworkElement icon = tab.Value.Words is { } words
-                    ? new TextBlock
-                    {
-                        Text = words, FontSize = TabWordSize, FontWeight = TypeRamp.SemiBold, CharacterSpacing = 70,
-                        TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                        LineStackingStrategy = LineStackingStrategy.BlockLineHeight, LineHeight = TypeRamp.Title / 2,
-                        Foreground = Palette.Paint(Palette.Text), IsTextScaleFactorEnabled = false,
-                    }
-                    : new FontIcon { Glyph = tab.Value.Glyph, FontSize = TypeRamp.Title };
+                var icon = TabIcon(tab.Value);
                 icon.Opacity = 0.55;
                 icon.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
                 var button = new Border { Background = Palette.Paint(Palette.Clear), Padding = new Thickness(8, 6, 8, 6), Child = icon };
@@ -313,6 +346,8 @@ namespace Scarlett.Pages
                 TabStrip.Children.Add(button);
             }
             _tabDot = new TabDot(TabDotHost);
+            OrderTabs(_shellArranged.Layout?.Plan);
+            MakeBlades();
             ApplyVisibleTabs();
 
             ApplyProfileName();
@@ -544,7 +579,14 @@ namespace Scarlett.Pages
             RefreshPresentation();
         }
 
-        private void RefreshPresentation()
+        private void RefreshPresentation() => RefreshPresentation(null, null);
+
+        /// <param name="from">With <paramref name="to"/>: a tab switch, from this tab. Only the two tabs are told; every other
+        /// tab was hidden before it and is after it, with Scarlett in front or not as before, so it would be told the same again
+        /// (whatever changes that, Scarlett coming to the front or going, a game page, calls this without them). Showing the
+        /// tab that shows tells every tab, as before.</param>
+        /// <param name="to">The tab the switch goes to.</param>
+        private void RefreshPresentation(ISurface? from, ISurface? to)
         {
             bool launcher = LauncherIsActive;
             if (launcher && !_clock.IsEnabled) { UpdateStatus(); _clock.Start(); }
@@ -567,7 +609,7 @@ namespace Scarlett.Pages
             // While Scarlett is in front, a tab's artwork stays decoded when you switch away; it's released when a game
             // (or anything else) takes the screen.
             foreach (var tab in _tabs)
-                if (tab.Value.Surface is IArtSurface art)
+                if (tab.Value.Surface is IArtSurface art && (to == null || from == to || tab.Value.Surface == from || tab.Value.Surface == to))
                 {
                     long t = FrameProbe.Stamp();
                     art.Present(browse && ShowingTab == tab.Value.Surface, launcher);
@@ -657,11 +699,17 @@ namespace Scarlett.Pages
             // The sound first: it is the quickest answer to the press, and showing the tab takes a moment.
             UiSound.Play(ElementSoundKind.MoveNext);
             FrameProbe.Mark();
-            ShowTab(TabById(ShellTabs.Step(_tabs, SettingsStore.Data, ShowingTab.Id, delta)));
+            ShowTab(TabById(ShellTabs.Step(_tabOrder, SettingsStore.Data, ShowingTab.Id, delta)));
         }
 
         /// <summary>The tab shows in the header: its visibility (the Hide* settings for the built-ins) for the settings now.</summary>
-        private bool IsTabVisible(string id) => _tabs.FirstOrDefault(tab => tab.Id == id)?.IsVisible(SettingsStore.Data) == true;
+        private bool IsTabVisible(string id)
+        {
+            // A loop rather than a query: asked on every tab switch.
+            foreach (var tab in _tabs)
+                if (tab.Id == id) return tab.IsVisible(SettingsStore.Data);
+            return false;
+        }
 
         private bool IsTabVisible(ISurface tab) => IsTabVisible(tab.Id);
 
@@ -669,6 +717,8 @@ namespace Scarlett.Pages
         {
             for (int i = 0; i < _tabButtons.Count; i++)
                 _tabButtons[i].Visibility = _tabs[i].IsVisible(SettingsStore.Data) ? Visibility.Visible : Visibility.Collapsed;
+            // The blades of the tabs shown, and the panel as wide as they leave it.
+            _blades?.Show(VisibleTabs(), TabPlace(ShowingTab), animate: false);
             if (!IsTabVisible(ShowingTab)) ShowTab(_homeSurface);
         }
 
@@ -688,9 +738,21 @@ namespace Scarlett.Pages
         /// <summary>A view has faded out: it goes out of reach of touches, and the shield comes down with the last one.</summary>
         private void TabFadedOut(int view)
         {
+            // The handler only; what the move costs XAML (a grid dropping its tiles) comes in the layout after it.
+            long t = FrameProbe.Stamp();
             _viewShifts[view].X = TabFar;
+            _viewAway[view] = true;
             // A view asked for again before it had gone doesn't report: the one that went out for it does.
             if (!_viewFades.Any(fade => fade.FadingOut)) TabShield.IsHitTestVisible = false;
+            FrameProbe.AddWorkSince("tab:away", t);
+        }
+
+        /// <summary>A view is laid out from now on (its Visibility goes Visible): the first time it is shown, or ahead (WarmTabs).</summary>
+        private void LayOutView(int view)
+        {
+            if (_viewLaidOut[view]) return;
+            _views[view].Visibility = Visibility.Visible;
+            _viewLaidOut[view] = true;
         }
 
         // A tab whose icon is its name in two lines (NavTab.Words): the letters' size.
@@ -701,13 +763,15 @@ namespace Scarlett.Pages
 
         private void ShowTab(ISurface tab)
         {
-            if (!IsTabVisible(tab)) return;
-            long t = FrameProbe.Stamp();
-            if (ShowingTab != tab) ResetSearchCursor();
             int to = TabPlace(tab);
+            if (to < 0 || !_tabs[to].IsVisible(SettingsStore.Data)) return;
+            long t = FrameProbe.Stamp(), views = t;
+            var from = ShowingTab;
+            if (from != tab) ResetSearchCursor();
             _surfaces.SetBase(tab);
             // The cursor goes to where the tab starts, without a sound; showing the same tab again leaves it on its search bar.
             _focus.Show(FocusOf(tab), keep: ScreenRegions.Search);
+            t = Lap("tab:views:focus", t);
             // A tab's view stays laid out and drawn once it has been shown: hidden on the compositor (LayerFade) and
             // out of reach of touches (TabFar) while another tab is up. Collapsing it after the slide meant every switch laid the whole tab
             // out again in one frame (100+ ms with Game Pass's and the Store's shelves at low power), and fading it with
@@ -716,26 +780,42 @@ namespace Scarlett.Pages
             for (int i = 0; i < _views.Length; i++)
             {
                 bool on = i == to;
-                if (on) _views[i].Visibility = Visibility.Visible;
                 // Tabs sit side by side: views to the left of the current one slide left, to the right slide right.
                 // The view coming in is back in its place for touches; the one going out leaves when it has faded
-                // (TabFadedOut), and the shield takes the touches until then.
-                if (on && _viewShifts[i].X != 0) _viewShifts[i].X = 0;
-                if (on && !_views[i].IsHitTestVisible) _views[i].IsHitTestVisible = true;
-                if (_viewFades[i].Show(on, fade, TabAside(right: i > to))) TabShield.IsHitTestVisible = true;
+                // (TabFadedOut), and the shield takes the touches until then. Only the view coming in is written to;
+                // the others only change on the compositor, and only those whose fade or resting side changes.
+                if (on)
+                {
+                    LayOutView(i);
+                    if (_viewAway[i]) { _viewShifts[i].X = 0; _viewAway[i] = false; }
+                    if (!_viewTouchable[i]) { _views[i].IsHitTestVisible = true; _viewTouchable[i] = true; }
+                }
+                if (_viewFades[i].Show(on, fade, TabAside(right: TabRank(i) > TabRank(to)))) TabShield.IsHitTestVisible = true;
             }
+            t = Lap("tab:views:layers", t);
             _homeBackdropFade?.Show(tab == _homeSurface, fade);
-            PlainBackdrop.Opacity = tab == _homeSurface ? 0 : 1;
-            for (int i = 0; i < _tabIcons.Count; i++) _tabIcons[i].Opacity = i == to ? 1 : 0.55;
+            double plain = tab == _homeSurface ? 0 : 1;
+            if (plain != _plainOpacity) { PlainBackdrop.Opacity = plain; _plainOpacity = plain; }
+            t = Lap("tab:views:backdrop", t);
+            // Two icons change at most: the one that was lit dims, the new one lights.
+            if (_tabLit != to && to < _tabIcons.Count)
+            {
+                if (_tabLit >= 0 && _tabLit < _tabIcons.Count) _tabIcons[_tabLit].Opacity = 0.55;
+                _tabIcons[to].Opacity = 1;
+                _tabLit = to;
+            }
+            t = Lap("tab:views:icons", t);
             PlaceTabDot(animate: true);
-            t = Lap("tab:views", t);
+            t = Lap("tab:views:dot", t);
+            _blades?.Show(VisibleTabs(), to, animate: true);
+            FrameProbe.AddWorkSince("tab:views", views);
             UpdateAmbient();
             t = Lap("tab:ambient", t);
-            RefreshPresentation();
+            RefreshPresentation(from, tab);
             t = Lap("tab:present", t);
             UpdateFooter();
             t = Lap("tab:footer", t);
-            RefreshFocusVisuals();
+            RefreshFocusVisuals(from, tab);
             t = Lap("tab:focus", t);
 
             tab.Activate();
@@ -762,10 +842,27 @@ namespace Scarlett.Pages
             _tabDot?.Move(button, animate);
         }
 
-        private string? _footerKey;
+        /// <summary>The hints the footer shows now, as asked for (glyph and words): it is touched only when they change.</summary>
+        private readonly List<(string Glyph, string Label)> _footerShown = new();
+        /// <summary>FooterHints' children, in order, as the hints that are in them.</summary>
+        private readonly List<FooterHint> _footerViews = new();
+        /// <summary>Every hint built, shown or not (per glyph, as many as one set of hints shows at once): cleared with the theme's colours (below) and the pad's faces (OnPadFaceChanged).</summary>
+        private readonly HintPool<FooterHint> _footerHints = new(BuildFooterHint, (hint, label) => hint.Label.Text = label);
+        private (Windows.UI.Color, Windows.UI.Color) _footerInk;
+
+        /// <summary>One footer hint's elements: the panel in FooterHints, and its words.</summary>
+        private sealed record FooterHint(StackPanel View, TextBlock Label);
 
         private void UpdateFooter()
         {
+            long t = FrameProbe.Stamp();
+            UpdateFooterHints();
+            FrameProbe.AddWorkSince("footer", t);
+        }
+
+        private void UpdateFooterHints()
+        {
+            long t = FrameProbe.Stamp();
             var hints = new List<(string, string)>();
             if (InContent && CursorOnSearch)
             {
@@ -775,50 +872,44 @@ namespace Scarlett.Pages
             else ShowingTab.AddHints(hints);
             hints.Add(("≡", L10n.Get("Options")));
             hints.Add(("⧉", L10n.Get("System")));
+            t = Lap("footer:ask", t);
             // Called on every move: touch the footer only when its hints change, and then only the hints that did.
-            // Moving between a game that can be closed and one that can't changes one hint and a label; building
-            // every hint again for that cost a frame.
-            var key = string.Join("\u0001", hints.Select(h => h.Item1 + "\u0002" + h.Item2));
-            if (key == _footerKey) return;
-            _footerKey = key;
+            if (_footerShown.SequenceEqual(hints)) return;
+            _footerShown.Clear();
+            _footerShown.AddRange(hints);
             // Hints drawn in a theme's colours don't outlive it.
             var ink = (Palette.TextSecondary, Palette.LightAt(Theming.Opacity.Glyph));
             if (ink != _footerInk)
             {
                 _footerInk = ink;
-                FooterHints.Children.Clear();
-                _footerSlots.Clear();
+                ForgetFooterHints();
             }
-            for (int i = 0; i < hints.Count; i++)
-            {
-                var (glyph, label) = hints[i];
-                // A hint that went away: what follows it moves up.
-                if (i + 1 < _footerSlots.Count && _footerSlots[i].Glyph != glyph && _footerSlots[i + 1].Glyph == glyph) RemoveFooterSlot(i);
-                if (i < _footerSlots.Count && _footerSlots[i].Glyph == glyph)
-                {
-                    if (_footerSlots[i].Label.Text != label) _footerSlots[i].Label.Text = label;
-                    continue;
-                }
-                var text = new TextBlock { Text = label, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center };
-                var hint = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                hint.Children.Add(PadPanel.Glyph(glyph));
-                hint.Children.Add(text);
-                // A new hint goes in before the one that is still there; otherwise it takes the place of the one that isn't.
-                bool insert = i < _footerSlots.Count && i + 1 < hints.Count && hints[i + 1].Item1 == _footerSlots[i].Glyph;
-                if (i < _footerSlots.Count && !insert) RemoveFooterSlot(i);
-                FooterHints.Children.Insert(i, hint);
-                _footerSlots.Insert(i, (glyph, text));
-            }
-            while (_footerSlots.Count > hints.Count) RemoveFooterSlot(_footerSlots.Count - 1);
+            t = Lap("footer:ink", t);
+            // Each tab switch brings another set of hints. A glyph that stays keeps its hint in the footer and only its
+            // words change; only glyphs that come or go take a hint out of the footer or put one in, as it was built
+            // (HintPool). Taking one out or putting one in made XAML lay out and draw that hint from the start.
+            var take = _footerHints.Take(hints);
+            t = Lap("footer:take", t);
+            PanelOrder.Match(_footerViews, take,
+                i => FooterHints.Children.RemoveAt(i), (i, hint) => FooterHints.Children.Insert(i, hint.View));
+            FrameProbe.AddWorkSince("footer:panel", t);
         }
 
-        private readonly List<(string Glyph, TextBlock Label)> _footerSlots = new();
-        private (Windows.UI.Color, Windows.UI.Color) _footerInk;
-
-        private void RemoveFooterSlot(int index)
+        private static FooterHint BuildFooterHint(string glyph, string label)
         {
-            FooterHints.Children.RemoveAt(index);
-            _footerSlots.RemoveAt(index);
+            var text = new TextBlock { Text = label, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center };
+            var hint = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            hint.Children.Add(PadPanel.Glyph(glyph));
+            hint.Children.Add(text);
+            return new FooterHint(hint, text);
+        }
+
+        /// <summary>Empty the footer and drop every hint built: the next update builds them again.</summary>
+        private void ForgetFooterHints()
+        {
+            FooterHints.Children.Clear();
+            _footerViews.Clear();
+            _footerHints.Clear();
         }
 
         // ── PlayStation faces ───────────────────────────────────────────
@@ -851,11 +942,11 @@ namespace Scarlett.Pages
             DispatcherQueue.TryEnqueue(() =>
             {
                 ApplyButtonFaces();
-                // The footer caches its hint glyphs by key, and a PlayStation "A" and an Xbox "A"
+                _blades?.RefreshGlyphs();
+                // The footer keeps its hints by glyph and words, and a PlayStation "A" and an Xbox "A"
                 // spell the same: rebuild it rather than compare again.
-                FooterHints.Children.Clear();
-                _footerSlots.Clear();
-                _footerKey = null;
+                ForgetFooterHints();
+                _footerShown.Clear();
                 UpdateFooter();
             });
         }

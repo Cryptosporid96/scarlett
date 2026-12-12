@@ -211,6 +211,10 @@
           "type": "string",
           "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
         },
+        "artWash": {
+          "type": "string",
+          "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+        },
         "surfaceSunken": {
           "type": "string",
           "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
@@ -756,6 +760,22 @@
           "minimum": 0
         },
         "keyPicker.gap": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shell.contentTop": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shell.contentBottom": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shell.bladeWidth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shell.bladeCurve": {
           "type": "number",
           "minimum": 0
         }

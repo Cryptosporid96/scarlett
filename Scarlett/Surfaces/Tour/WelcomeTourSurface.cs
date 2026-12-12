@@ -25,7 +25,10 @@ namespace Scarlett.Surfaces
         public required TextBlock WelcomeTourCount, WelcomeTourTitle, WelcomeTourBody;
         public required StackPanel TourPromptRow;
         public required Button WelcomeTourSkip;
-        public required FrameworkElement RowHost, OptionsButton, HeaderPower, TabStripHost, LibraryView, QrDock, QrStripRow;
+        public required FrameworkElement RowHost, OptionsButton, HeaderPower, LibraryView, QrDock, QrStripRow;
+
+        /// <summary>The tabs as the frame draws them now: the header's icons, or, with blades, the blade RB opens.</summary>
+        public required Func<FrameworkElement> TabsTarget;
     }
 
     /// <summary>
@@ -81,7 +84,7 @@ namespace Scarlett.Surfaces
         private FrameworkElement RowHost => _ui.RowHost;
         private FrameworkElement OptionsButton => _ui.OptionsButton;
         private FrameworkElement HeaderPower => _ui.HeaderPower;
-        private FrameworkElement TabStripHost => _ui.TabStripHost;
+        private FrameworkElement TabStripHost => _ui.TabsTarget();
         private FrameworkElement LibraryView => _ui.LibraryView;
         private FrameworkElement QrDock => _ui.QrDock;
         private FrameworkElement QrStripRow => _ui.QrStripRow;

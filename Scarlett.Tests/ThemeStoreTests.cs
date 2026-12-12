@@ -62,7 +62,7 @@ namespace Scarlett.Tests
             Assert.Equal("1.0.0-" + plan.Check.Files!.Hash[..8], folder);
             Assert.Empty(StagingFolders());
             Assert.True(File.Exists(Path.Combine(_root, ThemeStore.ThemesFolder, "example.midnight", folder, "templates", "card.json")));
-            Assert.Equal(new[] { "scarlett.default", "example.midnight" }, store.List().Select(t => t.Id));
+            Assert.Equal(new[] { "scarlett.default", "scarlett.blades", "example.midnight" }, store.List().Select(t => t.Id));
             Assert.Equal("Scarlett Default", store.List()[0].Name);
             Assert.True(store.List()[0].IsOfficial);
             var loaded = store.Load("example.midnight");
@@ -190,7 +190,7 @@ namespace Scarlett.Tests
             Assert.Equal(ThemeLoader.DefaultId, store.SelectedId);
             Assert.Null(store.Index.Selected);
             Assert.False(Directory.Exists(Path.Combine(_root, ThemeStore.ThemesFolder, "example.midnight")));
-            Assert.Equal(new[] { ThemeLoader.DefaultId }, store.List().Select(t => t.Id));
+            Assert.Equal(new[] { ThemeLoader.DefaultId, OfficialThemes.BladesId }, store.List().Select(t => t.Id));
             Assert.Equal(StoreResult.NotInstalled, store.Remove("example.midnight"));
         }
 
@@ -198,12 +198,20 @@ namespace Scarlett.Tests
         public void OfficialThemesAreAlwaysListedAndNeverRemoved()
         {
             var store = Store();
-            Assert.Equal(new[] { ThemeLoader.DefaultId }, store.List().Select(t => t.Id));
+            Assert.Equal(new[] { ThemeLoader.DefaultId, OfficialThemes.BladesId }, store.List().Select(t => t.Id));
+            Assert.All(store.List(), listing => Assert.True(listing.IsOfficial));
             Assert.Equal(StoreResult.Official, store.Remove(ThemeLoader.DefaultId));
+            Assert.Equal(StoreResult.Official, store.Remove(OfficialThemes.BladesId));
+            Assert.Equal(StoreResult.Official, store.RollBack(OfficialThemes.BladesId));
             Install(store, Theme(id: "example.aardvark"));
-            Assert.Equal(ThemeLoader.DefaultId, store.List()[0].Id);
+            Assert.Equal(new[] { ThemeLoader.DefaultId, OfficialThemes.BladesId, "example.aardvark" }, store.List().Select(t => t.Id));
             Assert.NotNull(store.Open(ThemeLoader.DefaultId));
             Assert.Empty(store.Load(ThemeLoader.DefaultId).Problems);
+            // Blades builds on Scarlett Default and loads clean; selecting it is kept, as an imported theme's is.
+            Assert.NotNull(store.Open(OfficialThemes.BladesId));
+            Assert.Empty(store.Load(OfficialThemes.BladesId).Problems);
+            Assert.Equal(StoreResult.Done, store.Select(OfficialThemes.BladesId));
+            Assert.Equal(OfficialThemes.BladesId, store.SelectedId);
         }
 
         // ── Selection ────────────────────────────────────────────────────────
@@ -269,7 +277,7 @@ namespace Scarlett.Tests
             var damaged = Store();
             Assert.Equal(IndexState.Corrupt, damaged.IndexState);
             Assert.Equal(ThemeLoader.DefaultId, damaged.SelectedId);
-            Assert.Equal(new[] { ThemeLoader.DefaultId }, damaged.List().Select(t => t.Id));
+            Assert.Equal(new[] { ThemeLoader.DefaultId, OfficialThemes.BladesId }, damaged.List().Select(t => t.Id));
             damaged.CleanUp();
             Assert.Single(VersionFolders("example.midnight"));
         }

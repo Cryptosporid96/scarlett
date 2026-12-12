@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Runtime.InteropServices.WindowsRuntime;
 
@@ -14,8 +15,7 @@ namespace Scarlett.Controls
     /// <summary>A blurred, darkened wash of game art behind a page, crossfading as the game changes.</summary>
     public sealed class AmbientBackdrop : Grid
     {
-        // Scrim over the art in the page colour (#16181A): light behind the header and feature, near-flat at the shelves.
-        private const byte PageR = 0x16, PageG = 0x18, PageB = 0x1A;
+        // Scrim over the art in the theme's artWash: light behind the header and feature, near-flat at the shelves.
         private const byte ScrimTop = 0x58, ScrimMid = 0x88, ScrimBottom = 0xF0;
         private const double ScrimMidOffset = 0.45;
         private const int CrossfadeMs = 500;
@@ -23,6 +23,7 @@ namespace Scarlett.Controls
         private const int SettleMs = 180;
 
         private readonly Image _a, _b;
+        private readonly GradientStop _top, _mid, _bottom;
         private bool _onA;
         private string? _shownPath, _pendingPath;
         private DispatcherQueueTimer? _timer;
@@ -32,24 +33,41 @@ namespace Scarlett.Controls
             IsHitTestVisible = false;
             _a = MakeImage();
             _b = MakeImage();
+            _top = new GradientStop { Offset = 0 };
+            _mid = new GradientStop { Offset = ScrimMidOffset };
+            _bottom = new GradientStop { Offset = 1 };
+            PaintScrim();
             var scrim = new Rectangle
             {
                 Fill = new LinearGradientBrush
                 {
                     StartPoint = new Windows.Foundation.Point(0, 0),
                     EndPoint = new Windows.Foundation.Point(0, 1),
-                    GradientStops =
-                    {
-                        new GradientStop { Color = ColorHelper.FromArgb(ScrimTop, PageR, PageG, PageB), Offset = 0 },
-                        new GradientStop { Color = ColorHelper.FromArgb(ScrimMid, PageR, PageG, PageB), Offset = ScrimMidOffset },
-                        new GradientStop { Color = ColorHelper.FromArgb(ScrimBottom, PageR, PageG, PageB), Offset = 1 },
-                    },
+                    GradientStops = { _top, _mid, _bottom },
                 },
             };
             Children.Add(_a);
             Children.Add(_b);
             Children.Add(scrim);
-            Unloaded += (_, _) => _timer?.Stop();
+            // The wash takes the colours in use whenever they change (the scrim may have been painted before a change).
+            Loaded += (_, _) =>
+            {
+                Palette.Changed += PaintScrim;
+                PaintScrim();
+            };
+            Unloaded += (_, _) =>
+            {
+                Palette.Changed -= PaintScrim;
+                _timer?.Stop();
+            };
+        }
+
+        private void PaintScrim()
+        {
+            var wash = Palette.ArtWash;
+            _top.Color = ColorHelper.FromArgb(ScrimTop, wash.R, wash.G, wash.B);
+            _mid.Color = ColorHelper.FromArgb(ScrimMid, wash.R, wash.G, wash.B);
+            _bottom.Color = ColorHelper.FromArgb(ScrimBottom, wash.R, wash.G, wash.B);
         }
 
         private static Image MakeImage() => new()

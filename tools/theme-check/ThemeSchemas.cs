@@ -444,6 +444,12 @@ namespace Scarlett.Authoring
             PropertyKind.Radius => Ref("radius"),
             PropertyKind.Duration => Ref("duration"),
             PropertyKind.Word => new JsonObject { ["enum"] = JsonList(property.Words!.ToArray()) },
+            PropertyKind.Words => new JsonObject
+            {
+                ["type"] = "array",
+                ["items"] = new JsonObject { ["enum"] = JsonList(property.Words!.ToArray()) },
+                ["uniqueItems"] = true,
+            },
             PropertyKind.Field => Ref("field"),
             PropertyKind.Text => new JsonObject { ["type"] = "string" },
             _ => throw new InvalidOperationException("No schema for the property kind " + property.Kind),
