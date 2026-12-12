@@ -295,6 +295,9 @@ namespace Scarlett.Surfaces
 
         void OpenSettings();
 
+        /// <summary>Settings opened at In game with its Arrange tabs page on top (Quick access's System tab): B goes back to In game.</summary>
+        void OpenQuickTabsSettings();
+
         /// <summary>
         /// The controller map for a game or app, as a panel; game null: the In games map (<paramref name="inGames"/>)
         /// or the Global map.

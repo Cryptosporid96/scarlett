@@ -27,6 +27,8 @@ namespace Scarlett.Pages
         /// <summary>The Storage rows, set to the games largest first by <see cref="OpenStorageToFreeSpace"/> (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private StorageSettingsRows? _storageSettings;
         private ExtensionsSettingsRows? _extensionsSettings;
+        /// <summary>The In game rows, which open the Arrange tabs page (made by <see cref="RegisterSettingsCategories"/>).</summary>
+        private InGameSettingsRows? _inGameSettings;
         /// <summary>The System rows, asked to look up the startup task when Settings opens (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private SystemSettingsRows? _systemSettings;
 
@@ -91,7 +93,8 @@ namespace Scarlett.Pages
             // Each category registers itself (Scarlett/Surfaces/Settings/Rows).
             var context = new SettingsRowsContext(this, this, _settings, _contributions);
             new HomeSettingsRows(context).Register();
-            new InGameSettingsRows(context).Register();
+            _inGameSettings = new InGameSettingsRows(context, _session.Plugins);
+            _inGameSettings.Register();
             new QuickResumeSettingsRows(context).Register();
             _sleepSettings = new SleepSettingsRows(context);
             _sleepSettings.Register();
@@ -223,6 +226,17 @@ namespace Scarlett.Pages
             DebugLogger.Log($"[Extensions] opened from outside: {System.IO.Path.GetFileName(path)}");
             OpenSettingsAt(new SettingsView.Position(SettingsViewModel.ExtensionsId, null, InCategory: true, new Dictionary<string, string>()));
             _extensionsSettings?.ImportFile(path);
+        }
+
+        /// <summary>
+        /// Settings → In game → Arrange tabs, from Quick access's System tab: Settings opens at In game (on its Arrange
+        /// tabs row) when it isn't open, and the page opens over it, so B goes back to In game.
+        /// </summary>
+        private void OpenQuickTabsSettings()
+        {
+            if (ActiveSettings == null)
+                OpenSettingsAt(new SettingsView.Position(SettingsViewModel.InGameId, L10n.Get("ArrangeTabs"), InCategory: true, new Dictionary<string, string>()));
+            _inGameSettings?.OpenTabsPage();
         }
 
         /// <summary>Settings → Free up space from Downloads: Storage, largest games first, on every drive.</summary>

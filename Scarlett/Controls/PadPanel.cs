@@ -183,6 +183,12 @@ namespace Scarlett.Controls
 
         public bool Handle(PadButton b)
         {
+            // A row picked up to be moved has every press until it is put down (B puts it back: PadList.RowHeld).
+            if (List.RowHeld)
+            {
+                List.Handle(b);
+                return true;
+            }
             if (ExtraInput?.Invoke(b) == true) return true;
             if (b == PadButton.B) { if (Back != null) Back(); else return false; return true; }
             return List.Handle(b);
