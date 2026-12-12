@@ -870,8 +870,9 @@ namespace Scarlett.Pages
                 if (SearchEditing && SearchKeyboardUp()) hints.Add(("B", L10n.Get("Done")));
                 else
                 {
-                    hints.Add(SearchEditing ? ("A", L10n.Get("Done")) : ("A", L10n.Get("Type")));
-                    hints.Add(("B", L10n.Get("BackToGames")));
+                    // Typing with the keyboard closed: A brings it back and B is Done.
+                    hints.Add(("A", L10n.Get("Type")));
+                    hints.Add(SearchEditing ? ("B", L10n.Get("Done")) : ("B", L10n.Get("BackToGames")));
                 }
             }
             else ShowingTab.AddHints(hints);
