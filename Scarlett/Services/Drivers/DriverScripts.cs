@@ -113,7 +113,9 @@ namespace Scarlett.Services.Drivers
             string? hold = holdFile == null ? "$null" : Quoted(holdFile);
             if (hold == null) return null;
             var first = items[0].Offer.Package;
-            string restoreName = items.Count == 1 ? $"Scarlett: before {Plain(first.Title)} {Plain(first.Version)}" : "Scarlett: before driver updates";
+            // The title and version are made plain here; the name keeps its colon, as a single install's did.
+            string? restoreName = Quoted(items.Count == 1 ? $"Scarlett: before {Plain(first.Title)} {Plain(first.Version)}" : "Scarlett: before driver updates");
+            if (restoreName == null) return null;
             var script = new StringBuilder(Folders(run)).Append(BatchFunctions(hold, restoreName));
             for (int i = 0; i < items.Count; i++)
             {
@@ -272,7 +274,7 @@ namespace Scarlett.Services.Drivers
         /// </summary>
         private static string BatchFunctions(string hold, string restoreName) => $$"""
             $hold = {{hold}}
-            $restoreName = {{Quoted(Plain(restoreName))}}
+            $restoreName = {{restoreName}}
             $script:item = 0
             $script:restored = $false
             function Mark([string]$line) { Add-Content -LiteralPath (Join-Path $results "$run.txt") -Value $line -Encoding UTF8 }
