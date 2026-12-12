@@ -7,7 +7,7 @@ namespace Scarlett.Services.Devices
     /// the controller's vibration strength, the fan (full speed, and curve presets on the Go S), the charge limit, the
     /// power button light and the APU's temperature, and Enhanced sleep: the power button (<see cref="LegionPowerButton"/>) and the gamepad
     /// switched off around sleep (<see cref="LegionControllerPower"/>); power limits are PowerService's (LegionPower), with
-    /// power levels of its own (<see cref="LegionPowerLevels"/>: Lenovo's modes by default).
+    /// power levels of its own (<see cref="LegionPowerLevels"/>: the watts of Lenovo's modes by default).
     /// </summary>
     internal sealed class LegionHandheld : IHandheld
     {

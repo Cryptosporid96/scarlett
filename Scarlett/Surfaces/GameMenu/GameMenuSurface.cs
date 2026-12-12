@@ -4283,13 +4283,11 @@ namespace Scarlett.Surfaces
                         if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal)
                         {
                             var fans = thermal.Choices;
-                            // While the device's own mode runs the fan (a Legion Go's level in one of Lenovo's modes) the row
-                            // says so and can't be changed; the choice comes back with it.
                             Segments(body, L10n.Get("FanMode"), fans.Select(x => L10n.Get(x.Key)).ToArray(),
-                                st => thermal.HeldReasonKey != null ? -1 : Array.FindIndex(fans, x => x.Id == thermal.Normalize(Str(Obj(st, "sys"), "fanMode"))),
+                                st => Array.FindIndex(fans, x => x.Id == thermal.Normalize(Str(Obj(st, "sys"), "fanMode"))),
                                 i => MenuSetFanMode(fans[i].Id),
-                                st => L10n.Get(thermal.HeldReasonKey != null ? thermal.HeldValueKey : thermal.KeyFor(Str(Obj(st, "sys"), "fanMode"))),
-                                L10n.Get(thermal.HeldReasonKey ?? thermal.DescriptionKey), enabled: _ => thermal.HeldReasonKey == null,
+                                st => L10n.Get(thermal.KeyFor(Str(Obj(st, "sys"), "fanMode"))),
+                                L10n.Get(thermal.DescriptionKey),
                                 shortOptions: fans.Select(x => L10n.Get(x.Id == FanProfiles.Automatic ? "AutomaticShort" : x.Key == "Performance" ? "PerformanceShort"
                                     : x.Key == "FanFullSpeed" ? "FanFullSpeedShort" : x.Key)).ToArray());
                         }

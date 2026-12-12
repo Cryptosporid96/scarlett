@@ -192,6 +192,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   reading, the whole device) stays well above it for 30 seconds, the Power card in the game menu says so and the log
   records the firmware's answers. The power draw rows are now named **Whole device draw** and show the limit beside
   it, so the device's draw is no longer read as the limit. Reported by Callum on Discord.
+- **Legion Go: power levels hold their watts.** Silent, Performance and Turbo ran in Lenovo's own Quiet, Balanced and
+  Performance modes, which let the APU boost well past the watts shown: "Silent 7 W" could draw 15 W, with spikes to
+  20 W, on a Legion Go 2. Every level now runs in Lenovo's Custom mode with its watts as the limit and no boost above
+  it, as on the ROG Ally; the Lenovo preset keeps the watts of Lenovo's modes (7, 15 and 20 W on the Legion Go 2).
+  Your fan mode now applies at every level, and the power button shows purple (its colour can't be set directly).
+  The check that says when the limit isn't holding now runs on the Legion Go line-up too. Reported by Callum on
+  Discord.
 
 ## 0.2.5 (2026-12-11)
 

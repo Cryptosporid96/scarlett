@@ -94,21 +94,8 @@ namespace Scarlett.Services.Devices
         {
             string choice = FanChoice;
             if (choice == LegionFanChoices.Automatic) return;
-            // In one of Lenovo's own modes the firmware runs the fan: the choice waits for Custom (LegionPower.FanAgain).
-            if (LegionPower.LenovoModeNow) { DebugLogger.Log($"[Legion] fan mode {choice} not written again ({why}): Lenovo's mode runs the fan"); return; }
             DebugLogger.Log($"[Legion] fan mode {choice} written again: {why}");
             ApplyFanNow(choice);
-        }
-
-        /// <summary>
-        /// A level now runs in one of Lenovo's own modes (<paramref name="mode"/>, for the log), whose firmware runs the
-        /// fan: full fan speed Scarlett turned on goes off. The choice itself is kept, and written again once a limit runs
-        /// in Custom. Called on the queue.
-        /// </summary>
-        internal static void LenovoRunsFan(string mode)
-        {
-            Load();
-            if (_fullWritten == true && Send("fanfull 0", $"full fan speed off: Lenovo's {mode} mode runs the fan")) Remember(full: false);
         }
 
         /// <summary>The 15 s check read full fan speed as <paramref name="full"/>: write the choice again if the firmware dropped it.</summary>

@@ -7895,7 +7895,7 @@ Menu · M    Exibir · V</value>
     <value>ASUS</value>
   </data>
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>Experimental. O que Silencioso, Desempenho e Turbo usam. Lenovo: os modos Silencioso, Equilibrado e Desempenho da própria Lenovo, com a ventoinha deles. ASUS: 13, 17 e 25 W, como no ROG Ally. Altere um nível abaixo para definir os watts dele. Os níveis da Lenovo também mudam a cor do botão liga/desliga; os da ASUS e os alterados mostram roxo.</value>
+    <value>Experimental. O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Cada nível fica exatamente nos seus watts, sem picos acima deles, no modo Personalizado da Lenovo com o seu modo de ventoinha. Altere um nível abaixo para definir os watts dele. O botão liga/desliga fica roxo.</value>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (alterado)</value>
@@ -7905,24 +7905,6 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="ResetPowerLevelsDescription" xml:space="preserve">
     <value>Volta todos os níveis aos watts da predefinição</value>
-  </data>
-  <data name="LegionLevelLenovoQuiet" xml:space="preserve">
-    <value>Usa o modo Silencioso da Lenovo</value>
-  </data>
-  <data name="LegionLevelLenovoBalanced" xml:space="preserve">
-    <value>Usa o modo Equilibrado da Lenovo</value>
-  </data>
-  <data name="LegionLevelLenovoPerformance" xml:space="preserve">
-    <value>Usa o modo Desempenho da Lenovo</value>
-  </data>
-  <data name="LegionLevelCustom" xml:space="preserve">
-    <value>Usa o modo Personalizado da Lenovo com estes watts</value>
-  </data>
-  <data name="LegionFanSetByLenovo" xml:space="preserve">
-    <value>Definido pela Lenovo</value>
-  </data>
-  <data name="LegionFanSetByLenovoNote" xml:space="preserve">
-    <value>O modo da Lenovo para este nível de energia controla a ventoinha. Seu modo da ventoinha volta quando um nível usa os próprios watts.</value>
   </data>
   <data name="PowerButtonLight" xml:space="preserve">
     <value>Luz do botão liga/desliga</value>
@@ -8181,16 +8163,13 @@ Menu · M    Exibir · V</value>
     <value>O que Silencioso, Desempenho e Turbo usam no menu no jogo, no Command Center e com LT / RT. Experimental.</value>
   </data>
   <data name="LegionPowerLevelsLenovoChoice" xml:space="preserve">
-    <value>Os próprios modos Silencioso, Equilibrado e Desempenho da Lenovo, como no Legion Space.</value>
+    <value>Os watts dos próprios modos Silencioso, Equilibrado e Desempenho da Lenovo.</value>
   </data>
   <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
     <value>13, 17 e 25 W, como no ROG Ally.</value>
   </data>
-  <data name="LegionPowerLevelsLenovoPreview" xml:space="preserve">
-    <value>O firmware da Lenovo controla a ventoinha em cada modo, e a cor do botão liga/desliga mostra o modo, como com o Legion Space.</value>
-  </data>
-  <data name="LegionPowerLevelsAsusPreview" xml:space="preserve">
-    <value>Funcionam no modo Personalizado da Lenovo com os watts do Scarlett. O botão liga/desliga fica roxo.</value>
+  <data name="LegionPowerLevelsPreview" xml:space="preserve">
+    <value>Cada nível fica exatamente nestes watts, sem picos acima deles, no modo Personalizado da Lenovo com o seu modo de ventoinha. O botão liga/desliga fica roxo.</value>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
     <value>Você pode mudar isso depois, e definir os watts de cada nível, em {0}.</value>

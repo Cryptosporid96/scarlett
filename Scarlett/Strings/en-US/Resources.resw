@@ -7969,15 +7969,15 @@
   </data>
   <data name="PowerLevelsLenovo" xml:space="preserve">
     <value>Lenovo</value>
-    <comment>PerformanceSettingsRows.cs — the Power levels preset that uses Lenovo's own modes (brand name)</comment>
+    <comment>PerformanceSettingsRows.cs — the Power levels preset with the watts of Lenovo's own modes (brand name)</comment>
   </data>
   <data name="PowerLevelsAsus" xml:space="preserve">
     <value>ASUS</value>
     <comment>PerformanceSettingsRows.cs — the Power levels preset that uses the ROG Ally's 13 / 17 / 25 W (brand name)</comment>
   </data>
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>Experimental. What Silent, Performance and Turbo use. Lenovo: Lenovo's own Quiet, Balanced and Performance modes, with their fan. ASUS: 13, 17 and 25 W, as on the ROG Ally. Change a level below to set its watts. Lenovo's levels also set the power button's colour; ASUS levels and changed ones show purple.</value>
-    <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names</comment>
+    <value>Experimental. What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. Each level holds exactly its watts, with no boost above them, in Lenovo's Custom mode with your fan mode. Change a level below to set its watts. The power button shows purple.</value>
+    <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (changed)</value>
@@ -7990,30 +7990,6 @@
   <data name="ResetPowerLevelsDescription" xml:space="preserve">
     <value>Puts every level back to the preset's watts</value>
     <comment>PerformanceSettingsRows.cs — line under ResetPowerLevelsTo0</comment>
-  </data>
-  <data name="LegionLevelLenovoQuiet" xml:space="preserve">
-    <value>Uses Lenovo's Quiet mode</value>
-    <comment>LegionPowerLevels.cs — quiet line under a power level's row: it runs as Lenovo's Quiet mode</comment>
-  </data>
-  <data name="LegionLevelLenovoBalanced" xml:space="preserve">
-    <value>Uses Lenovo's Balanced mode</value>
-    <comment>LegionPowerLevels.cs — quiet line under a power level's row: it runs as Lenovo's Balanced mode</comment>
-  </data>
-  <data name="LegionLevelLenovoPerformance" xml:space="preserve">
-    <value>Uses Lenovo's Performance mode</value>
-    <comment>LegionPowerLevels.cs — quiet line under a power level's row: it runs as Lenovo's Performance mode</comment>
-  </data>
-  <data name="LegionLevelCustom" xml:space="preserve">
-    <value>Uses Lenovo's Custom mode at these watts</value>
-    <comment>LegionPowerLevels.cs — quiet line under a power level's row: it runs in Lenovo's Custom mode with Scarlett's watts</comment>
-  </data>
-  <data name="LegionFanSetByLenovo" xml:space="preserve">
-    <value>Set by Lenovo</value>
-    <comment>LegionThermal.cs — short value of the Fan mode row and tile while a power level runs in one of Lenovo's modes</comment>
-  </data>
-  <data name="LegionFanSetByLenovoNote" xml:space="preserve">
-    <value>Lenovo's mode for this power level runs the fan. Your fan mode comes back when a level uses its own watts.</value>
-    <comment>LegionThermal.cs — why Fan mode can't be changed while a power level runs in one of Lenovo's modes</comment>
   </data>
   <data name="PowerButtonLight" xml:space="preserve">
     <value>Power button light</value>
@@ -8296,19 +8272,15 @@
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsLenovoChoice" xml:space="preserve">
-    <value>Lenovo's own Quiet, Balanced and Performance modes, as in Legion Space.</value>
+    <value>The watts of Lenovo's own Quiet, Balanced and Performance modes.</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
     <value>13, 17 and 25 W, as on the ROG Ally.</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
-  <data name="LegionPowerLevelsLenovoPreview" xml:space="preserve">
-    <value>Lenovo's firmware runs the fan for each mode, and the power button's colour shows the mode, as with Legion Space.</value>
-    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
-  </data>
-  <data name="LegionPowerLevelsAsusPreview" xml:space="preserve">
-    <value>These run in Lenovo's Custom mode at Scarlett's watts. The power button shows purple.</value>
+  <data name="LegionPowerLevelsPreview" xml:space="preserve">
+    <value>Each level holds exactly these watts, with no boost above them, in Lenovo's Custom mode with your fan mode. The power button shows purple.</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">

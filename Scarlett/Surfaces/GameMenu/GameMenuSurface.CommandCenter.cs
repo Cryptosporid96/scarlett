@@ -207,10 +207,8 @@ namespace Scarlett.Surfaces
                 GameMenuViewModel.PowerDrawTile => new("", L10n.Get("PowerDrawNow"), st => Num(Obj(st, "m"), "draw") is double draw ? $"{draw:0.0} W" : "—", ("14.2 W", null)),
                 GameMenuViewModel.CpuBoostTile => new("", L10n.Get("CpuBoost"), st => Bool(Obj(st, "sys"), "boost") is bool b ? OnOff(b) : "—", (OnOff(true), null),
                     Enabled: st => Bool(Obj(st, "sys"), "boost") != null, Toggle: MenuToggleCpuBoost),
-                // While the device's own mode runs the fan (HeldReasonKey: a Legion Go's level in one of Lenovo's modes), it says so and can't be changed.
-                GameMenuViewModel.FanModeTile => new("", L10n.Get("FanMode"), st => Services.Devices.Handheld.Current.Thermal is { HeldReasonKey: not null } held ? L10n.Get(held.HeldValueKey)
-                    : L10n.Get(Services.Devices.Handheld.Current.Thermal?.KeyFor(Str(Obj(st, "sys"), "fanMode")) ?? FanProfiles.KeyFor(Str(Obj(st, "sys"), "fanMode"))), (L10n.Get("Automatic"), null),
-                    Enabled: _ => Services.Devices.Handheld.Current.Thermal?.HeldReasonKey == null, Toggle: MenuCycleFanMode),
+                GameMenuViewModel.FanModeTile => new("", L10n.Get("FanMode"), st => L10n.Get(Services.Devices.Handheld.Current.Thermal?.KeyFor(Str(Obj(st, "sys"), "fanMode")) ?? FanProfiles.KeyFor(Str(Obj(st, "sys"), "fanMode"))), (L10n.Get("Automatic"), null),
+                    Toggle: MenuCycleFanMode),
                 GameMenuViewModel.ChargeLimitTile => new("", L10n.Get("ChargeLimit"), MenuChargeLimitLabel, ("80%", null), Toggle: MenuCycleChargeLimit),
                 GameMenuViewModel.OverlayPositionTile => new("", L10n.Get("OverlayPosition"), MenuOverlayPositionName, (L10n.Get("TopRight"), null),
                     Enabled: MenuOverlayShowing, Toggle: MenuPickOverlayPosition),
