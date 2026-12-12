@@ -190,7 +190,7 @@ namespace Scarlett.Surfaces
                 {
                     hints.Add(("↑↓", L10n.Get("Move")));
                     hints.Add(("A", L10n.Get("PutDown")));
-                    hints.Add(("B", L10n.Get("PutBack")));
+                    hints.Add(("B", L10n.Get("TabPutBack")));
                 }
                 else
                 {

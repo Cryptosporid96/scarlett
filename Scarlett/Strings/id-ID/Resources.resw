@@ -8491,7 +8491,7 @@
     <value>Letakkan</value>
     <comment>Settings → In game → Arrange tabs — A hint while a tab is picked up: leave it where it is now</comment>
   </data>
-  <data name="PutBack" xml:space="preserve">
+  <data name="TabPutBack" xml:space="preserve">
     <value>Kembalikan</value>
     <comment>Settings → In game → Arrange tabs — B hint while a tab is picked up: return it where it was</comment>
   </data>
