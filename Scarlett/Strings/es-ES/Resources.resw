@@ -301,8 +301,6 @@
   <data name="OpenOptionsForThisGame" xml:space="preserve"><value>Abrir opciones de este juego</value></data>
   <data name="OpenSystem" xml:space="preserve"><value>Abrir el menú</value></data>
   <data name="OpenTheReleaseNotesOnGitHub" xml:space="preserve"><value>Abre las notas de la versión en GitHub.</value></data>
-  <data name="WindowsAndAsusDriverUpdates" xml:space="preserve"><value>Actualizaciones de Windows y de controladores ASUS</value></data>
-  <data name="WindowsAndAsusDriverUpdatesDescription" xml:space="preserve"><value>Busca e instala desde Scarlett las actualizaciones de Windows y los controladores y firmware de ASUS. Hasta entonces, usa Windows Update y Armoury Crate o MyASUS.</value></data>
   <data name="OpenXboxApp" xml:space="preserve"><value>Abrir la app de Xbox</value></data>
   <data name="OpenXboxAppDescription" xml:space="preserve"><value>Gestiona la cuenta de Xbox que usan tus juegos de Xbox y Game Pass.</value></data>
   <data name="OpenXboxModeSettings" xml:space="preserve"><value>Abrir ajustes del modo Xbox</value></data>

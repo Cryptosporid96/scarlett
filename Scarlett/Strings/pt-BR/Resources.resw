@@ -1169,14 +1169,6 @@
     <value>Abre as notas da versão no GitHub.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="WindowsAndAsusDriverUpdates" xml:space="preserve">
-    <value>Atualizações do Windows e de drivers ASUS</value>
-    <comment>ShellPage.SettingsRows.cs: a row in Settings → Updates and about on a ROG Ally, shown as "Coming soon"</comment>
-  </data>
-  <data name="WindowsAndAsusDriverUpdatesDescription" xml:space="preserve">
-    <value>Verifique e instale atualizações do Windows e drivers e firmware da ASUS pelo Scarlett. Até lá, use o Windows Update e o Armoury Crate ou MyASUS.</value>
-    <comment>ShellPage.SettingsRows.cs</comment>
-  </data>
   <data name="OpenXboxApp" xml:space="preserve">
     <value>Abrir app Xbox</value>
     <comment>ShellPage.Settings.cs</comment>

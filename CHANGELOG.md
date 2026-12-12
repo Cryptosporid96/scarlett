@@ -13,6 +13,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Crate: **Settings → Performance → Video memory** lists Auto and the sizes the device itself offers, with what is in
   use now. A new size applies after a restart, so Scarlett offers to restart the device right away and says which
   running or Quick Resume games would close. Requested by King26 on Discord.
+- **Driver updates on the ROG Ally and Legion Go.** Settings → Updates and about → Drivers replaces the "Coming soon"
+  row. Once a day Scarlett compares the handheld's drivers with its maker's own list (ASUS for an Ally, Lenovo for a
+  Legion Go: graphics, chipset, Wi-Fi, Bluetooth and audio) and with the drivers Windows Update offers, and tells you
+  about each newer one with a message and the dot on Settings. Nothing installs until you choose it, with one
+  administrator approval each, and only while no game is running or frozen in Quick Resume and the handheld is on the
+  charger with at least 30% battery. Each driver must come from the maker's own site, match the maker's checksum and
+  carry its signature, checked once when it downloads and again just before it runs. Before installing, Scarlett makes
+  a restore point and keeps the driver it replaces, which **Put back** reinstalls. Scarlett never restarts by itself:
+  it asks, and you can restart later. A newer BIOS is listed with a link to the maker's site, never installed.
 - **Desktop controls in the Start menu.** Desktop controls switched fully off the moment Start opened (Windows drives
   Start with the controller itself), so the pointer froze. Over Start, Search and the notification centre the
   pointer and the mouse buttons now keep working, while the D-pad, A, B and the left stick are left to Windows, so

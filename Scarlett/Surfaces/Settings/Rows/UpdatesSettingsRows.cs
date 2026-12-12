@@ -18,7 +18,7 @@ namespace Scarlett.Surfaces
     /// Settings → Updates and about: the version and updates, then about Scarlett, a group of rows each. The update check,
     /// repair and the tour are the shell's; the recent log is a page of its own here.
     /// </summary>
-    internal sealed class UpdatesSettingsRows : SettingsRowsBase
+    internal sealed partial class UpdatesSettingsRows : SettingsRowsBase
     {
         public UpdatesSettingsRows(SettingsRowsContext context) : base(context) { }
 
@@ -30,7 +30,7 @@ namespace Scarlett.Surfaces
             AddRows("updates.about", SettingsViewModel.UpdatesId, 100, AboutRows);
         }
 
-        /// <summary>The version, updates, and driver updates on an Ally (updates).</summary>
+        /// <summary>The version, updates, and the handheld's drivers on an Ally or a Legion Go (updates).</summary>
         private PadRow[] UpdateRows()
         {
             var d = SettingsStore.Data;
@@ -49,7 +49,7 @@ namespace Scarlett.Surfaces
                     IsOn = () => d.AutoUpdate, Adjust = dir => { d.AutoUpdate = !d.AutoUpdate; Saved(nameof(d.AutoUpdate)); } },
                 new() { Label = L10n.Get("WhatSNew"), Glyph = "", Detail = L10n.Get("OpenTheReleaseNotesOnGitHub"),
                     Invoke = () => Host.OpenUri(UpdateCheck.ReleasesPage) },
-                .. DriverUpdateRows(),
+                .. DriverRows(),
             ];
         }
 
@@ -90,16 +90,6 @@ namespace Scarlett.Surfaces
             panel.List.SetRows(rows);
             Settings.OpenPage(panel, L10n.Get("RecentLog"), wide: true);
         }
-
-        /// <summary>
-        /// Announced, not built yet: Windows updates and ASUS's drivers and firmware from Scarlett, which today need
-        /// Windows Update and Armoury Crate or MyASUS. Only on an Ally: the row names ASUS.
-        /// </summary>
-        private static PadRow[] DriverUpdateRows() => AllyModel.Current == null ? Array.Empty<PadRow>() : new PadRow[]
-        {
-            new() { Label = L10n.Get("WindowsAndAsusDriverUpdates"), Glyph = "\uE896", Fact = true,
-                Detail = L10n.Get("WindowsAndAsusDriverUpdatesDescription"), Value = () => L10n.Get("ComingSoon") },
-        };
 
         /// <summary>"0.1.10 · Up to date".</summary>
         private static string UpdatesSummary() => $"{AppVersion} · {UpdateCheck.StatusText}";

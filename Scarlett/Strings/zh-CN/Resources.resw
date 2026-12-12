@@ -1173,14 +1173,6 @@
     <value>在 GitHub 上打开发行说明。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="WindowsAndAsusDriverUpdates" xml:space="preserve">
-    <value>Windows 和 ASUS 驱动更新</value>
-    <comment>ShellPage.SettingsRows.cs: a row in Settings → Updates and about on a ROG Ally, shown as "Coming soon"</comment>
-  </data>
-  <data name="WindowsAndAsusDriverUpdatesDescription" xml:space="preserve">
-    <value>在 Scarlett 中检查并安装 Windows 更新以及 ASUS 驱动和固件。在此之前，请使用 Windows 更新和 Armoury Crate 或 MyASUS。</value>
-    <comment>ShellPage.SettingsRows.cs</comment>
-  </data>
   <data name="OpenXboxApp" xml:space="preserve">
     <value>打开 Xbox 应用</value>
     <comment>ShellPage.Settings.cs</comment>

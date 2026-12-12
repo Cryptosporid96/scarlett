@@ -357,6 +357,9 @@ namespace Scarlett.Pages
             _updateTimer.Tick += (_, _) => _ = AnnounceUpdateAsync();
             _updateTimer.Start();
             Lifetime.Defer(_updateTimer.Stop, "the update timer");
+            Action driversChanged = () => DispatcherQueue.TryEnqueue(UpdateUpdateDot);
+            Services.Drivers.DriverUpdates.Changed += driversChanged;
+            Lifetime.Defer(() => Services.Drivers.DriverUpdates.Changed -= driversChanged, "the driver list");
 
             _clock.Tick += (_, _) => { UpdateStatus(); _gameOptions.OfferArtworkRefresh(); };
             Lifetime.Defer(_clock.Stop, "the clock");
@@ -461,9 +464,10 @@ namespace Scarlett.Pages
             AvatarText.Text = user.Length > 0 ? user[..1].ToUpperInvariant() : "?";
         }
 
-        /// <summary>The dot on Settings while a new version is out (unless update messages are off).</summary>
+        /// <summary>The dot on Settings while a new version or a newer driver is out (unless update messages are off).</summary>
         private void UpdateUpdateDot() =>
-            UpdateDot.Visibility = SettingsStore.Data.UpdateNotify && UpdateCheck.Status == UpdateCheck.State.Available ? Visibility.Visible : Visibility.Collapsed;
+            UpdateDot.Visibility = SettingsStore.Data.UpdateNotify
+                && (UpdateCheck.Status == UpdateCheck.State.Available || Services.Drivers.DriverUpdates.Offers.Count > 0) ? Visibility.Visible : Visibility.Collapsed;
 
         /// <summary>
         /// Checks for a new version (GitHub is asked at most every 6 hours). Automatic updates install it when it's a
@@ -471,6 +475,7 @@ namespace Scarlett.Pages
         /// </summary>
         private async Task AnnounceUpdateAsync()
         {
+            _ = AnnounceDriversAsync();
             var state = await UpdateCheck.CheckAsync();
             UpdateUpdateDot();
             ActiveSettings?.Refresh();
@@ -487,6 +492,28 @@ namespace Scarlett.Pages
             ShowToast(SettingsStore.Data.AutoUpdate
                 ? L10n.Format("UpdateAvailableInstallsOnHome", release.Version)
                 : L10n.Format("UpdateAvailableInSettings", release.Version));
+        }
+
+        /// <summary>
+        /// Checks the handheld's drivers (at most once a day, on an Ally or a Legion Go) and mentions each newer one once,
+        /// with the dot on Settings until it is installed. Installing is always chosen in Settings → Updates and about → Drivers.
+        /// </summary>
+        private async Task AnnounceDriversAsync()
+        {
+            // Not while a game runs: the Windows Update scan is heavy. The next hourly tick checks instead.
+            if (!Services.Drivers.DriverUpdates.Supported || PowerService.ForegroundGame != null) return;
+            await Services.Drivers.DriverUpdates.CheckAsync();
+            UpdateUpdateDot();
+            ActiveSettings?.Refresh();
+            var d = SettingsStore.Data;
+            var fresh = Services.Drivers.DriverUpdates.Offers.Where(o => !d.DriversAnnounced.Contains(o.Key)).ToList();
+            if (fresh.Count == 0) return;
+            d.DriversAnnounced = d.DriversAnnounced.Concat(fresh.Select(o => o.Key)).TakeLast(50).ToList();
+            SettingsStore.Save();
+            if (!d.UpdateNotify) return;
+            ShowToast(fresh.Count == 1
+                ? L10n.Format("DriverUpdateAvailable0", fresh[0].Package.Title)
+                : L10n.Format("DriverUpdatesAvailable0", fresh.Count));
         }
 
         /// <summary>Automatic updates close Scarlett: only on Home, with nothing open and no game running.</summary>
