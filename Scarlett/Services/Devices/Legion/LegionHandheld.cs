@@ -27,6 +27,7 @@ namespace Scarlett.Services.Devices
         public string? OemSoftware => "Legion Space";
         public IThermalControl? Thermal { get; }
         public IChargeLimit? ChargeLimit { get; } = new LegionChargeLimit();
+        public IGraphicsMemory? GraphicsMemory => null;
         public ISensorReadings? Sensors { get; }
         public IControllerPower? ControllerPower => LegionControllerPower.For(_model);
         public IPowerButton? PowerButton => LegionPowerButton.For(_model);

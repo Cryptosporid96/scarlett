@@ -8975,4 +8975,40 @@
     <value>Armoury Crate can't start while Scarlett controls performance. To use it, choose Armoury Crate in Scarlett's Settings → Performance → Performance control.</value>
     <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
   </data>
+  <data name="VideoMemory" xml:space="preserve">
+    <value>Video memory</value>
+    <comment>Settings → Performance — row label, and the section heading where Scarlett can't set power (memory set aside for the graphics)</comment>
+  </data>
+  <data name="VideoMemoryDescription" xml:space="preserve">
+    <value>Memory set aside for the graphics. More helps games that need a lot of video memory; less leaves more for Windows and your apps. A change applies after a restart.</value>
+    <comment>Settings → Performance — under VideoMemory</comment>
+  </data>
+  <data name="VideoMemoryAuto" xml:space="preserve">
+    <value>Auto</value>
+    <comment>Settings → Performance — the video memory option where the device chooses the size itself</comment>
+  </data>
+  <data name="VideoMemoryInUseNow0" xml:space="preserve">
+    <value>In use now: {0}</value>
+    <comment>Settings → Performance — quiet line under VideoMemory; {0} is a size such as "4 GB"</comment>
+  </data>
+  <data name="VideoMemoryAppliesAfterRestart" xml:space="preserve">
+    <value>Applies after restart</value>
+    <comment>Settings → Performance — quiet line under VideoMemory when the size chosen isn't the one in use yet</comment>
+  </data>
+  <data name="VideoMemoryNotChanged" xml:space="preserve">
+    <value>The device didn’t take the new video memory size.</value>
+    <comment>Settings → Performance — error notification when the firmware refused the size</comment>
+  </data>
+  <data name="VideoMemoryRestartQuestion0" xml:space="preserve">
+    <value>Restart now to use {0} of video memory?</value>
+    <comment>Settings → Performance — asked after a size was set; {0} is a size such as "6 GB"</comment>
+  </data>
+  <data name="VideoMemoryRestartAutoQuestion" xml:space="preserve">
+    <value>Restart now so the device sets its video memory itself (Auto)?</value>
+    <comment>Settings → Performance — asked after Auto was set</comment>
+  </data>
+  <data name="GamesCloseWithoutSaving0" xml:space="preserve">
+    <value>{0} close without saving. Anything since your last save is lost.</value>
+    <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
+  </data>
 </root>

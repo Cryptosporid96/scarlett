@@ -21,6 +21,8 @@ namespace Scarlett.Services.Devices
         IThermalControl? Thermal { get; }
         /// <summary>A battery charge limit Scarlett can set.</summary>
         IChargeLimit? ChargeLimit { get; }
+        /// <summary>The memory the firmware sets aside for the graphics, chosen in Settings; it applies after a restart.</summary>
+        IGraphicsMemory? GraphicsMemory { get; }
         /// <summary>Temperatures and fan speed, for the Command Center widget.</summary>
         ISensorReadings? Sensors { get; }
         /// <summary>The built-in controller switched off and on around sleep and download mode.</summary>

@@ -60,6 +60,7 @@ namespace Scarlett.Services.Devices
         public string? OemSoftware => null;
         public IThermalControl? Thermal => null;
         public IChargeLimit? ChargeLimit => null;
+        public IGraphicsMemory? GraphicsMemory => null;
         public ISensorReadings? Sensors => AsusAcpiSensors.Instance;
         public IControllerPower? ControllerPower => null;
         public IPowerButton? PowerButton => null;

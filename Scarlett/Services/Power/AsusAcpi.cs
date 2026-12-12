@@ -58,7 +58,11 @@ namespace Scarlett.Services.Power
             }
         }
 
-        private static int? Call(uint method, byte[] args)
+        private static int? Call(uint method, byte[] args) =>
+            Ioctl(method, args, 16) is { } output ? BitConverter.ToInt32(output, 0) : null;
+
+        /// <summary>One call to the driver: the answer as it came, <paramref name="outputLength"/> bytes, or null when the call failed.</summary>
+        private static byte[]? Ioctl(uint method, byte[] args, int outputLength)
         {
             var h = Open();
             if (h == IntPtr.Zero) return null;
@@ -66,7 +70,7 @@ namespace Scarlett.Services.Power
             BitConverter.GetBytes(method).CopyTo(buf, 0);
             BitConverter.GetBytes((uint)args.Length).CopyTo(buf, 4);
             args.CopyTo(buf, 8);
-            var output = new byte[16];
+            var output = new byte[outputLength];
             lock (Lock)
             {
                 if (!DeviceIoControl(h, ControlCode, buf, (uint)buf.Length, output, (uint)output.Length, out _, IntPtr.Zero))
@@ -75,10 +79,22 @@ namespace Scarlett.Services.Power
                     return null;
                 }
             }
-            return BitConverter.ToInt32(output, 0);
+            return output;
         }
 
         public static int? Get(uint device) => Call(DSTS, BitConverter.GetBytes(device));
+
+        /// <summary>
+        /// Read a setting whose answer is longer than one number (the video memory sizes a newer Ally's firmware lists):
+        /// the device id followed by <paramref name="zeroBytes"/> zero bytes, answered in <paramref name="answerLength"/>
+        /// bytes. Null when the call itself failed.
+        /// </summary>
+        public static byte[]? GetLong(uint device, int zeroBytes, int answerLength)
+        {
+            var args = new byte[4 + zeroBytes];
+            BitConverter.GetBytes(device).CopyTo(args, 0);
+            return Ioctl(DSTS, args, answerLength);
+        }
 
         public static bool IsPresent(uint device) => Get(device) is int v && (v & 0x00010000) != 0;
 
@@ -87,6 +103,12 @@ namespace Scarlett.Services.Power
         /// <summary>Write a value and return the firmware's answer (1 = accepted), or null when the call itself failed.</summary>
         public static int? Write(uint device, int value)
         {
+            // Some values of the older video memory setting can leave the device needing a hard reset: never sent.
+            if (!AsusVideoMemory.MayWrite(device, value))
+            {
+                DebugLogger.Log($"[ACPI] set 0x{device:X8} = 0x{value:X} refused: not a video memory size the firmware takes safely");
+                return null;
+            }
             var args = new byte[8];
             BitConverter.GetBytes(device).CopyTo(args, 0);
             BitConverter.GetBytes(value).CopyTo(args, 4);
