@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The Xbox button lights up on the ROG Xbox Ally X20 with Scarlett in control.** Its light is switched on by
+  Armoury Crate each time the handheld starts or wakes, so with Scarlett in control of the device it stayed dark.
+  Scarlett now switches it on at those moments itself, and turns it off with the screen in download mode. To keep it
+  off, turn off **Settings → System → Xbox button light**. Reported by Callum on Discord.
 - **Themes, first part: Settings → Extensions.** A Themes page lists Scarlett Default and any theme you import from a
   `.scarlett-theme` file (through Scarlett's own file browser, so it works with a controller, or by opening the file).
   Each theme shows its version, who made it and any problems it has, with **Apply**,

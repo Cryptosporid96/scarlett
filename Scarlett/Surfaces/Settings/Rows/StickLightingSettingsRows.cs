@@ -97,6 +97,19 @@ namespace Scarlett.Surfaces
                         Invoke = () => Host.OpenUri(DynamicLightingSettings) });
                     break;
             }
+            var xboxButton = new List<PadRow>();
+            if (XboxButtonLight.Supported)
+                // The X20's Xbox button has a light of its own, which only stays on while something keeps sending it.
+                xboxButton.Add(new PadRow { Label = L10n.Get("XboxButtonLight"), Glyph = "\uE7FC",
+                    Detail = L10n.Get("XboxButtonLightDescription"),
+                    Blocked = StickLightingBlocked,
+                    IsOn = () => XboxButtonLight.On,
+                    Adjust = _ =>
+                    {
+                        d.XboxButtonLight = !XboxButtonLight.On;
+                        SettingsStore.Save();
+                        XboxButtonLight.Changed();
+                    } });
             return
             [
                 PadRow.Section(L10n.Get("StickLighting")),
@@ -152,6 +165,7 @@ namespace Scarlett.Surfaces
                     Preview = () => StickLightingPicture(Shown()),
                     PreviewOption = i => { var lighting = Shown().Copy(); lighting.Effect = effects[i].Id; return StickLightingPicture(lighting); } },
                 .. dynamicLighting,
+                .. xboxButton,
             ];
         }
 

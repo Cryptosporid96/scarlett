@@ -113,6 +113,9 @@ namespace Scarlett.Models
         /// <summary>The Ally's stick lighting (AllyLighting). Null until the user changes it: Scarlett leaves the lights alone till then.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public StickLighting? StickLighting { get; set; }
+        /// <summary>The Xbox button's light on the ROG Xbox Ally X20 (XboxButtonLight). Null: on, as the device comes.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? XboxButtonLight { get; set; }
         /// <summary>
         /// On an Ally whose stick lights are a Windows Dynamic Lighting device: how Scarlett sets them, an id from
         /// StickLightingLamps (ModeController, ModeWindows). Null: the default, on the controller.
