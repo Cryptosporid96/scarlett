@@ -233,6 +233,12 @@ namespace Scarlett.Surfaces
         /// <summary>A press while the game page is the loading screen (B cancels; Y and A answer what a launcher shows).</summary>
         void LoadingScreenInput(PadButton button);
 
+        /// <summary>
+        /// Quick access open over the loading screen stays above it each time the launch raises the loading screen again
+        /// (LaunchSurface keeps it over launchers); nothing while Quick access is closed.
+        /// </summary>
+        void KeepQuickMenuOnTop();
+
         /// <summary>Closes the panel on top.</summary>
         void ClosePanel();
 

@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quick access on the loading screen.** Pressing the Quick access button while a game was loading did nothing
+  until the game's window was up. Quick access now opens over the loading screen, with Home's tabs; the game goes on
+  starting underneath, and the card gets out of the way when the game takes over. The full in-game menu still waits
+  for the game's window.
 - **Quick access shows four tabs at a time.** With more tabs than that (plugin tabs after the built-in ones), the tab
   bar moves along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way; a tap
   on a chevron moves one tab. Plugins can now add up to six tabs in all.
