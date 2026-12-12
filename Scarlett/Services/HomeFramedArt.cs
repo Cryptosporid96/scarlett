@@ -31,6 +31,15 @@ namespace Scarlett.Services
         /// <summary>How long a new game's art waits for its tint colour before fading in without it (it is sampled once per file).</summary>
         internal const int TintWaitMs = 250;
 
+        /// <summary>
+        /// The opacity a new game's slide waits at while its picture loads: XAML draws (and so decodes) nothing at 0, and
+        /// this little dark over the last game's art can't be seen.
+        /// </summary>
+        internal const double PrimedOpacity = 0.01;
+
+        /// <summary>How long a new game's picture is drawn (just visible) before its slide fades in: a 1920-wide decode's time.</summary>
+        internal const int DrawWaitMs = 60;
+
         /// <summary>The longest a new game's picture is waited for (opened) before its slide fades in anyway.</summary>
         internal const int DecodeWaitMs = 1500;
         /// <summary>The tint fades out by this far down Home.</summary>

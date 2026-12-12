@@ -157,10 +157,13 @@ namespace Scarlett.Surfaces
 
             long asked = System.Diagnostics.Stopwatch.GetTimestamp();
             var tone = ArtTones.GetAsync(path); // sampled off the UI thread, once per file
-            // The picture is opened while the slide is hidden, and the fade waits for frames drawn with it in place: a
-            // slide faded in as soon as its picture was "opened" showed its dark background without the art for its first
-            // frames, a dark wash over the last game. (A picture decoded by hand into a SoftwareBitmapSource ended Scarlett
-            // inside XAML on the Go 2, so it's a BitmapImage, as before.) Never waited on for long.
+            // The picture is opened and drawn before the fade: XAML doesn't draw an element at opacity 0, and it decodes a
+            // picture (at its decode size) only when it first draws it, so a slide faded in from 0 showed its dark
+            // background without the art for its first frames, a dark flash over the last game. The slide waits just
+            // visible (PrimedOpacity, too faint to see over the last game) so the art is drawn, and so decoded, before
+            // the fade. (A picture decoded by hand into a SoftwareBitmapSource ended Scarlett inside XAML on the Go 2.)
+            // Never waited on for long.
+            slide.Root.Opacity = HomeFramedArt.PrimedOpacity;
             var opened = new System.Threading.Tasks.TaskCompletionSource<bool>();
             var picture = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
             picture.ImageOpened += (_, _) => opened.TrySetResult(true);
@@ -175,8 +178,10 @@ namespace Scarlett.Surfaces
                 slide.Aspect = (double)pixelWidth / pixelHeight;
                 FitHero();
             }
-            // Frames drawn with the art in place (still hidden) before the fade starts.
-            await System.Threading.Tasks.Task.WhenAny(NextFrameAsync(), System.Threading.Tasks.Task.Delay(150));
+            // Frames drawn with the art in place (just visible), and time for its decode, before the fade starts.
+            await System.Threading.Tasks.Task.WhenAny(
+                System.Threading.Tasks.Task.WhenAll(NextFrameAsync(), System.Threading.Tasks.Task.Delay(HomeFramedArt.DrawWaitMs)),
+                System.Threading.Tasks.Task.Delay(HomeFramedArt.DrawWaitMs * 3));
             if (slide.Path != path) return;
             // The tint fades in with the art rather than after it: a tone not sampled yet is waited for briefly.
             await System.Threading.Tasks.Task.WhenAny(tone, System.Threading.Tasks.Task.Delay(HomeFramedArt.TintWaitMs));
