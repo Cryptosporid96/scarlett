@@ -1337,15 +1337,27 @@ namespace Scarlett
             front != IntPtr.Zero && WidgetPress.IsGameBar(ProcessName(DesktopControlsService.WindowProcessId(front)));
 
         /// <summary>
-        /// The quick menu over the window in front, or what stands in for it: the full menu over a recognised game in
-        /// exclusive full screen (where no window shows over it) while the in-game menu is on; the Command Center widget
-        /// when Scarlett's own window is in front of nothing it could open over (a game's loading screen). Not while
-        /// Scarlett is starting up, updating, shutting down or putting the device to sleep. What is in front decides
-        /// first (QuickMenu.OverFront): Game Bar is closed rather than opened under, its closed frame gives way to the
-        /// menu over Home, and with no window in front the press looks once more (<paramref name="lookedAgain"/>: this
-        /// is that second look).
+        /// No menu can open now: the lock screen is in front, or Windows' secure desktop (a UAC prompt, Ctrl+Alt+Del) has
+        /// the input (MenuFront.Unavailable). Nothing opens there, Game Bar included: true, and the press is dropped.
         /// </summary>
-        private void OpenQuickMenu(string why, bool lookedAgain = false)
+        private static bool MenusUnavailable(IntPtr foreground, string why)
+        {
+            if (!MenuFront.Unavailable(foreground, out string reason)) return false;
+            DebugLogger.Log($"[QuickMenu] {why}: nothing opens, {reason}");
+            return true;
+        }
+
+        /// <summary>
+        /// Quick access over the window the player sees in front, or what stands in for it: the full menu over a
+        /// recognised game in exclusive full screen (where no window shows over it) while the in-game menu is on; the
+        /// menu over Home when Scarlett's own window is what shows. Not while Scarlett is starting up, updating, shutting
+        /// down or putting the device to sleep, nor on the lock screen or Windows' secure desktop. What is in front is
+        /// what shows (MenuFront): Game Bar, its closed frame, Start or the taskbar in front are looked under. Then
+        /// QuickMenu.OverFront: Game Bar on screen is closed (and with Quick access in its place, Quick access opens once
+        /// it has gone: <paramref name="gameBarClosed"/>), and with no window in front the press looks once more
+        /// (<paramref name="lookedAgain"/>: this is that second look, which also looks down the windows on screen).
+        /// </summary>
+        private void OpenQuickMenu(string why, bool lookedAgain = false, bool gameBarClosed = false)
         {
             if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing || _shuttingDown || Services.Sleep.SleepCoordinator.Active)
             {
@@ -1356,51 +1368,60 @@ namespace Scarlett
             // The window the player is playing: the one in front, or for a moment after Quick access closed with a button
             // still held, the game it was over (its window keeps the focus until the button is let go:
             // GameMenuSurface.CloseQuickMenu), so it opens over that game again. The quick menu itself is never open here.
-            var front = GameSession.PlayerForeground;
+            var player = GameSession.PlayerForeground;
             int pid = GameSession.ForegroundProcessId;
-            // In desktop mode the desktop stands in for nothing in front (DesktopModeRules.QuickMenuTarget).
-            var target = DesktopMode.QuickMenuTarget(front, pid);
-            // The desktop stands in for Scarlett's window in desktop mode, so Game Bar's frame is left to the sidebar there.
-            bool gameBarFrame = !DesktopMode.Active && GameBarInFront(front);
-            switch (QuickMenu.OverFront(GameBarShowingNow(), gameBarFrame, target != IntPtr.Zero, lookedAgain, ControllerMap.QuickAccessReplacesGameBar))
+            if (MenusUnavailable(player, why)) return;
+            // Scarlett's own windows in front count as nothing, and in desktop mode the desktop stands in for nothing
+            // (DesktopModeRules.QuickMenuTarget). Then what shows: under Game Bar, Start or the taskbar.
+            var front = DesktopMode.QuickMenuTarget(player, pid);
+            // Down the windows on screen only on the second look, and not from one of Scarlett's own (the loading screen
+            // while a game starts): what shows under that is Scarlett or the game on its way.
+            bool ownInFront = player != IntPtr.Zero && pid == Environment.ProcessId;
+            var found = MenuFront.Find(front, _hwnd, walkIfNone: lookedAgain && !ownInFront);
+            var target = found.Window;
+            // Nothing in front and only Scarlett's own window showing: as likely a game on its way back from Quick Resume,
+            // which Scarlett coming forward would fight. Nothing to open over, as before.
+            if (target == _hwnd && found.Foreground == IntPtr.Zero) target = IntPtr.Zero;
+            bool replaces = ControllerMap.QuickAccessReplacesGameBar;
+            switch (QuickMenu.OverFront(!gameBarClosed && GameBarShowingNow(), target != IntPtr.Zero, lookedAgain, replaces))
             {
                 case QuickMenuStep.CloseGameBar:
-                    DebugLogger.Log($"[QuickMenu] {why}: Game Bar is on screen (foreground 0x{front.ToInt64():X}, pid {pid}): closing it rather than opening under it");
+                    DebugLogger.Log($"[QuickMenu] {why}: Game Bar is on screen (foreground 0x{player.ToInt64():X}, pid {pid}): closing it rather than opening under it");
                     if (_widgetPressBusy) DebugLogger.Log("[QuickMenu] still settling the last Game Bar press");
                     else CloseGameBar();
                     return;
-                case QuickMenuStep.HomeMenu:
-                    // Game Bar is closed and its frame (Explorer's, in Xbox mode) still has the focus.
-                    bool home = App.TakeForeground(_hwnd, keepOnTop: false);
-                    DebugLogger.Log($"[QuickMenu] {why}: Game Bar's closed frame has the focus (0x{front.ToInt64():X}, pid {pid}); Scarlett in front instead={home}");
-                    if (!home)
-                    {
-                        // Windows refused: the widget's own buttons can still bring Scarlett forward.
-                        OpenWidget();
-                        return;
-                    }
-                    if (ShellPageControl.TryOpenTourMenu()) return;
-                    if (!ShellPageControl.HomeMenuOpen) ShellPageControl.OpenHomeMenu();
+                case QuickMenuStep.CloseGameBarThenOpen:
+                    DebugLogger.Log($"[QuickMenu] {why}: Game Bar is on screen and Quick access replaces it: closing it, then Quick access");
+                    CloseGameBarThen(() => OpenQuickMenu(why, gameBarClosed: true));
                     return;
                 case QuickMenuStep.LookAgain:
-                    DebugLogger.Log($"[QuickMenu] {why}: nothing in front right now (foreground 0x{front.ToInt64():X}, pid {pid}); looking again in {QuickMenu.LookAgainMs} ms");
+                    DebugLogger.Log($"[QuickMenu] {why}: nothing in front right now (foreground 0x{player.ToInt64():X}, pid {pid}); looking again in {QuickMenu.LookAgainMs} ms");
                     LookAgainForQuickMenu(why);
                     return;
                 case QuickMenuStep.Ignore:
-                    DebugLogger.Log($"[QuickMenu] {why}: nothing to open over (foreground 0x{front.ToInt64():X}, pid {pid}); Quick access replaces Game Bar, so nothing opens");
+                    DebugLogger.Log($"[QuickMenu] {why}: nothing to open over (foreground 0x{player.ToInt64():X}, pid {pid}); Quick access replaces Game Bar, so nothing opens");
                     return;
                 case QuickMenuStep.Widget:
-                    DebugLogger.Log($"[QuickMenu] {why}: nothing to open over (foreground 0x{front.ToInt64():X}, pid {pid}); the widget instead");
+                    DebugLogger.Log($"[QuickMenu] {why}: nothing to open over (foreground 0x{player.ToInt64():X}, pid {pid}); the widget instead");
                     OpenWidget();
                     return;
             }
-            if (target != front)
+            if (found.Under)
+                DebugLogger.Log($"[QuickMenu] {why}: {(found.Foreground == IntPtr.Zero ? "no window in front" : $"{MenuFront.ProgramOf(found.Foreground) ?? "a window"} in front (0x{found.Foreground.ToInt64():X})")}, "
+                    + $"opening over what shows under it: 0x{target.ToInt64():X} ({MenuFront.ProgramOf(target) ?? "unknown"})");
+            if (target == _hwnd)
             {
-                DebugLogger.Log($"[DesktopMode] Quick access: nothing in front (foreground 0x{front.ToInt64():X}, pid {pid}), opening over the desktop (0x{target.ToInt64():X})");
+                OpenOverScarlett(why);
+                return;
+            }
+            if (target != player && DesktopMode.Active && !found.Under)
+            {
+                DebugLogger.Log($"[DesktopMode] Quick access: nothing in front (foreground 0x{player.ToInt64():X}, pid {pid}), opening over the desktop (0x{target.ToInt64():X})");
                 if (!ShellPageControl.OpenQuickMenu(target, null)) OnQuickMenuFailed(null, target);
                 return;
             }
-            var game = PowerService.GameForForegroundProcess(pid);
+            int targetPid = target == player ? pid : DesktopControlsService.WindowProcessId(target);
+            var game = PowerService.GameForForegroundProcess(targetPid);
             bool inGameMenu = InGameMenuNow;
             bool exclusive = game != null && GameSession.ExclusiveFullScreen();
             if (QuickMenu.Presentation(exclusive, game != null, inGameMenu) == QuickMenuStep.FullMenu)
@@ -1409,30 +1430,73 @@ namespace Scarlett
                 OpenGameMenu(game, target, preferKeyboard: false);
                 return;
             }
-            DebugLogger.Log($"[QuickMenu] {why}: opening over {ProcessName(pid)} ({game?.Name ?? "not a library game"})");
+            DebugLogger.Log($"[QuickMenu] {why}: opening over {ProcessName(targetPid)} ({game?.Name ?? "not a library game"})");
             if (!ShellPageControl.OpenQuickMenu(target, game)) OnQuickMenuFailed(game, target);
         }
 
-        /// <summary>The sidebar couldn't open or take the focus: the full menu over a recognised game (in-game menu on), else the widget.</summary>
+        /// <summary>
+        /// Scarlett's own window is what shows, under Game Bar's closed frame (which in Xbox mode can keep the focus after
+        /// Game Bar closes: seen on an Xbox Ally X with 0.2.4), Start or the taskbar: Scarlett comes in front with the menu
+        /// over Home. If Windows refuses it the focus, Quick access opens over Scarlett's window instead, without the focus
+        /// if need be (QuickMenu.FocusRefused), rather than Game Bar.
+        /// </summary>
+        private void OpenOverScarlett(string why)
+        {
+            bool home = App.TakeForeground(_hwnd, keepOnTop: false);
+            DebugLogger.Log($"[QuickMenu] {why}: Scarlett is what shows; in front now={home}");
+            if (home)
+            {
+                if (ShellPageControl.TryOpenTourMenu()) return;
+                if (!ShellPageControl.HomeMenuOpen) ShellPageControl.OpenHomeMenu();
+                return;
+            }
+            if (!ShellPageControl.OpenQuickMenu(_hwnd, null)) OnQuickMenuFailed(null, _hwnd);
+        }
+
+        /// <summary>
+        /// Game Bar is on screen and Quick access replaces it: Game Bar closes (Win+G, as the button that opens it), and
+        /// once it has settled <paramref name="then"/> runs, unless another press came meanwhile.
+        /// </summary>
+        private async void CloseGameBarThen(Action then)
+        {
+            if (_widgetPressBusy)
+            {
+                DebugLogger.Log("[QuickMenu] still settling the last Game Bar press");
+                return;
+            }
+            int press = ++_quickMenuPress;
+            CloseGameBar();
+            await Task.Delay(WidgetPress.CloseSettleMs + 100);
+            if (_shuttingDown || press != _quickMenuPress) return;
+            then();
+        }
+
+        /// <summary>
+        /// The sidebar couldn't open, or couldn't take the focus over a recognised game (QuickMenu.FocusRefused): the full
+        /// menu over that game while the in-game menu is on; in desktop mode one more try over the desktop; otherwise
+        /// the Command Center widget as before the quick menu, or nothing while Quick access replaces Game Bar
+        /// (QuickMenu.CouldNotOpen). Refused the focus anywhere else, the sidebar stays open without it and this isn't asked.
+        /// </summary>
         private void OnQuickMenuFailed(Game? game, IntPtr window)
         {
             if (_shuttingDown) return;
-            var step = QuickMenu.Fallback(game != null, InGameMenuNow);
-            DebugLogger.Log($"[QuickMenu] fallback: {step}");
-            if (step == QuickMenuStep.FullMenu && game != null && LaunchMonitor.IsAlive(window))
+            if (game != null && InGameMenuNow && LaunchMonitor.IsAlive(window))
             {
+                DebugLogger.Log($"[QuickMenu] fallback: the full menu over {game.Name}");
                 LaunchMonitor.BringToFront(window);
                 OpenGameMenu(game, window, preferKeyboard: false);
                 return;
             }
-            // In desktop mode the card tries once more over the desktop before the widget (DesktopModeRules.FallbackTarget).
+            // In desktop mode the card tries once more over the desktop (DesktopModeRules.FallbackTarget).
             var desktop = DesktopMode.FallbackTarget(window);
             if (desktop != IntPtr.Zero)
             {
                 DebugLogger.Log($"[DesktopMode] Quick access: trying again over the desktop (0x{desktop.ToInt64():X})");
                 if (ShellPageControl.OpenQuickMenu(desktop, null)) return;
             }
-            OpenWidget();
+            var step = QuickMenu.CouldNotOpen(ControllerMap.QuickAccessReplacesGameBar);
+            DebugLogger.Log($"[QuickMenu] fallback: {(step == QuickMenuStep.Widget ? "the widget" : "nothing, Quick access replaces Game Bar")}");
+            if (step == QuickMenuStep.Widget) OpenWidget();
         }
 
         /// <summary>
@@ -1454,21 +1518,47 @@ namespace Scarlett
             App.ForceForeground();
         }
 
-        private void HandleMenuRequest(bool quickMenuOutside, bool keyboard = false)
+        /// <summary>
+        /// A menu button press (ScarlettMenu.Decide). What is in front is what the player sees: a device button's press
+        /// (<paramref name="quickMenuOutside"/>) looks under Game Bar's frame, Start or the taskbar (MenuFront), so the
+        /// full menu opens over a library game under them and Quick access over anything else. Game Bar on screen is
+        /// closed first; with Quick access in its place the press then goes on as if Game Bar had not been there
+        /// (<paramref name="gameBarClosed"/>). Nothing opens on the lock screen or Windows' secure desktop.
+        /// </summary>
+        private void HandleMenuRequest(bool quickMenuOutside, bool keyboard = false, bool gameBarClosed = false)
         {
             if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing || _shuttingDown) return;
+            // What the player is playing: the game, also while Quick access's window keeps the focus for it a moment
+            // after closing (GameMenuSurface.CloseQuickMenu).
+            var player = GameSession.PlayerForeground;
+            if (MenusUnavailable(player, "menu button")) return;
             bool scarlettInFront = GameSession.IsForeground(_hwnd);
             if (scarlettInFront && ShellPageControl.TryOpenTourMenu()) return;
             bool menuOpen = ShellPageControl.GameMenuOpen, starting = ShellPageControl.GameStarting, inGameMenu = InGameMenuNow;
+            // Game Bar on screen: with Quick access in its place it closes first; otherwise the press closes it (OpenQuickMenu),
+            // so nothing is looked for under it.
+            bool gameBarShowing = quickMenuOutside && !menuOpen && !scarlettInFront && !gameBarClosed && GameBarShowingNow();
+            if (gameBarShowing && ControllerMap.QuickAccessReplacesGameBar)
+            {
+                DebugLogger.Log("[QuickMenu] menu button: Game Bar is on screen and Quick access replaces it: closing it first");
+                CloseGameBarThen(() => HandleMenuRequest(quickMenuOutside, keyboard, gameBarClosed: true));
+                return;
+            }
             Game? game = null;
             IntPtr target = IntPtr.Zero;
-            if (!menuOpen && !starting && inGameMenu)
+            if (!menuOpen && !starting && inGameMenu && !scarlettInFront && !gameBarShowing)
             {
-                // What the player is playing: the game, also while Quick access's window keeps the focus for it a moment
-                // after closing (GameMenuSurface.CloseQuickMenu).
-                target = GameSession.PlayerForeground;
-                game = PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
-                if (target != GameSession.PlayerForeground) game = null;
+                var found = quickMenuOutside ? MenuFront.Find(player, _hwnd, walkIfNone: false) : new MenuFrontWindow(player, player, false);
+                target = found.Window;
+                if (target != IntPtr.Zero && target != _hwnd)
+                {
+                    game = PowerService.GameForForegroundProcess(DesktopControlsService.WindowProcessId(target));
+                    if (game != null && found.Under)
+                    {
+                        DebugLogger.Log($"[GameMenu] menu button: {MenuFront.ProgramOf(found.Foreground) ?? "a window"} in front, {game.Name} under it");
+                        LaunchMonitor.BringToFront(target);
+                    }
+                }
             }
             switch (ScarlettMenu.Decide(menuOpen, starting, inGameMenu, game != null, scarlettInFront, quickMenuOutside))
             {
@@ -1476,7 +1566,7 @@ namespace Scarlett
                 case MenuRequestStep.CloseMenu: ShellPageControl.ResumeFromMenu(); break;
                 case MenuRequestStep.OpenGameMenu: OpenGameMenu(game!, target, preferKeyboard: keyboard); break;
                 case MenuRequestStep.OpenHomeMenu: ShellPageControl.OpenHomeMenu(); break;
-                case MenuRequestStep.OpenQuickMenu: OpenQuickMenu("menu button"); break;
+                case MenuRequestStep.OpenQuickMenu: OpenQuickMenu("menu button", gameBarClosed: gameBarClosed); break;
                 case MenuRequestStep.ReturnHome: ReturnLivingRoomHome(); break;
             }
         }

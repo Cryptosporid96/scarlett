@@ -50,31 +50,44 @@ namespace Scarlett.Tests
 
         [Theory]
         [InlineData(true, true, nameof(QuickMenuStep.FullMenu))]
-        [InlineData(true, false, nameof(QuickMenuStep.Widget))]
-        [InlineData(false, true, nameof(QuickMenuStep.Widget))]
-        [InlineData(false, false, nameof(QuickMenuStep.Widget))]
-        public void WithoutTheFocusItFallsBackToTheFullMenuOrTheWidget(bool game, bool inGameMenu, string expected) =>
-            Assert.Equal(expected, QuickMenu.Fallback(game, inGameMenu).ToString());
+        // Anywhere else the sidebar stays without the focus: never Game Bar.
+        [InlineData(true, false, nameof(QuickMenuStep.WithoutFocus))]
+        [InlineData(false, true, nameof(QuickMenuStep.WithoutFocus))]
+        [InlineData(false, false, nameof(QuickMenuStep.WithoutFocus))]
+        public void WithoutTheFocusItGivesWayToTheFullMenuOrStaysWithoutIt(bool game, bool inGameMenu, string expected) =>
+            Assert.Equal(expected, QuickMenu.FocusRefused(game, inGameMenu).ToString());
 
         [Theory]
-        // Game Bar on screen: the press closes it, whatever is in front.
-        [InlineData(true, true, true, false, true, nameof(QuickMenuStep.CloseGameBar))]
-        [InlineData(true, false, true, false, false, nameof(QuickMenuStep.CloseGameBar))]
-        [InlineData(true, false, false, true, true, nameof(QuickMenuStep.CloseGameBar))]
-        // Game Bar closed with its frame still in front: the sidebar gets no focus over it, so the menu over Home.
-        [InlineData(false, true, true, false, true, nameof(QuickMenuStep.HomeMenu))]
-        [InlineData(false, true, true, false, false, nameof(QuickMenuStep.HomeMenu))]
-        // A game or app in front: the sidebar, on the first look or the second.
-        [InlineData(false, false, true, false, true, nameof(QuickMenuStep.Sidebar))]
-        [InlineData(false, false, true, true, false, nameof(QuickMenuStep.Sidebar))]
-        // No window in front: one more look, then the widget, or nothing where Quick access replaces Game Bar.
-        [InlineData(false, false, false, false, true, nameof(QuickMenuStep.LookAgain))]
-        [InlineData(false, false, false, false, false, nameof(QuickMenuStep.LookAgain))]
-        [InlineData(false, false, false, true, false, nameof(QuickMenuStep.Widget))]
-        [InlineData(false, false, false, true, true, nameof(QuickMenuStep.Ignore))]
-        public void WhatIsInFrontDecidesBeforeAnythingOpens(bool gameBarOnScreen, bool gameBarFrame, bool something, bool lookedAgain,
+        [InlineData(false, nameof(QuickMenuStep.Widget))]
+        [InlineData(true, nameof(QuickMenuStep.Ignore))]
+        public void ASidebarThatCouldNotOpenOnlyFallsBackToTheWidgetWhileGameBarIsKept(bool replacesGameBar, string expected) =>
+            Assert.Equal(expected, QuickMenu.CouldNotOpen(replacesGameBar).ToString());
+
+        [Theory]
+        [InlineData(true, false, false, nameof(QuickWithoutFocus.Focused))]
+        [InlineData(false, true, false, nameof(QuickWithoutFocus.Stays))]   // mid-switch
+        [InlineData(false, false, true, nameof(QuickWithoutFocus.Stays))]   // back to the window that kept the focus
+        [InlineData(false, false, false, nameof(QuickWithoutFocus.Closes))] // anything else
+        public void OpenWithoutTheFocusItClosesOnceTheFocusMovesOn(bool toSidebar, bool toNothing, bool toKeeper, string expected) =>
+            Assert.Equal(expected, QuickMenu.WithoutFocusFrontChanged(toSidebar, toNothing, toKeeper).ToString());
+
+        [Theory]
+        // Game Bar on screen: closed, then Quick access where it replaces Game Bar; otherwise the press only closes it.
+        [InlineData(true, true, false, true, nameof(QuickMenuStep.CloseGameBarThenOpen))]
+        [InlineData(true, false, true, true, nameof(QuickMenuStep.CloseGameBarThenOpen))]
+        [InlineData(true, true, false, false, nameof(QuickMenuStep.CloseGameBar))]
+        [InlineData(true, false, true, false, nameof(QuickMenuStep.CloseGameBar))]
+        // Something to open over (the window in front, or what shows under Game Bar's frame): the sidebar.
+        [InlineData(false, true, false, true, nameof(QuickMenuStep.Sidebar))]
+        [InlineData(false, true, true, false, nameof(QuickMenuStep.Sidebar))]
+        // Nothing: one more look, then the widget, or nothing where Quick access replaces Game Bar.
+        [InlineData(false, false, false, true, nameof(QuickMenuStep.LookAgain))]
+        [InlineData(false, false, false, false, nameof(QuickMenuStep.LookAgain))]
+        [InlineData(false, false, true, false, nameof(QuickMenuStep.Widget))]
+        [InlineData(false, false, true, true, nameof(QuickMenuStep.Ignore))]
+        public void WhatIsInFrontDecidesBeforeAnythingOpens(bool gameBarOnScreen, bool something, bool lookedAgain,
             bool replacesGameBar, string expected) =>
-            Assert.Equal(expected, QuickMenu.OverFront(gameBarOnScreen, gameBarFrame, something, lookedAgain, replacesGameBar).ToString());
+            Assert.Equal(expected, QuickMenu.OverFront(gameBarOnScreen, something, lookedAgain, replacesGameBar).ToString());
 
         [Fact]
         public void TheFullMenuRowNeedsALibraryGameAndTheInGameMenu()

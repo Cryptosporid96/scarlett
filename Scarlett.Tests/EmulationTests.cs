@@ -346,6 +346,17 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { steam, newer, other }, Emulators.RunningOnly(new[] { steam, older, newer, other }));
         }
 
+        [Theory]
+        [InlineData(1000L, 1000L, true)]   // started with the launch
+        [InlineData(1005L, 1000L, true)]   // or after it
+        [InlineData(999L, 1000L, true)]    // within the second LastPlayed was cut to
+        [InlineData(900L, 1000L, false)]   // opened on its own before the game's launch
+        [InlineData(null, 1000L, true)]    // start unknown: as before
+        [InlineData(1000L, 0L, false)]     // a game never launched is not what any emulator runs
+        [InlineData(null, 0L, false)]
+        public void AnEmulatorRunsTheGameOnlyWhenStartedForIt(long? processStart, long lastPlayed, bool expected) =>
+            Assert.Equal(expected, Emulators.StartedForGame(processStart, lastPlayed));
+
         // ── The whole scan, over a made-up EmuDeck install ──────────────
 
         [Fact]

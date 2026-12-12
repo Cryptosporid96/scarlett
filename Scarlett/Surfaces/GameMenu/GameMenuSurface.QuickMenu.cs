@@ -44,6 +44,10 @@ namespace Scarlett.Surfaces
         private GameSurfaceWindow? _quickWindow;
         // Set once the sidebar's window is seen in front after opening: losing the focus only closes it from then on.
         private bool _quickFocused;
+        // Windows refused the sidebar the focus and it stayed open without it (QuickMenuStep.WithoutFocus), the window
+        // that kept the focus then: the sidebar closes once the focus goes anywhere else (QuickMenu.WithoutFocusFrontChanged).
+        private bool _quickWithoutFocus;
+        private IntPtr _quickFocusKeeper;
         // Counts openings and closings, so a check or message from an earlier one does nothing.
         private int _quickGeneration;
         private bool _quickForegroundWatched;
@@ -66,6 +70,7 @@ namespace Scarlett.Surfaces
             DebugLogger.Log($"[QuickMenu] focus asked for again: in front={front}");
             if (!front) return;
             _quickFocused = true;
+            _quickWithoutFocus = false;
             GameMenuOverlay.Focus(FocusState.Programmatic);
             RefreshPresentation();
         }
@@ -106,7 +111,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The sidebar could not take the focus and has closed: the game (null: not a library game) and window it was
-        /// over, for MainWindow's fallback (QuickMenu.Fallback).
+        /// over, for MainWindow's fallback (QuickMenu.FocusRefused: the full menu over a recognised game).
         /// </summary>
         public event Action<Game?, IntPtr>? QuickMenuFailed;
 
@@ -168,6 +173,8 @@ namespace Scarlett.Surfaces
             _menuOpenId++;
             _menuPressedAt = System.Diagnostics.Stopwatch.GetTimestamp();
             _quickFocused = false;
+            _quickWithoutFocus = false;
+            _quickFocusKeeper = IntPtr.Zero;
             int generation = ++_quickGeneration;
             _menuOpen = true;
             _host.OpenOverPanels(this);
@@ -221,9 +228,12 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Shortly after opening: is the sidebar really in front? Windows can refuse a window the focus (or another app
-        /// takes it back). If it isn't, the game would go on reading the controller under a menu that also reads it, so
-        /// the sidebar closes and MainWindow falls back (the full menu, or the widget).
+        /// Shortly after opening: is the sidebar really in front? Windows can refuse a window the focus (an elevated
+        /// window in front, which Scarlett may not take it from; Game Bar's closed frame), or another app takes it back.
+        /// Over a recognised game (in-game menu on) the game would go on reading the controller under a menu that also
+        /// reads it, so the sidebar closes and MainWindow opens the full menu, which freezes it. Anywhere else the sidebar
+        /// stays open without the focus (QuickMenu.FocusRefused): the controller reaches it in the background as it
+        /// always does, and a touch on it gives it the focus.
         /// </summary>
         private async Task CheckQuickFocusAsync(int generation, bool frontAtOnce)
         {
@@ -250,8 +260,18 @@ namespace Scarlett.Surfaces
             }
             var game = _menuGame;
             var over = _menuHwnd;
-            DebugLogger.Log("[QuickMenu] could not take the focus: closing it for the fallback");
-            HideGameMenu(atOnce: true); // the fallback (the full menu, or the widget) opens now, with nothing of this one over it
+            bool inGameMenu = SettingsStore.Data.InGameMenu && DesktopModeRules.FullMenuAllowed(_host.InDesktopMode);
+            if (QuickMenu.FocusRefused(game != null, inGameMenu) == QuickMenuStep.WithoutFocus)
+            {
+                _quickWithoutFocus = true;
+                _quickFocusKeeper = LaunchMonitor.Foreground;
+                DebugLogger.Log($"[QuickMenu] could not take the focus (kept by 0x{_quickFocusKeeper.ToInt64():X}, {MenuFront.ProgramOf(_quickFocusKeeper) ?? "unknown"}): "
+                    + "staying open without it, the controller read in the background");
+                RefreshPresentation();
+                return;
+            }
+            DebugLogger.Log("[QuickMenu] could not take the focus: closing it for the full menu");
+            HideGameMenu(atOnce: true); // the full menu opens now, with nothing of this one over it
             QuickMenuFailed?.Invoke(game, over);
         }
 
@@ -273,11 +293,33 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// Something else has the focus (the Start menu, a notification, another app, the game clicked): the sidebar closes
         /// and leaves the focus where it went. True when it closed. Not before its own focus was confirmed, and not while
-        /// Windows has nothing in front for a moment, mid-switch.
+        /// Windows has nothing in front for a moment, mid-switch. Open without the focus, it closes once the focus moves
+        /// on from the window that kept it, and goes on as usual once it has the focus itself (QuickMenu.WithoutFocusFrontChanged).
         /// </summary>
         private bool QuickMenuLostFocus(string why)
         {
-            if (!QuickOpen || !_quickFocused || _quickWindow is not { } window || _menuResuming) return false;
+            if (!QuickOpen || _quickWindow is not { } window || _menuResuming) return false;
+            if (_quickWithoutFocus)
+            {
+                var now = LaunchMonitor.Foreground;
+                switch (QuickMenu.WithoutFocusFrontChanged(now == window.Handle, now == IntPtr.Zero, now == _quickFocusKeeper))
+                {
+                    case QuickWithoutFocus.Focused:
+                        _quickWithoutFocus = false;
+                        _quickFocused = true;
+                        GameMenuOverlay.Focus(FocusState.Programmatic);
+                        RefreshPresentation();
+                        DebugLogger.Log("[QuickMenu] has the focus now (it was open without it)");
+                        return false;
+                    case QuickWithoutFocus.Closes:
+                        DebugLogger.Log($"[QuickMenu] open without the focus, which went on ({why}) to 0x{now.ToInt64():X} (pid {GameSession.ActualForegroundProcessId}): closing");
+                        CloseQuickMenu("focus went elsewhere", giveBack: false);
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+            if (!_quickFocused) return false;
             if (Environment.TickCount64 < _quickFocusHeldUntil) return false;
             var front = LaunchMonitor.Foreground;
             if (front == IntPtr.Zero || front == window.Handle) return false;
@@ -431,6 +473,8 @@ namespace Scarlett.Surfaces
         {
             _quickGeneration++;
             _quickFocused = false;
+            _quickWithoutFocus = false;
+            _quickFocusKeeper = IntPtr.Zero;
             if (_quickForegroundWatched)
             {
                 ForegroundMonitor.Changed -= OnQuickForegroundChanged;

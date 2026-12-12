@@ -1176,14 +1176,32 @@ namespace Scarlett.Services.Power
             if (pid <= 4 || pid == Environment.ProcessId) return null;
             var (path, family) = DescribeProcess(pid);
             if (path == null && family == null) return null;
+            // An emulated game is its emulator only while that emulator runs it: started for it or since
+            // (Emulators.StartedForGame). An emulator opened on its own is not the game played last in it.
+            var started = new Lazy<long?>(() => ProcessStartUnix(pid));
             // A game added by hand is the program it runs as (an exact match), which beats any folder it happens to sit in.
             return Emulators.RunningOnly(candidates
                 .Where(game => !QuickResume.IsSuspended(game.Key)))
                 .Select(game => (game, directory: GameIdentity.Folder(game)))
                 .Where(entry => LaunchIdentity.Matches(entry.game, entry.directory, GameIdentity.Programs(entry.game), path, family, exactManual: true))
+                .Where(entry => entry.game.Source != GameSource.Emulated || Emulators.StartedForGame(started.Value, entry.game.LastPlayed))
                 .OrderByDescending(entry => entry.game.Source == GameSource.Manual ? int.MaxValue : entry.directory?.Length ?? 0)
                 .Select(entry => entry.game)
                 .FirstOrDefault();
+        }
+
+        /// <summary>When a process started, in Unix seconds, or null when that can't be read.</summary>
+        private static long? ProcessStartUnix(int pid)
+        {
+            var h = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, (uint)pid);
+            if (h == IntPtr.Zero) return null;
+            try
+            {
+                if (!GetProcessTimes(h, out long created, out _, out _, out _) || created <= 0) return null;
+                return DateTimeOffset.FromFileTime(created).ToUnixTimeSeconds();
+            }
+            catch (ArgumentOutOfRangeException) { return null; }
+            finally { CloseHandle(h); }
         }
 
         private static (string? Path, string? Family) DescribeCached(Process process)
@@ -1230,6 +1248,7 @@ namespace Scarlett.Services.Power
         [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
         [DllImport("kernel32.dll")] private static extern bool GetExitCodeProcess(IntPtr h, out uint code);
+        [DllImport("kernel32.dll")] private static extern bool GetProcessTimes(IntPtr h, out long creation, out long exit, out long kernel, out long user);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder name, ref int size);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int GetPackageFamilyName(IntPtr h, ref uint len, StringBuilder name);
     }
