@@ -298,8 +298,7 @@ namespace Scarlett.Pages
             RegisterTabs();
             RegisterSettingsCategories();
             _gameOptions.RegisterGameActions();
-            // In the order the frame's tab strip gives, if it gives one (Blades puts Home in the middle).
-            _tabs = ShellTabs.Ordered(_contributions.All(ShellContributions.Tabs), tab => tab.Id, ShellLayout.TabOrder(_shellArranged.Layout?.Plan));
+            _tabs = _contributions.All(ShellContributions.Tabs);
             int home = TabPlace(_homeSurface);
             // Home is the tab from the start: ShowTab brings it up once the rest is ready.
             _surfaces.SetBase(_homeSurface);
@@ -335,6 +334,7 @@ namespace Scarlett.Pages
                 TabStrip.Children.Add(button);
             }
             _tabDot = new TabDot(TabDotHost);
+            OrderTabs(_shellArranged.Layout?.Plan);
             MakeBlades();
             ApplyVisibleTabs();
 
@@ -680,7 +680,7 @@ namespace Scarlett.Pages
             // The sound first: it is the quickest answer to the press, and showing the tab takes a moment.
             UiSound.Play(ElementSoundKind.MoveNext);
             FrameProbe.Mark();
-            ShowTab(TabById(ShellTabs.Step(_tabs, SettingsStore.Data, ShowingTab.Id, delta)));
+            ShowTab(TabById(ShellTabs.Step(_tabOrder, SettingsStore.Data, ShowingTab.Id, delta)));
         }
 
         /// <summary>The tab shows in the header: its visibility (the Hide* settings for the built-ins) for the settings now.</summary>
@@ -747,7 +747,7 @@ namespace Scarlett.Pages
                 // (TabFadedOut), and the shield takes the touches until then.
                 if (on && _viewShifts[i].X != 0) _viewShifts[i].X = 0;
                 if (on && !_views[i].IsHitTestVisible) _views[i].IsHitTestVisible = true;
-                if (_viewFades[i].Show(on, fade, TabAside(right: i > to))) TabShield.IsHitTestVisible = true;
+                if (_viewFades[i].Show(on, fade, TabAside(right: TabRank(i) > TabRank(to)))) TabShield.IsHitTestVisible = true;
             }
             _homeBackdropFade?.Show(tab == _homeSurface, fade);
             PlainBackdrop.Opacity = tab == _homeSurface ? 0 : 1;

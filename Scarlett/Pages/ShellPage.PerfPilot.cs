@@ -132,7 +132,7 @@ namespace Scarlett.Pages
                     for (int i = 0; i < shown; i++)
                     {
                         var button = round == 4 ? PadButton.LB : PadButton.RB;
-                        string to = ShellTabs.Step(_tabs, SettingsStore.Data, ShowingTab.Id, button == PadButton.RB ? 1 : -1);
+                        string to = ShellTabs.Step(_tabOrder, SettingsStore.Data, ShowingTab.Id, button == PadButton.RB ? 1 : -1);
                         await Seg($"to-{to} {round}", async () => await Press(button, 1, 900));
                         // What the compositor has for each tab's layer once the switch has settled: only the one
                         // showing may be visible.

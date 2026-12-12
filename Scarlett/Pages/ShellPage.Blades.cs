@@ -1,6 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
+using Scarlett.HostApi;
+using Scarlett.Models;
 using Scarlett.Layout;
 using Scarlett.Layout.Rendering;
 using Scarlett.Services;
@@ -31,6 +33,7 @@ namespace Scarlett.Pages
         /// </summary>
         private void FrameDrawn(RenderedLayout? frame)
         {
+            OrderTabs(frame?.Plan);
             HangTabDot(frame?.Plan);
             _bladesFrame = frame?.Plan is { } plan && ShellLayout.HasBlades(plan);
             _bladesPanel = _bladesFrame ? frame!.TabPanel : null;
@@ -64,13 +67,44 @@ namespace Scarlett.Pages
             _blades.Attach(_bladesFrame, _bladesPanel);
         }
 
-        /// <summary>The tabs the player shows, by their place among all the tabs, in order.</summary>
+        /// <summary>The tabs the player shows, by their place among all the tabs, in the frame's order.</summary>
         private List<int> VisibleTabs()
         {
             var visible = new List<int>(_tabs.Count);
-            for (int i = 0; i < _tabs.Count; i++)
-                if (_tabs[i].IsVisible(SettingsStore.Data)) visible.Add(i);
+            foreach (var tab in _tabOrder)
+                if (tab.IsVisible(SettingsStore.Data)) visible.Add(TabPlace(tab.Value.Surface));
             return visible;
+        }
+
+        /// <summary>
+        /// The tabs in the order the frame's tab strip gives (<c>order</c>; Blades puts Home in the middle), or Scarlett's.
+        /// LB / RB step through it, the blades stack in it, a view slides to the side it is on, and the header's icons
+        /// stand in it. <see cref="_tabs"/> keeps Scarlett's order, which every list of views and icons goes by.
+        /// </summary>
+        private IReadOnlyList<Contribution<NavTab, ScarlettSettingsData>> _tabOrder = Array.Empty<Contribution<NavTab, ScarlettSettingsData>>();
+
+        /// <summary>Each tab's place in <see cref="_tabOrder"/>, by its place in <see cref="_tabs"/>.</summary>
+        private int[] _tabRank = Array.Empty<int>();
+
+        private int TabRank(int place) => place < _tabRank.Length ? _tabRank[place] : place;
+
+        /// <summary>
+        /// Puts the tabs in the order <paramref name="plan"/>'s tab strip gives: each frame drawn may give another, as a
+        /// theme applied live does. Before the tabs are registered (the first frame), nothing to do.
+        /// </summary>
+        private void OrderTabs(LayoutPlan? plan)
+        {
+            if (_tabs == null) return;
+            _tabOrder = ShellTabs.Ordered(_tabs, tab => tab.Id, ShellLayout.TabOrder(plan));
+            _tabRank = new int[_tabs.Count];
+            for (int n = 0; n < _tabOrder.Count; n++) _tabRank[TabPlace(_tabOrder[n].Value.Surface)] = n;
+            if (_tabButtons.Count != _tabs.Count) return;
+            bool inOrder = true;
+            for (int n = 0; n < _tabOrder.Count && inOrder; n++)
+                inOrder = TabStrip.Children.Count > n && TabStrip.Children[n] == _tabButtons[TabPlace(_tabOrder[n].Value.Surface)];
+            if (inOrder) return;
+            TabStrip.Children.Clear();
+            foreach (var tab in _tabOrder) TabStrip.Children.Add(_tabButtons[TabPlace(tab.Value.Surface)]);
         }
 
         /// <summary>
