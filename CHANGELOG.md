@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quick access shows four tabs at a time.** With more tabs than that (plugin tabs after the built-in ones), the tab
+  bar moves along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way; a tap
+  on a chevron moves one tab. Plugins can now add up to six tabs in all.
+
 - **Scrolling under the search bar.** Scrolled, Game Pass's and the Store's shelves drew the games' names a little
   way into the search bar above them, and the Library's covers stopped at the right line while their glow went on up
   to the search bar. Names, covers and glows now all stop at the same line, in every theme; at the top of the page the
