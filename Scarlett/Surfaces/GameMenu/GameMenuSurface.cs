@@ -786,8 +786,8 @@ namespace Scarlett.Surfaces
             if (allowFreeze && MenuOwnsFocus)
                 _menuFreeze ??= GameSession.TryFreezeWindow(gameWindow);
             RefreshMenuPauseStatus();
-            // Over a game the menu comes up quicker than it leaves.
-            if (gameWindow != IntPtr.Zero && visuals.OpacityTransition is { } fade) fade.Duration = MenuOpenFade;
+            // Over a game, and as the card over Home, the menu comes up quicker than it leaves.
+            if ((gameWindow != IntPtr.Zero || _menuHome) && visuals.OpacityTransition is { } fade) fade.Duration = MenuOpenFade;
             visuals.Opacity = 1;
             if (_menuSidebar != null) SidebarIn(_menuSidebar); // slides in from the left
             DebugLogger.Log($"[GameMenu] host={MenuHostName}, frozen={_menuFreeze != null}, {MenuElapsed}");
@@ -2694,8 +2694,11 @@ namespace Scarlett.Surfaces
         /// opaque surfaces.
         /// </summary>
         private const byte SidebarQuickAlpha = 0xE6; // ≈ 90 %
-        /// <summary>The card slides in from the left (and in its own window fades in) over this, a theme's Motion tokens.</summary>
-        private static TimeSpan SidebarSlide => Motion.Normal;
+        /// <summary>
+        /// The card slides in from the left (and in its own window fades in) over this, a theme's Motion tokens: the quick
+        /// one, so the card is there as soon as the press is (it took the normal one, 220 ms, before).
+        /// </summary>
+        private static TimeSpan SidebarSlide => Motion.Fast;
         /// <summary>The card leaves its own window quicker than it comes, so the game is back in view at once.</summary>
         private static TimeSpan SidebarLeave => Motion.Fast;
         private Border? _menuSidebar;
@@ -2914,10 +2917,11 @@ namespace Scarlett.Surfaces
         // whatever the UI thread is doing, such as building the next tab's rows.
         private const float TabDotSize = 6;
         private const float TabBarThickness = 3, TabBarLength = 26;                     // the side rail's bar
-        private static TimeSpan TabDotLead => Motion.Scaled(260);                       // the leading edge's move
-        private static TimeSpan TabDotTrailDelay => Motion.Scaled(55);
-        private static TimeSpan TabDotTrail => Motion.Scaled(300);                      // the trailing edge's move
-        private static TimeSpan TabFade => Motion.Normal;                               // icons dimming, rows fading in
+        // Quick, so LB and RB feel as quick as the press: the next tab's rows are there within the quick fade.
+        private static TimeSpan TabDotLead => Motion.Scaled(180);                       // the leading edge's move
+        private static TimeSpan TabDotTrailDelay => Motion.Scaled(40);
+        private static TimeSpan TabDotTrail => Motion.Scaled(210);                      // the trailing edge's move
+        private static TimeSpan TabFade => Motion.Fast;                                 // icons dimming, rows fading in
         private const float TabRowsSlide = 14;                                          // how far the next tab's rows slide in
         private readonly List<FrameworkElement> _tabIcons = new();
         private Canvas? _tabDotCanvas;
@@ -3080,7 +3084,9 @@ namespace Scarlett.Surfaces
                 float dir = _tabDotCenter >= from ? 1 : -1;
                 var start = _tabDotVertical ? new System.Numerics.Vector3(0, dir * TabRowsSlide, 0) : new System.Numerics.Vector3(dir * TabRowsSlide, 0, 0);
                 long pressed = System.Diagnostics.Stopwatch.GetTimestamp();
-                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+                // At normal priority: at low, beside a game that keeps every core busy, the rows waited behind everything
+                // else Scarlett had queued. The indicator's move is on the compositor and goes on regardless.
+                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, () =>
                 {
                     if (build != _menuBodyBuild || !_menuOpen || _menuBody == null) return;
                     long rowsAt = FrameProbe.Stamp();

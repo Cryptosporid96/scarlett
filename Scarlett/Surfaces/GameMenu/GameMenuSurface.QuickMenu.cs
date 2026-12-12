@@ -590,7 +590,8 @@ namespace Scarlett.Surfaces
         private void SlideQuickSidebarIn(int generation)
         {
             if (_menuSidebar is not { } panel) return;
-            void Start() => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            // At normal priority once laid out: at low, beside a busy game, the slide waited behind everything else queued.
+            void Start() => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Normal, () =>
             {
                 if (generation != _quickGeneration || !ReferenceEquals(panel, _menuSidebar)) return;
                 SidebarIn(panel);

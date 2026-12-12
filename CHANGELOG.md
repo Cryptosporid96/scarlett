@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quicker Quick access.** The card slides in and fades in faster (150 ms rather than 220 ms), and so do LB and
+  RB: the next tab's rows fade in over 150 ms and the tab indicator moves faster. Beside a game, the card's slide and a
+  new tab's rows no longer wait behind Scarlett's other queued work, which made them late at low power limits. Over
+  Home, the Game tab stops trying to reuse its last build after one failure; before, it retried and failed at every
+  opening. Quick access's log now says where each opening and tab switch spends its time.
 - **Quick access shows four tabs at a time.** With more tabs than that (plugin tabs after the built-in ones), the tab
   bar moves along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way; a tap
   on a chevron moves one tab. Plugins can now add up to six tabs in all.
