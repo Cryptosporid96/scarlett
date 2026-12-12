@@ -6,9 +6,11 @@ namespace Scarlett.Theming
     /// <summary>
     /// The Theme entry of Settings → System → Accent colour, Highlight colour and Background (docs/theme-packages.md,
     /// decision 3). A theme that sets an accent adds a Theme entry to the accent's choices, one that sets the highlight
-    /// (<c>focusRing</c>) to the highlight's, and one that sets any of the background family to the background's. Each
-    /// theme keeps its own picks (<see cref="ThemeColorPicks"/>), and until the player picks a colour for a theme, the
-    /// Theme entry is its pick wherever the theme gives that colour; any other pick wins. The entry is saved as
+    /// (<c>focusRing</c>) to the highlight's, and one that sets any of the background family to the background's. The
+    /// accent is one pick for every theme: picked as Theme, each theme that gives an accent shows its own, and applying
+    /// a theme never changes the pick. The highlight and background are each theme's own (<see cref="ThemeColorPicks"/>),
+    /// and until the player picks one for a theme, the Theme entry is its pick wherever the theme gives that colour; any
+    /// other pick wins. The entry is saved as
     /// <see cref="Id"/>, which anything that doesn't know it (an older Scarlett, the widget's own choices) reads as the
     /// default: Windows' accent, a white highlight. Free of XAML.
     /// </summary>

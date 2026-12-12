@@ -77,6 +77,11 @@ namespace Scarlett.Surfaces
         private readonly List<Border> _promptButtons = new();
         private IntPtr _surfaced;
         private DateTime _surfacedAt;
+        /// <summary>
+        /// The shown window the player has been back from (Y to the loading screen, or Scarlett came to the front): not
+        /// surfaced by itself again — they may want to cancel instead. Reset with each launch.
+        /// </summary>
+        private IntPtr _leftSurfaced;
         /// <summary>The shown window's program has had the foreground since it was shown (see <see cref="KeepSurfacedInFront"/>).</summary>
         private bool _surfacedInFront;
         private LaunchPrompt? _pendingWindow;   // a launcher window the player can choose to show (Y)
@@ -118,6 +123,7 @@ namespace Scarlett.Surfaces
             _launching = true;
             _relayed = null;
             _surfaced = IntPtr.Zero;
+            _leftSurfaced = IntPtr.Zero;
             _pendingWindow = null;
             _gamePage.ShowLoadingScreen();
             GpPromptCard.Visibility = Visibility.Collapsed;
@@ -135,6 +141,8 @@ namespace Scarlett.Surfaces
             string? failure = null;
             string lastStep = "";
             var coveredBy = new HashSet<IntPtr>();
+            bool saidMinimized = false;
+            bool steppedAside = false;
             LaunchMonitor? monitor = null;
             // Apps have no launchers or anti-cheat to hide, so their loading screen never holds the front: it steps aside
             // for whatever the player (or the app) brings up, and gives up soon if nothing shows.
@@ -209,32 +217,70 @@ namespace Scarlett.Surfaces
                         if (_surfaced != IntPtr.Zero) KeepSurfacedInFront(g, hwnd);
 
                         HandlePrompt(stage.Prompt);
+
+                        // The game's own launcher in its folder (REDprelauncher, and its like) waits for the player's
+                        // Play: bring it to the front by itself, instead of keeping it behind the loading screen. Not
+                        // one the player has already been back from — they may want to cancel instead.
+                        if (_pendingWindow is { FolderLauncher: true } pending && _surfaced == IntPtr.Zero
+                            && pending.Hwnd != _leftSurfaced && LaunchMonitor.IsAlive(pending.Hwnd))
+                            ShowPendingWindow();
                     }
                     finally { _model.Tell(prompting); }
 
                     if (_surfaced == IntPtr.Zero)
                     {
                         LaunchMonitor.PushBehind(monitor.OtherWindows);
-                        if (_loadingPageIndex >= 0)
+                        // The game's own window minimized while the launch was going (Cyberpunk 2077 minimizes itself
+                        // switching to full screen): nothing below can see an iconic window, so the hand-over would
+                        // never come and the game would sit in the background. Bring it back.
+                        var minimized = monitor.MinimizedGameWindow;
+                        if (minimized != IntPtr.Zero)
                         {
-                            if (_loadingSurface?.IsOnScreen == true)
+                            if (!saidMinimized)
                             {
-                                LaunchMonitor.KeepLoadingAboveCover(_loadingSurface.Handle);
-                                continue;
+                                DebugLogger.Log($"[Launch] {g.Name}: its window is minimized while starting; restoring it");
+                                saidMinimized = true;
                             }
-                            RestoreLoadingPage();
-                            SetMainLoadingTopmost(hwnd);
+                            LaunchMonitor.BringToFront(minimized);
+                            // Step the loading screen out of the game's way without ending the launch: a topmost
+                            // loading screen covering the game's window makes the game minimize itself again rather
+                            // than start underneath it, and the restoring above and the minimize loop (Cyberpunk 2077
+                            // switches to full screen behind a covered window). The game then finishes starting and
+                            // the hand-over comes as usual.
+                            steppedAside = true;
+                            if (_loadingSurface?.IsOnScreen == true) _loadingSurface.StepBehind(minimized);
+                            else
+                            {
+                                App.KeepOnTop = false;
+                                LaunchMonitor.SetTopmost(hwnd, false);
+                                LaunchMonitor.LockForeground(false);
+                            }
                         }
-                        LaunchMonitor.KeepLoadingAboveCover(hwnd);
-                        var foreground = LaunchMonitor.Foreground;
-                        if (LaunchMonitor.IsCloaked(hwnd) && monitor.OtherWindows.Contains(foreground) && coveredBy.Add(foreground))
+                        // With the loading screen stepped aside, nothing re-covers the game: raising it again would
+                        // send the game back to its taskbar.
+                        if (!steppedAside)
                         {
-                            // Xbox mode hides inactive apps even when they are topmost. Recover once
-                            // for each launcher that actually covered us, then keep focus during startup.
-                            DebugLogger.Log($"[Launch] {g.Name}: restoring the loading screen after a launcher covered it");
-                            LaunchMonitor.BringToFront(hwnd);
-                            if (LaunchMonitor.Foreground != hwnd) App.ForceForeground();
-                            LaunchMonitor.LockForeground(true);
+                            if (_loadingPageIndex >= 0)
+                            {
+                                if (_loadingSurface?.IsOnScreen == true)
+                                {
+                                    LaunchMonitor.KeepLoadingAboveCover(_loadingSurface.Handle);
+                                    continue;
+                                }
+                                RestoreLoadingPage();
+                                SetMainLoadingTopmost(hwnd);
+                            }
+                            LaunchMonitor.KeepLoadingAboveCover(hwnd);
+                            var foreground = LaunchMonitor.Foreground;
+                            if (LaunchMonitor.IsCloaked(hwnd) && monitor.OtherWindows.Contains(foreground) && coveredBy.Add(foreground))
+                            {
+                                // Xbox mode hides inactive apps even when they are topmost. Recover once
+                                // for each launcher that actually covered us, then keep focus during startup.
+                                DebugLogger.Log($"[Launch] {g.Name}: restoring the loading screen after a launcher covered it");
+                                LaunchMonitor.BringToFront(hwnd);
+                                if (LaunchMonitor.Foreground != hwnd) App.ForceForeground();
+                                LaunchMonitor.LockForeground(true);
+                            }
                         }
                     }
                 }
@@ -410,7 +456,7 @@ namespace Scarlett.Surfaces
             _surfacedInFront = LaunchMonitor.Surface(w.Hwnd);
             GpHint.Text = L10n.Format("Message0UseTouchControllerYReturns", w.Owner);
             GpHint.Visibility = Visibility.Visible;
-            DebugLogger.Log($"[Launch] player asked to see {w.Owner} window \"{w.Title}\" (in front: {_surfacedInFront})");
+            DebugLogger.Log($"[Launch] showing {w.Owner} window \"{w.Title}\" (in front: {_surfacedInFront})");
         }
 
         /// <summary>
@@ -502,8 +548,8 @@ namespace Scarlett.Surfaces
             _model.NewPrompt();
             GpPromptOwner.Text = p.Native ? L10n.Format("0RelayedByScarlett", p.Owner) : L10n.Format("0NeedsYou", p.Owner);
             GpPromptTitle.Text = p.Native ? (p.Title.Length > 0 ? p.Title : p.Owner)
-                : L10n.Format("0OpenedAWindow", p.Title.Length > 0 && p.Title != p.Owner ? p.Title : p.Owner);
-            GpPromptText.Text = p.Native ? p.Text
+                : p.Heading ?? L10n.Format("0OpenedAWindow", p.Title.Length > 0 && p.Title != p.Owner ? p.Title : p.Owner);
+            GpPromptText.Text = p.Native || p.Text.Length > 0 ? p.Text
                 : L10n.Get("ItMayBeAnErrorSignInOrAQuestion");
             GpPromptText.Visibility = p.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             GpPromptButtons.Children.Clear();
@@ -554,6 +600,7 @@ namespace Scarlett.Surfaces
         {
             if (_surfaced == IntPtr.Zero) return;
             LaunchMonitor.Unsurface(_surfaced);
+            _leftSurfaced = _surfaced;
             _surfaced = IntPtr.Zero;
             _surfacedInFront = false;
             GpHint.Visibility = Visibility.Collapsed;

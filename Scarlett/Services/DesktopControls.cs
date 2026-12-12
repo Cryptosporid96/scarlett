@@ -94,7 +94,7 @@ namespace Scarlett.Services
         /// </summary>
         public static readonly IReadOnlySet<string> ControllerNativePrograms = new HashSet<string>(StringComparer.Ordinal)
         {
-            "xboxpcapp.exe", "playnite.fullscreenapp.exe", "kodi.exe", "moonlight.exe",
+            "xboxpcapp.exe", "xboxpcappce.exe", "playnite.fullscreenapp.exe", "kodi.exe", "moonlight.exe",
         };
 
         /// <summary>Steam's browser process, which draws Big Picture as well as the ordinary Steam window.</summary>

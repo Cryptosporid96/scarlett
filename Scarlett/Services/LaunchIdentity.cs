@@ -101,6 +101,18 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// True when the program a launch started went on to start a process the folder match doesn't know — an
+        /// external launcher (The Witcher 3's and Cyberpunk 2077's REDlauncher, installed under %LOCALAPPDATA%) or an
+        /// installer. Such a process is kept like the title's folder launcher, but is never taken for the game itself.
+        /// A title added by hand has none: there, the processes it starts are how the game is found.
+        /// </summary>
+        /// <param name="followChildren">Whether the title's started processes are taken for the game (a title added by hand).</param>
+        /// <param name="tracked">Whether the launch is following the process (the folder match knows it, or it was started by what it follows).</param>
+        /// <param name="matchesGame">Whether the folder match (or an exact program) knows the process as the title itself.</param>
+        public static bool IsSidekick(bool followChildren, bool tracked, bool matchesGame) =>
+            !followChildren && tracked && !matchesGame;
+
+        /// <summary>
         /// True for a folder many unrelated programs run from: one of <paramref name="sharedFolders"/> itself (the
         /// desktop, Downloads, Program Files...), or anything inside <paramref name="windowsFolder"/>. A game in a folder
         /// of its own inside one of the shared folders is fine.

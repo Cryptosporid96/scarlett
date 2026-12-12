@@ -95,11 +95,29 @@ namespace Scarlett.Pages
 
         private void RefreshFocusVisuals()
         {
+            RefreshFrameRings();
+            foreach (var tab in _tabs) tab.Value.Surface.RefreshFocus();
+        }
+
+        /// <summary>
+        /// The rings after a tab switch: the header's, the tab going out (it is still fading) and the one coming in. A tab
+        /// hidden before the switch and after it is left as it is: nobody sees its rings, and showing it again comes
+        /// through here with it as <paramref name="to"/>, which draws them for where the cursor is then. Every other
+        /// change of the cursor still refreshes every tab.
+        /// </summary>
+        private void RefreshFocusVisuals(ISurface from, ISurface to)
+        {
+            if (from == to) { RefreshFocusVisuals(); return; }
+            RefreshFrameRings();
+            foreach (var tab in _tabs)
+                if (tab.Value.Surface == from || tab.Value.Surface == to) tab.Value.Surface.RefreshFocus();
+        }
+
+        private void RefreshFrameRings()
+        {
             var at = _focus.Cursor;
             foreach (var (id, element) in _frameParts)
                 if (element is Border button) button.BorderBrush = at.InFrame && at.Region == id ? RingBrush : NoRing;
-
-            foreach (var tab in _tabs) tab.Value.Surface.RefreshFocus();
         }
 
         /// <summary>

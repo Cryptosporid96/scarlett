@@ -15,9 +15,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     and holding View and ≡ for three seconds anywhere in Scarlett opens a recovery panel with **Reset theme**.
   - **Apply** and **Reset theme** now take effect without restarting Scarlett: the screen changes in place and you stay
     where you were. Going back to a version of the theme in use, or removing it, works the same way.
-  - **Each theme keeps its own colours.** Accent colour, Highlight colour and a new **Background** choice in Settings →
-    System are saved for the theme in use, and a theme shows its own colours until you pick others. Background offers
-    Scarlett's own dark greys and five dark tints: Slate, Midnight, Plum, Forest and Cocoa.
+  - **Each theme keeps its own colours.** Highlight colour and a new **Background** choice in Settings → System are
+    saved for the theme in use, and a theme shows its own until you pick others. Accent colour is one pick for every
+    theme, and applying a theme no longer changes it: set it to **Theme** and each theme that has an accent of its own
+    shows it. Background offers Scarlett's own dark greys and five dark tints: Slate, Midnight, Plum, Forest and Cocoa.
   - **Blades, a second official theme.** Every tab but the open one folds into a tall blade at the edge of the
     screen, those before it at the left and those after it at the right; LB and RB slide the next one open, and
     tapping a blade opens its tab. Home sits in the middle (Friends, Library, Home, Game Pass, Store) and is still
@@ -36,6 +37,62 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **A theme's background reaches every tab.** The wash over Game Pass and the Store's game art is a colour token,
   `artWash`, and with `backgroundPlain` (the Library and Friends) it follows a theme's `background` when the theme
   doesn't set it, so a theme that only gives its background no longer leaves those tabs grey.
+- **The installer calls the driver upscaler RSR too.** Its tip about pinning the Command Center still said "FSR" for
+  Radeon Super Resolution, which the app has called RSR since 0.2.5.
+- **Xbox games start even when Xbox sends them to the Xbox app.** On some setups (seen on an Xbox Ally X with the newer
+  Xbox app), starting an Xbox game opens its page in the Xbox app, behind Scarlett, instead of the game, and Scarlett
+  waited on "Starting the game…" forever. Scarlett now notices, presses **Play** on that page for you, and hands over
+  to the game when it comes up. If it can't, the loading screen says the Xbox app opened the game's page and offers to
+  show it. Scarlett also recognises the newer Xbox app, which runs under a new program name. Reported by Justin on
+  Discord.
+- **Device button changes made in Settings → Controller now reach games.** A Command Center or Library press or
+  hold set in the **In games** map before 0.2.5 (where the Controller page used to open) kept winning in games
+  over anything set later on the Global page, which is where the page opens now, so a new choice there seemed to be
+  ignored. A change on the Global page now applies in games too, and until then the Global page shows what In games
+  does differently. A game's own map still comes first. Reported by KingMonke90 on Discord.
+- **The ROG Xbox Ally X20's buttons, if laid out differently.** On an Ally whose controller doesn't list its
+  buttons where the Xbox Ally X does, Scarlett still listens for their presses and holds, and its log now shows what
+  each press and hold did and which map it followed.
+- **Built-in controls no longer keep switching off on their own.** On some Allys, Windows shows the built-in gamepad
+  as an Xbox 360 controller, and Scarlett took it for another controller: it switched the built-in controls off, they
+  came back, and went off again, and the **Built-in controls** tile vanished when pressed. A pad shown as an Xbox 360
+  controller now counts only when it is plugged in from outside, and if a "controller" ever disappears together with
+  the built-in controls, Scarlett switches them back on at once and doesn't count it again. The "Built-in controls
+  off" message now waits a few seconds, until the switch has held. Reported by King26 on Discord.
+- **Setup works with a controller.** Scarlett Setup took only touch, mouse and keyboard, so with the handheld docked
+  nothing could press **Open Scarlett** once an update had installed. The D-pad or left stick now moves between
+  setup's buttons, A presses the highlighted one and B goes back. This already works on the update that brings it,
+  since each update runs the new version's setup. Reported by JuJoAr on Discord.
+- **An Achievements tab in Quick access.** Beside a game, the card has a new tab after Game with the game's
+  achievements: how many are unlocked, then the unlocked ones (newest first) and the locked ones, with their
+  icons, dates and progress. In Xbox mode Scarlett isn't in front when one is unlocked, so there is no pop-up;
+  now you can look at the list from the card. The full-screen in-game menu has the tab too, filling the screen in
+  as many columns as fit. Hidden achievements stay hidden until you unlock them. Contributed by
+  [hayahsc3](https://github.com/hayahsc3).
+- **Epic achievements in your language.** Their names and descriptions follow Scarlett's language, where Epic
+  has the game in it. Contributed by [hayahsc3](https://github.com/hayahsc3).
+- **The power line follows your language.** "on battery", "plugged in" and the Silent / Performance / Turbo
+  names on Home and the game page were always English. Contributed by [hayahsc3](https://github.com/hayahsc3).
+- **GOG games can start through GOG Galaxy.** The GOG switch under **Settings → Library → Sources** has a new
+  **Launch via GOG** option: when it's on, GOG games start through GOG Galaxy, which syncs their cloud saves and
+  checks their updates first. Games start through their own program, as before, when GOG Galaxy isn't installed;
+  options set under **Game options** don't apply when a game starts through Galaxy. Contributed by
+  [ibanezbass](https://github.com/ibanezbass).
+- **A game that minimizes itself while it starts comes back to the front.** Cyberpunk 2077 minimizes its own window
+  while it switches to full screen; the loading screen then waited for a window it could never see, and covering the
+  window it did restore sent the game back to the taskbar in a loop. Scarlett now restores the window and steps the
+  loading screen out from over the game, so the switch finishes and the hand-over comes as usual. Contributed by
+  [ibanezbass](https://github.com/ibanezbass).
+- **Games that hand over to their own launcher no longer sit at Starting.** When a game's launcher in its folder
+  (REDprelauncher) waits for Play, the loading screen brings it to the front, and a launcher it hands over to outside
+  the game's folder (REDlauncher, also when GOG Galaxy starts it) is followed and named on the loading screen until
+  the game itself starts. Contributed by [ibanezbass](https://github.com/ibanezbass).
+- **Scarlett is fully in Italian.** Every remaining string now has an Italian translation, and some earlier ones
+  read better. Contributed by [MontAle](https://github.com/MontAle).
+- **The touch keyboard opens from a controller wherever you type.** Choosing **Type a name** when renaming a game,
+  or **Type with the keyboard** in other text boxes (such as launch options), now brings up the touch keyboard, and
+  it goes away again on Save or Cancel. Contributed by [trubus155-bit](https://github.com/trubus155-bit).
+
 ## 0.2.5 (2026-12-11)
 
 - **Scarlett speaks Indonesian.** The rest of the interface is now translated into Indonesian. Contributed by

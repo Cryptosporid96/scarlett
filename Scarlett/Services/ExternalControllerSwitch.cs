@@ -6,6 +6,7 @@ using Scarlett.Services.Sleep;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Windows.Gaming.Input;
@@ -63,6 +64,17 @@ namespace Scarlett.Services
         private static string? _otherName, _lastWhy;
         // Generic game controllers (USB ids) the player has been told about in this run. Under Gate.
         private static readonly HashSet<string> _hinted = new();
+        // The loop guard: the USB ids counted when the built-in controls last went off, and when that switch ended
+        // (Stopwatch; 0: none under way or ended). A "controller" that is gone within TiedWindow of it went with the
+        // built-in controls: it is part of them (a handheld whose own gamepad Windows shows under other ids), and its
+        // ids don't count again in this run (_tied). On the worker only.
+        private static readonly TimeSpan TiedWindow = TimeSpan.FromSeconds(5);
+        private static HashSet<string> _offFor = new();
+        private static long _offEndedAt;
+        private static readonly HashSet<string> _tied = new();
+        // The "built-in controls off" toast waits out TiedWindow, so a controller that turns out to be the built-in
+        // controls themselves never shows it. On the worker only.
+        private static bool _announce;
 
         /// <summary>The device has built-in controls Scarlett can switch: the setting's row is shown.</summary>
         internal static bool Available => Handheld.Current.ControllerPower != null;
@@ -222,8 +234,22 @@ namespace Scarlett.Services
             {
                 var others = OtherControllers();
                 _otherConnected = others.Count > 0;
-                if (others.Count > 0) _otherName = others[0];
+                if (others.Count > 0) _otherName = others[0].Name;
                 bool held = ControllerPowerHold.Active;
+                // The loop guard: the controller counted went with the built-in controls when they went off, so it was
+                // them. Back on at once, and those ids no longer count in this run.
+                if (held && !_otherConnected && _offFor.Count > 0 && _offEndedAt != 0 && Stopwatch.GetElapsedTime(_offEndedAt) < TiedWindow)
+                {
+                    foreach (var id in _offFor) _tied.Add(id);
+                    DebugLogger.Log($"[ExternalController] {string.Join(", ", _offFor)} went with the built-in controls: part of them, not counted again in this run");
+                    _offFor = new();
+                    _offEndedAt = 0;
+                    _announce = false;
+                    TurnOn(power, "the other controller was the built-in controls");
+                    Forget();
+                    Say(() => L10n.Get("BuiltInControlsBackOn"));
+                    return;
+                }
                 bool chosen, wanted, offFailed;
                 int offAgain;
                 lock (Gate)
@@ -239,6 +265,11 @@ namespace Scarlett.Services
                     Since(ref _removedAt), Since(ref _wokeAt), Since(ref _quickResumeAt), offFailed,
                     BuiltInBack: _builtInBack && offAgain < MaxOffAgain);
                 if (!_screenOff && SettingsStore.Data.BuiltInControlsOffForOtherController) HintGenericControllers();
+                if (_announce && held && _otherConnected && _offEndedAt != 0 && Stopwatch.GetElapsedTime(_offEndedAt) >= TiedWindow)
+                {
+                    _announce = false;
+                    SayOff();
+                }
                 var decision = ExternalControllerRules.Decide(facts);
                 if (decision.Step is BuiltInStep.Nothing or BuiltInStep.Wait)
                 {
@@ -306,21 +337,30 @@ namespace Scarlett.Services
             }
             else lock (Gate) _offAgain++;
             bool off = false;
+            _offFor = new HashSet<string>(OtherControllers().ConvertAll(o => o.Id));
+            _offEndedAt = 0;
             _switching = true;
             try { off = power.TurnOff(); }
             catch (Exception ex) { DebugLogger.Log($"[ExternalController] switching the built-in controls off failed: {ex.Message}"); }
-            finally { _switching = false; }
+            finally { _switching = false; _offEndedAt = Stopwatch.GetTimestamp(); }
             _builtInBack = false;
             if (!off)
             {
                 // The device's switch leaves the controller on after a switch-off that didn't take.
                 ControllerPowerHold.Release("the built-in controls didn't switch off");
+                _offFor = new();
+                _offEndedAt = 0;
                 lock (Gate) _offFailed = true;
                 DebugLogger.Log("[ExternalController] the built-in controls stay on; not trying again while this controller is connected");
                 return;
             }
-            DebugLogger.Log(again ? "[ExternalController] built-in controls off again" : "[ExternalController] built-in controls off");
-            if (!again && announce) SayOff();
+            DebugLogger.Log((again ? "[ExternalController] built-in controls off again" : "[ExternalController] built-in controls off") + $"; XInput slots in use: {XInputSlots()}");
+            if (!again && announce)
+            {
+                // Told once the loop guard's window has passed with the other controller still there (Evaluate).
+                _announce = true;
+                _ = Task.Delay(TiedWindow + TimeSpan.FromMilliseconds(100)).ContinueWith(_ => Request("the built-in controls have stayed off"), TaskScheduler.Default);
+            }
         }
 
         /// <summary>Switch the built-in controls on (the device's own switch) and let go of the hold, whether or not that worked.</summary>
@@ -333,8 +373,10 @@ namespace Scarlett.Services
             // Released even when the switch failed: the device's own checks (each start, after sleep) try again then.
             ControllerPowerHold.Release(why);
             _builtInBack = false;
+            _offFor = new();
+            _offEndedAt = 0;
             if (power.IsOff) DebugLogger.Log("[ExternalController] the built-in controls didn't come back on; the next start tries again");
-            else DebugLogger.Log("[ExternalController] built-in controls on");
+            else DebugLogger.Log($"[ExternalController] built-in controls on; XInput slots in use: {XInputSlots()}");
         }
 
         /// <summary>"Built-in controls off while Xbox Wireless Controller is connected", by its name where Windows has one.</summary>
@@ -356,26 +398,49 @@ namespace Scarlett.Services
             });
         }
 
-        /// <summary>The names of the other controllers Windows lists now (see <see cref="ExternalControllerRules.IsOtherController"/>).</summary>
-        private static List<string> OtherControllers()
+        /// <summary>
+        /// The other controllers Windows lists now, by USB ids and name (see <see cref="ExternalControllerRules.IsOtherController"/>),
+        /// leaving out ids that went with the built-in controls earlier in this run (the loop guard). Pads shown as a
+        /// wired Xbox 360 controller (045E:028E) count only as often as such devices are plugged in from outside
+        /// (<see cref="Xbox360Pads.ExternalCount"/>), so a handheld whose own gamepad Windows shows that way isn't one.
+        /// </summary>
+        private static List<(string Id, string Name)> OtherControllers()
         {
-            var names = new List<string>();
+            var found = new List<(string Id, string Name)>();
             try
             {
-                bool? real360 = null;
+                int? external360 = null;
                 foreach (var pad in Gamepad.Gamepads)
                 {
                     var raw = RawGameController.FromGameController(pad);
                     if (raw == null) continue;
                     ushort vid = raw.HardwareVendorId, pid = raw.HardwareProductId;
-                    // 045E:028E is a real pad's or a virtual one's: the devices say which (asked once per look).
-                    if (vid == 0x045E && pid == 0x028E) real360 ??= Xbox360Pads.RealPresent();
-                    if (ExternalControllerRules.IsOtherController(vid, pid, IsBuiltIn(vid, pid), real360 == true)) names.Add(raw.DisplayName ?? "");
+                    string id = $"{vid:X4}:{pid:X4}";
+                    if (_tied.Contains(id)) continue;
+                    bool xbox360 = vid == 0x045E && pid == 0x028E;
+                    // 045E:028E is a real pad's, a virtual one's or a handheld's own: the devices say which (asked once per look).
+                    if (xbox360) external360 ??= Xbox360Pads.ExternalCount();
+                    if (!ExternalControllerRules.IsOtherController(vid, pid, IsBuiltIn(vid, pid), real360: external360 > 0)) continue;
+                    if (xbox360 && external360-- <= 0) continue;
+                    found.Add((id, raw.DisplayName ?? ""));
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[ExternalController] couldn't list the gamepads: {ex.Message}"); }
-            return names;
+            return found;
         }
+
+        /// <summary>The XInput slots (players 1 to 4) with a controller in them, for the log: "1, 2", or "none".</summary>
+        private static string XInputSlots()
+        {
+            var used = new List<string>();
+            for (uint slot = 0; slot < 4; slot++)
+                if (XInputGetState(slot, out _) == 0) used.Add((slot + 1).ToString());
+            return used.Count == 0 ? "none" : string.Join(", ", used);
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct XInputState { public uint Packet; public ushort Buttons; public byte LeftTrigger, RightTrigger; public short LX, LY, RX, RY; }
+        [DllImport("xinput1_4.dll")] private static extern uint XInputGetState(uint index, out XInputState state);
 
         /// <summary>
         /// Tell the player, once a run per controller and while Scarlett is in front to show it, about a controller
@@ -439,7 +504,7 @@ namespace Scarlett.Services
 
                 private static TimeSpan Since(ref long stamp) => Interlocked.Read(ref stamp) is var at && at != 0 ? Stopwatch.GetElapsedTime(at) : TimeSpan.MaxValue;
 
-        private static string Describe(List<string> others) =>
-            others.Count == 0 ? "no other controller" : $"other controllers: {string.Join(", ", others.ConvertAll(n => n.Length == 0 ? "unnamed" : n))}";
+        private static string Describe(List<(string Id, string Name)> others) =>
+            others.Count == 0 ? "no other controller" : $"other controllers: {string.Join(", ", others.ConvertAll(o => $"{(o.Name.Length == 0 ? "unnamed" : o.Name)} ({o.Id})"))}";
     }
 }

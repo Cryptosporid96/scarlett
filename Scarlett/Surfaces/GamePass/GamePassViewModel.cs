@@ -24,6 +24,21 @@ namespace Scarlett.Surfaces
         public bool ViewAll => Ranked || Games.Count > Limit;
     }
 
+    /// <summary>What a Game Pass layout is made from (GamePassViewModel.Inputs). Equal when every list is the same one.</summary>
+    /// <param name="Catalog">Every game included with Game Pass.</param>
+    /// <param name="Extras">The list games not in the catalog yet.</param>
+    /// <param name="Lists">The curated lists' product IDs by their fixed English titles.</param>
+    /// <param name="Library">The library's games.</param>
+    /// <param name="Installed">The store IDs of installed games.</param>
+    /// <param name="Ready">The catalog's last load has finished.</param>
+    /// <param name="Today">The day, which the featured block's coming-soon dates are counted from.</param>
+    internal sealed record GamePassInputs(List<StoreItem> Catalog, List<StoreItem> Extras, Dictionary<string, List<string>> Lists,
+        IEnumerable<Game> Library, HashSet<string> Installed, bool Ready, DateOnly Today);
+
+    /// <summary>The rows and the featured block worked out from <paramref name="From"/> (GamePassViewModel.Plan).</summary>
+    internal sealed record GamePassPlan(GamePassInputs From, IReadOnlyList<GamePassShelf> Shelves, FrontPicks.GamePass<StoreItem>? Front,
+        int LeavingIndex, int ComingIndex);
+
     /// <summary>
     /// The Game Pass page's model: shelves recommended from the games you play, the curated lists, the biggest genres and
     /// every game; a featured block with what's leaving and coming; and the search, which filters the catalog as you type.
@@ -124,12 +139,37 @@ namespace Scarlett.Surfaces
 
         /// <summary>Lays the rows and the featured block out again from the catalog and the library as they are now.</summary>
         /// <param name="installed">The store IDs of installed games, which recommendations and the featured block skip.</param>
-        public void Build(HashSet<string> installed)
+        public void Build(HashSet<string> installed) => Apply(Plan(Inputs(installed)));
+
+        /// <summary>
+        /// What a layout is made from, as it is now: read on the thread the model lives on, so that <see cref="Plan"/> can
+        /// run on any thread. Each part is a list the feed or the library hands out whole and never changes afterwards (a
+        /// change is a new list), so two equal inputs (the same lists, load state and day) make the same layout.
+        /// </summary>
+        public GamePassInputs Inputs(HashSet<string> installed) =>
+            new(_catalog(), _extras(), _lists(), _library(), installed, _ready(), DateOnly.FromDateTime(DateTime.Today));
+
+        /// <summary>Puts a layout from <see cref="Plan"/> in place: the rows and the featured block the page shows.</summary>
+        public void Apply(GamePassPlan layout)
         {
             var before = Before();
-            var catalog = _catalog();
-            var byId = catalog.Concat(_extras()).GroupBy(i => i.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-            var curated = _lists().ToDictionary(pair => pair.Key, pair => pair.Value.Where(byId.ContainsKey)
+            Shelves = layout.Shelves;
+            Front = layout.Front;
+            LeavingIndex = layout.LeavingIndex;
+            ComingIndex = layout.ComingIndex;
+            Tell(before);
+        }
+
+        /// <summary>
+        /// Works out the rows and the featured block from <paramref name="inputs"/> alone, changing nothing here: the
+        /// Game Pass tab runs it off the UI thread when the catalog lands, then puts it in place with <see cref="Apply"/>.
+        /// </summary>
+        public GamePassPlan Plan(GamePassInputs inputs)
+        {
+            var catalog = inputs.Catalog;
+            var installed = inputs.Installed;
+            var byId = catalog.Concat(inputs.Extras).GroupBy(i => i.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var curated = inputs.Lists.ToDictionary(pair => pair.Key, pair => pair.Value.Where(byId.ContainsKey)
                 .Select(id => byId[id]).DistinctBy(item => item.Id, StringComparer.OrdinalIgnoreCase).ToList());
             List<StoreItem> List(string title) => curated.GetValueOrDefault(title) ?? new();
             var popular = List("Most popular");
@@ -140,10 +180,31 @@ namespace Scarlett.Surfaces
             // Recommendations: genres of the games you play (Game Pass ones we know the genre of), most recent first.
             var genreWeight = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
             StoreItem? recentGp = null;
-            foreach (var g in _library().Where(g => !g.IsApp).OrderByDescending(g => g.LastPlayed).Take(15).Select((g, n) => (g, n)))
+            // Each played game's match is the first catalog game with its store ID or its title's key. The catalog's first
+            // place for each ID and each key is found once, rather than every catalog title's key worked out again for
+            // each of the fifteen games (thousands of keys per build); the earlier of the two places is that first match.
+            Dictionary<string, int>? firstById = null, firstByKey = null;
+            StoreItem? Match(Game game)
             {
-                var match = catalog.FirstOrDefault(i => (g.g.StoreId != null && i.Id.Equals(g.g.StoreId, StringComparison.OrdinalIgnoreCase))
-                                                        || _key(i.Title) == _key(g.g.MatchName));
+                if (catalog.Count == 0) return null;
+                if (firstById == null)
+                {
+                    firstById = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                    firstByKey = new Dictionary<string, int>(StringComparer.Ordinal);
+                    for (int i = 0; i < catalog.Count; i++)
+                    {
+                        firstById.TryAdd(catalog[i].Id, i);
+                        firstByKey.TryAdd(_key(catalog[i].Title), i);
+                    }
+                }
+                int at = int.MaxValue;
+                if (game.StoreId != null && firstById.TryGetValue(game.StoreId, out int idAt)) at = idAt;
+                if (firstByKey!.TryGetValue(_key(game.MatchName), out int keyAt)) at = Math.Min(at, keyAt);
+                return at < catalog.Count ? catalog[at] : null;
+            }
+            foreach (var g in inputs.Library.Where(g => !g.IsApp).OrderByDescending(g => g.LastPlayed).Take(15).Select((g, n) => (g, n)))
+            {
+                var match = Match(g.g);
                 if (match?.Categories is not { Count: > 0 } cats) continue;
                 recentGp ??= g.g.LastPlayed > 0 ? match : null;
                 foreach (var c in cats) genreWeight[c] = genreWeight.GetValueOrDefault(c) + 1.0 / (1 + g.n * 0.3);
@@ -157,16 +218,17 @@ namespace Scarlett.Surfaces
             shelves.Add(new(GamePassShelfKind.Recommended, "", recommended));
             if (recentGp?.Categories is { Count: > 0 } rc)
             {
-                var played = _library().OrderByDescending(g => g.LastPlayed).First(g => _key(g.MatchName) == _key(recentGp.Title) || g.StoreId == recentGp.Id);
+                var recentKey = _key(recentGp.Title);
+                var played = inputs.Library.OrderByDescending(g => g.LastPlayed).First(g => _key(g.MatchName) == recentKey || g.StoreId == recentGp.Id);
                 var similar = notMine.Where(i => i.Id != recentGp.Id && i.Categories != null && i.Categories.Intersect(rc).Any()).OrderBy(Rank).Take(30).ToList();
                 if (similar.Count >= 4) shelves.Add(new(GamePassShelfKind.BecauseYouPlayed, played.Name, similar));
             }
-            LeavingIndex = ComingIndex = -1;
+            int leavingIndex = -1, comingIndex = -1;
             foreach (var title in _listTitles)
                 if (List(title) is { Count: > 0 } l)
                 {
-                    if (title == "Leaving soon") LeavingIndex = shelves.Count;
-                    if (title == "Coming soon") ComingIndex = shelves.Count;
+                    if (title == "Leaving soon") leavingIndex = shelves.Count;
+                    if (title == "Coming soon") comingIndex = shelves.Count;
                     shelves.Add(new(GamePassShelfKind.List, title, l, Ranked: ReferenceEquals(l, popular)));
                 }
 
@@ -176,12 +238,11 @@ namespace Scarlett.Surfaces
                 shelves.Add(new(GamePassShelfKind.Genre, genre, catalog.Where(i => i.Categories?.FirstOrDefault()?.Equals(genre, StringComparison.OrdinalIgnoreCase) == true).OrderBy(Rank).ThenBy(i => i.Title).ToList()));
 
             shelves.Add(new(GamePassShelfKind.All, "", catalog));
-            Shelves = shelves;
 
-            Front = _ready() && catalog.Count > 0
-                ? FrontPicks.ForGamePass(List, recommended, item => item.Id, item => installed.Contains(item.Id), item => item.ReleaseDate, DateOnly.FromDateTime(DateTime.Today))
+            var front = inputs.Ready && catalog.Count > 0
+                ? FrontPicks.ForGamePass(List, recommended, item => item.Id, item => installed.Contains(item.Id), item => item.ReleaseDate, inputs.Today)
                 : null;
-            Tell(before);
+            return new GamePassPlan(inputs, shelves, front, leavingIndex, comingIndex);
         }
 
         /// <summary>

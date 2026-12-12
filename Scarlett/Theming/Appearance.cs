@@ -9,9 +9,10 @@ namespace Scarlett.Theming
 {
     /// <summary>
     /// The accent, highlight and background choices (Settings → System → Colors, and the Colors page of the update screen
-    /// and setup), each theme's own (<see cref="ThemeColorPicks"/>): applies the saved ones of the theme in use at launch,
-    /// follows Windows' accent while that is the choice, and saves new ones for the theme in use. Every change of the
-    /// accent or the highlight raises <see cref="Palette.Changed"/> on the UI thread, which the shared brushes
+    /// and setup): the accent one pick for every theme, the highlight and background each theme's own
+    /// (<see cref="ThemeColorPicks"/>). Applies the saved ones at launch, follows Windows' accent while that is the choice,
+    /// and saves new ones, the highlight and background for the theme in use. Every change of the accent or the highlight
+    /// raises <see cref="Palette.Changed"/> on the UI thread, which the shared brushes
     /// (TokenResources) and anything that keeps its own copy of a color listen to. The background family is set when the
     /// shell is built (PackageTokens), as every other token is.
     /// </summary>
@@ -42,17 +43,24 @@ namespace Scarlett.Theming
         /// <summary>The picks saved for the theme drawn since this start (or the last live rebuild), or null.</summary>
         private static ColorPicks? Picks => ThemeColorPicks.For(SettingsStore.Data.ThemeColors, ActiveTheme.InUseId);
 
+        /// <summary>
+        /// The accent choice: one pick for every theme, so applying or leaving a theme doesn't change it. The theme's own
+        /// accent shows only where it is the Theme entry.
+        /// </summary>
+        internal static string Accent => SettingsStore.Data.AccentColor ?? Palette.WindowsAccentChoice;
+
         /// <summary>The choices of the theme in use: the player's picks for it, or its own colours where it gives them.</summary>
-        internal static string Accent => ThemeColorChoice.Pick(Picks?.Accent, ThemeGivesAccent, Palette.WindowsAccentChoice);
         internal static string Highlight => ThemeColorChoice.Pick(Picks?.Highlight, ThemeGivesHighlight, Palette.WhiteHighlight);
         internal static string Background => ThemeColorChoice.Pick(Picks?.Background, ThemeGivesBackground, BackgroundChoice.Scarlett);
 
-        /// <summary>Saves a new choice for the theme in use and shows it everywhere. Null keeps that one as it is.</summary>
+        /// <summary>
+        /// Saves a new choice, the accent for every theme and the highlight for the theme in use, and shows it everywhere.
+        /// Null keeps that one as it is.
+        /// </summary>
         internal static void Choose(string? accent = null, string? highlight = null)
         {
-            var picks = ThemeColorPicks.Edit(SettingsStore.Data.ThemeColors, ActiveTheme.InUseId);
-            if (accent != null) picks.Accent = accent;
-            if (highlight != null) picks.Highlight = highlight;
+            if (accent != null) SettingsStore.Data.AccentColor = accent;
+            if (highlight != null) ThemeColorPicks.Edit(SettingsStore.Data.ThemeColors, ActiveTheme.InUseId).Highlight = highlight;
             SettingsStore.Save();
             DebugLogger.Log($"[Appearance] {ActiveTheme.InUseId}: accent {Accent}, highlight {Highlight}");
             Apply();
@@ -107,9 +115,9 @@ namespace Scarlett.Theming
 
         /// <summary>
         /// The applied theme's values for the accent family and the highlight (Layout/Rendering/PackageTokens.cs). They show
-        /// where the Theme entry is the choice (decision 3, <see cref="ThemeColorChoice"/>), which it is for a theme the
-        /// player picked no colour for: the accent family when the accent choice is Theme, the highlight when the highlight
-        /// choice is; otherwise the player's choice shows. Null gives the player's choice back. Scarlett Default gives
+        /// where the Theme entry is the choice (decision 3, <see cref="ThemeColorChoice"/>): the accent family when the
+        /// one accent pick is Theme, the highlight when the theme's highlight choice is, which it is for a theme the player
+        /// picked no highlight for; otherwise the player's choice shows. Null gives the player's choice back. Scarlett Default gives
         /// none, so applying it again shows the player's choices.
         /// </summary>
         internal static void UseThemeColors(Color? accent, Color? muted, Color? dim, Color? ring)

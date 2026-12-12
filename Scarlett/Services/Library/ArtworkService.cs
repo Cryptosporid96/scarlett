@@ -66,6 +66,17 @@ namespace Scarlett.Services.Library
         private static readonly ConcurrentDictionary<string, Lazy<Task<string?>>> SteamTitleMatches = new();
         private static readonly ConcurrentDictionary<string, Lazy<Task<Dictionary<string, string>?>>> XboxImages = new();
         private static readonly Lazy<ConcurrentDictionary<string, string>> ArtOverrides = new(LoadOverrides);
+        private static int _filesChanged;
+
+        /// <summary>
+        /// Counts the art files replaced or deleted (a refresh, a new pick, a repaired tile, a newer local file), so that a
+        /// picture decoded from the old file is not shown again for the new one (CardArtwork's SharedImages). A file
+        /// written where there was none doesn't count: nothing was decoded from it.
+        /// </summary>
+        internal static int FilesChanged => Volatile.Read(ref _filesChanged);
+
+        // After the change on disk, so a picture decoded from the old file in the meantime goes too.
+        private static void FileChanged() => Interlocked.Increment(ref _filesChanged);
 
         static ArtworkService()
         {
@@ -443,6 +454,7 @@ namespace Scarlett.Services.Library
                     || Overrides.ContainsKey(OverrideKey(game, kind)))
                     return false;
                 File.Move(candidate, file, overwrite: true);
+                FileChanged();
                 TryDelete(file + ".miss");
                 return true;
             }
@@ -594,8 +606,12 @@ namespace Scarlett.Services.Library
         {
             try
             {
-                if (!File.Exists(dest) || File.GetLastWriteTimeUtc(dest) < File.GetLastWriteTimeUtc(src))
+                if (!File.Exists(dest)) File.Copy(src, dest, overwrite: true);
+                else if (File.GetLastWriteTimeUtc(dest) < File.GetLastWriteTimeUtc(src))
+                {
                     File.Copy(src, dest, overwrite: true);
+                    FileChanged();
+                }
                 return true;
             }
             catch (Exception ex)
@@ -1033,7 +1049,9 @@ namespace Scarlett.Services.Library
                 var tmp = file + ".tmp";
                 await using (var fs = File.Create(tmp))
                     await res.Content.CopyToAsync(fs);
+                bool replaced = File.Exists(file);
                 File.Move(tmp, file, overwrite: true);
+                if (replaced) FileChanged();
                 return true;
             }
             catch (Exception ex)
@@ -1071,7 +1089,14 @@ namespace Scarlett.Services.Library
 
         private static void TryDelete(string f)
         {
-            try { if (File.Exists(f)) File.Delete(f); } catch (Exception ex) { DebugLogger.Log($"[Art] can't delete {f}: {ex.Message}"); }
+            try
+            {
+                if (!File.Exists(f)) return;
+                File.Delete(f);
+                // Markers and part-written downloads were never shown.
+                if (!f.EndsWith(".miss", StringComparison.Ordinal) && !f.EndsWith(".tmp", StringComparison.Ordinal)) FileChanged();
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Art] can't delete {f}: {ex.Message}"); }
         }
 
         private static string OverrideKey(Game game, ArtKind kind) => game.Key + "|" + kind;

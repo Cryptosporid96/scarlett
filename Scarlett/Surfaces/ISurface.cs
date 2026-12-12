@@ -342,12 +342,26 @@ namespace Scarlett.Surfaces
     internal interface IWarmSurface
     {
         /// <summary>
-        /// Builds what the screen shows from what is already on the device, before the screen is first shown: the shell
-        /// calls it after start, and again when the screen asked for it (<see cref="IShellHost.WarmSoon"/>), while
-        /// Scarlett is in front and left alone and another tab is up, so that switching to the tab doesn't have to.
-        /// Nothing is asked of the network for it.
+        /// Builds what the screen shows from what is already on the device, before the screen is first shown, all at once.
+        /// The shell asks for it (through <see cref="WarmStep"/>) after start, and again when the screen asked for it
+        /// (<see cref="IShellHost.WarmSoon"/>), while Scarlett is in front and left alone and another tab is up, so that
+        /// switching to the tab doesn't have to. Nothing is asked of the network for it.
         /// </summary>
         void Warm();
+
+        /// <summary>
+        /// One piece of <see cref="Warm"/>, short enough that a press arriving meanwhile isn't kept waiting (a few ms on
+        /// the Ally at 7 W). Returns whether there is more to do: the shell then calls it again a frame or so later, while
+        /// Scarlett is still in front and left alone and the tab still isn't showing; pressing something holds the rest
+        /// back until Scarlett is idle again. A tab shown before its last piece does whatever is left as it shows, as it
+        /// would have without the warm-up, so it never shows half built; the shell doesn't call it again for that round.
+        /// A screen whose warm-up is one short piece, or that spreads its own steps over frames, does it all in one call.
+        /// </summary>
+        bool WarmStep()
+        {
+            Warm();
+            return false;
+        }
     }
 
     /// <summary>

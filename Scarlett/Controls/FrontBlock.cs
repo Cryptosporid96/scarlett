@@ -50,9 +50,24 @@ namespace Scarlett.Controls
             internal void Update(FrontCard next)
             {
                 if (Card.Date == null && next.Date != null) Artwork?.Hide();
+                // A card bound once already and showing the same words is left alone: the Store fills the block in again
+                // on every visit and every price batch, and Game Pass when what's installed changes, and each bind reads
+                // and writes a dozen elements' text and visibility. The card itself is still the new one (its item is
+                // what A opens).
+                bool same = _bound && SameWords(Card, next);
                 Card = next;
+                if (same) return;
                 bind(next);
+                _bound = true;
             }
+
+            private bool _bound;
+
+            /// <summary>Whether two cards show the same: everything a bind reads from them.</summary>
+            internal static bool SameWords(FrontCard a, FrontCard b) =>
+                a.Item.Title == b.Item.Title && a.Label == b.Label && a.Detail == b.Detail && a.Regular == b.Regular
+                && a.Accent == b.Accent && a.Date == b.Date && a.Dot == b.Dot
+                && (a.Chips ?? Array.Empty<FrontChip>()).SequenceEqual(b.Chips ?? Array.Empty<FrontChip>());
         }
 
         private sealed record Column(FrontColumnKind Kind, IReadOnlyList<FrontCard> Cards, string? Title = null);

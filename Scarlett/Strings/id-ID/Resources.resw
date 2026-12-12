@@ -8370,7 +8370,7 @@
     <value>Latar belakang</value>
   </data>
   <data name="BackgroundColorDescription" xml:space="preserve">
-    <value>Warna di balik setiap layar serta warna panel dan kartu di atasnya. Setiap tema menyimpan warnanya sendiri.</value>
+    <value>Warna di balik setiap layar serta warna panel dan kartu di atasnya. Setiap tema menyimpan latar belakang dan warna sorotannya sendiri; warna aksen sama di semua tema.</value>
   </data>
   <data name="BackgroundScarlett" xml:space="preserve">
     <value>Gelap Scarlett</value>
@@ -8389,5 +8389,13 @@
   </data>
   <data name="BackgroundCocoa" xml:space="preserve">
     <value>Kakao</value>
+  </data>
+  <data name="XboxAppOpened0Page" xml:space="preserve">
+    <value>Aplikasi Xbox membuka halaman {0}</value>
+    <comment>LaunchMonitor.cs — {0} is the game's name</comment>
+  </data>
+  <data name="XboxAppInsteadOfGame" xml:space="preserve">
+    <value>Xbox tidak memulai game itu sendiri dan malah membuka halamannya di aplikasi Xbox. Tampilkan untuk memulai game dari sana.</value>
+    <comment>LaunchMonitor.cs</comment>
   </data>
 </root>

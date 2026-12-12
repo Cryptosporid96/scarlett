@@ -231,8 +231,9 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Selects the theme: null, or why it couldn't be. Its colour picks are its own (decision 3, ThemeColorPicks): the
-        /// shell built in it shows them, or its own colours where it gives them and the player picked none.
+        /// Selects the theme: null, or why it couldn't be. Its highlight and background picks are its own (decision 3,
+        /// ThemeColorPicks): the shell built in it shows them, or its own colours where it gives them and the player
+        /// picked none. The accent pick is one for every theme and stays as it is.
         /// </summary>
         private static string? Select(ThemeEntry entry)
         {

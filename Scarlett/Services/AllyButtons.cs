@@ -103,8 +103,16 @@ namespace Scarlett.Services
                 var device = FindDevice(out var usagePage, out var usage);
                 if (device == IntPtr.Zero)
                 {
-                    DebugLogger.Log("[AllyButtons] ASUS button device not found");
-                    return;
+                    // Not on an Ally: nothing to listen to. On an Ally (a newer model whose controller is laid out
+                    // differently, or one whose collection isn't listed yet): listen on the usage the Xbox Ally X's buttons
+                    // use, which Windows delivers from whichever device has it, and to the chip's keyboard for the holds.
+                    if (Power.AllyModel.Current == null)
+                    {
+                        DebugLogger.Log("[AllyButtons] ASUS button device not found");
+                        return;
+                    }
+                    (usagePage, usage) = (ButtonsUsagePage, ButtonsUsage);
+                    DebugLogger.Log($"[AllyButtons] ASUS button device not found on {Power.AllyModel.Current.Name}; listening on usage page 0x{usagePage:X4} usage 0x{usage:X4} anyway");
                 }
                 _proc = WindowProc;
                 var wc = new WNDCLASSEX { cbSize = (uint)Marshal.SizeOf<WNDCLASSEX>(), lpfnWndProc = _proc, lpszClassName = "ScarlettAllyButtons", hInstance = GetModuleHandle(null) };
@@ -486,6 +494,16 @@ namespace Scarlett.Services
 
         private static bool HasHoldShortcut(byte code) => HasHold?.Invoke(code) == true;
 
+        /// <summary>
+        /// The usage of the collection that carries the buttons' clicks on the ROG Xbox Ally X (MI_02 COL01, read from
+        /// its log 2026-12-11): what <see cref="FindDevice"/> also looks for on an Ally whose collection isn't MI_02 COL01.
+        /// </summary>
+        private const ushort ButtonsUsagePage = 0xFF31, ButtonsUsage = 0x0076;
+
+        // Keys from the chip's keyboard already logged once this run (by virtual-key code), so a log shows what a model
+        // whose chip types something else for a hold (the X20's is not known) sends, without a line per paddle press.
+        private static readonly System.Collections.Generic.HashSet<ushort> _loggedControllerKeys = new();
+
         // ── The controller chip's keyboard ──
 
         // Whether each keyboard (by handle) is the ASUS controller. Handles change when the device comes back.
@@ -526,6 +544,9 @@ namespace Scarlett.Services
             ushort flags = (ushort)Marshal.ReadInt16(buf, header + 2), vk = (ushort)Marshal.ReadInt16(buf, header + 6);
             bool up = (flags & 1) != 0; // RI_KEY_BREAK
             if (!up) UserActivity.Note(); // Sleep when idle: a held device button is input
+            if (!up && _loggedControllerKeys.Add(vk))
+                DebugLogger.Log($"[AllyButtons] controller key 0x{vk:X2} (make 0x{(ushort)Marshal.ReadInt16(buf, header):X2}) first seen"
+                    + (AllyButtonGestures.HoldButtonForKey(vk) is { } held ? $": hold of button {held}" : ""));
             var gesture = _gestures.Key(vk, up, Environment.TickCount64, HasHoldShortcut);
             if (gesture == null && !up && AllyButtonGestures.HoldButtonForKey(vk) is { } button)
                 DebugLogger.Log($"[AllyButtons] button {button} held (key 0x{vk:X2}): ignored, "
@@ -548,6 +569,7 @@ namespace Scarlett.Services
         private static IntPtr FindDevice(out ushort usagePage, out ushort usage)
         {
             usagePage = usage = 0;
+            IntPtr fallback = IntPtr.Zero;
             uint count = 0;
             uint entry = (uint)Marshal.SizeOf<RAWINPUTDEVICELIST>();
             GetRawInputDeviceList(null, ref count, entry);
@@ -567,27 +589,40 @@ namespace Scarlett.Services
                 }
                 finally { Marshal.FreeHGlobal(namePtr); }
                 if (!name.Contains("VID_0B05")) continue;
-                DebugLogger.Log($"[AllyButtons] ASUS HID: {name}");
-                if (!name.Contains("MI_02") || !name.Contains("COL01")) continue;
-
-                var info = new RID_DEVICE_INFO { cbSize = (uint)Marshal.SizeOf<RID_DEVICE_INFO>() };
-                uint infoSize = info.cbSize;
-                var infoPtr = Marshal.AllocHGlobal((int)infoSize);
-                try
+                var hid = HidUsage(d.hDevice);
+                DebugLogger.Log($"[AllyButtons] ASUS HID: {name}" + (hid is { } u ? $" (usage page 0x{u.Page:X4} usage 0x{u.Usage:X4})" : ""));
+                if (hid is not { } found) continue;
+                if (name.Contains("MI_02") && name.Contains("COL01"))
                 {
-                    Marshal.StructureToPtr(info, infoPtr, false);
-                    uint got = GetRawInputDeviceInfo(d.hDevice, 0x2000000b /* RIDI_DEVICEINFO */, infoPtr, ref infoSize);
-                    if (got > 0 && got != uint.MaxValue)
-                    {
-                        info = Marshal.PtrToStructure<RID_DEVICE_INFO>(infoPtr);
-                        usagePage = info.hid.usUsagePage;
-                        usage = info.hid.usUsage;
-                        return d.hDevice;
-                    }
+                    (usagePage, usage) = found;
+                    return d.hDevice;
                 }
-                finally { Marshal.FreeHGlobal(infoPtr); }
+                // Another layout (a newer Ally): the collection with the Xbox Ally X's buttons usage, unless an MI_02 COL01 comes.
+                if (fallback == IntPtr.Zero && found == (ButtonsUsagePage, ButtonsUsage)) fallback = d.hDevice;
             }
-            return IntPtr.Zero;
+            if (fallback != IntPtr.Zero)
+            {
+                (usagePage, usage) = (ButtonsUsagePage, ButtonsUsage);
+                DebugLogger.Log("[AllyButtons] no MI_02 COL01 collection: using the one with the buttons' usage");
+            }
+            return fallback;
+        }
+
+        /// <summary>A HID collection's usage page and usage, or null when Windows doesn't give them.</summary>
+        private static (ushort Page, ushort Usage)? HidUsage(IntPtr device)
+        {
+            var info = new RID_DEVICE_INFO { cbSize = (uint)Marshal.SizeOf<RID_DEVICE_INFO>() };
+            uint infoSize = info.cbSize;
+            var infoPtr = Marshal.AllocHGlobal((int)infoSize);
+            try
+            {
+                Marshal.StructureToPtr(info, infoPtr, false);
+                uint got = GetRawInputDeviceInfo(device, 0x2000000b /* RIDI_DEVICEINFO */, infoPtr, ref infoSize);
+                if (got == 0 || got == uint.MaxValue) return null;
+                info = Marshal.PtrToStructure<RID_DEVICE_INFO>(infoPtr);
+                return (info.hid.usUsagePage, info.hid.usUsage);
+            }
+            finally { Marshal.FreeHGlobal(infoPtr); }
         }
 
         // ── Win32 ───────────────────────────────────────────────────────
