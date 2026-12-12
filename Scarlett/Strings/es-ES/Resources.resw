@@ -2725,4 +2725,32 @@
   <data name="SecondaryOwnPressHidden" xml:space="preserve">
     <value>Mientras mantienes el botón trasero, los botones con función secundaria no envían nada al juego. Solo se ejecutan sus funciones secundarias.</value>
   </data>
+  <data name="ArmouryCrateIsOff" xml:space="preserve">
+    <value>Armoury Crate está desactivado</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOff" xml:space="preserve">
+    <value>Armoury Crate no puede iniciarse mientras Scarlett controla el rendimiento</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOffDescription" xml:space="preserve">
+    <value>Scarlett desactivó sus servicios al tomar el control, por eso Armoury Crate sigue pidiendo permiso de administrador.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedHandOverDescription" xml:space="preserve">
+    <value>Vuelve a activar los servicios de Armoury Crate. Windows pide permiso de administrador una vez; después abre Armoury Crate de nuevo.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="KeepScarlett" xml:space="preserve">
+    <value>Mantener el control en Scarlett</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="KeepScarlettDescription" xml:space="preserve">
+    <value>Armoury Crate se cierra. Puedes cederle el control más tarde en Ajustes → Rendimiento → Control del rendimiento.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOffNotice" xml:space="preserve">
+    <value>Armoury Crate no puede iniciarse mientras Scarlett controla el rendimiento. Para usarlo, elige Armoury Crate en Ajustes → Rendimiento → Control del rendimiento de Scarlett.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
 </root>

@@ -8407,4 +8407,32 @@
   <data name="SecondaryOwnPressHidden" xml:space="preserve">
     <value>Saat tombol dayung ditahan, tombol yang punya fungsi sekunder tidak mengirim apa pun ke game. Hanya fungsi sekundernya yang berjalan.</value>
   </data>
+  <data name="ArmouryCrateIsOff" xml:space="preserve">
+    <value>Armoury Crate dimatikan</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOff" xml:space="preserve">
+    <value>Armoury Crate tidak bisa berjalan selama Scarlett mengontrol performa</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOffDescription" xml:space="preserve">
+    <value>Scarlett mematikan layanannya saat mengambil alih, jadi Armoury Crate terus meminta izin administrator.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedHandOverDescription" xml:space="preserve">
+    <value>Menyalakan kembali layanan Armoury Crate. Windows meminta izin administrator sekali, lalu buka Armoury Crate lagi.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="KeepScarlett" xml:space="preserve">
+    <value>Tetap biarkan Scarlett mengontrol</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="KeepScarlettDescription" xml:space="preserve">
+    <value>Armoury Crate ditutup. Kamu bisa menyerahkan kontrol nanti di Pengaturan → Performa → Kontrol Performa.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOffNotice" xml:space="preserve">
+    <value>Armoury Crate tidak bisa berjalan selama Scarlett mengontrol performa. Untuk memakainya, pilih Armoury Crate di Pengaturan → Performa → Kontrol Performa di Scarlett.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
 </root>

@@ -6844,4 +6844,32 @@ Menu · M    View · V</value>
   <data name="SecondaryOwnPressHidden" xml:space="preserve">
     <value>Mentre il tasto posteriore è tenuto premuto, i tasti con una funzione secondaria non inviano nulla al gioco. Vengono eseguite solo le loro funzioni secondarie.</value>
   </data>
+  <data name="ArmouryCrateIsOff" xml:space="preserve">
+    <value>Armoury Crate è disattivato</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOff" xml:space="preserve">
+    <value>Armoury Crate non può avviarsi mentre Scarlett controlla le prestazioni</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOffDescription" xml:space="preserve">
+    <value>Scarlett ha disattivato i suoi servizi quando ha preso il controllo, quindi Armoury Crate continua a chiedere l'approvazione dell'amministratore.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedHandOverDescription" xml:space="preserve">
+    <value>Riattiva i servizi di Armoury Crate. Windows chiede l'approvazione dell'amministratore una volta, poi riapri Armoury Crate.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="KeepScarlett" xml:space="preserve">
+    <value>Lascia il controllo a Scarlett</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="KeepScarlettDescription" xml:space="preserve">
+    <value>Armoury Crate si chiude. Puoi passargli il controllo più tardi in Impostazioni → Prestazioni → Controllo delle prestazioni.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOffNotice" xml:space="preserve">
+    <value>Armoury Crate non può avviarsi mentre Scarlett controlla le prestazioni. Per usarlo, scegli Armoury Crate in Impostazioni → Prestazioni → Controllo delle prestazioni di Scarlett.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
 </root>

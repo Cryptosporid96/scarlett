@@ -8518,4 +8518,32 @@ Menu · M    Exibir · V</value>
   <data name="SecondaryOwnPressHidden" xml:space="preserve">
     <value>Enquanto o botão traseiro é segurado, os botões com função secundária não enviam nada ao jogo. Só as funções secundárias são executadas.</value>
   </data>
+  <data name="ArmouryCrateIsOff" xml:space="preserve">
+    <value>O Armoury Crate está desligado</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOff" xml:space="preserve">
+    <value>O Armoury Crate não pode abrir enquanto o Scarlett controla o desempenho</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOffDescription" xml:space="preserve">
+    <value>O Scarlett desligou os serviços dele ao assumir o controle, por isso o Armoury Crate continua pedindo aprovação de administrador.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedHandOverDescription" xml:space="preserve">
+    <value>Religa os serviços do Armoury Crate. O Windows pede aprovação de administrador uma vez; depois abra o Armoury Crate de novo.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="KeepScarlett" xml:space="preserve">
+    <value>Manter o Scarlett no controle</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="KeepScarlettDescription" xml:space="preserve">
+    <value>O Armoury Crate é fechado. Você pode passar o controle para ele depois em Configurações → Desempenho → Controle de desempenho.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
+  <data name="ArmouryCrateOpenedWhileOffNotice" xml:space="preserve">
+    <value>O Armoury Crate não pode abrir enquanto o Scarlett controla o desempenho. Para usá-lo, escolha Armoury Crate em Configurações → Desempenho → Controle de desempenho no Scarlett.</value>
+    <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
+  </data>
 </root>

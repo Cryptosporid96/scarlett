@@ -7,6 +7,7 @@ using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
@@ -51,6 +52,8 @@ namespace Scarlett.Surfaces
             _gameMenu = gameMenu;
             _gamePage = gamePage;
             _tour = tour;
+            _host.Lifetime.On(() => ForegroundMonitor.Changed += OnForegroundChanged, () => ForegroundMonitor.Changed -= OnForegroundChanged,
+                "ForegroundMonitor.Changed (Armoury Crate opened)");
         }
 
         /// <summary>A control switch is running or its window is up: Settings is built again when it ends.</summary>
@@ -384,6 +387,116 @@ namespace Scarlett.Surfaces
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("NotNow")));
             _host.OpenPanel(p);
         }
+
+        // ── Armoury Crate opened while Scarlett has the device ─────────────
+
+        /// <summary>The Armoury Crate process the handover was last offered for, so one window is asked about once.</summary>
+        private int _armouryCrateOfferedTo;
+
+        /// <summary>When the player last chose to keep Scarlett over Armoury Crate (ArmouryCrateApp.KeepQuietMs).</summary>
+        private long _keptScarlettAt = long.MinValue / 2;
+
+        /// <summary>
+        /// A window came to the front: if it is the Armoury Crate app while Scarlett controls the device, offer the
+        /// handover (<see cref="ArmouryCrateApp"/>). Armoury Crate can't start with its services switched off, and asks
+        /// for administrator approval again each time it opens. UI thread.
+        /// </summary>
+        private void OnForegroundChanged()
+        {
+            try
+            {
+                // The cheap checks first: this runs on every change of the window in front.
+                if (!PowerService.ScarlettControl || PowerService.Backend is not AllyPower || !PowerService.Supported
+                    || !SettingsStore.Data.OnboardingCompleted || _switchingControl) return;
+                IntPtr window = LaunchMonitor.Foreground;
+                int pid = DesktopControlsService.WindowProcessId(window);
+                string? program = ProgramName(pid);
+                if (!ArmouryCrateApp.Offer(PowerService.ScarlettControl, armouryCrateDevice: true, _switchingControl, program, pid,
+                    _armouryCrateOfferedTo, Environment.TickCount64 - _keptScarlettAt)) return;
+                _armouryCrateOfferedTo = pid;
+                // Scarlett's own check when it comes to the front would ask about Armoury Crate too: one ask is enough.
+                _armouryCrateAsked = true;
+                if (DesktopMode.Active)
+                {
+                    // Scarlett's window stays hidden in desktop mode: say where to switch in a Windows notification instead.
+                    DebugLogger.Log($"[Power] {program} opened while Scarlett controls performance (desktop mode): notification");
+                    Notify(L10n.Get("ArmouryCrateOpenedWhileOffNotice"));
+                    return;
+                }
+                DebugLogger.Log($"[Power] {program} opened while Scarlett controls performance: offering the handover");
+                App.ShowFromLink();
+                _dispatcher.TryEnqueue(() => OfferArmouryCrateHandover(window));
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Power] Armoury Crate check failed: {ex.Message}"); }
+        }
+
+        /// <summary>
+        /// The handover prompt: hand the device to Armoury Crate (the normal switch, one admin prompt, which turns its
+        /// services back on), or keep Scarlett (Armoury Crate's window is asked to close, since it can't work).
+        /// </summary>
+        private void OfferArmouryCrateHandover(IntPtr window)
+        {
+            if (_switchingControl || !PowerService.ScarlettControl || _tour.TourActive) return;
+            if (_host.TopPanel != null) _host.ClosePanel();
+            var rows = new List<PadRow>
+            {
+                new() { Label = L10n.Get("ArmouryCrateOpenedWhileOff"), Enabled = false,
+                    Detail = L10n.Get("ArmouryCrateOpenedWhileOffDescription") },
+                new() { Label = L10n.Get("LetArmouryCrateControlPerformance"), Glyph = "\uE7E8",
+                    Detail = L10n.Get("ArmouryCrateOpenedHandOverDescription"),
+                    Invoke = () => { _host.ClosePanel(); SwitchControl(ControlSoftware.ArmouryCrate); } },
+                new() { Label = L10n.Get("KeepScarlett"), Glyph = "\uE945",
+                    Detail = L10n.Get("KeepScarlettDescription"),
+                    Invoke = () =>
+                    {
+                        _keptScarlettAt = Environment.TickCount64;
+                        _host.ClosePanel();
+                        CloseWindow(window);
+                    } },
+            };
+            var p = new PadPanel(PanelSide.Right, L10n.Get("Performance"), L10n.Get("ArmouryCrateIsOff"), 480);
+            p.List.SetRows(rows, 1);
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("NotNow")));
+            _host.OpenPanel(p);
+        }
+
+        private static string? ProgramName(int pid)
+        {
+            if (pid <= 4) return null;
+            try
+            {
+                using var process = System.Diagnostics.Process.GetProcessById(pid);
+                return process.ProcessName;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>Ask a window to close, as its close button does. An elevated window ignores it (Windows' isolation): logged.</summary>
+        private static void CloseWindow(IntPtr window)
+        {
+            if (window == IntPtr.Zero) return;
+            if (!PostMessage(window, 0x0010 /* WM_CLOSE */, IntPtr.Zero, IntPtr.Zero))
+                DebugLogger.Log($"[Power] asking Armoury Crate's window to close failed ({Marshal.GetLastWin32Error()})");
+            else DebugLogger.Log("[Power] kept Scarlett: asked Armoury Crate's window to close");
+        }
+
+        /// <summary>A Windows notification from Scarlett. Never throws.</summary>
+        private static void Notify(string text)
+        {
+            try
+            {
+                var xml = new Windows.Data.Xml.Dom.XmlDocument();
+                xml.LoadXml("<toast><visual><binding template=\"ToastGeneric\"><text></text><text></text></binding></visual></toast>");
+                var texts = xml.GetElementsByTagName("text");
+                texts[0].InnerText = "Scarlett";
+                texts[1].InnerText = text;
+                Windows.UI.Notifications.ToastNotificationManager.CreateToastNotifier().Show(new Windows.UI.Notifications.ToastNotification(xml));
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Power] notification failed: {ex.Message}"); }
+        }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 
         // async void: see SwitchControl.
         /// <summary>Scarlett is in control but other apps came back: switch them off again, with the progress window.</summary>

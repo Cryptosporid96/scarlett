@@ -205,7 +205,7 @@ namespace Scarlett.Services
                     return;
                 }
             }
-            var snapshot = BuildSnapshot(settings, window, foregroundPid, decision.App);
+            var snapshot = BuildSnapshot(settings, window, foregroundPid, decision.App, decision.PointerOnly);
             var current = _snapshot;
             if (current == null || !current.SameAs(snapshot)) _snapshot = snapshot;
             // Game Bar takes the same keys, and only its widget tells Scarlett when it comes up: without the widget
@@ -218,13 +218,17 @@ namespace Scarlett.Services
                     ? "[Desktop] Windows' controller keys pass: the Command Center widget isn't running, so Game Bar coming up can't be told"
                     : "[Desktop] Windows' controller keys are held back");
             }
-            GamepadKeyMute.Set(keysPass ? IntPtr.Zero : window);
-            if (current == null) TurnOn(settings);
+            // Over a pointer-only surface (Start, Search, the notification centre) Windows' own controller keys are what
+            // drive it, so they are never held back there.
+            GamepadKeyMute.Set(keysPass || decision.PointerOnly ? IntPtr.Zero : window);
+            if (current == null) TurnOn(settings, quiet: decision.PointerOnly);
             // With the window's class: what tells one of an app's windows from another (File Explorer, the desktop, a switcher).
             Announce($"on for {decision.App} [{facts.WindowClass}]{(decision.Reason != decision.App ? $" ({decision.Reason})" : "")}");
         }
 
-        private void TurnOn(DesktopControlsSettings settings)
+        /// <param name="quiet">No pill and no first-time layout card: over a pointer-only surface (Start opened from Scarlett),
+        /// where neither says what the buttons do there.</param>
+        private void TurnOn(DesktopControlsSettings settings, bool quiet = false)
         {
             _candidate = IntPtr.Zero;
             _turnOn.Stop();
@@ -233,13 +237,13 @@ namespace Scarlett.Services
             GameControllerMapping.SetDesktop(true);
             StartOutput();
             long now = Environment.TickCount64;
-            if (!settings.IntroShown)
+            if (!quiet && !settings.IntroShown)
             {
                 // The first time ever: the layout card, once. Saved after this refresh is done (saving refreshes again).
                 OpenCard(intro: true);
                 _dispatcher.TryEnqueue(SaveIntroShown);
             }
-            else if (now >= _pillQuietUntil && (_offSince == long.MinValue || now - _offSince >= PillAfterOffMs))
+            else if (!quiet && now >= _pillQuietUntil && (_offSince == long.MinValue || now - _offSince >= PillAfterOffMs))
             {
                 bool rightPointer = DesktopMap.StickMode(settings, left: false) == DesktopMap.StickPointer;
                 DesktopControlsOverlay.ShowPill(L10n.Get("DesktopControls"), L10n.Get(rightPointer ? "DesktopPillOn" : "DesktopPillOnNoPointer"));
@@ -593,19 +597,21 @@ namespace Scarlett.Services
             public uint PaddleMask, SecondaryMask;
             /// <summary>Buttons whose function holds a mouse button (kept held when only the window in front changes).</summary>
             public uint MouseMask;
+            /// <summary>Only the pointer and the mouse buttons run (DesktopControls.PointerOnlySettings); holding Menu opens no card.</summary>
+            public bool PointerOnly;
 
             public bool SameAs(Snapshot other) =>
                 ReferenceEquals(Source, other.Source) && Window == other.Window && ScreenHeight == other.ScreenHeight
-                && PaddleMask == other.PaddleMask && SecondaryMask == other.SecondaryMask;
+                && PaddleMask == other.PaddleMask && SecondaryMask == other.SecondaryMask && PointerOnly == other.PointerOnly;
         }
 
-        private static Snapshot BuildSnapshot(DesktopControlsSettings source, IntPtr window, int foregroundPid, string app)
+        private static Snapshot BuildSnapshot(DesktopControlsSettings source, IntPtr window, int foregroundPid, string app, bool pointerOnly)
         {
-            var settings = source.Copy();
+            var settings = pointerOnly ? DesktopControls.PointerOnlySettings(source) : source.Copy();
             bool paddles = GameControllerMapping.HardwareRemappingAvailable && !PowerService.ThirdPartyHasButtons;
             var s = new Snapshot
             {
-                Source = source, Settings = settings, Window = window, ForegroundPid = foregroundPid, App = app,
+                Source = source, Settings = settings, Window = window, ForegroundPid = foregroundPid, App = app, PointerOnly = pointerOnly,
                 LeftStick = DesktopMap.StickMode(settings, left: true), RightStick = DesktopMap.StickMode(settings, left: false),
                 ScreenHeight = MonitorBounds(window, out var m) && m.Bottom > m.Top ? m.Bottom - m.Top : 1080,
                 AimStrength = DesktopMap.AimStrength(settings), AimOutline = settings.AimAssistOutline,
@@ -983,7 +989,7 @@ namespace Scarlett.Services
                 var taps = _viewMenu.Update((live & ViewBit) != 0, (live & MenuBit) != 0, now);
                 if ((taps & ViewMenuEvents.TapView) != 0) Tap(s.View);
                 if ((taps & ViewMenuEvents.TapMenu) != 0) Tap(s.Menu);
-                if ((taps & ViewMenuEvents.HoldMenu) != 0) _service.OpenCard(intro: false);
+                if ((taps & ViewMenuEvents.HoldMenu) != 0 && !s.PointerOnly) _service.OpenCard(intro: false);
 
                 // Sticks in arrow-keys mode hold arrow keys like buttons.
                 bool arrows = Arrows(_arrowsLeft, s.LeftStick, pad.LeftX, pad.LeftY, now) | Arrows(_arrowsRight, s.RightStick, pad.RightX, pad.RightY, now);
