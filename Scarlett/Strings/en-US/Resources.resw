@@ -1173,14 +1173,6 @@
     <value>Open the release notes on GitHub.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="WindowsAndAsusDriverUpdates" xml:space="preserve">
-    <value>Windows and ASUS driver updates</value>
-    <comment>ShellPage.SettingsRows.cs: a row in Settings → Updates and about on a ROG Ally, shown as "Coming soon"</comment>
-  </data>
-  <data name="WindowsAndAsusDriverUpdatesDescription" xml:space="preserve">
-    <value>Check for and install Windows updates and ASUS drivers and firmware from Scarlett. Until then, use Windows Update and Armoury Crate or MyASUS.</value>
-    <comment>ShellPage.SettingsRows.cs</comment>
-  </data>
   <data name="OpenXboxApp" xml:space="preserve">
     <value>Open Xbox app</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -8982,6 +8974,262 @@
   <data name="GamesCloseWithoutSaving0" xml:space="preserve">
     <value>{0} close without saving. Anything since your last save is lost.</value>
     <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
+  </data>
+  <data name="Drivers" xml:space="preserve">
+    <value>Drivers</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the row in Settings → Updates and about, and its page title</comment>
+  </data>
+  <data name="DriversDescription" xml:space="preserve">
+    <value>Graphics, chipset, Wi-Fi, Bluetooth and audio drivers from the handheld's maker, and the rest from Windows Update</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriversSourcesAsus" xml:space="preserve">
+    <value>Checked once a day against ASUS's driver list and Windows Update. You choose what to install; Scarlett never restarts by itself.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under the page title on a ROG Ally</comment>
+  </data>
+  <data name="DriversSourcesLenovo" xml:space="preserve">
+    <value>Checked once a day against Lenovo's driver list and Windows Update. You choose what to install; Scarlett never restarts by itself.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: under the page title on a Legion Go</comment>
+  </data>
+  <data name="CheckingForDriverUpdates" xml:space="preserve">
+    <value>Checking…</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverUpdatesCount0" xml:space="preserve">
+    <value>{0} available</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a number of driver updates</comment>
+  </data>
+  <data name="CheckForDriverUpdates" xml:space="preserve">
+    <value>Check for driver updates</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriversLastChecked0" xml:space="preserve">
+    <value>Last checked {0}</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a date and time</comment>
+  </data>
+  <data name="DriverUpdatesSection" xml:space="preserve">
+    <value>Newer drivers</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: section heading</comment>
+  </data>
+  <data name="Bios" xml:space="preserve">
+    <value>BIOS</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: section heading</comment>
+  </data>
+  <data name="BiosAvailable0" xml:space="preserve">
+    <value>BIOS {0} is available</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a BIOS version</comment>
+  </data>
+  <data name="BiosLinkOnlyAsus0" xml:space="preserve">
+    <value>You have {0}. Scarlett doesn't install a BIOS: get it from ASUS's site and install it on the charger.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="BiosLinkOnlyLenovo0" xml:space="preserve">
+    <value>You have {0}. Scarlett doesn't install a BIOS: get it from Lenovo's site and install it on the charger.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="OpenWebsite" xml:space="preserve">
+    <value>Open the website</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="KeptDrivers" xml:space="preserve">
+    <value>Kept drivers</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: section heading for drivers saved before an update, which can be put back</comment>
+  </data>
+  <data name="KeptDriverDetail01" xml:space="preserve">
+    <value>{0}, kept before {1} was installed</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} and {1} are driver versions</comment>
+  </data>
+  <data name="PutBack" xml:space="preserve">
+    <value>Put back</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: reinstall a kept (older) driver</comment>
+  </data>
+  <data name="DriversNote" xml:space="preserve">
+    <value>Installs carry on while you use Scarlett. Before each one Scarlett makes a restore point and keeps the driver it replaces, so it can be put back here.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="SourceAsus" xml:space="preserve">
+    <value>ASUS</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: where a driver comes from</comment>
+  </data>
+  <data name="SourceLenovo" xml:space="preserve">
+    <value>Lenovo</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="SourceWindowsUpdate" xml:space="preserve">
+    <value>Windows Update</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RestartNeeded" xml:space="preserve">
+    <value>restart needed</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverBlockedGameRunning" xml:space="preserve">
+    <value>Close the game first</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverBlockedQuickResume" xml:space="preserve">
+    <value>Close the games in Quick Resume first: installing a driver would end them</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverBlockedOnBattery" xml:space="preserve">
+    <value>Plug in the charger first</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverBlockedBatteryLow0" xml:space="preserve">
+    <value>Charge to {0}% first</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a percentage</comment>
+  </data>
+  <data name="DriverBlockedDownloading" xml:space="preserve">
+    <value>Wait for the download to finish</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverBlockedBusy" xml:space="preserve">
+    <value>A driver is being installed</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="PutBackDriverQuestion01" xml:space="preserve">
+    <value>Put back {0} {1}? Windows asks for administrator approval.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a device name, {1} a driver version</comment>
+  </data>
+  <data name="DriverInstalled0" xml:space="preserve">
+    <value>{0} installed</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: {0} is a driver name and version</comment>
+  </data>
+  <data name="RestartToFinishDriver" xml:space="preserve">
+    <value>Restart now to finish the driver update? You can also restart later.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverDeclined" xml:space="preserve">
+    <value>Driver not installed: administrator approval was declined</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverDownloadFailed" xml:space="preserve">
+    <value>Couldn't download the driver, or it didn't match the maker's list. Nothing was installed.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverNotTrusted" xml:space="preserve">
+    <value>The driver's signature didn't check out, so it wasn't installed</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverNoLongerOffered" xml:space="preserve">
+    <value>Windows Update no longer offers this driver</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="KeptDriverMissing" xml:space="preserve">
+    <value>The kept driver couldn't be found</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverInstallFailed" xml:space="preserve">
+    <value>The driver didn't install. Settings → Updates and about → Recent log says why.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriversInstalling" xml:space="preserve">
+    <value>Installing drivers…</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="InstallAll" xml:space="preserve">
+    <value>Install all</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="InstallAllDetail0" xml:space="preserve">
+    <value>{0} drivers, one after another. Windows asks for administrator approval once.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateWaiting" xml:space="preserve">
+    <value>Waiting</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateDownloading0" xml:space="preserve">
+    <value>Downloading {0}%</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateDownloading" xml:space="preserve">
+    <value>Downloading</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateChecking" xml:space="preserve">
+    <value>Checking</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateApprove" xml:space="preserve">
+    <value>Approve the prompt</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateInstalling" xml:space="preserve">
+    <value>Installing</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateInstalled" xml:space="preserve">
+    <value>Installed</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateRestart" xml:space="preserve">
+    <value>Restart needed</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverStateTryAgain" xml:space="preserve">
+    <value>Try again</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="ScreenMayBlink" xml:space="preserve">
+    <value>the screen may go dark for a moment while it installs</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="RestartToFinishDrivers" xml:space="preserve">
+    <value>Restart to finish the driver updates</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="DriverGraphicsInstalling" xml:space="preserve">
+    <value>Installing the graphics driver. The screen may go dark for a moment.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriverPutBack0" xml:space="preserve">
+    <value>{0} put back</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversInstalled0" xml:space="preserve">
+    <value>{0} drivers installed</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversPartlyInstalled01" xml:space="preserve">
+    <value>{0} of {1} drivers installed. Settings → Updates and about → Drivers says why the others weren't.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversHeldGame0" xml:space="preserve">
+    <value>{0} held back because a game started: install them from Settings → Updates and about → Drivers afterwards.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversHeldPower01" xml:space="preserve">
+    <value>{0} held back: drivers install only on the charger at {1}% or more.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversHeld0" xml:space="preserve">
+    <value>{0} held back: install them from Settings → Updates and about → Drivers later.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriversRestartLater" xml:space="preserve">
+    <value>Restart to finish: Settings → Updates and about → Drivers.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="DriverUpdateAvailable0" xml:space="preserve">
+    <value>A newer driver is available: {0} · Settings → Updates and about → Drivers</value>
+    <comment>ShellPage.AnnounceDriversAsync: {0} is a driver name</comment>
+  </data>
+  <data name="DriverUpdatesAvailable0" xml:space="preserve">
+    <value>{0} newer drivers are available · Settings → Updates and about → Drivers</value>
+    <comment>ShellPage.AnnounceDriversAsync: {0} is a number</comment>
+  </data>
+  <data name="GraphicsDriver" xml:space="preserve">
+    <value>Graphics driver</value>
+    <comment>UpdatesSettingsRows.Drivers.cs: the installed graphics driver version, shown when no newer one is offered</comment>
+  </data>
+  <data name="GraphicsDriverNewestLenovo" xml:space="preserve">
+    <value>Nothing newer from Lenovo or Windows Update. AMD's own drivers aren't offered: AMD doesn't support them on handhelds.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
+  </data>
+  <data name="GraphicsDriverNewestAsus" xml:space="preserve">
+    <value>Nothing newer from ASUS or Windows Update. AMD's own drivers aren't offered: AMD doesn't support them on handhelds.</value>
+    <comment>UpdatesSettingsRows.Drivers.cs</comment>
   </data>
   <data name="Limit0Device1" xml:space="preserve">
     <value>Limit {0} W · device {1} W</value>

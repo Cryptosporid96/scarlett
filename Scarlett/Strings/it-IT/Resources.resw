@@ -3450,13 +3450,7 @@ Menu · M    View · V</value>
   </data>  <data name="OpenEpicSignInDescription" xml:space="preserve">
     <value>Accedi nel browser e copia il valore authorizationCode mostrato al termine.</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>  <data name="WindowsAndAsusDriverUpdates" xml:space="preserve">
-    <value>Aggiornamenti di Windows e driver ASUS</value>
-    <comment>ShellPage.SettingsRows.cs: a row in Settings → Updates and about on a ROG Ally, shown as "Coming soon"</comment>
-  </data>  <data name="WindowsAndAsusDriverUpdatesDescription" xml:space="preserve">
-    <value>Controlla e installa gli aggiornamenti di Windows e i driver e il firmware ASUS da Scarlett. Fino ad allora, usa Windows Update e Armoury Crate o MyASUS.</value>
-    <comment>ShellPage.SettingsRows.cs</comment>
-  </data>  <data name="OpeningCheckoutOn0" xml:space="preserve">
+  </data><data name="OpeningCheckoutOn0" xml:space="preserve">
     <value>Apertura del checkout su {0}…</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
   </data>  <data name="Options" xml:space="preserve">

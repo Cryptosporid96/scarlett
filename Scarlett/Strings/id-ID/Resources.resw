@@ -1131,14 +1131,6 @@
     <value>Buka catatan rilis di GitHub.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="WindowsAndAsusDriverUpdates" xml:space="preserve">
-    <value>Pembaruan Windows dan Driver ASUS</value>
-    <comment>ShellPage.SettingsRows.cs</comment>
-  </data>
-  <data name="WindowsAndAsusDriverUpdatesDescription" xml:space="preserve">
-    <value>Periksa dan instal pembaruan Windows serta driver dan firmware ASUS langsung di Scarlett. Sebelum ini tersedia, gunakan Windows Update dan Armoury Crate atau MyASUS.</value>
-    <comment>ShellPage.SettingsRows.cs</comment>
-  </data>
   <data name="OpenXboxApp" xml:space="preserve">
     <value>Buka Aplikasi Xbox</value>
     <comment>ShellPage.Settings.cs</comment>

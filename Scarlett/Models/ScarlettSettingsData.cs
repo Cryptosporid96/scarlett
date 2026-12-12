@@ -201,6 +201,10 @@ namespace Scarlett.Models
         public bool UpdateNotify { get; set; } = true;
         /// <summary>Opt-in: install new versions without asking, once you're back on Home with no game running.</summary>
         public bool AutoUpdate { get; set; }
+        /// <summary>When Settings → Updates and about → Drivers last checked the maker's catalog and Windows Update (UTC); once a day.</summary>
+        public System.DateTime? DriversCheckedAt { get; set; }
+        /// <summary>Drivers already announced with a toast (DriverPackage.Key), so each is mentioned once.</summary>
+        public List<string> DriversAnnounced { get; set; } = new();
         public bool Sounds { get; set; } = true;
         public int RecentCount { get; set; } = 10;
         public List<string> DisabledSources { get; set; } = new();

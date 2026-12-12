@@ -86,6 +86,11 @@ namespace Scarlett.Controls
         public Func<string?>? Note { get; init; }
         /// <summary>Drawn indented under the row before it (a dependent of that row).</summary>
         public bool Indent { get; init; }
+        /// <summary>
+        /// Settings lists, a row with a plain value: a small spinner before the value while true (work running for this
+        /// row, such as a driver installing). Read on every refresh.
+        /// </summary>
+        public Func<bool>? Busy { get; init; }
         /// <summary>The label of an extra action on Y (and a touch button under the preview); null = none right now.</summary>
         public Func<string?>? ExtraLabel { get; init; }
         /// <summary>The extra action itself (see <see cref="ExtraLabel"/>).</summary>
@@ -171,6 +176,7 @@ namespace Scarlett.Controls
             public TextBlock? SwitchText;
             public Border? Track, Knob;
             public (Border Box, TextBlock Text)[]? Segments;
+            public ProgressRing? Ring;
         }
 
         public int Index { get; private set; } = -1;
@@ -589,6 +595,15 @@ namespace Scarlett.Controls
             {
                 value = new TextBlock { FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
                 right = WithFraction(r, value);
+                if (r.Busy != null)
+                {
+                    parts.Ring = new ProgressRing
+                    {
+                        Width = 18, Height = 18, IsActive = false, Visibility = Visibility.Collapsed,
+                        Foreground = Palette.AccentBrush, VerticalAlignment = VerticalAlignment.Center,
+                    };
+                    right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { parts.Ring, right } };
+                }
             }
             if (right != null)
             {
@@ -709,6 +724,15 @@ namespace Scarlett.Controls
                 parts.NoteLine.Visibility = note == null ? Visibility.Collapsed : Visibility.Visible;
             }
             UpdateDetail(i);
+            if (parts.Ring != null)
+            {
+                bool busy = row.Busy?.Invoke() == true;
+                if (parts.Ring.IsActive != busy)
+                {
+                    parts.Ring.IsActive = busy;
+                    parts.Ring.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+                }
+            }
             if (parts.Track != null)
             {
                 bool on = row.IsOn!();
