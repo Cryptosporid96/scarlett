@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Video memory on the ROG Ally.** The memory set aside for the graphics can now be changed without opening Armoury
+  Crate: **Settings → Performance → Video memory** lists Auto and the sizes the device itself offers, with what is in
+  use now. A new size applies after a restart, so Scarlett offers to restart the device right away and says which
+  running or Quick Resume games would close. Requested by King26 on Discord.
 - **Desktop controls in the Start menu.** Desktop controls switched fully off the moment Start opened (Windows drives
   Start with the controller itself), so the pointer froze. Over Start, Search and the notification centre the
   pointer and the mouse buttons now keep working, while the D-pad, A, B and the left stick are left to Windows, so

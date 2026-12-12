@@ -138,6 +138,7 @@ namespace Scarlett.Services.Devices
         public string? OemSoftware => _inner.OemSoftware;
         public IThermalControl? Thermal => _inner.Thermal;
         public IChargeLimit? ChargeLimit => _inner.ChargeLimit;
+        public IGraphicsMemory? GraphicsMemory => _inner.GraphicsMemory;
         public ISensorReadings? Sensors => _inner.Sensors;
         public IControllerPower? ControllerPower { get; }
         public IPowerButton? PowerButton => _inner.PowerButton;

@@ -79,6 +79,28 @@ namespace Scarlett.Services.Devices
         string DescriptionKey => "60Percent80Percent100PercentLowerIsKinder";
     }
 
+    /// <summary>
+    /// The memory the firmware sets aside for the graphics (video memory), from the sizes the firmware offers. A size
+    /// written applies only after the device restarts: what is read is the size for the next start, not always the one
+    /// in use now. Sizes are in MB; 0 is Auto (the firmware decides).
+    /// </summary>
+    internal interface IGraphicsMemory
+    {
+        /// <summary>The firmware has the setting. Asked of it the first time (a few milliseconds), then kept.</summary>
+        bool Available { get; }
+        /// <summary>The sizes offered, Auto (0) first, as last read; empty while it isn't <see cref="Available"/>.</summary>
+        IReadOnlyList<long> ChoicesMb { get; }
+        /// <summary>The size that applies from the next start, as last read; null while unknown.</summary>
+        long? StoredMb { get; }
+        /// <summary>
+        /// Write a size. Only one of the sizes the firmware offers when asked again now is ever written; anything else is
+        /// refused. True when the firmware took it.
+        /// </summary>
+        bool Set(long megabytes);
+        /// <summary>Read the sizes offered and the stored one again.</summary>
+        void Refresh();
+    }
+
     /// <summary>The device's own temperature and fan readings. Each is null while the device doesn't report it.</summary>
     internal interface ISensorReadings
     {

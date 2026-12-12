@@ -8978,4 +8978,40 @@ X / Y · X / Y
     <value>Armoury Crate 会关闭。之后可以在“设置 → 性能 → 性能控制”中把控制权交给它。</value>
     <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
   </data>
+  <data name="VideoMemory" xml:space="preserve">
+    <value>显存</value>
+    <comment>Settings → Performance — row label, and the section heading where Scarlett can't set power (memory set aside for the graphics)</comment>
+  </data>
+  <data name="VideoMemoryDescription" xml:space="preserve">
+    <value>为图形预留的内存。更多可帮助需要大量显存的游戏；更少则为 Windows 和应用留出更多内存。更改在重新启动后生效。</value>
+    <comment>Settings → Performance — under VideoMemory</comment>
+  </data>
+  <data name="VideoMemoryAuto" xml:space="preserve">
+    <value>自动</value>
+    <comment>Settings → Performance — the video memory option where the device chooses the size itself</comment>
+  </data>
+  <data name="VideoMemoryInUseNow0" xml:space="preserve">
+    <value>当前使用：{0}</value>
+    <comment>Settings → Performance — quiet line under VideoMemory; {0} is a size such as "4 GB"</comment>
+  </data>
+  <data name="VideoMemoryAppliesAfterRestart" xml:space="preserve">
+    <value>重新启动后生效</value>
+    <comment>Settings → Performance — quiet line under VideoMemory when the size chosen isn't the one in use yet</comment>
+  </data>
+  <data name="VideoMemoryNotChanged" xml:space="preserve">
+    <value>设备未接受新的显存大小。</value>
+    <comment>Settings → Performance — error notification when the firmware refused the size</comment>
+  </data>
+  <data name="VideoMemoryRestartQuestion0" xml:space="preserve">
+    <value>立即重新启动以使用 {0} 显存？</value>
+    <comment>Settings → Performance — asked after a size was set; {0} is a size such as "6 GB"</comment>
+  </data>
+  <data name="VideoMemoryRestartAutoQuestion" xml:space="preserve">
+    <value>立即重新启动，让设备自行设置显存（自动）？</value>
+    <comment>Settings → Performance — asked after Auto was set</comment>
+  </data>
+  <data name="GamesCloseWithoutSaving0" xml:space="preserve">
+    <value>{0} 会直接关闭而不保存。上次存档之后的进度都会丢失。</value>
+    <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
+  </data>
 </root>

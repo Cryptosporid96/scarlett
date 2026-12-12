@@ -8435,4 +8435,40 @@
     <value>Armoury Crate tidak bisa berjalan selama Scarlett mengontrol performa. Untuk memakainya, pilih Armoury Crate di Pengaturan → Performa → Kontrol Performa di Scarlett.</value>
     <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
   </data>
+  <data name="VideoMemory" xml:space="preserve">
+    <value>Memori video</value>
+    <comment>Settings → Performance — row label, and the section heading where Scarlett can't set power (memory set aside for the graphics)</comment>
+  </data>
+  <data name="VideoMemoryDescription" xml:space="preserve">
+    <value>Memori yang disisihkan untuk grafis. Lebih banyak membantu game yang butuh banyak memori video; lebih sedikit menyisakan lebih banyak untuk Windows dan aplikasi. Perubahan berlaku setelah mulai ulang.</value>
+    <comment>Settings → Performance — under VideoMemory</comment>
+  </data>
+  <data name="VideoMemoryAuto" xml:space="preserve">
+    <value>Otomatis</value>
+    <comment>Settings → Performance — the video memory option where the device chooses the size itself</comment>
+  </data>
+  <data name="VideoMemoryInUseNow0" xml:space="preserve">
+    <value>Terpakai sekarang: {0}</value>
+    <comment>Settings → Performance — quiet line under VideoMemory; {0} is a size such as "4 GB"</comment>
+  </data>
+  <data name="VideoMemoryAppliesAfterRestart" xml:space="preserve">
+    <value>Berlaku setelah mulai ulang</value>
+    <comment>Settings → Performance — quiet line under VideoMemory when the size chosen isn't the one in use yet</comment>
+  </data>
+  <data name="VideoMemoryNotChanged" xml:space="preserve">
+    <value>Perangkat tidak menerima ukuran memori video yang baru.</value>
+    <comment>Settings → Performance — error notification when the firmware refused the size</comment>
+  </data>
+  <data name="VideoMemoryRestartQuestion0" xml:space="preserve">
+    <value>Mulai ulang sekarang untuk memakai {0} memori video?</value>
+    <comment>Settings → Performance — asked after a size was set; {0} is a size such as "6 GB"</comment>
+  </data>
+  <data name="VideoMemoryRestartAutoQuestion" xml:space="preserve">
+    <value>Mulai ulang sekarang agar perangkat mengatur memori videonya sendiri (Otomatis)?</value>
+    <comment>Settings → Performance — asked after Auto was set</comment>
+  </data>
+  <data name="GamesCloseWithoutSaving0" xml:space="preserve">
+    <value>{0} akan ditutup tanpa menyimpan. Semua progres sejak penyimpanan terakhir akan hilang.</value>
+    <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
+  </data>
 </root>

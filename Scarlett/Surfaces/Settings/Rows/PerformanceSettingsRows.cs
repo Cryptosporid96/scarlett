@@ -68,10 +68,19 @@ namespace Scarlett.Surfaces
         /// <summary>Performance control and, under it, the apps kept running beside it (performance.control).</summary>
         private PadRow[] PerformanceControlRows() => ShowDeviceControl() ? [PerformanceControlRow(), .. KeepAppRows()] : [];
 
-        /// <summary>The power defaults, where Scarlett can set power (performance.power).</summary>
+        /// <summary>
+        /// The power defaults, where Scarlett can set power, and video memory where the device has it (performance.power).
+        /// Video memory is the firmware's own setting, whoever controls performance: without the power rows it has a
+        /// section of its own.
+        /// </summary>
         private PadRow[] PerformancePowerRows()
         {
-            if (!PowerService.Supported) return [];
+            var memory = ShownGraphicsMemory();
+            if (!PowerService.Supported)
+            {
+                if (memory == null) return [];
+                return [PadRow.Section(L10n.Get("VideoMemory")), VideoMemoryRow(memory)];
+            }
             var rows = new List<PadRow>
             {
                 PadRow.Section(L10n.Get("Power")),
@@ -83,6 +92,7 @@ namespace Scarlett.Surfaces
             rows.Add(CpuBoostRow());
             if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal) rows.Add(FanModeRow(thermal));
             if (Services.Devices.Handheld.Current.ChargeLimit is { } charge) rows.Add(ChargeLimitRow(charge));
+            if (memory != null) rows.Add(VideoMemoryRow(memory));
             return rows.ToArray();
         }
 
@@ -190,6 +200,85 @@ namespace Scarlett.Surfaces
                 // shown as current is sent again too; otherwise choosing 100% there would change nothing.
                 ChooseAgain = _ => true,
             };
+        }
+
+        /// <summary>The size stored for the next start when Settings first read it this run, null until then: what is in use now, unless changed before.</summary>
+        private static long? _videoMemoryFirstRead;
+
+        /// <summary>The device's video memory, read again for this build of Settings, where the firmware has it; null otherwise.</summary>
+        private static Services.Devices.IGraphicsMemory? ShownGraphicsMemory()
+        {
+            if (Services.Devices.Handheld.Current.GraphicsMemory is not { } memory) return null;
+            memory.Refresh();
+            if (!memory.Available) return null;
+            _videoMemoryFirstRead ??= memory.StoredMb;
+            return memory;
+        }
+
+        /// <summary>
+        /// Video memory: the sizes the firmware offers, the one stored for the next start ticked (none while it reads as
+        /// a size Scarlett doesn't know), and, in a quiet line, what Windows reports in use now and whether the stored
+        /// size waits for a restart. A size chosen is written at once; Scarlett then offers to restart the device.
+        /// </summary>
+        private PadRow VideoMemoryRow(Services.Devices.IGraphicsMemory memory)
+        {
+            var sizes = memory.ChoicesMb.ToArray();
+            string? Note()
+            {
+                long? inUse = GpuMemoryInUse.Megabytes;
+                var parts = new List<string>();
+                if (inUse is long used) parts.Add(L10n.Format("VideoMemoryInUseNow0", VideoMemoryRules.Size(used)));
+                if (VideoMemoryRules.AppliesAfterRestart(memory.StoredMb, _videoMemoryFirstRead, inUse)) parts.Add(L10n.Get("VideoMemoryAppliesAfterRestart"));
+                return parts.Count > 0 ? string.Join(" · ", parts) : null;
+            }
+            return new()
+            {
+                Label = L10n.Get("VideoMemory"), Glyph = "\uE950",
+                Detail = L10n.Get("VideoMemoryDescription"),
+                // Each choice is a firmware write and a restart question: never stepped through with ←/→.
+                ChoiceList = true,
+                Options = sizes.Select(VideoMemorySize).ToArray(),
+                Selected = () => memory.StoredMb is long stored ? Array.IndexOf(sizes, stored) : -1,
+                Note = Note,
+                Choose = i => ChooseVideoMemory(memory, sizes[i]),
+            };
+        }
+
+        private static string VideoMemorySize(long megabytes) => megabytes == 0 ? L10n.Get("VideoMemoryAuto") : VideoMemoryRules.Size(megabytes);
+
+        /// <summary>
+        /// Write a size (the one stored already does nothing). Refused: an error, and the row shows what the firmware reads.
+        /// Taken: a question offers to restart the device now, naming the games that close with it; no leaves the size for
+        /// the next start, which the row's note says.
+        /// </summary>
+        private void ChooseVideoMemory(Services.Devices.IGraphicsMemory memory, long megabytes)
+        {
+            if (memory.StoredMb == megabytes) return;
+            bool taken = memory.Set(megabytes);
+            Settings.Refresh();
+            if (!taken)
+            {
+                Host.ShowToast(L10n.Get("VideoMemoryNotChanged"), NoticeKind.Error);
+                return;
+            }
+            string question = megabytes == 0 ? L10n.Get("VideoMemoryRestartAutoQuestion")
+                : L10n.Format("VideoMemoryRestartQuestion0", VideoMemoryRules.Size(megabytes));
+            var games = GamesClosedByRestart();
+            if (games.Count == 1) question += "\n\n" + L10n.Format("GameClosesWithoutSaving0", games[0]);
+            else if (games.Count > 1) question += "\n\n" + L10n.Format("GamesCloseWithoutSaving0", string.Join(", ", games));
+            Host.Confirm(PanelSide.Full, question, L10n.Get("RestartNow"), PowerActions.Restart);
+        }
+
+        /// <summary>The games running or frozen in Quick Resume, by name: a restart of the device closes them without saving.</summary>
+        private static List<string> GamesClosedByRestart()
+        {
+            HomeFeed.ConfirmOpen();
+            var names = new List<string>();
+            foreach (var game in PowerService.RunningGames())
+                if (!game.IsApp && !names.Contains(game.Name)) names.Add(game.Name);
+            foreach (var frozen in QuickResume.Games)
+                if (!names.Contains(frozen.Name)) names.Add(frozen.Name);
+            return names;
         }
 
         /// <summary>

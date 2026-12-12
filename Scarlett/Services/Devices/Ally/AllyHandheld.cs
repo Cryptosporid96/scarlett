@@ -28,6 +28,8 @@ namespace Scarlett.Services.Devices
         public string? OemSoftware => "Armoury Crate";
         public IThermalControl? Thermal { get; } = new AllyThermal();
         public IChargeLimit? ChargeLimit { get; } = new AllyChargeLimit();
+        /// <summary>Whichever video memory setting the firmware has (a newer Ally's too): none hides the row.</summary>
+        public IGraphicsMemory? GraphicsMemory { get; } = new AllyGraphicsMemory();
         public ISensorReadings? Sensors => AsusAcpiSensors.Instance;
         public IControllerPower? ControllerPower { get; } = new AllyControllerPower();
         public IPowerButton? PowerButton { get; }

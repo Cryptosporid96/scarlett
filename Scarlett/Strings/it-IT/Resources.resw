@@ -6872,4 +6872,40 @@ Menu · M    View · V</value>
     <value>Armoury Crate non può avviarsi mentre Scarlett controlla le prestazioni. Per usarlo, scegli Armoury Crate in Impostazioni → Prestazioni → Controllo delle prestazioni di Scarlett.</value>
     <comment>ControlSwitchFlow.OfferArmouryCrateHandover</comment>
   </data>
+  <data name="VideoMemory" xml:space="preserve">
+    <value>Memoria video</value>
+    <comment>Settings → Performance — row label, and the section heading where Scarlett can't set power (memory set aside for the graphics)</comment>
+  </data>
+  <data name="VideoMemoryDescription" xml:space="preserve">
+    <value>Memoria riservata alla grafica. Di più aiuta i giochi che richiedono molta memoria video; di meno lascia più spazio a Windows e alle app. Le modifiche si applicano dopo un riavvio.</value>
+    <comment>Settings → Performance — under VideoMemory</comment>
+  </data>
+  <data name="VideoMemoryAuto" xml:space="preserve">
+    <value>Auto</value>
+    <comment>Settings → Performance — the video memory option where the device chooses the size itself</comment>
+  </data>
+  <data name="VideoMemoryInUseNow0" xml:space="preserve">
+    <value>In uso ora: {0}</value>
+    <comment>Settings → Performance — quiet line under VideoMemory; {0} is a size such as "4 GB"</comment>
+  </data>
+  <data name="VideoMemoryAppliesAfterRestart" xml:space="preserve">
+    <value>Si applica dopo il riavvio</value>
+    <comment>Settings → Performance — quiet line under VideoMemory when the size chosen isn't the one in use yet</comment>
+  </data>
+  <data name="VideoMemoryNotChanged" xml:space="preserve">
+    <value>Il dispositivo non ha accettato la nuova quantità di memoria video.</value>
+    <comment>Settings → Performance — error notification when the firmware refused the size</comment>
+  </data>
+  <data name="VideoMemoryRestartQuestion0" xml:space="preserve">
+    <value>Riavviare ora per usare {0} di memoria video?</value>
+    <comment>Settings → Performance — asked after a size was set; {0} is a size such as "6 GB"</comment>
+  </data>
+  <data name="VideoMemoryRestartAutoQuestion" xml:space="preserve">
+    <value>Riavviare ora per lasciare che il dispositivo scelga la memoria video (Auto)?</value>
+    <comment>Settings → Performance — asked after Auto was set</comment>
+  </data>
+  <data name="GamesCloseWithoutSaving0" xml:space="preserve">
+    <value>{0} si chiudono senza salvare. I progressi dopo l'ultimo salvataggio vanno persi.</value>
+    <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
+  </data>
 </root>
