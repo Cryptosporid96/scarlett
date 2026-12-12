@@ -8680,7 +8680,7 @@
     <comment>SystemSettingsRows.cs — Settings → System → Colors: the row that picks the background family</comment>
   </data>
   <data name="BackgroundColorDescription" xml:space="preserve">
-    <value>The color behind every screen and of the panels and cards on it. Each theme keeps its own colors.</value>
+    <value>The color behind every screen and of the panels and cards on it. Each theme keeps its own background and highlight color; the accent color is the same in every theme.</value>
     <comment>SystemSettingsRows.cs — under Background</comment>
   </data>
   <data name="BackgroundScarlett" xml:space="preserve">

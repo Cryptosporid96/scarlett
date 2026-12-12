@@ -8477,7 +8477,7 @@ Menu · M    Exibir · V</value>
     <value>Plano de fundo</value>
   </data>
   <data name="BackgroundColorDescription" xml:space="preserve">
-    <value>A cor atrás de cada tela e a dos painéis e cartões sobre ela. Cada tema guarda as próprias cores.</value>
+    <value>A cor atrás de cada tela e a dos painéis e cartões sobre ela. Cada tema guarda o próprio plano de fundo e cor do realce; a cor de destaque é a mesma em todos os temas.</value>
   </data>
   <data name="BackgroundScarlett" xml:space="preserve">
     <value>Escuro do Scarlett</value>

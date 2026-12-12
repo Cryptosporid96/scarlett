@@ -6839,6 +6839,6 @@ Menu · M    View · V</value>
     <value>Sfondo</value>
   </data>
   <data name="BackgroundColorDescription" xml:space="preserve">
-    <value>Il colore dietro ogni schermata e quello dei pannelli e delle schede che contiene. Ogni tema conserva i propri colori.</value>
+    <value>Il colore dietro ogni schermata e quello dei pannelli e delle schede che contiene. Ogni tema conserva il proprio sfondo e colore di evidenziazione; il colore principale è lo stesso in tutti i temi.</value>
   </data>
 </root>

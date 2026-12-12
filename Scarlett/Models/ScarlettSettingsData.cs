@@ -27,17 +27,22 @@ namespace Scarlett.Models
         /// <summary>How Settings presents its categories: "rail" (a sidebar beside the rows) or "hub" (a grid of tiles). Anything else = rail.</summary>
         public string SettingsLayout { get; set; } = "rail";
         /// <summary>
-        /// The colour picks of each theme (Settings → System → Colors), by theme id (Scarlett Default's is
-        /// "scarlett.default"): each theme shows its own, and one without picks its own colours (Theming.ThemeColorPicks).
+        /// The accent color (Settings → System → Colors), one pick for every theme: "windows" follows the accent picked
+        /// in Windows; otherwise an id from Theming.Palette.AccentSwatches, or "theme" (Theming.ThemeColorChoice.Id), the
+        /// accent of the theme in use where it gives one. Anything else, and Theme under a theme without an accent, counts
+        /// as "windows" (Palette.ApplyChoices). Applying or leaving a theme never changes it.
+        /// </summary>
+        public string? AccentColor { get; set; } = Theming.Palette.WindowsAccentChoice;
+        /// <summary>
+        /// The highlight and background picks of each theme (Settings → System → Colors), by theme id (Scarlett Default's
+        /// is "scarlett.default"): each theme shows its own, and one without picks its own colours (Theming.ThemeColorPicks).
         /// </summary>
         public Dictionary<string, Theming.ColorPicks> ThemeColors { get; set; } = new();
         /// <summary>
-        /// Before each theme kept its own: the accent ("windows" or a swatch id) and the highlight ("white", "accent" or a
-        /// swatch id) of every theme. Read only to move them into Scarlett Default's <see cref="ThemeColors"/> on load
-        /// (SettingsStore, Theming.ThemeColorPicks.Migrate), then dropped.
+        /// Before each theme kept its own: the highlight ("white", "accent" or a swatch id) of every theme. Read only to
+        /// move it into Scarlett Default's <see cref="ThemeColors"/> on load (SettingsStore,
+        /// Theming.ThemeColorPicks.MigrateHighlight), then dropped.
         /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public string? AccentColor { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? HighlightColor { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

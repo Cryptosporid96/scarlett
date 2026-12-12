@@ -51,9 +51,9 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The accent, highlight and background colours of the theme in use (system.colors): each theme keeps its own
-        /// (ThemeColorPicks). While the theme in use gives one of them, its row offers a Theme entry first (decision 3,
-        /// ThemeColorChoice).
+        /// The accent, highlight and background colours (system.colors): the accent one pick for every theme, the
+        /// highlight and background the theme in use's own (ThemeColorPicks). While the theme in use gives one of them,
+        /// its row offers a Theme entry first (decision 3, ThemeColorChoice).
         /// </summary>
         private PadRow[] ColorRows()
         {

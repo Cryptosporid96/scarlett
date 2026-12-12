@@ -2703,7 +2703,7 @@
     <value>¿Quitar {0}? No se puede deshacer. Scarlett cambiará a {1} al momento.</value>
   </data>
   <data name="BackgroundColor" xml:space="preserve"><value>Fondo</value></data>
-  <data name="BackgroundColorDescription" xml:space="preserve"><value>El color detrás de cada pantalla y el de los paneles y tarjetas que hay en ella. Cada tema guarda sus propios colores.</value></data>
+  <data name="BackgroundColorDescription" xml:space="preserve"><value>El color detrás de cada pantalla y el de los paneles y tarjetas que hay en ella. Cada tema guarda su propio fondo y color de resaltado; el color de énfasis es el mismo en todos los temas.</value></data>
   <data name="BackgroundScarlett" xml:space="preserve"><value>Oscuro de Scarlett</value></data>
   <data name="BackgroundSlate" xml:space="preserve"><value>Pizarra</value></data>
   <data name="BackgroundMidnight" xml:space="preserve"><value>Medianoche</value></data>

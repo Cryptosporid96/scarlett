@@ -237,8 +237,8 @@ namespace Scarlett.Pages
             _inviteOff = settings.DiscordInviteOff;
             _quickAccess = null;
             _quickAccessBefore = settings.QuickAccessReplacesGameBar;
-            _accent = ColorChoices.Accents[ColorChoices.IndexOf(ColorChoices.Accents, Appearance.Accent)];
-            _highlight = ColorChoices.Highlights[ColorChoices.IndexOf(ColorChoices.Highlights, Appearance.Highlight)];
+            _accent = _accentAtStart = ColorChoices.Accents[ColorChoices.IndexOf(ColorChoices.Accents, Appearance.Accent)];
+            _highlight = _highlightAtStart = ColorChoices.Highlights[ColorChoices.IndexOf(ColorChoices.Highlights, Appearance.Highlight)];
             OpenEmulatedGames = false;
             GetLaunchBox = false;
             _launchBox = false;
@@ -1050,6 +1050,11 @@ namespace Scarlett.Pages
 
         /// <summary>The answers: ids from ColorChoices.Accents and .Highlights, starting from the saved ones.</summary>
         private string _accent = Palette.WindowsAccentChoice, _highlight = Palette.WhiteHighlight;
+        /// <summary>
+        /// The answers the page started from. A saved Theme choice isn't on this page's lists and starts as the first
+        /// entry, so a colour is saved only when the player stepped to another: Continue alone keeps a Theme accent.
+        /// </summary>
+        private string _accentAtStart = Palette.WindowsAccentChoice, _highlightAtStart = Palette.WhiteHighlight;
         /// <summary>The screen shows the answers rather than the saved colors (Appearance.Preview) until Apply or PutBackColors.</summary>
         private bool _colorsShown;
 
@@ -1070,7 +1075,7 @@ namespace Scarlett.Pages
             {
                 sample.Content = ColorSample.Create(_accent, _highlight);
                 // Nothing chosen yet: the saved colors are the ones on screen.
-                if (!_colorsShown && _accent == Appearance.Accent && _highlight == Appearance.Highlight) return;
+                if (!_colorsShown && _accent == _accentAtStart && _highlight == _highlightAtStart) return;
                 _colorsShown = true;
                 Appearance.Preview(_accent, _highlight);
             }
@@ -1112,9 +1117,14 @@ namespace Scarlett.Pages
         private void ApplyColors()
         {
             _colorsShown = false;
-            // The saved colors kept: nothing to save, and they are on screen again (Appearance.Preview showed them last).
-            if (_accent == Appearance.Accent && _highlight == Appearance.Highlight) return;
-            Appearance.Choose(accent: _accent, highlight: _highlight);
+            string? accent = _accent == _accentAtStart ? null : _accent, highlight = _highlight == _highlightAtStart ? null : _highlight;
+            // The saved colors kept: nothing to save, and they go back on screen in place of the last preview.
+            if (accent == null && highlight == null)
+            {
+                Appearance.Apply();
+                return;
+            }
+            Appearance.Choose(accent, highlight);
         }
 
         /// <summary>

@@ -8370,7 +8370,7 @@
     <value>Latar belakang</value>
   </data>
   <data name="BackgroundColorDescription" xml:space="preserve">
-    <value>Warna di balik setiap layar serta warna panel dan kartu di atasnya. Setiap tema menyimpan warnanya sendiri.</value>
+    <value>Warna di balik setiap layar serta warna panel dan kartu di atasnya. Setiap tema menyimpan latar belakang dan warna sorotannya sendiri; warna aksen sama di semua tema.</value>
   </data>
   <data name="BackgroundScarlett" xml:space="preserve">
     <value>Gelap Scarlett</value>
