@@ -172,12 +172,31 @@ namespace Scarlett.Layout
                         "name" => manifest with { Name = String(p.Value, file, path, problems) },
                         "version" => manifest with { Version = String(p.Value, file, path, problems) },
                         "theme" => manifest with { Theme = String(p.Value, file, path, problems) },
+                        "author" => manifest with { Author = DisplayText(p.Value, file, path, PackageManifest.MaxAuthorLength, problems) },
+                        "description" => manifest with { Description = DisplayText(p.Value, file, path, PackageManifest.MaxDescriptionLength, problems) },
                         SchemaKey => manifest,
                         _ => Ignored(manifest, file, path, p.Name, problems),
                     };
                 }
                 return manifest;
             });
+
+        /// <summary>
+        /// Text that is only shown (a manifest's author and description): never an error, since nothing depends on it. Text
+        /// of another kind is ignored and text longer than <paramref name="max"/> characters is cut, each with a warning.
+        /// </summary>
+        private static string? DisplayText(JsonElement e, string file, string path, int max, List<LayoutProblem> problems)
+        {
+            if (e.ValueKind != JsonValueKind.String)
+            {
+                problems.Add(LayoutProblem.Warning(file, path, $"This must be text, not {Kind(e)}, so it is ignored."));
+                return null;
+            }
+            string? text = PackageManifest.DisplayText(e.GetString());
+            if (text == null || text.Length <= max) return text;
+            problems.Add(LayoutProblem.Warning(file, path, $"This is longer than {max} characters, so Settings shows only the first {max}."));
+            return PackageManifest.Cut(text, max);
+        }
 
         private static PackageManifest Ignored(PackageManifest manifest, string file, string path, string name, List<LayoutProblem> problems)
         {

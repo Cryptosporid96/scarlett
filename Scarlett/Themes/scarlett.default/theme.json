@@ -3,6 +3,7 @@
   "colors": {
     "background": "#0A0A0A",
     "backgroundPlain": "#1C1C1C",
+    "artWash": "#16181A",
     "surfaceSunken": "#131313",
     "surface": "#1C1C1C",
     "surfaceRaised": "#282828",
@@ -135,7 +136,11 @@
     "achievementPopup.edge": 28,
     "achievementPopup.side": 24,
     "keyPicker.keySize": 58,
-    "keyPicker.gap": 6
+    "keyPicker.gap": 6,
+    "shell.contentTop": 76,
+    "shell.contentBottom": 52,
+    "shell.bladeWidth": 64,
+    "shell.bladeCurve": 14
   },
   "templates": {
     "home-tile": "builtIn",

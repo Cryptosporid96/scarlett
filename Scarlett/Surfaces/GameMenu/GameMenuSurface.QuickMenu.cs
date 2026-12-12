@@ -343,6 +343,8 @@ namespace Scarlett.Surfaces
             if (_quickHandBackTimer == null)
             {
                 _quickHandBackTimer = DispatcherQueue.CreateTimer();
+                var timer = _quickHandBackTimer;
+                _host.Lifetime.Defer(timer.Stop, "Quick access's hand-back timer");
                 _quickHandBackTimer.Interval = TimeSpan.FromMilliseconds(QuickMenu.HandBackPollMs);
                 _quickHandBackTimer.IsRepeating = true;
                 _quickHandBackTimer.Tick += (_, _) => HandBackTick();
@@ -577,6 +579,7 @@ namespace Scarlett.Surfaces
             _menuPauseLabel = null;
             _menuHintsNormal = _menuHintsGrab = null;
             _cardHintsNormal = _cardHintsBoard = _cardHintsEdit = _cardHintsPanel = null;
+            _cardHintsHost = null;
             _menuGrabbed = null;
             _menuTabMarks.Clear();
             _menuReadouts.Clear();

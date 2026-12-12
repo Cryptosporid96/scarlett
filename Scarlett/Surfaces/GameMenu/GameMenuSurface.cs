@@ -10,6 +10,7 @@ using Scarlett.Controls;
 using Scarlett.Layout;
 using Scarlett.Layout.Rendering;
 using Scarlett.Models;
+using Scarlett.Plugins;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
@@ -110,22 +111,47 @@ namespace Scarlett.Surfaces
 
         /// <param name="homeSurface">Home, behind the menu over Home: its hero shows the default power limit, and a game suspended from the menu is picked in its Quick Resume.</param>
         /// <param name="livingRoom">The living room's own menus, which the System tab opens on a living-room PC.</param>
-        public GameMenuSurface(IShellHost host, HomeFeed homeFeed, HomeSurface homeSurface, LivingRoomPanels livingRoom, GameMenuParts ui)
+        /// <param name="plugins">The session's plugins, whose Quick access tabs follow the menu's own.</param>
+        public GameMenuSurface(IShellHost host, HomeFeed homeFeed, HomeSurface homeSurface, LivingRoomPanels livingRoom, GameMenuParts ui, PluginHost plugins)
         {
             _host = host;
             _homeFeed = homeFeed;
             _homeSurface = homeSurface;
             _livingRoom = livingRoom;
             _ui = ui;
+            _plugins = plugins;
             _model = new GameMenuViewModel(() => QuickResume.Games, () => _menuState, () => PowerService.Supported, Press,
-                QuickRunningRows, QuickPlayedRows, key => SettingsStore.Data.HiddenGames.Contains(key));
+                QuickRunningRows, QuickPlayedRows, key => SettingsStore.Data.HiddenGames.Contains(key),
+                where => plugins.Tabs(where).Select(t => t.Key).ToList());
+            // Plugins add and take tabs while the menu is open; the tab on screen is told when it leaves, the page too.
+            host.Lifetime.On(() => plugins.TabsChanged += OnPluginTabsChanged, () => plugins.TabsChanged -= OnPluginTabsChanged, "PluginHost.TabsChanged");
+            host.Lifetime.Defer(LeavePluginTab, "the plugin tab on screen");
             _model.LoadBoard(SavedCommandCenterBoard());
             GameMenuOverlay.SizeChanged += (_, _) => FitMenuList();
+            // The Game tab over Home as last built (QuickGameBuild) goes when what it shows may look different. First, so
+            // a rebuild for new pad faces (OnPadFaceChanged) doesn't find it.
+            host.Lifetime.On(() => Palette.Changed += DropQuickGameBuild, () => Palette.Changed -= DropQuickGameBuild, "Palette.Changed");
+            host.Lifetime.On(() => PadFace.Changed += DropQuickGameBuild, () => PadFace.Changed -= DropQuickGameBuild, "PadFace.Changed");
+            host.Lifetime.On(() => SettingsStore.Changed += DropQuickGameBuild, () => SettingsStore.Changed -= DropQuickGameBuild, "SettingsStore.Changed");
+            host.Lifetime.On(() => LibraryService.Changed += DropQuickGameBuild, () => LibraryService.Changed -= DropQuickGameBuild, "LibraryService.Changed");
+            host.Lifetime.On(() => QuickResume.Changed += DropQuickGameBuild, () => QuickResume.Changed -= DropQuickGameBuild, "QuickResume.Changed");
+            // The card's frame over Home as last built (HomeCard) goes the same way when its look may change; an app's
+            // icon file as last found (AppIconFiles) when the library changes.
+            host.Lifetime.On(() => Palette.Changed += DropHomeCard, () => Palette.Changed -= DropHomeCard, "Palette.Changed");
+            host.Lifetime.On(() => PadFace.Changed += DropHomeCard, () => PadFace.Changed -= DropHomeCard, "PadFace.Changed");
+            host.Lifetime.On(() => SettingsStore.Changed += DropHomeCard, () => SettingsStore.Changed -= DropHomeCard, "SettingsStore.Changed");
+            host.Lifetime.On(() => LibraryService.Changed += ForgetAppIcons, () => LibraryService.Changed -= ForgetAppIcons, "LibraryService.Changed");
             // The menu draws its own prompts: they follow the pad last touched like every other one
             // (Services\PadFace.cs), so it builds itself again when the faces flip while it is open.
-            PadFace.Changed += OnPadFaceChanged;
+            host.Lifetime.On(() => PadFace.Changed += OnPadFaceChanged, () => PadFace.Changed -= OnPadFaceChanged, "PadFace.Changed");
+            // The card over Home is built ahead while Scarlett is idle after start (Warm), so the first opening
+            // only has to show it.
+            _host.WarmSoon(this);
             // A game preset turned on or off, or put in force or back as the game in front changed: the menu shows what applies now.
-            GamePresets.Changed += () => { if (_menuOpen) RefreshMenuState(); };
+            Action presets = () => { if (_menuOpen) RefreshMenuState(); };
+            host.Lifetime.On(() => GamePresets.Changed += presets, () => GamePresets.Changed -= presets, "GamePresets.Changed");
+            // The menu's own windows (over a game, Quick access) go with the page.
+            host.Lifetime.Defer(CloseGameMenuWindow, "the game menu's windows");
         }
 
         // ShellPage.xaml's elements, by their names there.
@@ -203,14 +229,15 @@ namespace Scarlett.Surfaces
 
         private static string MenuTabName(MenuTab tab) => tab switch
         {
-            MenuTab.Game => L10n.Get("Game"),
-            MenuTab.Performance => L10n.Get("Performance"),
-            MenuTab.System => L10n.Get("System"),
-            _ => L10n.Get("Controller"),
+            MenuTab.Game => MenuText("Game"),
+            MenuTab.Achievements => MenuText("Achievements"),
+            MenuTab.Performance => MenuText("Performance"),
+            MenuTab.System => MenuText("System"),
+            _ => MenuText("Controller"),
         };
 
         /// <summary>A tab's name in the menu open now: the card (Quick access) names its Performance tab Command Center, after the widget it replaces.</summary>
-        private string TabName(MenuTab tab) => _menuCard && tab == MenuTab.Performance ? L10n.Get("CommandCenter") : MenuTabName(tab);
+        private string TabName(MenuTab tab) => _menuCard && tab == MenuTab.Performance ? MenuText("CommandCenter") : MenuTabName(tab);
         private static readonly (string Id, string Key)[] MenuOverlayStyles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "OverlayRow"), ("compact", "Compact"), ("full", "Full") };
         private static readonly (string Id, string Key)[] MenuOverlayPos = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom-right", "BottomRight") };
 
@@ -427,6 +454,18 @@ namespace Scarlett.Surfaces
         private static Color MenuFaint => Palette.TextTertiary;
         private static SolidColorBrush Paint(Color c) => new(c);
 
+        // No edge, for the items without one of their own while the cursor is elsewhere (UpdateMenuFocus): one brush for
+        // all of them, so a move sets only the two borders that change rather than a new brush on every item, each of
+        // which had to be drawn again. Transparent, like the new one each had before.
+        private readonly SolidColorBrush _menuNoEdge = Paint(Palette.Clear);
+
+        /// <summary>For the developer frame probe: the time since <paramref name="since"/> under a name, and the next lap's start.</summary>
+        private static long MenuLap(string name, long since)
+        {
+            FrameProbe.AddWorkSince(name, since);
+            return FrameProbe.Stamp();
+        }
+
         private MenuBackdrop? _menuCapture;   // the copy of the game taken as the menu opened (in Scarlett's window only)
         private Image? _menuBackdrop;          // where it shows, behind the menu
         /// <summary>
@@ -515,6 +554,8 @@ namespace Scarlett.Surfaces
                 if (_menuHome && tab is MenuTab open && _model.Tabs.Contains(open) && open != _model.Tab) SetMenuTab(open);
                 return;
             }
+            // The developer frame probe's laps (menu:*): the whole press, and its parts.
+            long pressAt = FrameProbe.Stamp(), lap = pressAt;
             DropQuickHandBack("the menu over Home opened", reopening: false);
             // Whatever Scarlett shows (Settings, another panel, a page, any tab) stays as it is under the card, which is
             // opened over it (OpenOverPanels) and so has the presses ahead of it until it closes.
@@ -534,17 +575,29 @@ namespace Scarlett.Surfaces
             _menuPressedAt = System.Diagnostics.Stopwatch.GetTimestamp();
             _menuOpen = true;
             _host.OpenOverPanels(this);
-            GameControllerMapping.MenuContextChanged();
+            // The controller's context follows a moment later, once the card is up: over Home it changes nothing in the
+            // press itself (Scarlett is in front either way, and no game is), and it can read the window and process in
+            // front. Closed by then, the close has refreshed it already and this does the same again.
+            _dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () =>
+            {
+                long context = FrameProbe.Stamp();
+                GameControllerMapping.MenuContextChanged();
+                FrameProbe.AddWorkSince("menu:context", context);
+            });
             if (under.Length > 0) DebugLogger.Log($"[QuickMenu] opened over {under}; it stays open under the card");
+            lap = MenuLap("menu:prep", lap);
             try
             {
-                BuildGameMenu();
+                BuildGameMenu(); // its own laps: menu:build, then the tab's (menu:rows and the Game tab's menu:data)
+                lap = FrameProbe.Stamp();
                 ShowHomeMenuInShell();
+                lap = MenuLap("menu:show", lap);
                 _ = PresentMenuAsync(_menuVisuals!, IntPtr.Zero, allowFreeze: false);
                 _menuTimer ??= CreateMenuTimer();
                 _menuTimer.Start();
                 RefreshMenuState();
                 UiSound.Play(ElementSoundKind.Show);
+                MenuLap("menu:start", lap);
                 DebugLogger.Log($"[GameMenu] opened over Home on {_model.Tab}");
             }
             catch (Exception ex)
@@ -552,6 +605,7 @@ namespace Scarlett.Surfaces
                 DebugLogger.Log($"[GameMenu] opening over Home failed: {ex}");
                 HideGameMenu();
             }
+            FrameProbe.AddWorkSince("menu:open", pressAt);
         }
 
         // The Home menu fading out: presses wait for it, and only this menu is closed once the fade ends.
@@ -565,9 +619,11 @@ namespace Scarlett.Surfaces
             _homeMenuClosing = visuals;
             try
             {
+                long close = FrameProbe.Stamp();
                 visuals.Opacity = 0;
                 if (_menuSidebar != null) SidebarAway(_menuSidebar, SidebarTravel, fade: false); // the menu's own fade fades it
                 UiSound.Play(ElementSoundKind.Hide);
+                FrameProbe.AddWorkSince("menu:close", close);
                 await Task.Delay(SidebarSlide);
                 if (HomeMenuOpen && _menuVisuals == visuals) HideGameMenu();
             }
@@ -958,11 +1014,13 @@ namespace Scarlett.Surfaces
             _tabDotCanvas = null;
             _tabDotEdges = null;
             _menuRail = false;
+            WarmHomeCardSoon(); // held back while the preview was up
         }
 
         private DispatcherQueueTimer CreateMenuTimer()
         {
             var t = DispatcherQueue.CreateTimer();
+            _host.Lifetime.Defer(t.Stop, "the menu's timer");
             t.Interval = TimeSpan.FromSeconds(1);
             t.Tick += (_, _) =>
             {
@@ -987,6 +1045,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         public void HideGameMenu(bool atOnce = false)
         {
+            long hide = FrameProbe.Stamp();
             bool home = _menuHome, quick = _menuInQuickWindow;
             if (!home && !quick)
             {
@@ -1023,6 +1082,7 @@ namespace Scarlett.Surfaces
             // The panels opened from the menu close with it; those the card was opened over stay (ClosePanelsOver).
             _host.ClosePanelsOver(this);
             _menuOpen = false;
+            LeavePluginTab();
             SaveCommandCenterBoard(); // an edit the menu closed on is kept
             _model.Closed();
             _host.CloseOverlay(this);
@@ -1048,6 +1108,9 @@ namespace Scarlett.Surfaces
             _boardPanelList = null;
             _panelKeys.Clear();
             if (home) _host.FocusShell(); // back to Home, where the menu was opened
+            // What was given up while it was open (or never built) is built ahead again once Scarlett is idle.
+            if (_homeCard == null || _quickGameBuild == null) WarmHomeCardSoon();
+            FrameProbe.AddWorkSince("menu:hide", hide);
         }
 
         /// <summary>The menu is no longer in its window that takes the focus: that window's watch on the focus ends.</summary>
@@ -1550,11 +1613,18 @@ namespace Scarlett.Surfaces
                 {
                     int dir = b == PadButton.Right ? 1 : -1;
                     if (cur.Adjust != null && !cur.Grab && !cur.Tile) { cur.Adjust(dir); UiSound.Play(ElementSoundKind.Focus); return; }
+                    long move = FrameProbe.Stamp();
                     MoveSpatial(dir, 0);
+                    FrameProbe.AddWorkSince("menu:move", move);
                     return;
                 }
-                case PadButton.Up: MoveSpatial(0, -1); return;
-                case PadButton.Down: MoveSpatial(0, 1); return;
+                case PadButton.Up or PadButton.Down:
+                {
+                    long move = FrameProbe.Stamp();
+                    MoveSpatial(0, b == PadButton.Down ? 1 : -1);
+                    FrameProbe.AddWorkSince("menu:move", move);
+                    return;
+                }
             }
         }
 
@@ -1662,7 +1732,9 @@ namespace Scarlett.Surfaces
                     _menuItems[i].El.Scale = on ? new System.Numerics.Vector3(1.12f, 1.12f, 1) : System.Numerics.Vector3.One;
                     Canvas.SetZIndex(_menuItems[i].El, on ? 1 : 0);
                 }
-                _menuItems[i].El.BorderBrush = on ? MenuRing(_menuItems[i]) : _menuItems[i].Idle ?? Paint(Palette.Clear);
+                var edge = on ? MenuRing(_menuItems[i]) : _menuItems[i].Idle ?? _menuNoEdge;
+                // Set only where it changes (the property gives back the brush that was set): a move touches two borders.
+                if (!ReferenceEquals(_menuItems[i].El.BorderBrush, edge)) _menuItems[i].El.BorderBrush = edge;
                 if (_menuItems[i].Hint is { } hint) hint.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             }
             if (_menuCloseHint != null)
@@ -1773,8 +1845,11 @@ namespace Scarlett.Surfaces
         /// <summary>Another tab was picked (the cursor at its start): its rows come in.</summary>
         private void ShowMenuTab()
         {
+            long tab = FrameProbe.Stamp();
             UiSound.Play(ElementSoundKind.MoveNext);
             FillMenuBody(switching: true);
+            // The press's own part; the tab's rows come a frame later (menu:tab-rows).
+            FrameProbe.AddWorkSince("menu:tab", tab);
         }
 
         // ── State ───────────────────────────────────────────────────────
@@ -1823,6 +1898,7 @@ namespace Scarlett.Surfaces
         {
             var st = _menuState;
             if (st == null) return;
+            long apply = FrameProbe.Stamp();
             var m = st["m"] as JsonObject;
             var parts = new List<string>();
             if (Num(m, "bat") is double bat)
@@ -1834,6 +1910,7 @@ namespace Scarlett.Surfaces
             foreach (var i in _menuItems) i.Update?.Invoke(st);
             foreach (var r in _menuReadouts) r(st);
             UpdateMenuDetail(refresh: true);
+            FrameProbe.AddWorkSince("menu:state", apply);
         }
 
         /// <summary>Change the menu's copy of the state right away, so repeated presses build on each other.</summary>
@@ -2133,7 +2210,11 @@ namespace Scarlett.Surfaces
             };
             if (!GameMenuOverlay.Children.Contains(_menuHud)) GameMenuOverlay.Children.Add(_menuHud);
             _menuHud.Opacity = 1;
-            _menuHudTimer ??= DispatcherQueue.CreateTimer();
+            if (_menuHudTimer == null)
+            {
+                var hudTimer = _menuHudTimer = DispatcherQueue.CreateTimer();
+                _host.Lifetime.Defer(hudTimer.Stop, "the menu HUD's timer");
+            }
             _menuHudTimer.Stop();
             _menuHudTimer.Interval = TimeSpan.FromMilliseconds(1600);
             _menuHudTimer.IsRepeating = false;
@@ -2199,6 +2280,7 @@ namespace Scarlett.Surfaces
 
         private void BuildGameMenu(Border? previewHost = null, bool shown = false)
         {
+            long build = FrameProbe.Stamp();
             if (previewHost == null) GameMenuOverlay.Children.Clear();
             _menuAsk = null; _menuAskEl = null;
             StopClip();
@@ -2217,6 +2299,7 @@ namespace Scarlett.Surfaces
             _menuGrabbed = null;
             _menuHintsNormal = _menuHintsGrab = null;
             _cardHintsNormal = _cardHintsBoard = _cardHintsEdit = _cardHintsPanel = null;
+            _cardHintsHost = null;
             _menuLiveStatus = null;
             _menuHeading = null;
             _menuTopStatus = null;
@@ -2229,8 +2312,10 @@ namespace Scarlett.Surfaces
             // Rebuilt in place (another layout chosen from the menu), it shows at once: the old one is gone already.
             var visuals = new Grid { Opacity = shown ? 1 : 0, OpacityTransition = new ScalarTransition { Duration = MenuFade } };
             _menuVisuals = visuals;
+            _menuBuilds++; // a card being built ahead gives way (Warm)
             if (_menuInQuickWindow && previewHost == null) BuildQuickSidebar(visuals);
-            else if (_menuHome && previewHost == null) BuildHomeSidebar(visuals);
+            // Over Home the card's frame as last built (or built ahead) is put back when it would come out the same.
+            else if (_menuHome && previewHost == null) { if (shown || !PutBackHomeCard(visuals)) BuildHomeCard(visuals); }
             else BuildFullScreenMenu(visuals, previewHost);
 
             if (previewHost == null) GameMenuOverlay.Children.Add(visuals);
@@ -2241,6 +2326,8 @@ namespace Scarlett.Surfaces
                 previewHost.Child = new Viewbox { Child = visuals, StretchDirection = StretchDirection.DownOnly };
                 visuals.Opacity = 1;
             }
+            // The frame (tabs, foot, backdrop): the tab's rows have their own laps (menu:rows).
+            FrameProbe.AddWorkSince("menu:build", build);
             FillMenuBody();
         }
 
@@ -2337,12 +2424,13 @@ namespace Scarlett.Surfaces
             strip.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             strip.Children.Add(TabGlyph("LB"));
             var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 22 };
-            foreach (var tab in _model.Tabs)
+            foreach (var tab in StripTabs())
             {
-                var icon = new FontIcon { Glyph = MenuTabGlyph(tab), FontSize = TypeRamp.Title, OpacityTransition = new ScalarTransition { Duration = TabFade } };
+                var icon = StripIcon(tab, TypeRamp.Title);
+                icon.OpacityTransition = new ScalarTransition { Duration = TabFade };
                 var t = new Border { Background = Paint(Palette.Clear), Padding = new Thickness(8, 6, 8, 4), Child = icon };
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(t, MenuTabName(tab));
-                if (!preview) t.Tapped += (_, _) => SetMenuTab(tab);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(t, StripName(tab));
+                if (!preview) t.Tapped += (_, _) => SelectStripTab(tab);
                 _menuTabMarks.Add(on => icon.Opacity = on ? 1 : 0.55);
                 _tabIcons.Add(icon);
                 tabs.Children.Add(t);
@@ -2402,18 +2490,19 @@ namespace Scarlett.Surfaces
             lb.Margin = new Thickness(0, 0, 0, 12);
             railGrid.Children.Add(lb);
             var tabs = new StackPanel { Spacing = 2 };
-            foreach (var tab in _model.Tabs)
+            foreach (var tab in StripTabs())
             {
-                var icon = new FontIcon { Glyph = MenuTabGlyph(tab), FontSize = TypeRamp.TitleSmall, HorizontalAlignment = HorizontalAlignment.Center };
+                var icon = StripIcon(tab, TypeRamp.TitleSmall);
+                icon.HorizontalAlignment = HorizontalAlignment.Center;
                 var label = new TextBlock
                 {
-                    Text = MenuTabName(tab), FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center,
+                    Text = StripName(tab), FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center,
                     TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = RailWidth - 10,
                 };
                 var content = new StackPanel { Spacing = 5, Children = { icon, label }, OpacityTransition = new ScalarTransition { Duration = TabFade } };
                 var t = new Border { Background = Paint(Palette.Clear), Padding = new Thickness(4, 10, 4, 10), Child = content };
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(t, MenuTabName(tab));
-                if (!preview) t.Tapped += (_, _) => SetMenuTab(tab);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(t, StripName(tab));
+                if (!preview) t.Tapped += (_, _) => SelectStripTab(tab);
                 _menuTabMarks.Add(on => content.Opacity = on ? 1 : 0.5);
                 _tabIcons.Add(t);
                 tabs.Children.Add(t);
@@ -2629,6 +2718,7 @@ namespace Scarlett.Surfaces
         private static string MenuTabGlyph(MenuTab tab) => tab switch
         {
             MenuTab.Game => "\uE768",          // Play
+            MenuTab.Achievements => "\uE734",  // FavoriteStar
             MenuTab.Performance => "\uEC4A",   // SpeedHigh
             MenuTab.System => "\uE7E8",        // PowerButton
             _ => "\uE7FC",                     // Game (a controller): the Controller tab
@@ -2741,12 +2831,12 @@ namespace Scarlett.Surfaces
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 26, HorizontalAlignment = HorizontalAlignment.Center };
             _tabIcons.Clear();
             _tabDotIndex = -1;
-            foreach (var tab in _model.Tabs)
+            foreach (var tab in StripTabs())
             {
-                var icon = new FontIcon { Glyph = MenuTabGlyph(tab), FontSize = TypeRamp.TitleSmall };
+                var icon = StripIcon(tab, TypeRamp.TitleSmall);
                 var t = new Border { Background = Paint(Palette.Clear), Padding = new Thickness(8, 6, 8, 6), Child = icon };
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(t, TabName(tab));
-                t.Tapped += (_, _) => SetMenuTab(tab);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(t, StripName(tab, card: true));
+                t.Tapped += (_, _) => SelectStripTab(tab);
                 icon.OpacityTransition = new ScalarTransition { Duration = TabFade };
                 _menuTabMarks.Add(on => icon.Opacity = on ? 1 : 0.55);
                 _tabIcons.Add(t);
@@ -2777,32 +2867,38 @@ namespace Scarlett.Surfaces
         /// </summary>
         private FrameworkElement SidebarHints()
         {
-            // menu: what a tap on the Menu button's hint does, as Menu itself does there (Command Center's edit).
-            StackPanel Line(IEnumerable<(string Key, string Label)> prompts, Action? menu = null)
-            {
-                var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, HorizontalAlignment = HorizontalAlignment.Right };
-                foreach (var (k, l) in prompts)
-                {
-                    // "≡/B": either button does it, their glyphs side by side.
-                    var hint = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
-                    foreach (var key in k.Split('/')) hint.Children.Add(PadPanel.Glyph(key));
-                    hint.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center });
-                    if (menu != null && k.StartsWith('≡'))
-                    {
-                        hint.Background = Paint(Palette.Clear); // the whole hint takes the tap, not only its glyph and text
-                        hint.Tapped += (_, e) => { e.Handled = true; menu(); };
-                    }
-                    hints.Children.Add(hint);
-                }
-                return hints;
-            }
-            _cardHintsNormal = Line(new[] { ("A", L10n.Get("Select")), ("B", L10n.Get("Close")) });
-            _cardHintsBoard = Line(BoardHints(), TapStartBoardEdit);
-            _cardHintsEdit = Line(BoardEditHints(), TapFinishBoardEdit);
-            _cardHintsPanel = Line(BoardPanelHints(), TapFinishBoardEdit);
-            _cardHintsBoard.Visibility = _cardHintsEdit.Visibility = _cardHintsPanel.Visibility = Visibility.Collapsed;
+            _cardHintsNormal = CardHintsLine(new[] { ("A", MenuText("Select")), ("B", MenuText("Close")) });
+            _cardHintsBoard = CardHintsLine(BoardHints(), TapStartBoardEdit);
+            _cardHintsBoard.Visibility = Visibility.Collapsed;
+            // The edit hints (the board's and the panel's) are made the first time the board is edited (ShowCardHints):
+            // most openings never show them.
+            _cardHintsEdit = _cardHintsPanel = null;
             // The foot sets its margin and alignment (QuickSidebarFoot).
-            return new Grid { Children = { _cardHintsNormal, _cardHintsBoard, _cardHintsEdit, _cardHintsPanel } };
+            _cardHintsHost = new Grid { Children = { _cardHintsNormal, _cardHintsBoard } };
+            return _cardHintsHost;
+        }
+
+        /// <summary>
+        /// A line of the card's hints: each button's glyph and what it does, side by side, at the foot's right.
+        /// <paramref name="menu"/>: what a tap on the Menu button's hint does, as Menu itself does there (Command Center's edit).
+        /// </summary>
+        private StackPanel CardHintsLine(IEnumerable<(string Key, string Label)> prompts, Action? menu = null)
+        {
+            var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, HorizontalAlignment = HorizontalAlignment.Right };
+            foreach (var (k, l) in prompts)
+            {
+                // "≡/B": either button does it, their glyphs side by side.
+                var hint = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
+                foreach (var key in k.Split('/')) hint.Children.Add(PadPanel.Glyph(key));
+                hint.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center });
+                if (menu != null && k.StartsWith('≡'))
+                {
+                    hint.Background = Paint(Palette.Clear); // the whole hint takes the tap, not only its glyph and text
+                    hint.Tapped += (_, e) => { e.Handled = true; menu(); };
+                }
+                hints.Children.Add(hint);
+            }
+            return hints;
         }
 
         // The tab indicator: a dot under the current tab's icon (the sidebar and the top bar), or a bar beside the current
@@ -2956,13 +3052,13 @@ namespace Scarlett.Surfaces
         {
             if (_menuBody == null) return;
             for (int i = 0; i < _menuTabMarks.Count; i++)
-                _menuTabMarks[i](i < _model.Tabs.Count && _model.Tabs[i] == _model.Tab);
+                _menuTabMarks[i](_model.IsShowing(i));
             if (_menuPowerHint != null) _menuPowerHint.Visibility = _model.TriggersStepPower ? Visibility.Visible : Visibility.Collapsed;
             // The side rail's top line: the status on the Game tab, the tab's name on the others.
             if (_menuHeading != null && _menuTopStatus != null)
             {
                 bool game = _model.Tab == MenuTab.Game;
-                _menuHeading.Text = MenuTabName(_model.Tab);
+                _menuHeading.Text = CurrentTabName();
                 _menuHeading.Visibility = game ? Visibility.Collapsed : Visibility.Visible;
                 _menuTopStatus.Visibility = game ? Visibility.Visible : Visibility.Collapsed;
             }
@@ -2978,7 +3074,9 @@ namespace Scarlett.Surfaces
                 DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
                 {
                     if (build != _menuBodyBuild || !_menuOpen || _menuBody == null) return;
+                    long rowsAt = FrameProbe.Stamp();
                     FillMenuRows();
+                    FrameProbe.AddWorkSince("menu:tab-rows", rowsAt);
                     if (_menuBody.Children.Count == 0) return;
                     var rows = _menuBody.Children[0];
                     rows.Opacity = 0;
@@ -3004,6 +3102,8 @@ namespace Scarlett.Surfaces
         private void FillMenuRows()
         {
             if (_menuBody == null) return;
+            long rows = FrameProbe.Stamp();
+            FollowPluginTab();
             // The board edited and no longer being edited (Done, another tab): saved once, now.
             if (!_model.Editing) SaveCommandCenterBoard();
             // The edit panel beside the card goes once the edit is over or another tab shows (BuildQuickPerformanceTab
@@ -3029,18 +3129,23 @@ namespace Scarlett.Surfaces
             if (!_menuHome && !_menuInQuickWindow) OverlayService.HideForMenu(_menuOpen && _model.Tab != MenuTab.Performance);
             if (_model.Tab == MenuTab.Game && _menuCard) BuildQuickGameTab();
             else if (_model.Tab == MenuTab.Game) BuildMenuGameTab();
+            else if (_model.Tab == MenuTab.Achievements && _menuCard) BuildQuickAchievementsTab();
+            else if (_model.Tab == MenuTab.Achievements) BuildFullAchievementsTab();
             else if (CardTilesShown) BuildQuickPerformanceTab();
             else BuildMenuSettings(_model.Tab);
             if (_menuInQuickWindow) AddQuickFullMenuRow();
+            rows = MenuLap("menu:rows", rows);
             _model.ItemsBuilt(_menuItems.Count);
             UpdateMenuFocus();
             ApplyMenuState();
+            FrameProbe.AddWorkSince("menu:rows-state", rows);
+            if (_model.Tab == MenuTab.Plugin) RefreshPluginValues();
         }
 
         private MenuItem AddItem(Border el, int row, int col, Action? activate = null, Action<int>? adjust = null, Action<JsonObject>? update = null)
         {
             el.BorderThickness = Shape.FocusRingThicknessLarge;
-            el.BorderBrush = Paint(Palette.Clear);
+            el.BorderBrush = _menuNoEdge; // the shared clear edge UpdateMenuFocus gives it anyway, not a new brush per item
             var item = new MenuItem { El = el, Row = row, Col = col };
             _menuItems.Add(item);
             if (_tourMenuShowing) return item;
@@ -4396,6 +4501,14 @@ namespace Scarlett.Surfaces
                     }
                     else AddCard(title, body => { Meter(body); Actuation(body); });
                 }
+            }
+            else if (tab == MenuTab.Plugin)
+            {
+                BuildPluginTab(AddCard,
+                    (host, kind, label, value, activate, adjust, detail, on, fraction, icon) =>
+                        Row(host, kind, label, value, activate, adjust, detail, fraction: fraction, icon: icon, on: on),
+                    (host, label, options, selected, choose, value, detail) => Segments(host, label, options, selected, choose, value, detail),
+                    (host, text) => Note(host, text, noteColor), noteColor);
             }
             else
             {

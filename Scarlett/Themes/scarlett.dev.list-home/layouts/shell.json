@@ -7,9 +7,9 @@
       "children": [
         { "type": "part", "name": "shell.backdrop" },
         { "type": "part", "name": "shell.content", "id": "content", "down": "power" },
-        { "type": "layer", "id": "header", "alignY": "bottom", "height": 72, "padding": [40, 0], "children": [
+        { "type": "layer", "id": "header", "alignY": "bottom", "height": 88, "padding": [40, 0], "children": [
           { "type": "part", "name": "shell.profile", "align": "left" },
-          { "type": "tabStrip", "align": "center" },
+          { "type": "tabStrip", "align": "center", "dot": "above" },
           { "type": "stack", "id": "status", "orientation": "horizontal", "spacing": 14, "align": "right", "children": [
             { "type": "part", "name": "shell.downloads", "id": "downloads", "right": "settings", "up": "content", "back": "content" },
             { "type": "statusArea", "alignY": "center" },
@@ -27,7 +27,7 @@
         { "type": "part", "name": "shell.content", "id": "content", "down": "power" },
         { "type": "layer", "id": "header", "alignY": "bottom", "height": 96, "padding": [64, 0], "children": [
           { "type": "part", "name": "shell.profile", "align": "left" },
-          { "type": "tabStrip", "align": "center" },
+          { "type": "tabStrip", "align": "center", "dot": "above" },
           { "type": "stack", "id": "status", "orientation": "horizontal", "spacing": 20, "align": "right", "children": [
             { "type": "part", "name": "shell.downloads", "id": "downloads", "up": "content", "back": "content" },
             { "type": "statusArea", "alignY": "center" },

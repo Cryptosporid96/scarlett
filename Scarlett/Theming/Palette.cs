@@ -19,6 +19,8 @@ namespace Scarlett.Theming
         public static Color Background { get; internal set; } = Rgb(0x0A0A0A);
         /// <summary>Home backdrop when the game has no hero art. Windows: SolidBackgroundFillColorSecondary.</summary>
         public static Color BackgroundPlain { get; internal set; } = Rgb(0x1C1C1C);
+        /// <summary>The colour laid over the blurred game art behind Game Pass and the Store (AmbientBackdrop).</summary>
+        public static Color ArtWash { get; internal set; } = Rgb(0x16181A);
         /// <summary>Darker than <see cref="Surface"/>: Settings preview pane, Quick Resume dock.</summary>
         public static Color SurfaceSunken { get; internal set; } = Rgb(0x131313);
         /// <summary>Side panels, Settings, cards, notifications, the welcome tour card. Windows: SolidBackgroundFillColorSecondary.</summary>
@@ -187,7 +189,8 @@ namespace Scarlett.Theming
             return null;
         }
 
-        /// <summary>Raised after <see cref="ApplyChoices"/> changed the accent or the highlight, on the caller's thread.</summary>
+        /// <summary>Raised after <see cref="ApplyChoices"/> changed the accent or the highlight, or a background choice the
+        /// background family (Scarlett only), on the caller's thread.</summary>
         public static event Action Changed;
 
         /// <summary>

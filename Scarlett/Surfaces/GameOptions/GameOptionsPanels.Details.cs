@@ -71,7 +71,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void OpenDetailsPicker(Game g)
         {
-            var grid = new CoverGrid();
+            var grid = new CoverGrid { WidensWithScreen = true }; // a full-screen panel
             grid.SetAspectColumns(3, ArtworkService.LandscapeAspect);
             var searchButton = new Button { Content = L10n.Get("SearchByGameName"), Margin = new Thickness(6, 0, 0, 8) };
             var p = new PadPanel(PanelSide.Full, L10n.Get("ChooseTheGame"), g.Name) { Extra = searchButton };

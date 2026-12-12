@@ -66,10 +66,12 @@
     <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="Scarlett.Changelog.md" Link="CHANGELOG.md" />
   </ItemGroup>
 
-  <!-- Scarlett Default, the theme package Home's layout is drawn from (Layout\Rendering\HomeArrangement.cs). It is embedded,
-       each file named by the prefix and its path in the package, so it can't be missing or edited on disk. -->
+  <!-- Scarlett Default, the theme package Home's layout is drawn from (Layout\Rendering\HomeArrangement.cs), and Blades, the
+       other official theme (Extensions\OfficialThemes.cs). They are embedded, each file named by the prefix and its path in
+       the package, so they can't be missing or edited on disk. -->
   <ItemGroup>
     <EmbeddedResource Include="Themes\scarlett.default\**\*.json" LogicalName="Scarlett.Themes.scarlett.default/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Themes\scarlett.blades\**\*.json" LogicalName="Scarlett.Themes.scarlett.blades/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- A development-only theme, Home as a list with a details pane (docs/layout-renderer.md, "The proof"). Debug builds
@@ -99,6 +101,8 @@
   <!-- The soft-edged shape of the glow behind game cards (Controls\CardGlow.cs): a blurred white square. -->
   <ItemGroup>
     <EmbeddedResource Include="Assets\CardGlow.png" LogicalName="Scarlett.CardGlow.png" />
+    <!-- The scarlett object every plugin's engine builds before its script runs (Plugins\PluginRuntime.cs). -->
+    <EmbeddedResource Include="Plugins\PluginApi.js" LogicalName="Scarlett.PluginApi.js" />
   </ItemGroup>
 
   <ItemGroup>
@@ -110,6 +114,8 @@
     <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="9.0.0" />
     <PackageReference Include="System.Management" Version="9.0.0" />
     <PackageReference Include="System.Drawing.Common" Version="9.0.0" />
+    <!-- Plugins: sandboxed JavaScript on a worker thread (docs/plugins.md). BSD-2-Clause. -->
+    <PackageReference Include="Jint" Version="4.18.2" />
   </ItemGroup>
 
 </Project>

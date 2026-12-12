@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- theme-check: checks and packs Scarlett themes outside Scarlett (docs/theme-packages.md, "The authoring kit").
+  <!-- theme-check: checks and packs Scarlett themes and plugins outside Scarlett (docs/theme-packages.md, "The authoring kit").
        Built from the app's own loader, validator and archive reader, linked as the tests link them, with no WinUI. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -28,10 +28,21 @@
     <Compile Include="../../Scarlett/Layout/ThemeTokens.cs" Link="Layout/ThemeTokens.cs" />
     <Compile Include="../../Scarlett/Theming/WidgetTheme.cs" Link="Theming/WidgetTheme.cs" />
     <Compile Include="../../Scarlett/Services/PadButton.cs" Link="Services/PadButton.cs" />
+    <!-- Plugins: the import checks, with Jint to parse a plugin's script as Scarlett does. -->
+    <Compile Include="../../Scarlett/Plugins/PluginPermissions.cs" Link="Plugins/PluginPermissions.cs" />
+    <Compile Include="../../Scarlett/Plugins/PluginDomains.cs" Link="Plugins/PluginDomains.cs" />
+    <Compile Include="../../Scarlett/Plugins/PluginManifest.cs" Link="Plugins/PluginManifest.cs" />
+    <Compile Include="../../Scarlett/Plugins/PluginLimits.cs" Link="Plugins/PluginLimits.cs" />
+    <Compile Include="../../Scarlett/Plugins/PluginPackage.cs" Link="Plugins/PluginPackage.cs" />
   </ItemGroup>
 
-  <!-- Scarlett Default, which every theme builds on, embedded under the same names as in the app. -->
+  <ItemGroup>
+    <PackageReference Include="Jint" Version="4.18.2" />
+  </ItemGroup>
+
+  <!-- The official themes a theme can build on, Scarlett Default and Blades, embedded under the same names as in the app. -->
   <ItemGroup>
     <EmbeddedResource Include="../../Scarlett/Themes/scarlett.default/**/*.json" LogicalName="Scarlett.Themes.scarlett.default/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Scarlett/Themes/scarlett.blades/**/*.json" LogicalName="Scarlett.Themes.scarlett.blades/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

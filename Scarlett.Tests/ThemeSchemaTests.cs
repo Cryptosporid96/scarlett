@@ -43,7 +43,8 @@ namespace Scarlett.Tests
 
         // ── The bundled themes ───────────────────────────────────────────────
 
-        public static IEnumerable<object[]> BundledThemes() => new[] { new object[] { ThemeLoader.DefaultId }, new object[] { "scarlett.dev.list-home" } };
+        public static IEnumerable<object[]> BundledThemes() =>
+            new[] { new object[] { ThemeLoader.DefaultId }, new object[] { "scarlett.blades" }, new object[] { "scarlett.dev.list-home" } };
 
         [Theory]
         [MemberData(nameof(BundledThemes))]

@@ -20,8 +20,14 @@ namespace Scarlett.Theming
 
         private static ResourceDictionary? _resources;
 
+        /// <summary>
+        /// Puts the values in <paramref name="resources"/>: at start-up, and again by a live rebuild once a new theme's
+        /// values are in the statics, before the new shell is built. Again, the four shared brushes are kept (only their
+        /// colours follow), since screens outside the shell hold them, and they aren't subscribed twice.
+        /// </summary>
         internal static void Install(ResourceDictionary resources)
         {
+            bool again = _resources == resources;
             _resources = resources;
 
             // Brushes
@@ -31,11 +37,15 @@ namespace Scarlett.Theming
             resources["TokenHairlineBrush"] = Palette.Paint(Palette.LightAt(Opacity.Hairline));
 
             // Shared brushes that follow the color choices
-            resources[AccentBrushKey] = Palette.Paint(Palette.Accent);
-            resources[AccentMutedBrushKey] = Palette.Paint(Palette.AccentMuted);
-            resources[AccentDimBrushKey] = Palette.Paint(Palette.AccentDim);
-            resources[FocusRingBrushKey] = Palette.Paint(Palette.FocusRing);
-            Palette.Changed += Follow;
+            if (again) Follow();
+            else
+            {
+                resources[AccentBrushKey] = Palette.Paint(Palette.Accent);
+                resources[AccentMutedBrushKey] = Palette.Paint(Palette.AccentMuted);
+                resources[AccentDimBrushKey] = Palette.Paint(Palette.AccentDim);
+                resources[FocusRingBrushKey] = Palette.Paint(Palette.FocusRing);
+                Palette.Changed += Follow;
+            }
 
             // Type sizes
             resources["TokenCaption"] = TypeRamp.Caption;

@@ -21,8 +21,8 @@ namespace Scarlett.Layout.Rendering
     /// embedded in the app (resources named <see cref="ResourcePrefix"/> and the file's path in the package). When the
     /// layout can't be used, each problem is logged once under [Layout] and Home is arranged by
     /// <see cref="HomeLayout.LastResort"/>, so it still works. The time it took is logged as "[Layout] home: … ms".
-    /// In Debug builds Home can also be drawn from another bundled package (<see cref="ArrangeTheme"/>), the development
-    /// theme of docs/layout-renderer.md's proof.
+    /// Home is then drawn again from the theme this start draws when it isn't Scarlett Default, and in Debug builds from
+    /// the development theme of docs/layout-renderer.md's proof when it is switched (<see cref="ArrangeTheme"/>).
     /// </summary>
     internal static class HomeArrangement
     {
@@ -54,7 +54,7 @@ namespace Scarlett.Layout.Rendering
         }
 
         /// <summary>
-        /// Draws Home from <paramref name="loaded"/>, a bundled package already loaded and validated with its bases (the
+        /// Draws Home from <paramref name="loaded"/>, a theme already loaded and validated with its bases (the
         /// frame is drawn from the same load): its own Home layout, bound to Home's <paramref name="model"/> and its games'
         /// fields, or Scarlett Default's when the package inherits it. When its layout can't be loaded, validated,
         /// drawn, or it failed the on-screen check after it was last drawn (<paramref name="failedOnScreen"/>, see
@@ -126,10 +126,10 @@ namespace Scarlett.Layout.Rendering
         private static ArrangedHome Fallback(LayoutDevice device, Grid homeView, IReadOnlyDictionary<string, FrameworkElement> parts, FrameworkElement row,
             List<LayoutProblem> problems, LayoutTimings timings)
         {
-            var package = new EmbeddedPackageFiles(typeof(HomeArrangement).Assembly, ResourcePrefix);
-            var result = HomeLayout.Resolve(ThemeLoader.LoadAndValidate(package, id => id == ThemeLoader.DefaultId ? package : null, timings) with { Device = device },
-                timings);
-            problems.AddRange(result.Problems);
+            // Scarlett Default as loaded once at start-up (Extensions.ActiveTheme), whose own problems were logged then.
+            var scarlettDefault = Extensions.ActiveTheme.ScarlettDefault() with { Device = device };
+            var result = HomeLayout.Resolve(scarlettDefault, timings);
+            for (int i = scarlettDefault.Problems.Count; i < result.Problems.Count; i++) problems.Add(result.Problems[i]);
             var drawn = DrawDefault(result.Plan, homeView, parts, row, problems, timings, out _);
             return new ArrangedHome(drawn, drawn?.Elements.GetValueOrDefault(HomeLayout.HeroStack) as StackPanel ?? new StackPanel(), null, true);
         }

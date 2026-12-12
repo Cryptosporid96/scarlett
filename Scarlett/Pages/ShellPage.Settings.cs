@@ -26,6 +26,7 @@ namespace Scarlett.Pages
         private PerformanceSettingsRows? _performanceSettings;
         /// <summary>The Storage rows, set to the games largest first by <see cref="OpenStorageToFreeSpace"/> (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private StorageSettingsRows? _storageSettings;
+        private ExtensionsSettingsRows? _extensionsSettings;
         /// <summary>The System rows, asked to look up the startup task when Settings opens (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private SystemSettingsRows? _systemSettings;
 
@@ -106,6 +107,12 @@ namespace Scarlett.Pages
             new StickLightingSettingsRows(context).Register();
             new ConnectionsSettingsRows(context, _livingRoom).Register();
             new UpdatesSettingsRows(context).Register();
+            // Themes and plugins are imported through the add-game file browser.
+            _extensionsSettings = new ExtensionsSettingsRows(context, _addGame, _session.Plugins);
+            _extensionsSettings.Register();
+            // A .scarlett-theme file opened from outside (step 6's file type association) opens its import page.
+            Lifetime.On(() => Extensions.ActiveTheme.ImportRequested += OpenThemeFile, () => Extensions.ActiveTheme.ImportRequested -= OpenThemeFile,
+                "ActiveTheme.ImportRequested");
 
             // The controller map editor's categories, whose pages share their rows. Controller has no rows: its page is
             // the picture of the controller.
@@ -117,7 +124,7 @@ namespace Scarlett.Pages
         /// A setting changed in Settings (setting.changed) is applied here first: this is subscribed before the screens
         /// are made, and handlers run in the order they subscribed. Called by the constructor.
         /// </summary>
-        private void ApplyChangedSettings() => HostEvents.Bus.Subscribe<SettingChanged>(_ => ApplySettings());
+        private void ApplyChangedSettings() => Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(_ => ApplySettings()), "setting.changed");
 
         /// <summary>
         /// What the shell does for a setting changed in Settings, after the screens have followed it themselves (Home and
@@ -127,9 +134,9 @@ namespace Scarlett.Pages
         /// </summary>
         private void FollowChangedSettings()
         {
-            HostEvents.Bus.Subscribe<SettingChanged>(e => OnSettingChanged(e.Setting));
+            Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e => OnSettingChanged(e.Setting)), "setting.changed");
             // Home has let go of the hero's art by now.
-            HostEvents.Bus.Subscribe<ArtworkCleared>(_ => Rebuild());
+            Lifetime.Add(HostEvents.Bus.Subscribe<ArtworkCleared>(_ => Rebuild()), "artwork.cleared");
         }
 
         private void OnSettingChanged(string setting)
@@ -209,6 +216,14 @@ namespace Scarlett.Pages
         }
 
         private void OpenSettings() => OpenSettingsAt(null);
+
+        /// <summary>A theme or plugin file opened from outside Scarlett: Settings → Extensions, then the file's import page.</summary>
+        private void OpenThemeFile(string path)
+        {
+            DebugLogger.Log($"[Extensions] opened from outside: {System.IO.Path.GetFileName(path)}");
+            OpenSettingsAt(new SettingsView.Position(SettingsViewModel.ExtensionsId, null, InCategory: true, new Dictionary<string, string>()));
+            _extensionsSettings?.ImportFile(path);
+        }
 
         /// <summary>Settings → Free up space from Downloads: Storage, largest games first, on every drive.</summary>
         private void OpenStorageToFreeSpace()

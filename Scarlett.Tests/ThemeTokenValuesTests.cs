@@ -43,7 +43,7 @@ namespace Scarlett.Tests
         /// The Theming code's settable properties and the literal each starts with, by class path ("Palette.Background",
         /// "Metrics.HomeRow.FocusHeight"): the lines written "public static T Name { get; internal set; } = literal;".
         /// </summary>
-        private static Dictionary<string, string> CompiledValues()
+        internal static Dictionary<string, string> CompiledValues()
         {
             var values = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var file in new[] { "Palette.cs", "SharedTokens.cs", "Tokens.cs" })

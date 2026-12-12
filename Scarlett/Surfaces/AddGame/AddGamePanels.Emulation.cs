@@ -353,13 +353,16 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// A controller-friendly file browser on one page: drives, then folders and the files <paramref name="accepts"/>
         /// lets through. A on a folder opens it in place, "Up" goes back out, and A on a file hands it to
-        /// <paramref name="picked"/> with this page, which the caller closes when it is done with it.
+        /// <paramref name="picked"/> with this page, which the caller closes when it is done with it. It opens in
+        /// <paramref name="startIn"/> when that folder exists (Settings → Extensions' theme import opens in Downloads),
+        /// otherwise at the drives; <paramref name="pickHint"/> names what A does on a file.
         /// </summary>
-        private void BrowseForFile(string title, string subtitle, Func<string, bool> accepts, Action<string, PadPanel> picked)
+        internal void BrowseForFile(string title, string subtitle, Func<string, bool> accepts, Action<string, PadPanel> picked,
+            string? startIn = null, string? pickHint = null)
         {
             bool inSettings = _settings.Active != null;
             var p = new PadPanel(PanelSide.Full, title, subtitle, settingsRows: inSettings);
-            p.SetHints(("A", L10n.Get("OpenAdd")), ("B", L10n.Get("Back")));
+            p.SetHints(("A", pickHint ?? L10n.Get("OpenAdd")), ("B", L10n.Get("Back")));
 
             void Show(string? folder, string? focusOn = null)
             {
@@ -403,7 +406,7 @@ namespace Scarlett.Surfaces
                 p.List.SetRows(rows, focus >= 0 ? focus : Math.Min(1, rows.Count - 1));
             }
 
-            Show(null);
+            Show(startIn != null && Directory.Exists(startIn) ? startIn : null);
             _settings.OpenPage(p, title, subtitle);
         }
 

@@ -3,8 +3,11 @@ using System.Collections.Generic;
 
 namespace Scarlett.Services
 {
-    /// <summary>A tab of Scarlett's full-screen menu (GameMenuSurface).</summary>
-    internal enum MenuTab { Game, Performance, Controller, System }
+    /// <summary>
+    /// A tab of Scarlett's full-screen menu (GameMenuSurface). <see cref="Plugin"/> stands for every plugin's tab: which
+    /// one shows is GameMenuViewModel.PluginTab, so built-in tabs can be added here without touching plugins'.
+    /// </summary>
+    internal enum MenuTab { Game, Achievements, Performance, Controller, System, Plugin = 100 }
 
     /// <summary>
     /// How the menu over a game shows its tabs (ScarlettSettingsData.GameMenuLayout): along a bar at the top, or down a
@@ -139,13 +142,15 @@ namespace Scarlett.Services
         /// </summary>
         public static MenuTab Opening(bool home) => MenuTab.Game;
 
-        /// <summary>The tab LB (-1) or RB (+1) moves to: round the ends, as on Home. An unknown tab starts from the first.</summary>
-        public static MenuTab Next(IReadOnlyList<MenuTab> tabs, MenuTab current, int dir)
+        /// <summary>
+        /// The place in a strip of <paramref name="count"/> tabs LB (-1) or RB (+1) moves to from <paramref name="at"/>:
+        /// round the ends, as on Home. From no place (-1), the first; in an empty strip, none (-1).
+        /// </summary>
+        public static int Next(int count, int at, int dir)
         {
-            int i = -1;
-            for (int t = 0; t < tabs.Count; t++) if (tabs[t] == current) { i = t; break; }
-            if (i < 0) return tabs[0];
-            return tabs[((i + dir) % tabs.Count + tabs.Count) % tabs.Count];
+            if (count <= 0) return -1;
+            if (at < 0 || at >= count) return 0;
+            return ((at + dir) % count + count) % count;
         }
 
         /// <summary>

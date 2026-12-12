@@ -81,6 +81,13 @@ namespace Scarlett
         public MainWindow()
         {
             InitializeComponent();
+            // The launcher, made here rather than in the XAML so a live rebuild can put a new one in its place.
+            ShellPageControl = CreateShell();
+            _session.CanRebuild = CanRebuildShell;
+            _session.Rebuild = RebuildShell;
+            _session.RebuildRepeatedly = RebuildRepeatedlyAsync;
+            // A rebuild that failed and restarted Scarlett left where the player was: put back once the shell is up.
+            _session.RestoreAtStart = TakeSavedShellState();
             PointerHider.Init(DispatcherQueue);
             PointerHider.Watch(Content);
 
@@ -97,6 +104,7 @@ namespace Scarlett
                 () => DispatcherQueue.TryEnqueue(() => HandleMenuRequest(quickMenuOutside: false, keyboard: true)),
                 () => DispatcherQueue.TryEnqueue(ReturnLivingRoomHome));
             App.MainHwnd = _hwnd;
+            if (Content is Controls.InterfaceScaleHost scaleHost) scaleHost.ScaleWindow = _hwnd; // fitted on an external display
             int square = DwmSquareCorners;
             DwmSetWindowAttribute(_hwnd, DwmCornerPreference, ref square, sizeof(int));
             // No open / restore animation: Scarlett appears in place (the in-game menu does its own fade).
@@ -137,6 +145,7 @@ namespace Scarlett
             // Windows' own swipe from that edge is off meanwhile, and back once Scarlett's is not wanted.
             ApplyWindowsLeftEdge(LeftSwipeOn);
             // The menu over Home takes nothing from a game: Scarlett is in front then anyway.
+            // The lambdas here and below read ShellPageControl when they run, so they reach the page a rebuild put in place.
             _controllerMapping = new GameControllerMapping(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
             GameControllerMapping.ActionRequested += OnSecondaryAction;
             AllyLighting.Start();
@@ -147,7 +156,7 @@ namespace Scarlett
             Services.Library.PlayStats.Start(DispatcherQueue);
             // Unlocks seen while a game runs: Scarlett's pop-up over the game, where the setting and the store call for one.
             _achievementPopup = new Controls.AchievementPopup(DispatcherQueue, () => ShellPageControl.GameMenuOpen,
-                () => GameSession.IsForeground(_hwnd), ShellPageControl.ShowAchievementToast);
+                () => GameSession.IsForeground(_hwnd), text => ShellPageControl.ShowAchievementToast(text));
             Services.Library.PlayStats.LiveUnlocked += (game, achievement, popup) =>
             {
                 if (popup) DispatcherQueue.TryEnqueue(() => _achievementPopup.Enqueue(game, achievement));
@@ -155,7 +164,6 @@ namespace Scarlett
 
             SetupPageControl.ReturnToDesktopRequested += (_, _) => LeaveToDesktop();
             SetupPageControl.LivingRoomRequested += (_, _) => { ShowShell(); ShellPageControl.HandPowerBackForLivingRoom(); };
-            ShellPageControl.ExitToDesktopRequested += (_, _) => LeaveToDesktop();
             DesktopMode.Init(DispatcherQueue, this);
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
@@ -172,8 +180,6 @@ namespace Scarlett
             DeviceButtonKeys.Start();
             CommandCenterBridge.MenuRequested += OnWidgetMenuRequested;
             CommandCenterBridge.QuickMenuRequested += () => DispatcherQueue.TryEnqueue(() => RunQuickMenuAction("bridge action"));
-            ShellPageControl.FullMenuRequested += (game, hwnd) => OpenGameMenu(game, hwnd, preferKeyboard: false);
-            ShellPageControl.QuickMenuFailed += OnQuickMenuFailed;
             // Before the listener: the controller's first report is what reads (and, once chosen, sends) the touchpad.
             Handheld.Current.ControllerConfig?.Touchpad?.Start();
             // The power button light is read once the firmware can be asked, and set again only where the user switched it.
@@ -183,7 +189,7 @@ namespace Scarlett
             AllyButtons.Start();
             Services.Sleep.SleepCoordinator.Init(DispatcherQueue);
             // After the sleep's start-up check, which leaves the built-in controls alone while they are held off for another controller.
-            ExternalControllerSwitch.Start(DispatcherQueue, ShellPageControl.ShowShellToast);
+            ExternalControllerSwitch.Start(DispatcherQueue, text => ShellPageControl.ShowShellToast(text));
             Services.Sleep.Hibernation.Init();
             Services.Sleep.PowerButtonService.Start(DispatcherQueue);
             Services.Sleep.IdleSleep.Start(DispatcherQueue);
@@ -197,6 +203,9 @@ namespace Scarlett
                 systemButton.Start();
             }
         }
+
+        /// <summary>Safe mode's page over the launcher (a second launch asked for safe mode while Scarlett is in it).</summary>
+        internal void ShowSafeModePage() => ShellPageControl.ShowSafeModePage();
 
         /// <summary>Show the launcher, optionally on a tab ("home", "library", ...).</summary>
         public void ShowShell(string? tab = null)
@@ -224,6 +233,7 @@ namespace Scarlett
             ShellPageControl.Visibility = Visibility.Visible;
             ShellPageControl.Activate();
             if (tab != null) ShellPageControl.GoTo(tab);
+            RestoreSavedShellState();
             UpdateLauncherForeground();
             UpdateMenuShortcut();
             // Windows can hand Scarlett the foreground a moment after it asks (or report no window in front while it
@@ -743,6 +753,8 @@ namespace Scarlett
             TouchScreenInput.Stop();
             ApplyWindowsLeftEdge(takeOver: false);
             ApplyWindowsShortcuts(livingRoomMenu: false);
+            // Before the page goes: their tabs leave the menu, and their threads end at their next statement.
+            _session.Plugins.StopAll();
             ShellPageControl.CloseGameMenuWindow();
             ShellPageControl.CloseLoadingSurface();
             ShellPageControl.Deactivate();
@@ -851,6 +863,8 @@ namespace Scarlett
         {
             if (!DeviceButtonApplies(code))
             {
+                DebugLogger.Log($"[AllyButtons] button {code}: its map doesn't apply (Scarlett in control: {PowerService.ScarlettControl}, "
+                    + $"third-party app: {PowerService.ThirdPartyHasButtons}, device: {ControllerMap.DeviceFamily?.ToString() ?? "none"})");
                 OnAllyButton(code);
                 return;
             }
@@ -964,6 +978,10 @@ namespace Scarlett
             bool quickAccess = ControllerMap.QuickAccessReplacesGameBar;
             var function = held ? DeviceButtons.ForHold(settings, family, button, context, quickAccess)
                 : DeviceButtons.ForPress(settings, family, button, context, layer ?? GameControllerMapping.SecondaryLayerHeld, quickAccess);
+            // Which map the press or hold went by and what it ran: a report of a button "doing nothing" can be told apart
+            // from one Scarlett never heard (no "[AllyButtons] button …" line before it).
+            DebugLogger.Log($"[AllyButtons] {button} {(held ? "hold" : "press")} (map: {context ?? "global"}): "
+                + (function is { } set ? (set.IsKey ? "keys" : set.Action) : "nothing"));
             if (function is not { } run) return;
             if (held) Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
             RunDeviceFunction(run);

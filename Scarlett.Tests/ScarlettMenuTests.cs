@@ -1,3 +1,4 @@
+using System.Linq;
 using Scarlett.Services;
 using Scarlett.Surfaces;
 using Xunit;
@@ -9,7 +10,7 @@ namespace Scarlett.Tests
         [Fact]
         public void OverAGameTheMenuHasEveryTabAndOpensOnTheGame()
         {
-            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, GameMenuEntries.TabsIn(GameMenuViewModel.OverGameContext));
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Achievements, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, GameMenuEntries.TabsIn(GameMenuViewModel.OverGameContext));
             Assert.Equal(MenuTab.Game, ScarlettMenu.Opening(home: false));
         }
 
@@ -18,25 +19,31 @@ namespace Scarlett.Tests
         {
             // Quick access's card over Home: the same tabs as beside a game, opening on the Game tab's lists.
             Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, GameMenuEntries.TabsIn(GameMenuViewModel.OverHomeContext));
-            Assert.Equal(GameMenuEntries.TabsIn(GameMenuViewModel.QuickContext), GameMenuEntries.TabsIn(GameMenuViewModel.OverHomeContext));
+            // Beside a game the card also has the game's Achievements; over Home no game is in front.
+            Assert.Equal(GameMenuEntries.TabsIn(GameMenuViewModel.QuickContext).Where(t => t != MenuTab.Achievements), GameMenuEntries.TabsIn(GameMenuViewModel.OverHomeContext));
             Assert.Equal(MenuTab.Game, ScarlettMenu.Opening(home: true));
         }
 
         [Fact]
         public void BumpersGoRoundTheEnds()
         {
-            var home = GameMenuEntries.TabsIn(GameMenuViewModel.OverHomeContext);
-            Assert.Equal(MenuTab.System, ScarlettMenu.Next(home, MenuTab.Controller, +1));
-            Assert.Equal(MenuTab.Game, ScarlettMenu.Next(home, MenuTab.System, +1));
-            Assert.Equal(MenuTab.Game, ScarlettMenu.Next(home, MenuTab.Performance, -1));
-            Assert.Equal(MenuTab.System, ScarlettMenu.Next(home, MenuTab.Game, -1));
-            Assert.Equal(MenuTab.Game, ScarlettMenu.Next(GameMenuEntries.TabsIn(GameMenuViewModel.OverGameContext), MenuTab.System, +1));
-            Assert.Equal(MenuTab.System, ScarlettMenu.Next(GameMenuEntries.TabsIn(GameMenuViewModel.OverGameContext), MenuTab.Game, -1));
+            // Game, Performance, Controller, System: as over Home and over a game.
+            Assert.Equal(4, GameMenuEntries.TabsIn(GameMenuViewModel.OverHomeContext).Count);
+            Assert.Equal(3, ScarlettMenu.Next(4, 2, +1));
+            Assert.Equal(0, ScarlettMenu.Next(4, 3, +1));
+            Assert.Equal(0, ScarlettMenu.Next(4, 1, -1));
+            Assert.Equal(3, ScarlettMenu.Next(4, 0, -1));
+            // Two plugin tabs after the four: round all six.
+            Assert.Equal(5, ScarlettMenu.Next(6, 0, -1));
+            Assert.Equal(0, ScarlettMenu.Next(6, 5, +1));
         }
 
         [Fact]
-        public void ATabTheListDoesntHaveStartsFromTheFirst() =>
-            Assert.Equal(MenuTab.Performance, ScarlettMenu.Next(new[] { MenuTab.Performance, MenuTab.Controller, MenuTab.System }, MenuTab.Game, +1));
+        public void ATabTheStripDoesntHaveStartsFromTheFirst()
+        {
+            Assert.Equal(0, ScarlettMenu.Next(3, -1, +1));
+            Assert.Equal(-1, ScarlettMenu.Next(0, -1, +1));
+        }
 
         [Theory]
         [InlineData(false, false)]

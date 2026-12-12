@@ -3,8 +3,8 @@ using System.Collections.Generic;
 
 namespace Scarlett.Layout
 {
-    /// <summary>What a file in a theme archive is, by its extension.</summary>
-    internal enum PackageFileKind { Json, Image, Font, Text }
+    /// <summary>What a file in a package's archive is, by its extension.</summary>
+    internal enum PackageFileKind { Json, Image, Font, Text, Script }
 
     /// <summary>
     /// One kind of file a <c>.scarlett-theme</c> may hold: its extension, what it is, the largest it may be unpacked, and
@@ -58,7 +58,25 @@ namespace Scarlett.Layout
         };
 
         /// <summary>The type of a file by its name's extension, or null when a theme may not hold such a file.</summary>
-        public static PackageFileType? TypeOf(string path)
+        public static PackageFileType? TypeOf(string path) => PackageRules.Theme.TypeOf(path);
+
+        /// <summary>The extensions a theme may hold, for messages.</summary>
+        public static string Extensions() => PackageRules.Theme.Extensions();
+    }
+
+    /// <summary>
+    /// What one kind of package is held to while its archive is read (<see cref="PackageArchive"/>): what it is called in
+    /// messages ("theme", "plugin") and as a file (<c>.scarlett-theme</c>), the files it may hold, and its bounds. A theme
+    /// is held to <see cref="PackageLimits"/>; a plugin to its own (Plugins.PluginPackage.Rules).
+    /// </summary>
+    internal sealed record PackageRules(string Noun, string Label, IReadOnlyList<PackageFileType> FileTypes, int MaxArchiveBytes,
+        int MaxEntries, long MaxUnpackedBytes)
+    {
+        public static readonly PackageRules Theme = new("theme", PackageArchive.ArchiveLabel, PackageLimits.FileTypes, PackageLimits.MaxArchiveBytes,
+            PackageLimits.MaxEntries, PackageLimits.MaxUnpackedBytes);
+
+        /// <summary>The type of a file by its name's extension, or null when this kind of package may not hold such a file.</summary>
+        public PackageFileType? TypeOf(string path)
         {
             int slash = path.LastIndexOf('/');
             int dot = path.LastIndexOf('.');
@@ -69,8 +87,8 @@ namespace Scarlett.Layout
             return null;
         }
 
-        /// <summary>The extensions a theme may hold, for messages.</summary>
-        public static string Extensions()
+        /// <summary>The extensions this kind of package may hold, for messages.</summary>
+        public string Extensions()
         {
             var names = new List<string>();
             foreach (var type in FileTypes) names.Add(type.Extension);

@@ -6946,4 +6946,279 @@
   <data name="LegionSleepPressNow" xml:space="preserve">
     <value>按下电源键并等待 10 秒。仅此一次，您的 Legion Go 会按 Windows 的常规方式进入睡眠。然后再按一次唤醒，Scarlett 会在这里完成设置。</value>
   </data>
+  <data name="Extensions" xml:space="preserve">
+    <value>扩展</value>
+  </data>
+  <data name="ThemeInUse0" xml:space="preserve">
+    <value>主题：{0}</value>
+  </data>
+  <data name="Themes" xml:space="preserve">
+    <value>主题</value>
+  </data>
+  <data name="ThemeColorChoice" xml:space="preserve">
+    <value>主题</value>
+  </data>
+  <data name="ImportATheme" xml:space="preserve">
+    <value>导入主题</value>
+  </data>
+  <data name="ImportAThemeDescription" xml:space="preserve">
+    <value>从 .scarlett-theme 文件导入</value>
+  </data>
+  <data name="ChooseAThemeFile" xml:space="preserve">
+    <value>选择一个 .scarlett-theme 文件</value>
+  </data>
+  <data name="OpenImport" xml:space="preserve">
+    <value>打开 / 导入</value>
+  </data>
+  <data name="ResetTheme" xml:space="preserve">
+    <value>重置主题</value>
+  </data>
+  <data name="ResetThemeDescription0" xml:space="preserve">
+    <value>恢复为 {0}</value>
+  </data>
+  <data name="OfficialTheme" xml:space="preserve">
+    <value>官方</value>
+  </data>
+  <data name="PublisherNotVerified" xml:space="preserve">
+    <value>发布者未经验证</value>
+  </data>
+  <data name="ThemeBy0" xml:space="preserve">
+    <value>作者：{0}</value>
+  </data>
+  <data name="NeedsANewerScarlett" xml:space="preserve">
+    <value>需要更新版本的 Scarlett</value>
+  </data>
+  <data name="CantBeUsedOneProblem" xml:space="preserve">
+    <value>无法使用：1 个问题</value>
+  </data>
+  <data name="CantBeUsed0Problems" xml:space="preserve">
+    <value>无法使用：{0} 个问题</value>
+  </data>
+  <data name="ThemeVersion" xml:space="preserve">
+    <value>版本</value>
+  </data>
+  <data name="ThemeAuthor" xml:space="preserve">
+    <value>作者</value>
+  </data>
+  <data name="ThemePublisher" xml:space="preserve">
+    <value>发布者</value>
+  </data>
+  <data name="ThemeStatus" xml:space="preserve">
+    <value>状态</value>
+  </data>
+  <data name="ApplyTheme" xml:space="preserve">
+    <value>应用</value>
+  </data>
+  <data name="GoBackToVersion0" xml:space="preserve">
+    <value>恢复到版本 {0}</value>
+  </data>
+  <data name="GoBackToVersion0Of1" xml:space="preserve">
+    <value>将 {1} 恢复到版本 {0}？</value>
+  </data>
+  <data name="RemoveTheme0" xml:space="preserve">
+    <value>移除 {0}？此操作无法撤消。</value>
+  </data>
+  <data name="ThemeProblems" xml:space="preserve">
+    <value>问题</value>
+  </data>
+  <data name="ThemeErrorIn0" xml:space="preserve">
+    <value>{0} 中有错误</value>
+  </data>
+  <data name="ThemeWarningIn0" xml:space="preserve">
+    <value>{0} 中有警告</value>
+  </data>
+  <data name="AndMoreProblems0" xml:space="preserve">
+    <value>还有 {0} 个</value>
+  </data>
+  <data name="RestartToUse0" xml:space="preserve">
+    <value>重新启动 Scarlett 以使用 {0}？</value>
+  </data>
+  <data name="ThemeNotApplied" xml:space="preserve">
+    <value>无法应用主题。请重试。</value>
+  </data>
+  <data name="ThemeVersionNotChanged" xml:space="preserve">
+    <value>无法更改主题版本。请重试。</value>
+  </data>
+  <data name="ThemeBackToVersion01" xml:space="preserve">
+    <value>{0} 已恢复到版本 {1}</value>
+  </data>
+  <data name="ThemeNotRemoved" xml:space="preserve">
+    <value>无法移除主题。请重试。</value>
+  </data>
+  <data name="CheckingTheTheme" xml:space="preserve">
+    <value>正在检查主题…</value>
+  </data>
+  <data name="ThemeFileUnreadable" xml:space="preserve">
+    <value>无法读取该文件。</value>
+  </data>
+  <data name="ThemeCantBeImported" xml:space="preserve">
+    <value>无法导入此主题</value>
+  </data>
+  <data name="ThemeNeedsNewerScarlett" xml:space="preserve">
+    <value>此主题需要更新版本的 Scarlett</value>
+  </data>
+  <data name="ThemeAlreadyInstalled" xml:space="preserve">
+    <value>此主题已安装</value>
+  </data>
+  <data name="ThemeReadyToInstall" xml:space="preserve">
+    <value>可以安装</value>
+  </data>
+  <data name="ThemeOtherVersion" xml:space="preserve">
+    <value>您已有主题的另一个版本</value>
+  </data>
+  <data name="ThemeOlderVersion" xml:space="preserve">
+    <value>比您已有的版本更旧</value>
+  </data>
+  <data name="InstalledVersion" xml:space="preserve">
+    <value>已安装的版本</value>
+  </data>
+  <data name="ThemeChanges" xml:space="preserve">
+    <value>更改内容</value>
+  </data>
+  <data name="ThemeChanges012" xml:space="preserve">
+    <value>屏幕：{0} · 模板：{1} · 颜色和尺寸：{2}</value>
+  </data>
+  <data name="InstallTheme" xml:space="preserve">
+    <value>安装</value>
+  </data>
+  <data name="ReplaceVersion0With1" xml:space="preserve">
+    <value>将版本 {0} 替换为 {1}</value>
+  </data>
+  <data name="Installing0" xml:space="preserve">
+    <value>正在安装 {0}…</value>
+  </data>
+  <data name="ThemeInstalled0" xml:space="preserve">
+    <value>已安装 {0}</value>
+  </data>
+  <data name="ThemesChangedTryAgain" xml:space="preserve">
+    <value>检查此主题时您的主题发生了变化。请重新导入。</value>
+  </data>
+  <data name="ThemeNotInstalled" xml:space="preserve">
+    <value>无法安装主题。请确认驱动器有足够空间后重试。</value>
+  </data>
+  <data name="ThemeFellBackToast" xml:space="preserve">
+    <value>{0} 连续两次未能正常启动，因此现在使用 {1}。</value>
+  </data>
+  <data name="ThemeCantBeUsedToast" xml:space="preserve">
+    <value>{0} 无法使用，因此暂时使用 Scarlett Default。</value>
+  </data>
+  <data name="ThemeNeedsNewerToast" xml:space="preserve">
+    <value>{0} 需要更新版本的 Scarlett，因此暂时使用 Scarlett Default。</value>
+  </data>
+  <data name="SafeModeTitle" xml:space="preserve">
+    <value>Scarlett 已在安全模式下启动</value>
+  </data>
+  <data name="SafeModeBodyTheme" xml:space="preserve">
+    <value>正在使用 Scarlett Default。{0} 仍已安装并被选中。</value>
+  </data>
+  <data name="SafeModeBodyNoTheme" xml:space="preserve">
+    <value>正在使用 Scarlett Default，未选择其他主题。</value>
+  </data>
+  <data name="RecoveryResetTheme" xml:space="preserve">
+    <value>重置主题</value>
+  </data>
+  <data name="SafeModeResetDetail" xml:space="preserve">
+    <value>从现在起使用 Scarlett Default。{0} 仍会保留安装。</value>
+  </data>
+  <data name="SafeModeRemoveTheme" xml:space="preserve">
+    <value>移除主题</value>
+  </data>
+  <data name="SafeModeRemoveDetail" xml:space="preserve">
+    <value>删除 {0} 并使用 Scarlett Default。</value>
+  </data>
+  <data name="SafeModeRemoveConfirmBody" xml:space="preserve">
+    <value>此操作无法撤销。之后将使用 Scarlett Default。</value>
+  </data>
+  <data name="SafeModeContinue" xml:space="preserve">
+    <value>继续使用安全模式</value>
+  </data>
+  <data name="SafeModeContinueDetail" xml:space="preserve">
+    <value>直到 Scarlett 关闭。不会更改任何设置。</value>
+  </data>
+  <data name="SafeModeRestart" xml:space="preserve">
+    <value>正常重启</value>
+  </data>
+  <data name="SafeModeRestartDetail" xml:space="preserve">
+    <value>使用所选主题重新启动 Scarlett。</value>
+  </data>
+  <data name="ThemeResetDone" xml:space="preserve">
+    <value>正在使用 Scarlett Default。</value>
+  </data>
+  <data name="ThemeResetFailed" xml:space="preserve">
+    <value>无法重置主题。请重试。</value>
+  </data>
+  <data name="ThemeRemovedToast" xml:space="preserve">
+    <value>已移除 {0}。正在使用 Scarlett Default。</value>
+  </data>
+  <data name="ThemeRemoveFailed" xml:space="preserve">
+    <value>无法移除主题。请重试。</value>
+  </data>
+  <data name="RecoveryTitle" xml:space="preserve">
+    <value>主题恢复</value>
+  </data>
+  <data name="RecoveryBody" xml:space="preserve">
+    <value>如果 {0} 显示或运行不正常，请改回 Scarlett Default。Scarlett 会重新启动，{0} 仍会保留安装。</value>
+  </data>
+  <data name="RecoveryBodyNotDrawn" xml:space="preserve">
+    <value>{0} 已被选中但无法使用，因此正在显示 Scarlett Default。“重置主题”会将 Scarlett Default 设为所选主题。</value>
+  </data>
+  <data name="RecoveryBodyDefault" xml:space="preserve">
+    <value>正在使用 Scarlett Default，没有需要重置的主题。</value>
+  </data>
+  <data name="ThemeSelectedNotInUse" xml:space="preserve">
+    <value>已选择，未使用</value>
+  </data>
+  <data name="ThemeDidntStartTwice" xml:space="preserve">
+    <value>连续两次未能正常启动</value>
+  </data>
+  <data name="RestartInSafeMode" xml:space="preserve">
+    <value>以安全模式重新启动</value>
+  </data>
+  <data name="RestartInSafeModeDetail" xml:space="preserve">
+    <value>使用 Scarlett Default 启动，以重置或移除主题</value>
+  </data>
+  <data name="RestartInSafeModeQuestion" xml:space="preserve">
+    <value>以安全模式重新启动 Scarlett？</value>
+  </data>
+  <data name="ThemeApplyWaitGame" xml:space="preserve">
+    <value>请等游戏启动完成后再应用主题。</value>
+  </data>
+  <data name="ThemeApplyCloseMenu" xml:space="preserve">
+    <value>请先关闭游戏上方的菜单，再应用主题。</value>
+  </data>
+  <data name="ThemeApplyWaitSwitch" xml:space="preserve">
+    <value>请等控制切换完成后再应用主题。</value>
+  </data>
+  <data name="ThemeApplyWaitSignIn" xml:space="preserve">
+    <value>请先完成登录，再应用主题。</value>
+  </data>
+  <data name="ThemeApplyNotNow" xml:space="preserve">
+    <value>现在无法应用主题。请稍后再试。</value>
+  </data>
+  <data name="ThemeAppliedAfterRestart" xml:space="preserve">
+    <value>Scarlett 已重新启动以完成主题的应用。</value>
+  </data>
+  <data name="RestartKeepsGames0" xml:space="preserve">
+    <value>{0} 不会被关闭：它会继续运行，或在快速恢复中保持冻结，Scarlett 重新启动后你可以返回它。</value>
+  </data>
+  <data name="GoBackToVersion0Of1InUse" xml:space="preserve">
+    <value>将 {1} 恢复到版本 {0}？Scarlett 会立即切换到该版本。</value>
+  </data>
+  <data name="RemoveThemeInUseLive01" xml:space="preserve">
+    <value>移除 {0}？此操作无法撤消。Scarlett 会立即切换到 {1}。</value>
+  </data>
+  <data name="BackgroundColor" xml:space="preserve">
+    <value>背景</value>
+  </data>
+  <data name="BackgroundColorDescription" xml:space="preserve">
+    <value>每个界面背后的颜色，以及其上面板和卡片的颜色。每个主题保留各自的背景和高亮颜色；强调色在所有主题中相同。</value>
+  </data>
+  <data name="XboxAppOpened0Page" xml:space="preserve">
+    <value>Xbox 应用打开了 {0} 的页面</value>
+    <comment>LaunchMonitor.cs — {0} is the game's name</comment>
+  </data>
+  <data name="XboxAppInsteadOfGame" xml:space="preserve">
+    <value>Xbox 没有直接启动游戏，而是在 Xbox 应用中打开了它的页面。显示它以从那里启动游戏。</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
 </root>

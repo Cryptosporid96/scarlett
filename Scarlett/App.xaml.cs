@@ -74,9 +74,11 @@ namespace Scarlett
 
         protected override async void OnLaunched(LaunchActivatedEventArgs args)
         {
-            // A development theme's token values first (Debug builds with a dev-theme file only; nothing happens for
-            // Scarlett Default), so the resources below and every window are built with them.
-            Layout.Rendering.PackageTokens.ApplyAtStart(DevPreview.Theme);
+            // The theme this start draws, decided once (Extensions.ActiveTheme): safe mode's Scarlett Default, a Debug
+            // build's development theme, or the one selected in the theme store. Then its token values (nothing happens
+            // for Scarlett Default), so the resources below and every window are built with them.
+            Extensions.ActiveTheme.Begin();
+            Layout.Rendering.PackageTokens.ApplyAtStart(Extensions.ActiveTheme.Loaded);
             // Before any window is built: pages look these keys up while they load. (Here and not in the
             // constructor, where WinUI refuses to hand out the application's resources.)
             Theming.TokenResources.Install(Resources);
@@ -180,6 +182,28 @@ namespace Scarlett
         });
 
         /// <summary>
+        /// A second launch asked for safe mode while Scarlett runs: Scarlett restarts itself in safe mode, or, already in
+        /// it, comes to the front with safe mode's page.
+        /// </summary>
+        public static void RestartInSafeModeFromRedirect() => OnUi(w =>
+        {
+            if (!Extensions.ActiveTheme.SafeMode) { Extensions.ActiveTheme.RestartInSafeMode(); return; }
+            w.ShowShell();
+            TakeForeground(w);
+            w.ShowSafeModePage();
+        });
+
+        /// <summary>
+        /// A <c>.scarlett-theme</c> opened from File Explorer while Scarlett runs: show the launcher where it is (as a
+        /// scarlett:// link does) and hand the file to the Themes page (Extensions.ActiveTheme.ImportRequested).
+        /// </summary>
+        public static void OpenThemeFileFromRedirect(string path)
+        {
+            ShowFromLink();
+            OnUi(_ => Extensions.ActiveTheme.OfferImport(path));
+        }
+
+        /// <summary>
         /// Game Bar Home / Library (or Windows relaunching the home app) while running: show that tab. In desktop mode,
         /// Back to Scarlett first (DesktopMode.ForRedirect).
         /// </summary>
@@ -230,13 +254,19 @@ namespace Scarlett
         }
 
         /// <summary>Close Scarlett and start it again, e.g. to show a newly picked language.</summary>
-        public static void RestartApp()
+        public static void RestartApp() => RestartApp("");
+
+        /// <summary>
+        /// Close Scarlett and start it again with <paramref name="arguments"/> on its command line (Extensions.StartArguments:
+        /// "--safe-mode" starts it in safe mode; empty is a normal start).
+        /// </summary>
+        public static void RestartApp(string arguments)
         {
-            DebugLogger.Log("[App] restart");
+            DebugLogger.Log($"[App] restart{(arguments.Length > 0 ? " with " + arguments : "")}");
             try { _window?.ShutDown(); } catch { }
             XboxMode.StopWatching();
             // Only returns if Windows couldn't restart Scarlett; quit then, as switching to desktop does.
-            var failure = Microsoft.Windows.AppLifecycle.AppInstance.Restart("");
+            var failure = Microsoft.Windows.AppLifecycle.AppInstance.Restart(arguments);
             DebugLogger.Log($"[App] restart failed: {failure}");
             Environment.Exit(0);
         }

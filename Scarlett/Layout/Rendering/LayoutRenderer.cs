@@ -9,8 +9,8 @@ using System.Collections.Generic;
 namespace Scarlett.Layout.Rendering
 {
     /// <summary>
-    /// Builds a resolved layout (<see cref="LayoutPlan"/>) out of XAML elements, once, when a surface is built. Layers
-    /// and grids become <see cref="Grid"/>s, stacks <see cref="StackPanel"/>s and spacers empty <see cref="Border"/>s;
+    /// Builds a resolved layout (<see cref="LayoutPlan"/>) out of XAML elements, once, when a surface is built. Layers,
+    /// grids and the shell's tab panel become <see cref="Grid"/>s, stacks <see cref="StackPanel"/>s and spacers empty <see cref="Border"/>s;
     /// a part is the surface's own element, moved out of wherever the XAML declared it; Home's row (a carousel on its games), the
     /// shell's tab strip, status area, clock and hints, and the Library's rail, search bar and cover grid are the
     /// elements the surface supplies for them, placed the same way. The generic nodes (text, image, shape, scroll, button, template, list, and a carousel on any other feed of games) are built here, read their token
@@ -181,6 +181,13 @@ namespace Scarlett.Layout.Rendering
                         _layout.Containers.Add(layer);
                         element = layer;
                         break;
+                    case "tabPanel":
+                        // A layer the shell moves beside a blades tab strip (Controls/TabBlades.cs), handed to it here.
+                        var tabPanel = new Grid();
+                        _layout.Containers.Add(tabPanel);
+                        _layout.TabPanel ??= tabPanel;
+                        element = tabPanel;
+                        break;
                     case "grid":
                         var grid = new Grid();
                         _layout.Containers.Add(grid);
@@ -209,7 +216,8 @@ namespace Scarlett.Layout.Rendering
                     case "carousel" or "tabStrip" or "statusArea" or "clock" or "hints" or "rail" or "searchBar" or "coverGrid" or "shelves"
                         or "padList":
                         supplied = true;
-                        element = _binding.SmartFor(node.Type);
+                        // A tab strip drawn as blades is the shell's blades, which it hands over under a key of their own.
+                        element = _binding.SmartFor(node.Type == ShellLayout.Tabs && node.Blades ? ShellLayout.Blades : node.Type);
                         if (element == null)
                             Report(c.File, node.Path + ".type", node.Type == "carousel"
                                 ? "This surface has no row to draw the carousel with."
@@ -272,7 +280,7 @@ namespace Scarlett.Layout.Rendering
                 if (node.Padding is PlanThickness padding) Pad(element, padding, supplied ? _layout.Undo : null);
                 switch (element)
                 {
-                    case Panel panel when node.Type is "layer" or "grid" or "stack":
+                    case Panel panel when node.Type is "layer" or "grid" or "stack" or "tabPanel":
                         foreach (var child in node.Children)
                             if (Build(child, c) is { } built) Add(panel, built, child, c);
                         break;

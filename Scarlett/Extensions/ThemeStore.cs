@@ -2,11 +2,8 @@ using Scarlett.Layout;
 using Scarlett.Services;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 
 namespace Scarlett.Extensions
@@ -29,7 +26,7 @@ namespace Scarlett.Extensions
         public bool CanInstall => !Check.HasErrors && Check.Files != null && Kind != ImportKind.SameArchive;
 
         /// <summary>Whether the archive is an older version than the one installed.</summary>
-        public bool IsOlder => Installed != null && Version != null && ThemeStore.CompareVersions(Version, Installed.Current.Version) < 0;
+        public bool IsOlder => Installed != null && Version != null && PackageFolders.CompareVersions(Version, Installed.Current.Version) < 0;
     }
 
     /// <summary>How a store operation ended.</summary>
@@ -72,13 +69,16 @@ namespace Scarlett.Extensions
     /// </summary>
     internal sealed class ThemeStore
     {
-        public const string StagingFolder = "staging", ThemesFolder = "themes", MarkerFile = "start.json";
+        public const string StagingFolder = PackageFolders.StagingFolder, ThemesFolder = "themes", MarkerFile = "start.json";
 
         /// <summary>How many starts in a row may end before the shell has been up for a while, before the next falls back.</summary>
         public const int MaxUnfinishedStarts = 2;
 
         // The points an operation passes, for the tests to stop it at.
-        internal const string Unpacking = "unpacking", Unpacked = "unpacked", Moved = "moved", IndexWritten = "index-written";
+        internal const string Unpacking = PackageFolders.Unpacking, Unpacked = PackageFolders.Unpacked, Moved = PackageFolders.Moved,
+            IndexWritten = PackageFolders.IndexWritten;
+
+        private const string Tag = "[Themes]";
 
         private readonly object _gate = new();
         private readonly string _root;
@@ -206,7 +206,7 @@ namespace Scarlett.Extensions
                     return Commit(_index.With(installed with { Current = kept with { Imported = now }, Previous = installed.Current }))
                         ? StoreResult.Done : StoreResult.Failed;
 
-                string folder = VersionFolder(version, files.Hash);
+                string folder = PackageFolders.VersionFolder(version, files.Hash);
                 // Two archives with the same version and the same first eight hex digits: too rare to name apart.
                 if (installed != null && (folder == installed.Current.Folder || folder == installed.Previous?.Folder))
                 {
@@ -215,11 +215,11 @@ namespace Scarlett.Extensions
                 }
 
                 string themeFolder = ThemeFolder(id), target = Path.Combine(themeFolder, folder);
-                string staging = Path.Combine(_root, StagingFolder, RandomName());
+                string staging = Path.Combine(_root, StagingFolder, PackageFolders.RandomName());
                 bool moved = false;
                 try
                 {
-                    Unpack(files, staging);
+                    PackageFolders.Unpack(files, staging, PackageRules.Theme, Checkpoint);
                     Checkpoint?.Invoke(Unpacked);
                     var again = ThemeImport.Validate(new FolderPackageFiles(staging), files.FileNames, _findOfficial);
                     if (again.HasErrors || again.Theme?.Id != id)
@@ -251,32 +251,6 @@ namespace Scarlett.Extensions
                 if (installed?.Previous is { } dropped) DeleteFolder(Path.Combine(themeFolder, dropped.Folder));
                 DebugLogger.Log($"[Themes] {id} {version} installed");
                 return StoreResult.Done;
-            }
-        }
-
-        /// <summary>
-        /// Writes every file of the archive into a new staging folder, each read from the archive within its kind's limit
-        /// and flushed to the disk, so a folder moved into place later is whole.
-        /// </summary>
-        private void Unpack(ZipPackageFiles files, string staging)
-        {
-            Directory.CreateDirectory(staging);
-            string inside = staging + Path.DirectorySeparatorChar;
-            foreach (var name in files.FileNames)
-            {
-                var type = PackageLimits.TypeOf(name) ?? throw new IOException($"\"{name}\" isn't a file a theme may hold.");
-                if (files.TryRead(name, type.MaxBytes, out var bytes) != PackageRead.Ok)
-                    throw new IOException($"\"{name}\" couldn't be read from the archive.");
-                string path = Path.GetFullPath(Path.Combine(staging, name.Replace('/', Path.DirectorySeparatorChar)));
-                // Belt and braces: the archive's names were checked already.
-                if (!path.StartsWith(inside, StringComparison.OrdinalIgnoreCase)) throw new IOException($"\"{name}\" leads outside the theme's folder.");
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                {
-                    file.Write(bytes);
-                    file.Flush(flushToDisk: true);
-                }
-                Checkpoint?.Invoke(Unpacking);
             }
         }
 
@@ -488,44 +462,11 @@ namespace Scarlett.Extensions
             }
         }
 
-        private static IEnumerable<string> Folders(string path)
-        {
-            try
-            {
-                return Directory.Exists(path) ? Directory.GetDirectories(path) : Array.Empty<string>();
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                return Array.Empty<string>();
-            }
-        }
+        private static IEnumerable<string> Folders(string path) => PackageFolders.Folders(path);
 
-        private static void DeleteFolder(string path)
-        {
-            try
-            {
-                if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                // Left for the next start's clean-up, which finds it unnamed by the index.
-                DebugLogger.Log("[Themes] couldn't delete a folder: " + e.Message);
-            }
-        }
+        private static void DeleteFolder(string path) => PackageFolders.DeleteFolder(path, Tag);
 
-        private static void TryDeleteFile(string path)
-        {
-            try
-            {
-                if (File.Exists(path)) File.Delete(path);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                DebugLogger.Log("[Themes] couldn't delete a file: " + e.Message);
-            }
-        }
-
-        private static string RandomName() => Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
+        private static void TryDeleteFile(string path) => PackageFolders.TryDeleteFile(path, Tag);
 
         private static ThemeManifestName? ReadManifest(IPackageFiles? files)
         {
@@ -535,65 +476,5 @@ namespace Scarlett.Extensions
         }
 
         private sealed record ThemeManifestName(string? Name, string? Version);
-
-        // ── Names ────────────────────────────────────────────────────────────
-
-        private const int MaxVersionLength = 32, HashDigits = 8;
-
-        /// <summary>
-        /// A version's folder name: the version as written, kept to letters, digits, dots, hyphens, underscores and plus
-        /// signs and at most 32 characters, then a hyphen and the first eight hex digits of the archive's SHA-256. A
-        /// version that would make a name Windows can't use becomes "v".
-        /// </summary>
-        internal static string VersionFolder(string version, string hash)
-        {
-            var kept = new StringBuilder();
-            foreach (char c in version)
-            {
-                if (kept.Length == MaxVersionLength) break;
-                if (c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '.' or '-' or '_' or '+') kept.Append(c);
-            }
-            string name = kept.ToString().Trim('.') + "-" + hash[..HashDigits];
-            return IsVersionFolder(name) ? name : "v-" + hash[..HashDigits];
-        }
-
-        /// <summary>Whether a name is one <see cref="VersionFolder"/> makes, so a name read from the index can't lead elsewhere.</summary>
-        internal static bool IsVersionFolder(string? name)
-        {
-            if (name == null || name.Length is < HashDigits + 2 or > MaxVersionLength + HashDigits + 1) return false;
-            if (name[^(HashDigits + 1)] != '-' || !IsHex(name.AsSpan(name.Length - HashDigits))) return false;
-            foreach (char c in name)
-                if (!(c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '.' or '-' or '_' or '+')) return false;
-            return !name.StartsWith('.') && PackageArchive.CheckName(name, folder: true) == null;
-        }
-
-        /// <summary>Whether a text is a SHA-256 in lowercase hex.</summary>
-        internal static bool IsHash([NotNullWhen(true)] string? text) => text is { Length: 64 } && IsHex(text);
-
-        private static bool IsHex(ReadOnlySpan<char> text)
-        {
-            foreach (char c in text)
-                if (c is not (>= '0' and <= '9' or >= 'a' and <= 'f')) return false;
-            return true;
-        }
-
-        /// <summary>
-        /// Compares two versions part by part between the dots: numbers as numbers, anything else as text, a missing part
-        /// as zero. Enough to say "older" about "1.10.0" and "1.9.2".
-        /// </summary>
-        internal static int CompareVersions(string a, string b)
-        {
-            var left = a.Split('.');
-            var right = b.Split('.');
-            for (int i = 0; i < Math.Max(left.Length, right.Length); i++)
-            {
-                string x = i < left.Length ? left[i] : "0", y = i < right.Length ? right[i] : "0";
-                int order = long.TryParse(x, out long m) && long.TryParse(y, out long n)
-                    ? m.CompareTo(n)
-                    : string.Compare(x, y, StringComparison.OrdinalIgnoreCase);
-                if (order != 0) return Math.Sign(order);
-            }
-            return 0;
-        }
     }
 }

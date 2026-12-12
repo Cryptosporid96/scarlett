@@ -158,6 +158,8 @@ namespace Scarlett.Controls
         private readonly List<FrameworkElement> _rowElements = new();
         /// <summary>Rows of a plain list that have a description line: the row (its height follows the line) and the line.</summary>
         private readonly List<(Grid Row, TextBlock Text)?> _plainDetails = new();
+        /// <summary>Plain lists, each row: its label (a heading's text) and its glyph when it has one, set again in place by <see cref="TryReuseRows"/>.</summary>
+        private readonly List<(TextBlock Label, FontIcon? Glyph)> _plainText = new();
 
         /// <summary>The pieces of a settings row that change with its state.</summary>
         private sealed class SettingsParts
@@ -250,6 +252,7 @@ namespace Scarlett.Controls
             _bars.Clear();
             _rowElements.Clear();
             _plainDetails.Clear();
+            _plainText.Clear();
             _rows.Children.Clear();
             // No focus while the rows are built, so none of them draws as focused (description lines) before Move.
             Index = -1;
@@ -261,6 +264,87 @@ namespace Scarlett.Controls
                 _highlight.Visibility = Visibility.Collapsed;
                 Updated?.Invoke();
             }
+        }
+
+        /// <summary>
+        /// Plain lists: <paramref name="rows"/> in place of the rows shown, in the parts already built for them, when each
+        /// would be built the same (the same kind of row, the same parts: a description line, a glyph or picture, a value,
+        /// a bar) and the list is at its top. Their words, values and actions are the new rows'; the cursor is on the first
+        /// row that takes it, as <see cref="SetRows"/> leaves it. A list being shown again (a panel opened again) is then
+        /// as a new one would be without making its parts again. False, and nothing changed, otherwise (SetRows is due).
+        /// For a list whose <see cref="ItemHeight"/> is what it was when its rows were built.
+        /// </summary>
+        public bool TryReuseRows(IReadOnlyList<PadRow> rows)
+        {
+            if (!SameParts(rows)) return false;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var row = rows[i];
+                var (label, glyph) = _plainText[i];
+                if (label.Text != row.Label) label.Text = row.Label;
+                if (glyph != null && row.Glyph != null && glyph.Glyph != row.Glyph) glyph.Glyph = row.Glyph;
+                if (_plainDetails[i] is { } plain && row.Detail != null && plain.Text.Text != row.Detail) plain.Text.Text = row.Detail;
+                _items[i] = row;
+            }
+            // As SetRows: no focus while the rows are filled in, then the first row that takes it. The highlight is put
+            // there without gliding from where it was left.
+            Index = -1;
+            for (int i = 0; i < _items.Count; i++)
+            {
+                UpdateValue(i);
+                UpdateDetail(i);
+            }
+            var glide = _highlight.TranslationTransition;
+            _highlight.TranslationTransition = null;
+            _highlight.Translation = Vector3.Zero;
+            bool moved = Move(NextSelectable(-1, +1), animate: false);
+            _highlight.TranslationTransition = glide;
+            if (!moved)
+            {
+                _highlight.Visibility = Visibility.Collapsed;
+                Updated?.Invoke();
+            }
+            PlaceHighlightOnceLaidOut();
+            return true;
+        }
+
+        /// <summary>Whether <paramref name="rows"/> would be built in the same parts as the rows shown (<see cref="TryReuseRows"/>).</summary>
+        private bool SameParts(IReadOnlyList<PadRow> rows)
+        {
+            if (_settingsRows || DetailOnlyWhenFocused || rows.Count != _items.Count || _plainText.Count != _items.Count
+                || _plainDetails.Count != _items.Count || _scroll.VerticalOffset != 0) return false;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                PadRow was = _items[i], now = rows[i];
+                if (was.Header != now.Header) return false;
+                if (now.Header) continue;
+                if (was.Enabled != now.Enabled || (was.Detail == null) != (now.Detail == null) || was.ImageUrl != now.ImageUrl
+                    || (now.ImageUrl != null ? was.Glyph != now.Glyph : (was.Glyph == null) != (now.Glyph == null))
+                    || HasValue(was) != HasValue(now) || (was.Fraction == null) != (now.Fraction == null)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>A plain row with a value on its right (Add gives it one).</summary>
+        private static bool HasValue(PadRow r) => r.Value != null || r.Adjust != null || r.OpensPage;
+
+        /// <summary>
+        /// The highlight placed once the list is laid out in the window again: rows laid out before at the same size raise
+        /// no SizeChanged, which places it for new rows. Put there at once, as on new rows.
+        /// </summary>
+        private void PlaceHighlightOnceLaidOut()
+        {
+            EventHandler<object>? placed = null;
+            placed = (_, _) =>
+            {
+                if (_rows.XamlRoot == null || _rows.ActualHeight <= 0) return; // not back in the window yet
+                _rows.LayoutUpdated -= placed;
+                var glide = _highlight.TranslationTransition;
+                _highlight.TranslationTransition = null;
+                PlaceHighlight(false);
+                _highlight.TranslationTransition = glide;
+            };
+            _rows.LayoutUpdated += placed;
         }
 
         private bool Selectable(int i) => _items[i].Selectable(_settingsRows);
@@ -277,7 +361,7 @@ namespace Scarlett.Controls
             TextBlock? value = null;
             if (r.Header)
             {
-                el = new TextBlock
+                var heading = new TextBlock
                 {
                     Text = r.Label,
                     FontSize = TypeRamp.BodySmall,
@@ -286,6 +370,8 @@ namespace Scarlett.Controls
                     Height = _settingsRows ? 34 : HeaderHeight,
                     Padding = new Thickness(16, _settingsRows ? 12 : 18, 16, 0),
                 };
+                if (!_settingsRows) _plainText.Add((heading, null));
+                el = heading;
             }
             else
             {
@@ -301,6 +387,7 @@ namespace Scarlett.Controls
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                FontIcon? glyph = null; // its own glyph (not the one under a picture)
                 if (r.ImageUrl != null && Uri.TryCreate(r.ImageUrl, UriKind.Absolute, out var picture))
                     grid.Children.Add(new Grid
                     {
@@ -316,9 +403,11 @@ namespace Scarlett.Controls
                         },
                     });
                 else if (r.Glyph != null)
-                    grid.Children.Add(new FontIcon { Glyph = r.Glyph, FontSize = TypeRamp.TitleSmall, VerticalAlignment = VerticalAlignment.Center });
+                    grid.Children.Add(glyph = new FontIcon { Glyph = r.Glyph, FontSize = TypeRamp.TitleSmall, VerticalAlignment = VerticalAlignment.Center });
                 var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-                text.Children.Add(new TextBlock { Text = r.Label, FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+                var label = new TextBlock { Text = r.Label, FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+                text.Children.Add(label);
+                _plainText.Add((label, glyph));
                 if (showDetail)
                 {
                     var detail = new TextBlock { Text = r.Detail, FontSize = TypeRamp.Label, Opacity = 0.65, TextTrimming = TextTrimming.CharacterEllipsis };

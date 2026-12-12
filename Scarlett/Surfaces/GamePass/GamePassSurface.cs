@@ -18,7 +18,7 @@ namespace Scarlett.Surfaces
     /// search bar that filters the catalog as you type. A game opens its page (install with Game Pass, or play if
     /// installed). The view for <see cref="GamePassViewModel"/>; the catalog comes from <see cref="GamePassFeed"/>.
     /// </summary>
-    internal sealed class GamePassSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface, IFocusSurface, ILayoutSurface
+    internal sealed class GamePassSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface, IFocusSurface, ILayoutSurface, IWarmSurface
     {
         /// <summary>
         /// Its shelves (where the cursor stays while the search results show in their place) and its search bar above
@@ -43,6 +43,19 @@ namespace Scarlett.Surfaces
         private readonly FrameworkElement _loading;
         private readonly ProgressRing _loadingSpinner;
         private readonly FrontBlock _front = new();
+        // What the featured block was last filled from (RefreshFront): its picks, the installed games' IDs (one set per list
+        // of games, GamePassFeed.InstalledIds) and the day. A visit with all three the same has nothing to change in it:
+        // downloads update it as they happen (BadgesChanged), and new picks come with a new build (ShowGamePass).
+        private (object? Picks, HashSet<string>? Installed, DateOnly Day) _frontFrom;
+        // What the shelves were last built from (GamePassViewModel.Inputs: the catalog, the lists, the library's games, the
+        // installed games, the load's state and the day). The same inputs make the same shelves, so clearing a search, or a
+        // load that brought nothing new, keeps the ones built; badges follow downloads as they happen (BadgesChanged).
+        private GamePassInputs? _shelvesFrom;
+        // Counts builds and loads, so a layout worked out off the UI thread for an earlier one is dropped (ShowLoaded).
+        private int _builds;
+        // A layout is being worked out off the UI thread for a load that just finished: the loading screen stays up until
+        // the shelves are in place, rather than an empty page showing in between.
+        private bool _planning;
 
         /// <param name="view">The tab's page (ShellPage.xaml), arranged from its layout: its header, search bar, shelves and search results.</param>
         /// <param name="store">The Store's games, which a Game Pass game joins when its page opens.</param>
@@ -74,26 +87,36 @@ namespace Scarlett.Surfaces
             var layout = drawn?.Plan ?? GamePassLayout.LastResort();
             _drawn = DrawnRegions.Of(drawn);
             Focus = _drawn != null ? DrawnRegions.Focus(layout, _model, () => _drawn) : GamePassLayout.Focus(layout);
-            feed.Changed += () =>
+            Action changed = () =>
             {
                 _model.CatalogChanged();
                 // Loading: the front and the count step aside and the spinner shows. Loaded: the shelves fill in.
                 if (_feed.Loading)
                 {
+                    _builds++;
+                    _planning = false;
+                    _frontFrom = default; // the count is cleared here: the next show fills the block and the count in again
                     _shelves.ShowHeader(false);
                     UpdateLoading();
                     _count.Text = "";
                     return;
                 }
-                ShowGamePass();
-                UpdateLoading();
+                ShowLoaded();
             };
-            feed.BadgesChanged += () =>
+            Action badges = () =>
             {
                 var installed = GamePassFeed.InstalledIds();
                 _shelves.UpdateBadges(item => Badge(item, installed));
                 RefreshFront(installed);
             };
+            // The feed outlives the page (ShellSession): the subscriptions go with the page's lifetime.
+            host.Lifetime.On(() => feed.Changed += changed, () => feed.Changed -= changed, "GamePassFeed.Changed");
+            // A page built again for a theme (MainWindow.RebuildShell) gets a feed that has already loaded and won't say so
+            // again: the tab fills in from it when it is first shown.
+            _feedChanged = changed;
+            _catchUp = feed.Requested;
+            host.Lifetime.On(() => feed.BadgesChanged += badges, () => feed.BadgesChanged -= badges, "GamePassFeed.BadgesChanged");
+            host.Lifetime.Defer(search.Release, "the search bar");
 
             shelves.SetHeader(_front);
             shelves.SelectedWithPointer += host.SelectContentWithPointer;
@@ -111,6 +134,10 @@ namespace Scarlett.Surfaces
             search.FocusChanged += host.RefreshFocus;
         }
 
+        // The feed's change handler, run once on the first show when the feed had loaded before this tab was made.
+        private Action? _feedChanged;
+        private bool _catchUp;
+
         public string Id => "game-pass";
         public FrameworkElement View => _view;
         public string? FocusId => (_search.Query.Length > 0 ? _results.Current?.Tag as StoreItem : _shelves.Current)?.Id;
@@ -120,8 +147,42 @@ namespace Scarlett.Surfaces
 
         public void Activate()
         {
-            // Revisiting keeps the laid-out shelves; only the featured block's picks may have changed (installs, downloads).
-            if (_feed.Requested && _feed.Ready && _search.Query.Length == 0) RefreshFront();
+            if (_catchUp)
+            {
+                _catchUp = false;
+                _feedChanged?.Invoke();
+            }
+            // Revisiting keeps the laid-out shelves; only the featured block's details may have changed (installs, the day).
+            long t = FrameProbe.Stamp();
+            if (_feed.Requested && _feed.Ready && _search.Query.Length == 0) RefreshFrontIfChanged(GamePassFeed.InstalledIds());
+            t = Lap("tab:activate:game-pass:front", t);
+            _feed.Load();
+            Lap("tab:activate:game-pass:load", t);
+        }
+
+        private static long Lap(string name, long since)
+        {
+            FrameProbe.AddWorkSince(name, since);
+            return FrameProbe.Stamp();
+        }
+
+        /// <summary>The featured block, unless it was last filled from the same picks, installed games and day (_frontFrom).</summary>
+        private void RefreshFrontIfChanged(HashSet<string> installed)
+        {
+            if (!ReferenceEquals(_frontFrom.Picks, _model.Front) || !ReferenceEquals(_frontFrom.Installed, installed)
+                || _frontFrom.Day != DateOnly.FromDateTime(DateTime.Today))
+                RefreshFront(installed);
+        }
+
+        /// <summary>
+        /// Before the tab is first opened, while Scarlett is idle: the catalog read from the device and the shelves and the
+        /// featured block built behind Home, rather than all of it in the frames of the first switch to the tab. Only when
+        /// the catalog is on the device and fresh (GamePassFeed.CachedOnDevice): the network is asked when the tab is opened,
+        /// as before. Their art is decoded when the tab shows, as on any visit (Present).
+        /// </summary>
+        public void Warm()
+        {
+            if (_feed.Requested || _host.IsShowing(this) || !GamePassFeed.CachedOnDevice()) return;
             _feed.Load();
         }
 
@@ -179,27 +240,90 @@ namespace Scarlett.Surfaces
             _ => UnifiedStore.ShelfLabel(shelf.Name),
         };
 
-        private void ShowGamePass()
+        /// <summary>
+        /// The catalog has loaded: the shelves are laid out from it. Working out the rows (recommendations from what you
+        /// play, the lists, the genres) runs off the UI thread, then the shelves are put in place on it (ShowGamePass), the
+        /// rows in view at once and the rest over the next frames (ShelfView.SetShelves). Nothing to work out when the
+        /// shelves were built from the same inputs already.
+        /// </summary>
+        private async void ShowLoaded()
+        {
+            int build = ++_builds;
+            var inputs = _model.Inputs(GamePassFeed.InstalledIds());
+            if (_search.Query.Length == 0 && inputs != _shelvesFrom)
+            {
+                _planning = true;
+                UpdateLoading();
+                GamePassPlan? layout = null;
+                try
+                {
+                    double ms;
+                    (layout, ms) = await System.Threading.Tasks.Task.Run(() =>
+                    {
+                        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+                        var planned = _model.Plan(inputs);
+                        return (planned, System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+                    });
+                    // Off the UI thread: counted apart from its work (the probe is read and written on the UI thread only).
+                    FrameProbe.AddWork("gp:load:plan-offthread", ms);
+                }
+                // Worked out again on the UI thread below, as it always was before.
+                catch (Exception ex) { DebugLogger.Log($"[GamePass] layout failed off the UI thread: {ex.Message}"); }
+                // A newer load or build took over meanwhile: it shows its own.
+                if (build != _builds) return;
+                _planning = false;
+                ShowGamePass(layout);
+            }
+            else ShowGamePass();
+            UpdateLoading();
+        }
+
+        /// <param name="planned">A layout worked out off the UI thread (ShowLoaded): used if what it was made from is still
+        /// what the page has, else the layout is worked out again here.</param>
+        private void ShowGamePass(GamePassPlan? planned = null)
         {
             if (_search.Query.Length > 0) { ShowGamePassResults(); return; }
+            long t = FrameProbe.Stamp(), lap = t;
+            _builds++;
+            if (_planning)
+            {
+                // This build takes over from the one being worked out off the UI thread, and its loading screen.
+                _planning = false;
+                UpdateLoading();
+            }
             _results.Visibility = Visibility.Collapsed;
             _shelves.Visibility = Visibility.Visible;
             _host.RefreshPresentation();
+            lap = Lap("gp:show:views", lap);
             var installed = GamePassFeed.InstalledIds();
-            _model.Build(installed);
-            RefreshFront(installed);
-            _shelves.ShowHeader(_feed.Ready);
-
-            var shelves = _model.Shelves;
-            var view = new List<Shelf>();
-            for (int n = 0; n < shelves.Count; n++)
+            var inputs = _model.Inputs(installed);
+            bool rebuild = inputs != _shelvesFrom;
+            if (rebuild)
             {
-                var shelf = shelves[n];
-                var tiles = shelf.Shown.ToList();
-                if (shelf.ViewAll) tiles.Add(ViewAllTile(n, shelf.Games.Count));
-                view.Add(new Shelf(Label(shelf), tiles, RankedCovers: shelf.Ranked));
+                _model.Apply(planned != null && planned.From == inputs ? planned : _model.Plan(inputs));
+                lap = Lap("gp:show:model", lap);
+                RefreshFront(installed);
             }
-            _shelves.SetShelves(view, L10n.Get("CouldntLoadTheGamePassCatalog"), item => Badge(item, installed));
+            else RefreshFrontIfChanged(installed);
+            _shelves.ShowHeader(_feed.Ready);
+            lap = Lap("gp:show:front", lap);
+
+            if (rebuild)
+            {
+                var shelves = _model.Shelves;
+                var view = new List<Shelf>();
+                for (int n = 0; n < shelves.Count; n++)
+                {
+                    var shelf = shelves[n];
+                    var tiles = shelf.Shown.ToList();
+                    if (shelf.ViewAll) tiles.Add(ViewAllTile(n, shelf.Games.Count));
+                    view.Add(new Shelf(Label(shelf), tiles, RankedCovers: shelf.Ranked));
+                }
+                _shelves.SetShelves(view, L10n.Get("CouldntLoadTheGamePassCatalog"), item => Badge(item, installed));
+                _shelvesFrom = inputs;
+                Lap("gp:show:shelves", lap);
+            }
+            FrameProbe.AddWorkSince("gp:show", t);
         }
 
         private static StoreItem ViewAllTile(int index, int count) =>
@@ -237,6 +361,7 @@ namespace Scarlett.Surfaces
                 coming = Panel(_model.ComingIndex, picks.Coming, true);
             }
             _front.Update(new(feature, Middle: leaving, Right: coming));
+            _frontFrom = (_model.Front, installed, today);
             if (_search.Query.Length == 0 && _feed.Ready)
             {
                 var catalog = _feed.Catalog;
@@ -332,7 +457,7 @@ namespace Scarlett.Surfaces
 
         private void UpdateLoading()
         {
-            bool loading = _host.LauncherIsActive && _host.IsShowing(this) && _feed.Loading;
+            bool loading = _host.LauncherIsActive && _host.IsShowing(this) && (_feed.Loading || _planning);
             _loading.Visibility = loading ? Visibility.Visible : Visibility.Collapsed;
             _loadingSpinner.IsActive = loading;
         }

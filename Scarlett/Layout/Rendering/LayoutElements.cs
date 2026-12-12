@@ -131,6 +131,8 @@ namespace Scarlett.Layout.Rendering
         private readonly FrameworkElement? _trailing;
         private readonly Border? _trailingRing;
         private readonly Border? _glideRing;
+        // When the ring's current slide ends (Stopwatch ticks), or 0 when it isn't sliding.
+        private long _slideEnds;
         private readonly IReadOnlyList<TemplateHost> _trailingHosts;
         private readonly string _where;
         private int _total, _selected = -1;
@@ -293,9 +295,14 @@ namespace Scarlett.Layout.Rendering
             _glideRing.Height = picked.ActualHeight;
             var to = new System.Numerics.Vector3((float)at.X, (float)at.Y, 0);
             if (_glideRing.Translation == to) return;
-            if (animate && _ringPlaced)
+            // A move that comes while the ring is still sliding (a held stick, quick presses) puts it there at once: each
+            // slide would start again from wherever the ring is, so it would trail the pick by more and more.
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            bool sliding = now < _slideEnds;
+            if (animate && _ringPlaced && !sliding)
             {
                 _glideRing.Translation = to;
+                _slideEnds = now + (long)(Motion.Fast.TotalSeconds * System.Diagnostics.Stopwatch.Frequency);
             }
             else
             {
@@ -304,6 +311,7 @@ namespace Scarlett.Layout.Rendering
                 _glideRing.TranslationTransition = null;
                 _glideRing.Translation = to;
                 _glideRing.TranslationTransition = slide;
+                _slideEnds = 0;
             }
             _ringPlaced = true;
         }

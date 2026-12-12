@@ -1,0 +1,24 @@
+{
+  "surface": "shell",
+  "variants": {
+    "default": {
+      "type": "layer",
+      "focus": { "start": "content" },
+      "children": [
+        { "type": "part", "name": "shell.backdrop" },
+        { "type": "tabPanel", "id": "panel", "children": [
+          { "type": "part", "name": "shell.content", "id": "content", "up": "power" },
+          { "type": "layer", "id": "header", "alignY": "top", "height": 72, "padding": [40, 0], "children": [
+            { "type": "part", "name": "shell.profile", "align": "left" },
+            { "type": "stack", "id": "status", "orientation": "horizontal", "spacing": 14, "align": "right", "children": [
+              { "type": "part", "name": "shell.downloads", "id": "downloads", "right": "settings", "down": "content", "back": "content" },
+              { "type": "statusArea", "alignY": "center" },
+              { "type": "clock", "alignY": "center", "margin": [0, 0, 6, 0] },
+              { "type": "part", "name": "shell.settings", "id": "settings", "left": "downloads", "right": "power", "down": "content", "back": "content" },
+              { "type": "part", "name": "shell.power", "id": "power", "left": "settings", "down": "content", "back": "content" } ] } ] },
+          { "type": "hints", "align": "bottomRight", "height": 48, "padding": [40, 0] } ] },
+        { "type": "tabStrip", "style": "blades", "order": ["friends", "library", "home", "game-pass", "store"], "align": "stretch" }
+      ]
+    }
+  }
+}

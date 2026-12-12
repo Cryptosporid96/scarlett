@@ -9,8 +9,9 @@
     Title="Scarlett">
 
     <controls:InterfaceScaleHost Background="{x:Bind t:Palette.Paint(t:Palette.Background)}">
-        <Grid Background="{x:Bind t:Palette.Paint(t:Palette.Background)}" RequestedTheme="Dark">
-            <pages:ShellPage x:Name="ShellPageControl" Visibility="Collapsed"/>
+        <!-- The launcher (ShellPage) goes in first, beneath the others: MainWindow makes it in code, and again for each
+             theme applied while Scarlett runs (MainWindow.Rebuild.cs). -->
+        <Grid x:Name="RootGrid" Background="{x:Bind t:Palette.Paint(t:Palette.Background)}" RequestedTheme="Dark">
             <pages:SetupPage x:Name="SetupPageControl" Visibility="Collapsed"/>
             <pages:OnboardingPage x:Name="OnboardingPageControl" Visibility="Collapsed"/>
             <pages:UpdatePage x:Name="UpdatePageControl" Visibility="Collapsed"/>

@@ -135,14 +135,28 @@ namespace Scarlett.Authoring
         /// </summary>
         public static PackResult Pack(IPackageFiles package, IReadOnlyList<string> files, string output, Func<string, IPackageFiles?> findOfficial)
         {
+            ThemeImportResult? reopened = null;
+            string? failure = WriteChecked(package, files, output, path => PackageLimits.TypeOf(path)?.MaxBytes ?? LayoutLimits.MaxFileBytes, "theme",
+                stream => !(reopened = ThemeImport.Check(stream, findOfficial)).HasErrors);
+            return new PackResult(failure, reopened);
+        }
+
+        /// <summary>
+        /// Writes the files to a ZIP at <paramref name="output"/> as <see cref="Pack"/> says, a theme's or a plugin's:
+        /// <paramref name="passes"/> opens the written archive through the kind's import checks. Gives why it couldn't be
+        /// written, or null (written, or deleted because it didn't pass).
+        /// </summary>
+        public static string? WriteChecked(IPackageFiles package, IReadOnlyList<string> files, string output, Func<string, int> limitOf, string noun,
+            Func<Stream, bool> passes)
+        {
             var contents = new List<(string Path, byte[] Bytes)>();
             foreach (var path in files)
             {
-                int limit = PackageLimits.TypeOf(path)?.MaxBytes ?? LayoutLimits.MaxFileBytes;
+                int limit = limitOf(path);
                 var read = package.TryRead(path, limit, out var bytes);
-                if (read != PackageRead.Ok) return new PackResult(read == PackageRead.TooLarge
-                    ? $"{path} is larger than {limit:N0} bytes, the most a theme's file of its kind may be."
-                    : $"{path} couldn't be read.", null);
+                if (read != PackageRead.Ok) return read == PackageRead.TooLarge
+                    ? $"{path} is larger than {limit:N0} bytes, the most a {noun}'s file of its kind may be."
+                    : $"{path} couldn't be read.";
                 contents.Add((path, bytes));
             }
 
@@ -160,20 +174,16 @@ namespace Scarlett.Authoring
                         to.Write(bytes);
                     }
                 }
-                ThemeImportResult reopened;
-                using (var stream = File.OpenRead(temporary)) reopened = ThemeImport.Check(stream, findOfficial);
-                if (reopened.HasErrors)
-                {
-                    File.Delete(temporary);
-                    return new PackResult(null, reopened);
-                }
-                File.Move(temporary, output, overwrite: true);
-                return new PackResult(null, reopened);
+                bool passed;
+                using (var stream = File.OpenRead(temporary)) passed = passes(stream);
+                if (passed) File.Move(temporary, output, overwrite: true);
+                else File.Delete(temporary);
+                return null;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
             {
                 try { File.Delete(temporary); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                return new PackResult(e.Message, null);
+                return e.Message;
             }
         }
 

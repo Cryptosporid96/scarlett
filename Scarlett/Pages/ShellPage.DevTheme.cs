@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Scarlett.Extensions;
 using Scarlett.Layout;
 using Scarlett.Layout.Rendering;
 using Scarlett.Services;
@@ -8,11 +9,12 @@ using System.Diagnostics;
 
 namespace Scarlett.Pages
 {
-    // Development only: the frame and Home drawn from a bundled theme package other than Scarlett Default, and switched
-    // while Scarlett runs (docs/layout-renderer.md, "The proof"). Nothing here runs unless a dev-theme file is in
-    // LocalState in a Debug build (DevPreview.Theme). The package named at start arranges every screen at start-up
-    // (StartTheme); a switch draws only the frame and Home again, and the other screens take the new package's layouts
-    // at the next start.
+    // The frame and Home drawn from a theme other than Scarlett Default: the theme this start draws (Extensions.ActiveTheme:
+    // the one selected in the theme store, or in a Debug build the package a dev-theme file in LocalState names), which
+    // arranges every screen at start-up (StartTheme); and, in a Debug build with a dev-theme file only, a switch of the
+    // development theme while Scarlett runs (docs/layout-renderer.md, "The proof"), which draws only the frame and Home
+    // again, the other screens taking the new package's layouts at the next start. Nothing here runs under Scarlett
+    // Default without a dev-theme file.
     public sealed partial class ShellPage
     {
         /// <summary>Home's parts by name, as the layouts place them.</summary>
@@ -33,29 +35,56 @@ namespace Scarlett.Pages
         /// <summary>The package Home is drawn from now, or null for Scarlett Default.</summary>
         private string? _devTheme;
 
+        /// <summary>The load of the theme other than Scarlett Default drawn now, for drawing it again after an on-screen check failed.</summary>
+        private ThemeLoadResult? _themeLoad;
+
         /// <summary>The package whose frame, or whose Home, failed the on-screen check: from then on Scarlett Default's is drawn in its place.</summary>
         private string? _frameFailedFor, _homeFailedFor;
 
         /// <summary>
         /// The theme the screens are arranged from at start-up, with the device <paramref name="scarlettDefault"/> was
-        /// loaded for: the package dev-theme names, as App.OnLaunched loaded it to apply its token values
-        /// (PackageTokens.LoadedAtStart), so it is read once. Null under Scarlett Default, without the file, in a Release
-        /// build, or when the package can't be used; then nothing is loaded or logged here. Its load's problems are logged
-        /// once, here.
+        /// loaded for: the one this start draws, as App.OnLaunched loaded it once (Extensions.ActiveTheme.Loaded) to apply
+        /// its token values. Null under Scarlett Default, in safe mode, or when the theme can't be used; then nothing is
+        /// loaded or logged here. Its load's problems are logged once, here.
         /// </summary>
         private static ThemeLoadResult? StartTheme(ThemeLoadResult scarlettDefault)
         {
-            if (NotDefault(DevPreview.Theme) is not string id || PackageTokens.LoadedAtStart is not { } loaded || loaded.Theme?.Id != id) return null;
+            var sources = ActiveTheme.Start.Sources(scarlettDefault);
+            if (sources.Theme is not { } loaded) return null;
             foreach (var problem in loaded.Problems) DebugLogger.Log("[Layout] " + problem);
-            return loaded with { Device = scarlettDefault.Device };
+            return loaded;
         }
 
-        /// <summary>Applies the package dev-theme names at start (from the start's load, when there is one) and listens for the file naming another.</summary>
+        /// <summary>
+        /// Draws the frame and Home from the theme this start draws (from the start's load) when it isn't Scarlett
+        /// Default, and, with a dev-theme file in a Debug build, listens for the file naming another package.
+        /// </summary>
         private void StartDevTheme()
         {
-            if (!DevPreview.ThemeSwitching) return;
-            DevPreview.ThemeFileChanged = name => DispatcherQueue.TryEnqueue(() => ApplyDevTheme(name, keepCursor: true));
-            if (NotDefault(DevPreview.Theme) is string id) ApplyDevTheme(id, keepCursor: false, atStart: _layouts.Theme);
+            if (DevPreview.ThemeSwitching)
+            {
+                DevPreview.ThemeFileChanged = name => DispatcherQueue.TryEnqueue(() => ApplyDevTheme(name, keepCursor: true));
+                Lifetime.Defer(() => DevPreview.ThemeFileChanged = null, "DevPreview.ThemeFileChanged");
+                // Safe mode draws Scarlett Default at start whatever the file names; F9 still switches.
+                if (NotDefault(DevPreview.Theme) is string id && !ActiveTheme.SafeMode) ApplyDevTheme(id, keepCursor: false, atStart: _layouts.Theme);
+            }
+            else if (_layouts.Theme?.Theme is { } theme) ApplyDevTheme(theme.Id, keepCursor: false, atStart: _layouts.Theme);
+        }
+
+        /// <summary>
+        /// Debug builds only, F10: the shell is built again twenty times in a row in the theme in use, with memory,
+        /// handles and subscribers logged before and after (the leak check of docs/theme-packages.md's Risks). True when
+        /// the key was this one.
+        /// </summary>
+        private bool DevRebuildKey(Windows.System.VirtualKey key)
+        {
+#if DEBUG
+            if (key != Windows.System.VirtualKey.F10 || _inputHeld) return false;
+            _ = _session.RebuildRepeatedly?.Invoke(20);
+            return true;
+#else
+            return false;
+#endif
         }
 
         /// <summary>F9: Scarlett Default and the dev-theme file's package (the list Home when it names none) in turn.</summary>
@@ -65,8 +94,9 @@ namespace Scarlett.Pages
         private static string? NotDefault(string? id) => string.IsNullOrEmpty(id) || id == ThemeLoader.DefaultId ? null : id;
 
         /// <summary>
-        /// Draws the frame and Home from the bundled package <paramref name="name"/> (Scarlett Default for an empty name),
-        /// loaded once for both. The frame is the package's <c>shell.json</c>, or Scarlett Default's when it has none or
+        /// Draws the frame and Home from the package <paramref name="name"/> (Scarlett Default for an empty name): the
+        /// load <paramref name="atStart"/> when it is that package's (the start's theme, imported or official), otherwise
+        /// the bundled package of that name, loaded once for both. The frame is the package's <c>shell.json</c>, or Scarlett Default's when it has none or
         /// its own can't be used; the cursor on the header stays on the button with the same ID, and the showing tab stays.
         /// With <paramref name="keepCursor"/> the cursor, while it is on Home, is saved as the region it is on and the game
         /// it is on, and put back on the same game in the same region (or where the new layout starts). The package's token
@@ -74,13 +104,15 @@ namespace Scarlett.Pages
         /// ignored; one whose Home can't be drawn leaves Home on Scarlett Default, with the problems logged.
         /// </summary>
         /// <param name="again">Draw the package again although it is the one applied: one of its layouts just failed the on-screen check.</param>
-        /// <param name="atStart">The package as loaded at start-up, whose problems are logged already; null to load it here.</param>
+        /// <param name="atStart">The package as loaded already (at start-up, or when it was drawn before), whose problems are logged already; null to load it here.</param>
         private void ApplyDevTheme(string name, bool keepCursor, bool again = false, ThemeLoadResult? atStart = null)
         {
             string id = name.Length == 0 ? ThemeLoader.DefaultId : name;
             if (id == (_devTheme ?? ThemeLoader.DefaultId) && !again) return;
             bool failedFrame = _frameFailedFor == id, failedHome = _homeFailedFor == id;
-            if (HomeArrangement.Bundled(id) is not { } package)
+            if (atStart?.Theme?.Id != id) atStart = null;
+            IPackageFiles? package = null;
+            if (atStart == null && id != ThemeLoader.DefaultId && (package = HomeArrangement.Bundled(id)) == null)
             {
                 DebugLogger.Log($"[Layout] theme: \"{id}\" isn't a theme package bundled with this build; ignored");
                 return;
@@ -90,8 +122,8 @@ namespace Scarlett.Pages
             var saved = _homeSurface.SaveCursor();
             bool toDefault = id == ThemeLoader.DefaultId;
             var scarlettDefault = _shellArranged.ScarlettDefault;
-            if (atStart?.Theme?.Id != id) atStart = null;
-            var loaded = toDefault ? scarlettDefault : atStart ?? (ThemeLoader.LoadAndValidate(package, HomeArrangement.Bundled) with { Device = scarlettDefault.Device });
+            var loaded = toDefault ? scarlettDefault : atStart ?? (ThemeLoader.LoadAndValidate(package!, HomeArrangement.Bundled) with { Device = scarlettDefault.Device });
+            _themeLoad = toDefault ? null : loaded;
             // Another package's load problems are logged once, here (Scarlett Default's and the start's theme's were at
             // start-up); the frame's and Home's own follow.
             var problems = new List<LayoutProblem>();
@@ -101,6 +133,7 @@ namespace Scarlett.Pages
             _shellArranged.Layout?.Dispose();
             _shellArranged = ShellArrangement.ArrangeTheme(loaded, scarlettDefault, ShellFrame, _shellParts, _shellSmart, problems, failedFrame);
             MakeFocus(_shellArranged.Layout?.Plan);
+            FrameDrawn(_shellArranged.Layout);
 
             _homeArranged.Layout?.Dispose();
             var homeProblems = new List<LayoutProblem>();
@@ -173,7 +206,7 @@ namespace Scarlett.Pages
                 DebugLogger.Log($"[Layout] {drawn.Plan.Surface}: {id}'s layout failed the on-screen check; Scarlett Default's is drawn in its place");
                 if (isHome) _homeFailedFor = id;
                 else _frameFailedFor = id;
-                ApplyDevTheme(id, keepCursor: true, again: true);
+                ApplyDevTheme(id, keepCursor: true, again: true, atStart: _themeLoad);
             }
         }
     }

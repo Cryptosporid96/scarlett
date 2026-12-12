@@ -1,4 +1,5 @@
 using Scarlett.HostApi;
+using System;
 using System.Collections.Generic;
 
 namespace Scarlett.Surfaces
@@ -31,6 +32,22 @@ namespace Scarlett.Surfaces
                 if (tabs[index].IsVisible(context)) return tabs[index].Id;
             }
             return from;
+        }
+
+        /// <summary>
+        /// <paramref name="tabs"/> in the order a frame's tabStrip gives (<paramref name="order"/>, tab IDs): the tabs it
+        /// names first, as it names them, then the rest in their own order. Null or empty keeps the order as it is.
+        /// </summary>
+        public static IReadOnlyList<T> Ordered<T>(IReadOnlyList<T> tabs, Func<T, string> id, IReadOnlyList<string>? order)
+        {
+            if (order == null || order.Count == 0) return tabs;
+            var ordered = new List<T>(tabs.Count);
+            foreach (var wanted in order)
+                foreach (var tab in tabs)
+                    if (id(tab) == wanted && !ordered.Contains(tab)) ordered.Add(tab);
+            foreach (var tab in tabs)
+                if (!ordered.Contains(tab)) ordered.Add(tab);
+            return ordered;
         }
     }
 }

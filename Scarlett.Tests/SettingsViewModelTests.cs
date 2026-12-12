@@ -42,11 +42,11 @@ namespace Scarlett.Tests
             // layout switch find their category by them.
             Assert.Equal(
                 new[] { "home", "performance", "inGame", "overlay", "quickResume", "sleep", "library", "storage", "accounts",
-                    "controller", "desktopControlsSettings", "system", "connections", "updates" },
+                    "controller", "desktopControlsSettings", "system", "connections", "updates", "extensions" },
                 new[] { SettingsViewModel.HomeId, SettingsViewModel.PerformanceId, SettingsViewModel.InGameId, SettingsViewModel.OverlayId,
                     SettingsViewModel.QuickResumeId, SettingsViewModel.SleepId, SettingsViewModel.LibraryId, SettingsViewModel.StorageId,
                     SettingsViewModel.AccountsId, SettingsViewModel.ControllerId, SettingsViewModel.DesktopControlsId,
-                    SettingsViewModel.SystemId, SettingsViewModel.ConnectionsId, SettingsViewModel.UpdatesId });
+                    SettingsViewModel.SystemId, SettingsViewModel.ConnectionsId, SettingsViewModel.UpdatesId, SettingsViewModel.ExtensionsId });
         }
 
         [Fact]

@@ -20,12 +20,13 @@ namespace Scarlett.Layout.Rendering
     /// <summary>
     /// Arranges the shell's frame (the backdrop, the place the showing tab goes, the header and the footer's hints) from
     /// Scarlett Default's <c>layouts/shell.json</c>, once, when the shell is built and before Home is arranged inside it.
-    /// The package is the one embedded in the app (<see cref="HomeArrangement.ResourcePrefix"/>). When the layout can't
+    /// The package is the one embedded in the app, as Extensions.ActiveTheme loads it once for every arrangement; the
+    /// theme this start draws, when it isn't Scarlett Default, is drawn over it next (<see cref="ArrangeTheme"/>). When the layout can't
     /// be used, each problem is logged once under [Layout] and the frame is arranged by
     /// <see cref="ShellLayout.LastResort"/>, which gives the same arrangement. The time it took is logged as
     /// "[Layout] shell: … ms", with the time spent reading, parsing and validating the whole package, which is done here
     /// once for the shell, Home and the Library. The frame binds no feed, so nothing here runs again after start-up, except in a
-    /// Debug build when a development theme is applied (<see cref="ArrangeTheme"/>).
+    /// Debug build when a development theme is switched (<see cref="ArrangeTheme"/>).
     /// </summary>
     internal static class ShellArrangement
     {
@@ -40,8 +41,8 @@ namespace Scarlett.Layout.Rendering
         {
             long started = Stopwatch.GetTimestamp();
             var timings = new LayoutTimings();
-            var package = new EmbeddedPackageFiles(typeof(ShellArrangement).Assembly, HomeArrangement.ResourcePrefix);
-            var loaded = ThemeLoader.LoadAndValidate(package, id => id == ThemeLoader.DefaultId ? package : null, timings) with { Device = device };
+            // Scarlett Default as the one place every arrangement takes it from loads it, here, the first time it is asked for.
+            var loaded = Extensions.ActiveTheme.ScarlettDefault(timings) with { Device = device };
             var problems = new List<LayoutProblem>();
             var drawn = DrawDefault(loaded, logged: 0, frame, Binding(frame, parts, smart), problems, timings, out bool lastResort);
 
@@ -55,8 +56,9 @@ namespace Scarlett.Layout.Rendering
         /// <paramref name="theme"/>, a package already loaded and validated, whose load problems are logged by the caller:
         /// its own <c>shell.json</c>, or Scarlett Default's when it has none, its own can't be resolved or drawn, or it
         /// failed the on-screen check after it was last drawn (<paramref name="failedOnScreen"/>), with
-        /// <see cref="ArrangedShell.Kept"/> saying which. Development only: Scarlett Default's frame is drawn at start-up by
-        /// <see cref="Arrange"/>. Problems go to <paramref name="problems"/>.
+        /// <see cref="ArrangedShell.Kept"/> saying which. At start-up for the theme this start draws when it isn't Scarlett
+        /// Default (Scarlett Default's frame is drawn first by <see cref="Arrange"/>), and in a Debug build for a switch of
+        /// the development theme. Problems go to <paramref name="problems"/>.
         /// </summary>
         public static ArrangedShell ArrangeTheme(ThemeLoadResult theme, ThemeLoadResult scarlettDefault, Grid frame,
             IReadOnlyDictionary<string, FrameworkElement> parts, IReadOnlyDictionary<string, FrameworkElement> smart, List<LayoutProblem> problems,

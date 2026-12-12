@@ -1,5 +1,6 @@
 using Scarlett.Layout;
 using Scarlett.Authoring;
+using Scarlett.Plugins;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,9 +16,7 @@ namespace Scarlett.Tests
     /// </summary>
     public sealed class ThemeCheckTests
     {
-        private static readonly FolderPackageFiles ScarlettDefault = new(LayoutCatalogTests.DefaultPackageFolder());
-
-        private static IPackageFiles? Official(string id) => id == ThemeLoader.DefaultId ? ScarlettDefault : null;
+        private static IPackageFiles? Official(string id) => PackageArchiveTests.Official(id);
 
         [Theory]
         [MemberData(nameof(ThemeSchemaTests.BundledThemes), MemberType = typeof(ThemeSchemaTests))]
@@ -155,6 +154,69 @@ namespace Scarlett.Tests
 
             var garbage = ThemeCheck.CheckArchive(new MemoryStream(new byte[] { 1, 2, 3, 4 }), Official);
             Assert.StartsWith(PackageArchive.ArchiveLabel + ": $: error: ", Assert.Single(garbage.Problems.Select(ThemeCheck.Line)));
+        }
+
+        // ── Plugins ──────────────────────────────────────────────────────────
+
+        private static string SampleFolder(string id) => Path.Combine(ThemeSchemaTests.RepoRoot(), "samples", "plugins", id);
+
+        [Fact]
+        public void TheSamplePluginChecksClean()
+        {
+            var check = PluginTool.CheckFolder(SampleFolder("session-timer"));
+            Assert.Empty(check.Problems.Select(ThemeCheck.Line));
+            Assert.Equal("Session Timer (example.session-timer 1.0.0): no problems.", PluginTool.Summary(check));
+            Assert.True(check.Manifest!.Has(PluginPermissions.QuickAccessTab));
+            Assert.Empty(check.Manifest.Network);
+        }
+
+        [Fact]
+        public void PackingAPluginLeavesOutWhatItCantHoldAndGivesTheSameArchiveEachTime()
+        {
+            using var folder = new TemporaryFolder(new Dictionary<string, string>
+            {
+                ["manifest.json"] = PluginPackageTests.Manifest(),
+                ["main.js"] = PluginPackageTests.Main,
+                ["README.md"] = "A plugin.",
+                ["art/sketch.psd"] = "not a plugin file",
+                [".DS_Store"] = "",
+            });
+            var contents = PluginTool.Contents(folder.Path);
+            Assert.Equal(new[] { "README.md", "main.js", "manifest.json" }, contents.Files);
+            Assert.Equal(new[] { "art/sketch.psd" }, contents.LeftOut.Select(l => l.Path));
+            var check = PluginTool.CheckFolder(folder.Path);
+            Assert.False(check.HasErrors, string.Join("\n", check.Problems.Select(ThemeCheck.Line)));
+
+            string first = Path.Combine(folder.Path, "..", Guid.NewGuid().ToString("N") + PluginPackage.Extension);
+            string second = Path.Combine(folder.Path, "..", Guid.NewGuid().ToString("N") + PluginPackage.Extension);
+            try
+            {
+                var (failure, reopened) = PluginTool.Pack(folder.Path, contents.Files, first);
+                Assert.Null(failure);
+                Assert.False(reopened!.HasErrors, string.Join("\n", reopened.Problems.Select(ThemeCheck.Line)));
+                // The archive's payload is the folder's: what the author checked is what Scarlett approves.
+                Assert.Equal(check.Hash, reopened.Hash);
+                Assert.Null(PluginTool.Pack(folder.Path, contents.Files, second).Failure);
+                Assert.Equal(File.ReadAllBytes(first), File.ReadAllBytes(second));
+            }
+            finally
+            {
+                File.Delete(first);
+                File.Delete(second);
+            }
+        }
+
+        [Fact]
+        public void APluginWhoseScriptDoesntParseIsReportedAndNotPacked()
+        {
+            using var folder = new TemporaryFolder(new Dictionary<string, string>
+            {
+                ["manifest.json"] = PluginPackageTests.Manifest(),
+                ["main.js"] = "scarlett.log(\"unclosed\";",
+            });
+            var check = PluginTool.CheckFolder(folder.Path);
+            Assert.True(check.HasErrors);
+            Assert.StartsWith("main.js: ", Assert.Single(check.Problems.Where(p => p.IsError).Select(ThemeCheck.Line)));
         }
 
         /// <summary>A theme folder written to the temporary folder for one test and deleted after it.</summary>

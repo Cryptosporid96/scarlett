@@ -51,6 +51,17 @@ namespace Scarlett.Services
 
         public event Action<PadButton>? Pressed;
 
+        /// <summary>
+        /// View and ≡ have been held together for three seconds while <see cref="RecoveryHoldAllowed"/> said yes, never
+        /// while this reads the controller over a game (Surfaces.Recovery.RecoveryHold): the recovery panel. Once per hold.
+        /// </summary>
+        internal event Action? RecoveryHeld;
+
+        /// <summary>Whether the hold may open the recovery panel now; only the launcher's shell sets it, so other screens never do.</summary>
+        internal Func<bool>? RecoveryHoldAllowed { get; set; }
+
+        private readonly Surfaces.Recovery.RecoveryHold _recoveryHold = new();
+
         public ControllerInput(DispatcherQueue dispatcher)
         {
             _timer = dispatcher.CreateTimer();
@@ -68,6 +79,7 @@ namespace Scarlett.Services
             _saidPriming = _saidFirstPress = false;
             _rawAloneSince = 0;
             _ownSeen = false;
+            _recoveryHold.Reset(); // a hold counts only while this reads
             WatchFront(true);
             _timer.Start();
         }
@@ -237,6 +249,15 @@ namespace Scarlett.Services
                 if ((b & GamepadButtons.View) != 0) now.Add(PadButton.View);
                 if (lt > TriggerThreshold) now.Add(PadButton.LT);
                 if (rt > TriggerThreshold) now.Add(PadButton.RT);
+            }
+
+            // View and ≡ held together (docs/theme-packages.md, decision 5): counted before the priming below, so a hold
+            // begun before this reader started counts too. Asked of the shell only while both are down.
+            bool bothMenuButtons = now.Contains(PadButton.View) && now.Contains(PadButton.Menu);
+            if (_recoveryHold.Update(bothMenuButtons, bothMenuButtons && !_background && RecoveryHoldAllowed?.Invoke() == true, Environment.TickCount64))
+            {
+                DebugLogger.Log("[Input] View and Menu held for three seconds: recovery panel");
+                RecoveryHeld?.Invoke();
             }
 
             if (_priming)

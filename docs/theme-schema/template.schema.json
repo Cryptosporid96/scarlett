@@ -1342,7 +1342,11 @@
             "achievementPopup.edge",
             "achievementPopup.side",
             "keyPicker.keySize",
-            "keyPicker.gap"
+            "keyPicker.gap",
+            "shell.contentTop",
+            "shell.contentBottom",
+            "shell.bladeWidth",
+            "shell.bladeCurve"
           ]
         }
       ]
@@ -1421,6 +1425,7 @@
           "enum": [
             "background",
             "backgroundPlain",
+            "artWash",
             "surfaceSunken",
             "surface",
             "surfaceRaised",

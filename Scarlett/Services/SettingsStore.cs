@@ -50,6 +50,25 @@ namespace Scarlett.Services
                     Write(_data);
                     DebugLogger.Log("[Settings] moved button shortcuts to the device buttons' maps");
                 }
+                // The highlight from before each theme kept its own colours: Scarlett Default's pick. The accent from then
+                // is still the one accent pick, and stays as it is.
+                _data.ThemeColors ??= new();
+                if (Theming.ThemeColorPicks.MigrateHighlight(_data.ThemeColors, Layout.ThemeLoader.DefaultId, _data.HighlightColor))
+                {
+                    _data.HighlightColor = null;
+                    Write(_data);
+                    DebugLogger.Log("[Settings] moved the highlight to Scarlett Default's colours");
+                }
+                // Accents a build kept for each theme: the selected theme's (else Scarlett Default's) is the one accent
+                // pick again. The theme store is opened only when a theme has one.
+                string? accent = _data.AccentColor;
+                if (Theming.ThemeColorPicks.MigrateAccent(_data.ThemeColors, () => Extensions.ActiveTheme.Store.SelectedId,
+                    Layout.ThemeLoader.DefaultId, ref accent))
+                {
+                    _data.AccentColor = accent;
+                    Write(_data);
+                    DebugLogger.Log($"[Settings] the accent is one pick for every theme again: {accent}");
+                }
                 // Device button maps from before the Global map (and, on a Legion Go, before Legion L and R swapped slots).
                 if (_data.DeviceButtons is { Version: < DeviceButtons.CurrentVersion } oldMaps)
                 {

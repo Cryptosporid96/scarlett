@@ -43,6 +43,20 @@ namespace Scarlett.HostApi
             return subscription;
         }
 
+        /// <summary>How many subscriptions there are, of every event type: the Debug check that a live rebuild of the shell gives back its own.</summary>
+        public int SubscriberCount
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    int count = 0;
+                    foreach (var subscriptions in _byType.Values) count += subscriptions.Length;
+                    return count;
+                }
+            }
+        }
+
         /// <summary>Whether anything listens for <typeparamref name="T"/>: sources skip building an event nobody hears.</summary>
         public bool HasSubscribers<T>() where T : HostEvent => Subscriptions(typeof(T)).Length > 0;
 

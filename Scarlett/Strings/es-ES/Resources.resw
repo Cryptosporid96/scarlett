@@ -2541,4 +2541,181 @@
   <data name="LegionSleepPressNow" xml:space="preserve">
     <value>Pulsa el botón de encendido y espera 10 segundos. Solo esta vez, tu Legion Go entra en reposo como en Windows. Después vuelve a pulsarlo para despertarla y Scarlett terminará la configuración aquí.</value>
   </data>
+  <data name="Extensions" xml:space="preserve"><value>Extensiones</value></data>
+  <data name="ThemeInUse0" xml:space="preserve"><value>Tema: {0}</value></data>
+  <data name="Themes" xml:space="preserve"><value>Temas</value></data>
+  <data name="ThemeColorChoice" xml:space="preserve"><value>Tema</value></data>
+  <data name="ImportATheme" xml:space="preserve"><value>Importar un tema</value></data>
+  <data name="ImportAThemeDescription" xml:space="preserve"><value>Desde un archivo .scarlett-theme</value></data>
+  <data name="ChooseAThemeFile" xml:space="preserve"><value>Elige un archivo .scarlett-theme</value></data>
+  <data name="OpenImport" xml:space="preserve"><value>Abrir / importar</value></data>
+  <data name="ResetTheme" xml:space="preserve"><value>Restablecer tema</value></data>
+  <data name="ResetThemeDescription0" xml:space="preserve"><value>Volver a {0}</value></data>
+  <data name="OfficialTheme" xml:space="preserve"><value>Oficial</value></data>
+  <data name="PublisherNotVerified" xml:space="preserve"><value>Editor no verificado</value></data>
+  <data name="ThemeBy0" xml:space="preserve"><value>De {0}</value></data>
+  <data name="NeedsANewerScarlett" xml:space="preserve"><value>Necesita un Scarlett más reciente</value></data>
+  <data name="CantBeUsedOneProblem" xml:space="preserve"><value>No se puede usar: 1 problema</value></data>
+  <data name="CantBeUsed0Problems" xml:space="preserve"><value>No se puede usar: {0} problemas</value></data>
+  <data name="ThemeVersion" xml:space="preserve"><value>Versión</value></data>
+  <data name="ThemeAuthor" xml:space="preserve"><value>Creado por</value></data>
+  <data name="ThemePublisher" xml:space="preserve"><value>Editor</value></data>
+  <data name="ThemeStatus" xml:space="preserve"><value>Estado</value></data>
+  <data name="ApplyTheme" xml:space="preserve"><value>Aplicar</value></data>
+  <data name="GoBackToVersion0" xml:space="preserve"><value>Volver a la versión {0}</value></data>
+  <data name="GoBackToVersion0Of1" xml:space="preserve"><value>¿Volver a la versión {0} de {1}?</value></data>
+  <data name="RemoveTheme0" xml:space="preserve"><value>¿Quitar {0}? No se puede deshacer.</value></data>
+  <data name="ThemeProblems" xml:space="preserve"><value>Problemas</value></data>
+  <data name="ThemeErrorIn0" xml:space="preserve"><value>Error en {0}</value></data>
+  <data name="ThemeWarningIn0" xml:space="preserve"><value>Aviso en {0}</value></data>
+  <data name="AndMoreProblems0" xml:space="preserve"><value>Y {0} más</value></data>
+  <data name="RestartToUse0" xml:space="preserve"><value>¿Reiniciar Scarlett para usar {0}?</value></data>
+  <data name="ThemeNotApplied" xml:space="preserve"><value>No se pudo aplicar el tema. Inténtalo de nuevo.</value></data>
+  <data name="ThemeVersionNotChanged" xml:space="preserve"><value>No se pudo cambiar la versión del tema. Inténtalo de nuevo.</value></data>
+  <data name="ThemeBackToVersion01" xml:space="preserve"><value>{0} ha vuelto a la versión {1}</value></data>
+  <data name="ThemeNotRemoved" xml:space="preserve"><value>No se pudo quitar el tema. Inténtalo de nuevo.</value></data>
+  <data name="CheckingTheTheme" xml:space="preserve"><value>Comprobando el tema…</value></data>
+  <data name="ThemeFileUnreadable" xml:space="preserve"><value>No se pudo leer ese archivo.</value></data>
+  <data name="ThemeCantBeImported" xml:space="preserve"><value>Este tema no se puede importar</value></data>
+  <data name="ThemeNeedsNewerScarlett" xml:space="preserve"><value>Este tema necesita un Scarlett más reciente</value></data>
+  <data name="ThemeAlreadyInstalled" xml:space="preserve"><value>Este tema ya está instalado</value></data>
+  <data name="ThemeReadyToInstall" xml:space="preserve"><value>Listo para instalar</value></data>
+  <data name="ThemeOtherVersion" xml:space="preserve"><value>Otra versión de un tema que ya tienes</value></data>
+  <data name="ThemeOlderVersion" xml:space="preserve"><value>Es más antigua que la versión que tienes</value></data>
+  <data name="InstalledVersion" xml:space="preserve"><value>Versión instalada</value></data>
+  <data name="ThemeChanges" xml:space="preserve"><value>Cambios</value></data>
+  <data name="ThemeChanges012" xml:space="preserve"><value>Pantallas: {0} · Plantillas: {1} · Colores y tamaños: {2}</value></data>
+  <data name="InstallTheme" xml:space="preserve"><value>Instalar</value></data>
+  <data name="ReplaceVersion0With1" xml:space="preserve"><value>Sustituir la versión {0} por la {1}</value></data>
+  <data name="Installing0" xml:space="preserve"><value>Instalando {0}…</value></data>
+  <data name="ThemeInstalled0" xml:space="preserve"><value>{0} instalado</value></data>
+  <data name="ThemesChangedTryAgain" xml:space="preserve"><value>Tus temas cambiaron mientras se comprobaba este. Vuelve a importarlo.</value></data>
+  <data name="ThemeNotInstalled" xml:space="preserve"><value>No se pudo instalar el tema. Comprueba que hay espacio en la unidad e inténtalo de nuevo.</value></data>
+  <data name="ThemeFellBackToast" xml:space="preserve">
+    <value>{0} no se inició bien dos veces seguidas, así que ahora se usa {1}.</value>
+  </data>
+  <data name="ThemeCantBeUsedToast" xml:space="preserve">
+    <value>{0} no se puede usar, así que por ahora se usa Scarlett Default.</value>
+  </data>
+  <data name="ThemeNeedsNewerToast" xml:space="preserve">
+    <value>{0} necesita una versión más reciente de Scarlett, así que por ahora se usa Scarlett Default.</value>
+  </data>
+  <data name="SafeModeTitle" xml:space="preserve">
+    <value>Scarlett se inició en modo seguro</value>
+  </data>
+  <data name="SafeModeBodyTheme" xml:space="preserve">
+    <value>Se está usando Scarlett Default. {0} sigue instalado y seleccionado.</value>
+  </data>
+  <data name="SafeModeBodyNoTheme" xml:space="preserve">
+    <value>Se está usando Scarlett Default y no hay otro tema seleccionado.</value>
+  </data>
+  <data name="RecoveryResetTheme" xml:space="preserve">
+    <value>Restablecer tema</value>
+  </data>
+  <data name="SafeModeResetDetail" xml:space="preserve">
+    <value>Usar Scarlett Default a partir de ahora. {0} seguirá instalado.</value>
+  </data>
+  <data name="SafeModeRemoveTheme" xml:space="preserve">
+    <value>Quitar el tema</value>
+  </data>
+  <data name="SafeModeRemoveDetail" xml:space="preserve">
+    <value>Eliminar {0} y usar Scarlett Default.</value>
+  </data>
+  <data name="SafeModeRemoveConfirmBody" xml:space="preserve">
+    <value>No se puede deshacer. A partir de ahora se usará Scarlett Default.</value>
+  </data>
+  <data name="SafeModeContinue" xml:space="preserve">
+    <value>Continuar en modo seguro</value>
+  </data>
+  <data name="SafeModeContinueDetail" xml:space="preserve">
+    <value>Hasta que se cierre Scarlett. No se cambia nada.</value>
+  </data>
+  <data name="SafeModeRestart" xml:space="preserve">
+    <value>Reiniciar normalmente</value>
+  </data>
+  <data name="SafeModeRestartDetail" xml:space="preserve">
+    <value>Vuelve a iniciar Scarlett con el tema seleccionado.</value>
+  </data>
+  <data name="ThemeResetDone" xml:space="preserve">
+    <value>Se está usando Scarlett Default.</value>
+  </data>
+  <data name="ThemeResetFailed" xml:space="preserve">
+    <value>No se pudo restablecer el tema. Inténtalo de nuevo.</value>
+  </data>
+  <data name="ThemeRemovedToast" xml:space="preserve">
+    <value>Se quitó {0}. Se está usando Scarlett Default.</value>
+  </data>
+  <data name="ThemeRemoveFailed" xml:space="preserve">
+    <value>No se pudo quitar el tema. Inténtalo de nuevo.</value>
+  </data>
+  <data name="RecoveryTitle" xml:space="preserve">
+    <value>Recuperación del tema</value>
+  </data>
+  <data name="RecoveryBody" xml:space="preserve">
+    <value>Si {0} no se ve o no funciona bien, vuelve a Scarlett Default. Scarlett se reiniciará y {0} seguirá instalado.</value>
+  </data>
+  <data name="RecoveryBodyNotDrawn" xml:space="preserve">
+    <value>{0} está seleccionado pero no se pudo usar, así que se muestra Scarlett Default. Restablecer tema selecciona Scarlett Default de forma permanente.</value>
+  </data>
+  <data name="RecoveryBodyDefault" xml:space="preserve">
+    <value>Se está usando Scarlett Default, así que no hay ningún tema que restablecer.</value>
+  </data>
+  <data name="ThemeSelectedNotInUse" xml:space="preserve">
+    <value>Seleccionado, sin usar</value>
+  </data>
+  <data name="ThemeDidntStartTwice" xml:space="preserve">
+    <value>No se inició bien dos veces seguidas</value>
+  </data>
+  <data name="RestartInSafeMode" xml:space="preserve">
+    <value>Reiniciar en modo seguro</value>
+  </data>
+  <data name="RestartInSafeModeDetail" xml:space="preserve">
+    <value>Iniciar con Scarlett Default, para restablecer o quitar un tema</value>
+  </data>
+  <data name="RestartInSafeModeQuestion" xml:space="preserve">
+    <value>¿Reiniciar Scarlett en modo seguro?</value>
+  </data>
+  <data name="ThemeApplyWaitGame" xml:space="preserve">
+    <value>Espera a que el juego se haya iniciado y aplica el tema después.</value>
+  </data>
+  <data name="ThemeApplyCloseMenu" xml:space="preserve">
+    <value>Cierra el menú que está sobre el juego y aplica el tema después.</value>
+  </data>
+  <data name="ThemeApplyWaitSwitch" xml:space="preserve">
+    <value>Espera a que termine el cambio de control y aplica el tema después.</value>
+  </data>
+  <data name="ThemeApplyWaitSignIn" xml:space="preserve">
+    <value>Termina de iniciar sesión y aplica el tema después.</value>
+  </data>
+  <data name="ThemeApplyNotNow" xml:space="preserve">
+    <value>Ahora no se puede aplicar el tema. Vuelve a intentarlo en un momento.</value>
+  </data>
+  <data name="ThemeAppliedAfterRestart" xml:space="preserve">
+    <value>Scarlett se reinició para terminar de aplicar el tema.</value>
+  </data>
+  <data name="RestartKeepsGames0" xml:space="preserve">
+    <value>{0} no se cierra: sigue en ejecución, o congelado en Reanudación rápida, y podrás volver a él cuando Scarlett se haya iniciado de nuevo.</value>
+  </data>
+  <data name="GoBackToVersion0Of1InUse" xml:space="preserve">
+    <value>¿Volver a la versión {0} de {1}? Scarlett cambiará a ella al momento.</value>
+  </data>
+  <data name="RemoveThemeInUseLive01" xml:space="preserve">
+    <value>¿Quitar {0}? No se puede deshacer. Scarlett cambiará a {1} al momento.</value>
+  </data>
+  <data name="BackgroundColor" xml:space="preserve"><value>Fondo</value></data>
+  <data name="BackgroundColorDescription" xml:space="preserve"><value>El color detrás de cada pantalla y el de los paneles y tarjetas que hay en ella. Cada tema guarda su propio fondo y color de resaltado; el color de énfasis es el mismo en todos los temas.</value></data>
+  <data name="BackgroundScarlett" xml:space="preserve"><value>Oscuro de Scarlett</value></data>
+  <data name="BackgroundSlate" xml:space="preserve"><value>Pizarra</value></data>
+  <data name="BackgroundMidnight" xml:space="preserve"><value>Medianoche</value></data>
+  <data name="BackgroundPlum" xml:space="preserve"><value>Ciruela</value></data>
+  <data name="BackgroundForest" xml:space="preserve"><value>Bosque</value></data>
+  <data name="BackgroundCocoa" xml:space="preserve"><value>Cacao</value></data>
+  <data name="XboxAppOpened0Page" xml:space="preserve">
+    <value>La aplicación Xbox abrió la página de {0}</value>
+    <comment>LaunchMonitor.cs — {0} is the game's name</comment>
+  </data>
+  <data name="XboxAppInsteadOfGame" xml:space="preserve">
+    <value>Xbox no inició el juego por sí mismo y abrió su página en la aplicación Xbox. Muéstrala para iniciar el juego desde ahí.</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
 </root>

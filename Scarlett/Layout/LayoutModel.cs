@@ -283,6 +283,47 @@ namespace Scarlett.Layout
 
         /// <summary>The theme definition's path inside the package (<c>theme.json</c>).</summary>
         public string? Theme { get; init; }
+
+        /// <summary>The most characters of <see cref="Author"/> and <see cref="Description"/> shown; the rest is cut.</summary>
+        public const int MaxAuthorLength = 60, MaxDescriptionLength = 300;
+
+        /// <summary>Who made the theme, as plain text for Settings (<see cref="DisplayText"/>), or null when it doesn't say.</summary>
+        public string? Author { get; init; }
+
+        /// <summary>What the theme is, as plain text for Settings (<see cref="DisplayText"/>), or null when it doesn't say.</summary>
+        public string? Description { get; init; }
+
+        /// <summary>
+        /// Text from a package made fit to show (docs/theme-packages.md, section 1): control characters become spaces,
+        /// bidirectional overrides and marks are removed, runs of spaces become one, and the ends are trimmed. Null when
+        /// nothing is left.
+        /// </summary>
+        public static string? DisplayText(string? text)
+        {
+            if (text == null) return null;
+            var kept = new System.Text.StringBuilder(text.Length);
+            foreach (char c in text)
+            {
+                if (IsBidiControl(c)) continue;
+                char shown = char.IsControl(c) || char.IsWhiteSpace(c) ? ' ' : c;
+                if (shown == ' ' && (kept.Length == 0 || kept[^1] == ' ')) continue;
+                kept.Append(shown);
+            }
+            string result = kept.ToString().TrimEnd();
+            return result.Length == 0 ? null : result;
+        }
+
+        /// <summary>Cuts display text to at most <paramref name="max"/> characters, never between the halves of a surrogate pair.</summary>
+        public static string Cut(string text, int max)
+        {
+            if (text.Length <= max) return text;
+            int end = char.IsHighSurrogate(text[max - 1]) ? max - 1 : max;
+            return text[..end].TrimEnd();
+        }
+
+        // Marks and embeddings, overrides and isolates: they can make text read as something else.
+        private static bool IsBidiControl(char c) =>
+            c is '\u061C' or '\u200E' or '\u200F' or (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069');
     }
 
     /// <summary>One package of a loaded theme's chain: its manifest, its definition and how its files are named in problems.</summary>

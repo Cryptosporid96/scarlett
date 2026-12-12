@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.Windows.AppLifecycle;
+using Scarlett.Extensions;
 using Scarlett.Models;
 using Scarlett.Services;
 using System;
@@ -23,12 +24,18 @@ namespace Scarlett
             if (Services.Sleep.PowerButtonDaemon.IsDaemonLaunch(args)) return Services.Sleep.PowerButtonDaemon.Run(args);
             WinRT.ComWrappersSupport.InitializeComWrappers();
             AppLanguage.Capture();
-            DevPreview.Load();
 
             var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
+            // --safe-mode before anything that depends on the theme (docs/theme-packages.md, section 6): on the command
+            // line or in the arguments a restart passes (App.RestartApp).
+            var arguments = StartArguments.Parse(args, LaunchArguments(activation));
+            if (arguments.SafeMode) ActiveTheme.UseSafeMode();
+            DevPreview.Load();
+
             if (activation.Kind == ExtendedActivationKind.StartupTask && !DeviceProfile.IsLivingRoom) return 0;
             var request = Request.From(activation);
-            DebugLogger.Log($"=== Start: {activation.Kind}, tab={request.Tab ?? "-"}, link={request.FromLink} ===");
+            DebugLogger.Log($"=== Start: {activation.Kind}, tab={request.Tab ?? "-"}, link={request.FromLink}{(arguments.SafeMode ? ", safe mode" : "")}" +
+                $"{(request.ThemeFile != null ? ", package file" : "")} ===");
 
             var primary = AppInstance.FindOrRegisterForKey(InstanceKey);
             if (!primary.IsCurrent)
@@ -49,28 +56,63 @@ namespace Scarlett
             primary.Activated += (_, redirected) =>
             {
                 var r = Request.From(redirected);
-                DebugLogger.Log($"Redirected: {redirected.Kind}, tab={r.Tab ?? "-"}, link={r.FromLink}");
-                if (r.FromLink) App.ShowFromLink();
+                bool safeMode = StartArguments.Parse(null, LaunchArguments(redirected)).SafeMode;
+                DebugLogger.Log($"Redirected: {redirected.Kind}, tab={r.Tab ?? "-"}, link={r.FromLink}{(safeMode ? ", safe mode" : "")}{(r.ThemeFile != null ? ", package file" : "")}");
+                if (safeMode) App.RestartInSafeModeFromRedirect();
+                else if (r.ThemeFile != null) App.OpenThemeFileFromRedirect(r.ThemeFile);
+                else if (r.FromLink) App.ShowFromLink();
                 else App.ShowTabFromRedirect(r.Tab ?? "home");
             };
 
             App.StartTab = request.Tab;
+            // Scarlett started by opening a theme file: the Themes page gets it once it listens.
+            if (request.ThemeFile != null) ActiveTheme.OfferImport(request.ThemeFile);
             Microsoft.UI.Xaml.Application.Start(startup =>
             {
                 SynchronizationContext.SetSynchronizationContext(
                     new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
-                new App(openedFromLink: request.FromLink);
+                // Safe mode, like a link, opens Scarlett where it is: a switch to Xbox mode would start it again without the switch.
+                new App(openedFromLink: request.FromLink || arguments.SafeMode);
             });
 
             Environment.Exit(0);
             return 0;
         }
 
-        /// <summary>What a launch asks for: a tab to open, and whether it came from a scarlett:// link.</summary>
-        private readonly record struct Request(string? Tab, bool FromLink)
+        /// <summary>The arguments a plain launch or a restart carries (one string), or null for any other activation.</summary>
+        private static string? LaunchArguments(AppActivationArguments activation)
+        {
+            try
+            {
+                return activation.Kind == ExtendedActivationKind.Launch && activation.Data is ILaunchActivatedEventArgs launch ? launch.Arguments : null;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"Launch arguments not read: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// What a launch asks for: a tab to open, whether it came from a scarlett:// link, and a theme or plugin file
+        /// opened from File Explorer (which opens Scarlett where it is, as a link does).
+        /// </summary>
+        private readonly record struct Request(string? Tab, bool FromLink, string? ThemeFile = null)
         {
             public static Request From(AppActivationArguments activation)
             {
+                if (activation.Kind == ExtendedActivationKind.File && activation.Data is IFileActivatedEventArgs file)
+                {
+                    string? path = null;
+                    try
+                    {
+                        foreach (var item in file.Files)
+                            if (StartArguments.IsPackageFile(item.Path)) { path = item.Path; break; }
+                    }
+                    catch (Exception ex) { DebugLogger.Log($"Opened file not read: {ex.Message}"); }
+                    if (path == null) DebugLogger.Log("Opened with a file that isn't a theme or plugin package");
+                    return new Request(null, FromLink: true, path);
+                }
                 if (activation.Kind != ExtendedActivationKind.Protocol || activation.Data is not IProtocolActivatedEventArgs protocol)
                     return default;
 

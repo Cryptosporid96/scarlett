@@ -104,6 +104,13 @@ When they apply:
 - `accent`, `accentMuted`, `accentDim` and `focusRing` (the accent family and the highlight) apply at once when Home
   is drawn from the theme, in place of the player's own choices in Settings → System → Colors. When Home can't be
   drawn from the theme and falls back to Scarlett Default's layout, the player's own choices stay.
+- The accent is one pick for every theme. When it is **Theme** (offered while your theme gives an accent), your accent
+  family shows; any other pick shows over it, and applying your theme doesn't change the pick.
+- The highlight and the background are picked for each theme on its own. Until the player picks one for yours,
+  Settings → System → Colors shows your theme's own wherever it gives that colour: the highlight, and the background
+  family (`background`, `backgroundPlain`, `surfaceSunken`, `surface`, `surfaceRaised`, `surfaceFocused`,
+  `artPlaceholder`, `divider`, `border`; setting any of them counts). A player who picks another background gets that
+  one over all of those tokens, with the rest of your values kept.
 - Every other token is applied once, when Scarlett starts, before anything is drawn. A theme's other values that
   differ from the ones in use wait for the next start.
 - Values are applied from any package that isn't rejected as a whole (section 7). A value that can't be used (the
@@ -121,7 +128,8 @@ sets something Scarlett Default doesn't.
 | Token | Default | What it colours |
 | --- | --- | --- |
 | `background` | `#0A0A0A` | the app background behind every screen, and the fades over hero art |
-| `backgroundPlain` | `#1C1C1C` | Home's backdrop when the game has no hero art |
+| `backgroundPlain` | `#1C1C1C` | Home's backdrop when the game has no hero art, and the Library's and Friends' background. Follows `background` when a theme sets that and not this |
+| `artWash` | `#16181A` | laid over the blurred game art behind Game Pass and the Store. Follows `background` when a theme sets that and not this |
 | `surfaceSunken` | `#131313` | Settings' preview pane, Quick Resume's panel |
 | `surface` | `#1C1C1C` | side panels, Settings, cards, notifications (see-through), the welcome tour's card |
 | `surfaceRaised` | `#282828` | dialogs and controls in the in-game menu, Friends' panel, the achievement pop-up's and a notification's well |
@@ -270,6 +278,8 @@ Plain numbers. Most are pixels; the speeds are per second, `motionScale` and the
 | `gameMenu.quickSliderBarHeight` | 6 | Command Center: a Wide slider's bar |
 | `achievementPopup.edge`, `achievementPopup.side` | 28, 24 | the achievement pop-up: its distance from the screen's edges |
 | `keyPicker.keySize`, `keyPicker.gap` | 58, 6 | the key picker: a key's size and the gap between keys |
+| `shell.contentTop`, `shell.contentBottom` | 76, 52 | the room the shell's header and hints take above and below the Library, Game Pass, Store and Friends (the Library and Friends sit 4 lower). A theme that moves the header or the hints sets these: the four tabs' views keep this room whether or not the theme lays them out. Home places itself (its own layout's margins) |
+| `shell.bladeWidth`, `shell.bladeCurve` | 64, 14 | with a `tabStrip` drawn as blades (section 4): each blade's width, and how far its edge facing the open tab's panel bows toward it at mid-height. The panel is the frame's width less one blade per other tab shown |
 
 ### Naming a token in a layout
 
@@ -430,7 +440,7 @@ Three kinds of node:
 - **Basic primitives** (`grid`, `stack`, `layer`, `scroll`, `text`, `image`, `shape`, `spacer`, `button`, `template`):
   drawn by Scarlett from the layout's values. Allowed on every surface and, except `button`, in templates.
 - **Smart primitives** (`carousel`, `coverGrid`, `shelves`, `list`, `padList`, `rail`, `searchBar`, `tabStrip`, `clock`,
-  `statusArea`, `hints`): controls with their own motion and controller handling. `list`, and a `carousel` that isn't
+  `statusArea`, `hints`, `tabPanel`): controls with their own motion and controller handling. `list`, and a `carousel` that isn't
   Home's own row, are drawn by Scarlett from a template of yours on any feed of items; the rest are, for now, one
   screen's own control placed where the layout puts it, with fixed values for their properties. Never in a template.
 - **Parts** (`part`): pieces of one surface that Scarlett builds itself, named by `name` (section 5). Only on their own
@@ -698,7 +708,30 @@ isn't available yet.
 ### `tabStrip`
 
 LB, the tabs' icons with their dot, and RB. No children; doesn't take the cursor (LB and RB switch tabs wherever it
-is). **Shell only**, only placed: `items` isn't available yet.
+is). **Shell only**, placed, with three properties: `dot` puts the current tab's dot `below` the icons (the default) or
+`above` them, for a tab bar along the bottom of the screen; `style` draws the tabs as `icons` in a row (the default) or
+as `blades`; `order` lists the built-in tabs (`home`, `library`, `game-pass`, `store`, `friends`, each at most once) in
+the order the frame shows them and LB and RB step through them. Tabs it leaves out follow in Scarlett's order, and Home
+stays the tab Scarlett opens on wherever it is. `items` isn't available yet.
+
+With `style: blades`, every tab the player shows but the open one is a tall blade the frame's height and
+`shell.bladeWidth` wide (section 2), at the screen's edge: the tabs before the open one stack at the left in tab order,
+the first outermost, and those after it at the right, the last outermost. Each blade shows its tab's icon near the top
+and its name running up the blade, dimmed. The blades next to the open tab show LB and RB, their names at full
+strength, and stroke their edge facing it in the accent; the others stroke it in `border`. That edge bows
+`shell.bladeCurve` toward the open tab at mid-height. A blade's fill steps from `surface`, next to the open tab, toward
+`surfaceRaised` a third of the way per blade further out. A tab the player hides has no blade. Tapping a blade opens
+its tab; only the blades take touches. LB and RB switch tabs as ever, and the blades and the open tab's panel slide
+to their new places. Place the tab strip stretched over the frame (no `align`, or `stretch`), after everything it
+should cover. There's no dot: `dot` is ignored, with a warning. Put the open tab in a `tabPanel` (below) beside it.
+
+### `tabPanel`
+
+The open tab's panel: holds children on top of each other as a `layer` does, and doesn't take the cursor. **Shell
+only**, at most once, with `padding`. Beside a `tabStrip` drawn as blades it is as wide as the frame less one blade per
+other tab shown, starts after the blades at the left, and slides with them when the tab changes. Otherwise it fills
+its place as a `layer` does. Put `shell.content` in it, with whatever should move with the open tab (a header, the
+hints); parts and the shell's smart primitives may be inside it.
 
 ### `clock`, `statusArea`
 
@@ -732,6 +765,7 @@ may be placed at most once.
 | `searchBar` | no | yes | `library`, `store`, `game-pass` |
 | `padList` | no | yes | `panel` |
 | `tabStrip`, `clock`, `statusArea` | no | no | `shell` |
+| `tabPanel` | yes | no | `shell` |
 | `hints` | no | no | `shell`, `game-page`, `media-viewer` |
 | `part` | no | per part | the part's own surface |
 
@@ -784,10 +818,12 @@ actions.
 | `shell.power` | the power button | yes |
 | `shell.overlays`, `shell.toast` | named for later: placing them is an error | |
 
-Smart primitives: `tabStrip`, `statusArea`, `clock`, `hints` (the shell's own).
+Smart primitives: `tabStrip`, `statusArea`, `clock`, `hints` (the shell's own), and the open tab's `tabPanel`, a
+container (section 4).
 
 What the shell's code needs: every part above (but the two for later) and each of the four smart primitives placed
-exactly once. Give `shell.content` and the header's buttons IDs, so moves can reach them; a tab's own moves and
+exactly once, and `tabPanel` at most once. A `tabStrip` drawn as blades with no `tabPanel` is a warning: the blades
+cover the open tab's edges. Parts and smart primitives may be inside the `tabPanel`. Give `shell.content` and the header's buttons IDs, so moves can reach them; a tab's own moves and
 `focus.enter` decide where the cursor lands inside it.
 
 ### Home (`home`, `layouts/home.json`)
@@ -1335,6 +1371,7 @@ The sentences below are the messages as Scarlett writes them, with the names it 
 | error | "…" isn't a node type. (Did you mean "…"?) The types are …. |
 | error | A "…" can't hold children. Put them in a "grid", "stack" or "layer" beside it, or in a template it draws. |
 | error | A scroll holds one child, and this one has …. Put them in a "stack" inside it. |
+| warning | A tab strip drawn as blades has no dot: the open tab's panel shows which tab is open. Leave "dot" out. |
 | error | The id "…" is already used at …. Each id must be unique in a variant (a template). |
 | error | A variant (a template) may have at most 400 (60) nodes; this one has more. … |
 | error | Nodes may nest at most 12 deep; this one is … deep. Flatten the tree. |
@@ -1481,6 +1518,8 @@ walked on screen.
 | --- | --- |
 | error | The shell's (The Library's, …) layout places "…": without it that piece wouldn't be on the screen. |
 | error | The shell's (…) layout places the "…" … times. It is one element, so it can be placed once. |
+| error | The shell's layout has a second "tabPanel". The open tab has one panel, so place it once. |
+| warning | The tab strip is drawn as blades, but there's no "tabPanel" for the open tab, so the blades cover its edges. Put "shell.content" in a "tabPanel". |
 | error | The Library's (Game Pass's, The Store's) code finds its "…" by the id "…". Give it that id. |
 | error | The Friends tab's code finds its list by the id "main". / The game page's (Settings') code finds "…" by the id "…". / … code finds its page by the id "page". Give it that id. |
 | error | The Library starts on its grid (… on its shelves, its list, its buttons, its stage, its prompt, its categories, its page): its "focus" needs "start": "…". |

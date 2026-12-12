@@ -75,6 +75,7 @@
             "rail",
             "searchBar",
             "tabStrip",
+            "tabPanel",
             "clock",
             "statusArea",
             "hints",
@@ -1275,6 +1276,33 @@
             ]
           },
           "then": {
+            "properties": {
+              "dot": {
+                "enum": [
+                  "below",
+                  "above"
+                ]
+              },
+              "style": {
+                "enum": [
+                  "icons",
+                  "blades"
+                ]
+              },
+              "order": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "home",
+                    "library",
+                    "game-pass",
+                    "store",
+                    "friends"
+                  ]
+                },
+                "uniqueItems": true
+              }
+            },
             "propertyNames": {
               "enum": [
                 "type",
@@ -1299,7 +1327,58 @@
                 "left",
                 "right",
                 "back",
-                "focus"
+                "focus",
+                "dot",
+                "style",
+                "order"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "tabPanel"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "padding": {
+                "$ref": "#/definitions/thickness"
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "id",
+                "row",
+                "column",
+                "rowSpan",
+                "columnSpan",
+                "align",
+                "alignX",
+                "alignY",
+                "margin",
+                "width",
+                "height",
+                "minWidth",
+                "maxWidth",
+                "minHeight",
+                "maxHeight",
+                "when",
+                "up",
+                "down",
+                "left",
+                "right",
+                "back",
+                "focus",
+                "children",
+                "padding"
               ]
             }
           }
@@ -2198,7 +2277,11 @@
             "achievementPopup.edge",
             "achievementPopup.side",
             "keyPicker.keySize",
-            "keyPicker.gap"
+            "keyPicker.gap",
+            "shell.contentTop",
+            "shell.contentBottom",
+            "shell.bladeWidth",
+            "shell.bladeCurve"
           ]
         }
       ]
@@ -2277,6 +2360,7 @@
           "enum": [
             "background",
             "backgroundPlain",
+            "artWash",
             "surfaceSunken",
             "surface",
             "surfaceRaised",

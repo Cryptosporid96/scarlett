@@ -32,6 +32,22 @@ namespace Scarlett.Layout
             Numbers = numbers;
         }
 
+        /// <summary>The colors that follow a theme's <c>background</c> where the same theme doesn't set them itself.</summary>
+        public static readonly IReadOnlyList<string> FollowingBackground = new[] { "backgroundPlain", "artWash" };
+
+        /// <summary>
+        /// For one theme of a chain, after its own <paramref name="values"/> of <paramref name="section"/> are merged over
+        /// its base's: where it sets a usable <c>background</c> and not one of <see cref="FollowingBackground"/>, that one
+        /// takes its background too, so a theme that only says how dark its screens are colours every tab (the Library and
+        /// Friends sit on backgroundPlain, Game Pass and the Store on artWash) rather than keeping its base's.
+        /// </summary>
+        public static void FollowBackground(string section, IReadOnlyDictionary<string, LayoutValue> values, Dictionary<string, LayoutValue> merged)
+        {
+            if (!values.TryGetValue("background", out var background) || !Fits(section, "background", background)) return;
+            foreach (var name in FollowingBackground)
+                if (!values.ContainsKey(name)) merged[name] = background;
+        }
+
         /// <summary>Reads a theme's merged token sections, keeping the values that are valid for their token.</summary>
         public static TokenValues From(IReadOnlyDictionary<string, IReadOnlyDictionary<string, LayoutValue>> sections)
         {
@@ -65,6 +81,32 @@ namespace Scarlett.Layout
             return kind == TokenKind.Color
                 ? value.IsString && LayoutValues.TryParseColor(value.Text, out _)
                 : value.IsNumber && value.Number >= 0 && double.IsFinite(value.Number);
+        }
+
+        /// <summary>These values without the colours named (the widget isn't sent a theme colour the player's choice replaces).</summary>
+        public TokenValues Without(IReadOnlyCollection<string> colors)
+        {
+            if (colors.Count == 0) return this;
+            var kept = new Dictionary<string, uint>(StringComparer.Ordinal);
+            foreach (var (name, argb) in ColorValues)
+                if (!Contains(colors, name)) kept[name] = argb;
+            return kept.Count == 0 && Numbers.Count == 0 ? None : new TokenValues(kept, Numbers);
+        }
+
+        /// <summary>These values with <paramref name="colors"/> over them (the widget is sent the background the player picked).</summary>
+        public TokenValues With(IReadOnlyDictionary<string, uint> colors)
+        {
+            if (colors.Count == 0) return this;
+            var merged = new Dictionary<string, uint>(ColorValues, StringComparer.Ordinal);
+            foreach (var (name, argb) in colors) merged[name] = argb;
+            return new TokenValues(merged, Numbers);
+        }
+
+        private static bool Contains(IReadOnlyCollection<string> names, string name)
+        {
+            foreach (var n in names)
+                if (n == name) return true;
+            return false;
         }
 
         /// <summary>The color a token is given, when it is.</summary>

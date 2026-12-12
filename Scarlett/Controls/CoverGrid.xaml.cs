@@ -1,14 +1,17 @@
+using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Services;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
+using System.Numerics;
 using System.Threading.Tasks;
 using Windows.Foundation;
 
@@ -17,6 +20,9 @@ namespace Scarlett.Controls
     /// <summary>A small store logo shown in a tile's corner.</summary>
     public sealed class StoreIcon : INotifyPropertyChanged
     {
+        /// <summary>An empty slot's: a tile's store slots past its stores show this one (hidden), never a null.</summary>
+        internal static readonly StoreIcon None = new();
+
         private ImageSource? _image;
         public ImageSource? Image
         {
@@ -92,6 +98,17 @@ namespace Scarlett.Controls
         /// <summary>1 normally; lower for games that aren't installed.</summary>
         public double Opacity { get; init; } = 1;
         public List<StoreIcon> StoreIcons { get; init; } = new();
+        // The tile's four store slots (there are four stores with icons), the first ones in use: see CoverGrid.xaml.
+        public StoreIcon StoreIcon0 => StoreIconAt(0);
+        public StoreIcon StoreIcon1 => StoreIconAt(1);
+        public StoreIcon StoreIcon2 => StoreIconAt(2);
+        public StoreIcon StoreIcon3 => StoreIconAt(3);
+        public Visibility StoreVisibility0 => StoreSlot(0);
+        public Visibility StoreVisibility1 => StoreSlot(1);
+        public Visibility StoreVisibility2 => StoreSlot(2);
+        public Visibility StoreVisibility3 => StoreSlot(3);
+        private StoreIcon StoreIconAt(int slot) => slot < StoreIcons.Count ? StoreIcons[slot] : StoreIcon.None;
+        private Visibility StoreSlot(int slot) => slot < StoreIcons.Count ? Visibility.Visible : Visibility.Collapsed;
         public string StoresText { get; init; } = "";
         public Visibility StoresVisibility => StoresText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         internal Action<CoverItem>? Tapped { get; set; }
@@ -128,7 +145,7 @@ namespace Scarlett.Controls
             if (Artwork == null) return;
             if (_artwork == null)
             {
-                _artwork = new CardArtwork(Artwork, DecodeWidth, image => Art = image);
+                _artwork = new CardArtwork(Artwork, DecodeWidth, image => Art = image, shareImages: true);
                 _artwork.Resolved += () => ArtResolved?.Invoke(this);
             }
             _artwork.Show();
@@ -148,14 +165,17 @@ namespace Scarlett.Controls
     {
         private static double RingSpeed => Motion.RingSpeed;
         private static double CardInsets => Metrics.CoverGrid.CardInsets; // Six pixels on each side inside the focus ring.
-        private List<CoverItem> _items = new();
+        // The tiles shown, as the repeater's source: a new list that keeps most of the same tiles is applied step by step
+        // (ListEdits), so the tiles that stay keep their elements.
+        private ObservableCollection<CoverItem> _items = new();
+        // Past this many steps a new list is given to the repeater whole, which makes every tile in view again.
+        private const int MaxListEdits = 24;
         private readonly Dictionary<UIElement, CoverItem> _realized = new();
         private bool _active = true, _bringPending;
         private readonly Stopwatch _clock = new();
         private bool _animating, _snap = true;
-        private Rect _ring;
-        private double _artAspectRatio;
         private readonly CartridgeRing _shapeRing = new();
+        private double _artAspectRatio;
         // The scroller reaches this far past the control (its content pads back) so glows aren't cut at the covers' edge.
         // Sideways the Library rail is 32 away and the window edge 32 in Game Pass; above, covers scroll under the header.
         private static double SideBleed => Metrics.CoverGrid.SideBleed;
@@ -164,6 +184,11 @@ namespace Scarlett.Controls
         private readonly Stack<CardGlow> _glowPool = new();
         private CardGlow? _focusedGlow;
         private bool _placeQueued;
+        // Glows are placed again only where something changed: these tiles (new, resized, moved, their art found), or
+        // all of them when the grid itself changed (its size, its columns, its list).
+        private readonly HashSet<UIElement> _glowsToPlace = new();
+        private readonly List<UIElement> _placing = new();
+        private bool _placeAllGlows, _placeAfterLayout;
 
         /// <summary>
         /// Set to have the log say how long the covers took: one line each time the grid is filled or shown again, once
@@ -176,6 +201,15 @@ namespace Scarlett.Controls
         private int _placeRetries;
 
         public int Columns { get; set; } = 6;
+
+        /// <summary>
+        /// For a grid that spans the screen (Library, Game Pass search, a full-screen panel): on a screen wider than the
+        /// design's 1280 (an ultrawide fitted to 1720 × 720), the extra width gains columns of the width they have on the
+        /// design, so the covers keep their shape instead of each growing wider and being cropped. A grid in a side panel
+        /// doesn't grow with the screen and keeps its columns.
+        /// </summary>
+        public bool WidensWithScreen { get; set; }
+        private int _designColumns = 6;
         public int Index { get; private set; }
         public IReadOnlyList<CoverItem> Items => _items;
         public CoverItem? Current => Index < _items.Count ? _items[Index] : null;
@@ -191,10 +225,14 @@ namespace Scarlett.Controls
             Repeater.ElementPrepared += (_, e) =>
             {
                 if ((uint)e.Index >= (uint)_items.Count) return;
+                long t = FrameProbe.Stamp();
                 var item = _items[e.Index];
-                if (_realized.TryGetValue(e.Element, out var previous)) previous.ArtResolved -= OnArtResolved;
+                // A tile can be shown by two elements for a moment while the list changes step by step (one being made
+                // for its new place before the old is let go): it listens for its art once, and keeps its art until
+                // the last element showing it goes.
+                if (_realized.Remove(e.Element, out var previous) && !_realized.ContainsValue(previous)) previous.ArtResolved -= OnArtResolved;
+                if (!_realized.ContainsValue(item)) item.ArtResolved += OnArtResolved;
                 _realized[e.Element] = item;
-                item.ArtResolved += OnArtResolved;
                 if (_active && IsLoaded) item.ShowArtwork();
                 if (_glows.TryGetValue(e.Element, out var glow)) glow.SetArt(null); // reused in place: hidden until placed again
                 else
@@ -206,21 +244,43 @@ namespace Scarlett.Controls
                 if (e.Index == Index) FocusGlow(GlowFocused(item) ? glow : null);
                 else if (glow == _focusedGlow) FocusGlow(null);
                 if (e.Index == Index) Kick();
-                QueuePlaceGlows();
+                QueuePlaceGlow(e.Element);
+                FrameProbe.AddWorkSince("grid:tile", t);
             };
             Repeater.ElementClearing += (_, e) =>
             {
+                bool shownElsewhere = false;
                 if (_realized.Remove(e.Element, out var item))
                 {
-                    item.HideArtwork();
-                    item.ArtResolved -= OnArtResolved;
+                    shownElsewhere = _realized.ContainsValue(item);
+                    if (!shownElsewhere)
+                    {
+                        item.HideArtwork();
+                        item.ArtResolved -= OnArtResolved;
+                    }
                 }
                 if (_glows.Remove(e.Element, out var glow))
                 {
                     if (e.Element is FrameworkElement fe) fe.SizeChanged -= OnCoverSizeChanged;
                     ReleaseGlow(glow);
                 }
-                if (item == Current) HideRing();
+                _glowsToPlace.Remove(e.Element);
+                if (item == Current)
+                {
+                    if (shownElsewhere) Kick();
+                    else HideRing();
+                }
+            };
+            // A tile that stays while others come or go before it moves: its glow follows once it has been laid out there.
+            Repeater.ElementIndexChanged += (_, e) =>
+            {
+                _glowsToPlace.Add(e.Element);
+                PlaceGlowsAfterLayout();
+                if (e.NewIndex == Index || e.OldIndex == Index)
+                {
+                    UpdateGlowFocus();
+                    Kick();
+                }
             };
             Loaded += (_, _) => Resume();
             Unloaded += (_, _) => Suspend();
@@ -228,14 +288,18 @@ namespace Scarlett.Controls
             Ring.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             _shapeRing.Element.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             Overlay.Children.Add(_shapeRing.Element);
+            _ringPlace = MakeRingPlace();
             SizeChanged += (_, e) =>
             {
+                ApplyColumns(e.NewSize.Width);
                 if (_artAspectRatio > 0) SizeAspectColumns(e.NewSize.Width);
                 _snap = true;
                 Kick();
                 QueuePlaceGlows();
             };
-            Scroll.ViewChanged += (_, _) => Kick();
+            // The ring sits in the scrolled content, so scrolling doesn't move it: it is only looked at again while it
+            // hasn't found its cover (one being made as the grid scrolls to it).
+            Scroll.ViewChanged += (_, _) => { if (!_ringPlaced) Kick(); };
         }
 
         private bool _ringVisible = true;
@@ -259,6 +323,8 @@ namespace Scarlett.Controls
         private void HideRealizedArtwork()
         {
             foreach (var item in _realized.Values) item.HideArtwork();
+            // The pictures kept for tiles made again go too: what is let go here is meant to free the memory.
+            SharedImages.Clear();
         }
 
         private void Resume()
@@ -330,9 +396,9 @@ namespace Scarlett.Controls
 
         public void SetColumns(int columns, double minWidth, double minHeight)
         {
-            Columns = columns;
+            _designColumns = columns;
+            ApplyColumns(ActualWidth);
             _artAspectRatio = 0;
-            Layout.MaximumRowsOrColumns = columns;
             Layout.ItemsStretch = UniformGridLayoutItemsStretch.Fill;
             Layout.MinItemWidth = minWidth;
             Layout.MinItemHeight = minHeight;
@@ -341,12 +407,27 @@ namespace Scarlett.Controls
 
         public void SetAspectColumns(int columns, double aspectRatio)
         {
-            Columns = columns;
+            _designColumns = columns;
+            ApplyColumns(ActualWidth);
             _artAspectRatio = aspectRatio;
-            Layout.MaximumRowsOrColumns = columns;
             Layout.ItemsStretch = UniformGridLayoutItemsStretch.None;
             SizeAspectColumns(ActualWidth);
             QueuePlaceGlows();
+        }
+
+        /// <summary>The columns for a grid <paramref name="width"/> wide: the design's, plus any <see cref="WidensWithScreen"/> adds.</summary>
+        private void ApplyColumns(double width)
+        {
+            int columns = _designColumns;
+            double screen = WidensWithScreen ? (XamlRoot?.Content as InterfaceScaleHost)?.LayoutSize.Width ?? 0 : 0;
+            double extra = screen - InterfaceScale.DesignWidth;
+            if (extra > 0 && width > extra)
+                columns += (int)Math.Round(extra / ((width - extra) / _designColumns)); // the extra width over a design column's width
+            if (columns == Columns && Layout.MaximumRowsOrColumns == columns) return;
+            Columns = columns;
+            Layout.MaximumRowsOrColumns = columns;
+            // The selected game moves to another row: keep it in view once the grid has laid out again.
+            if (_items.Count > 0) { _bringPending = true; QueueBringIntoView(); }
         }
 
         private void SizeAspectColumns(double width)
@@ -357,21 +438,51 @@ namespace Scarlett.Controls
             Layout.MinItemHeight = (cellWidth - CardInsets) / _artAspectRatio + CardInsets;
         }
 
+        /// <summary>
+        /// The grid shows exactly these tiles, the same objects in the same order: setting them again would only move the
+        /// cursor (to the start, or to the tile with the focus tag).
+        /// </summary>
+        public bool Shows(IReadOnlyList<CoverItem> items)
+        {
+            if (items.Count != _items.Count) return false;
+            for (int i = 0; i < items.Count; i++)
+                if (!ReferenceEquals(items[i], _items[i])) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// Shows these tiles. When most of them are tiles shown now (the same objects, as the Library keeps them), the list
+        /// changes step by step: the tiles that stay keep their elements, art and glows, and only those that come or go are
+        /// made or dropped. Otherwise every tile is made again.
+        /// </summary>
         public void SetItems(IEnumerable<CoverItem> items, string emptyText, object? focusTag = null)
         {
-            foreach (var old in _realized.Values)
+            var list = items.ToList();
+            var wasCurrent = Current;
+            var edits = _items.Count > 0 && list.Count > 0 ? ListEdits.Plan(_items, list, MaxListEdits) : null;
+            if (edits != null)
             {
-                old.HideArtwork();
-                old.ArtResolved -= OnArtResolved;
+                // The repeater follows each step (ElementClearing, ElementIndexChanged, and ElementPrepared when it next
+                // lays out); the tiles' own state follows from those.
+                ListEdits.Apply(_items, edits);
             }
-            _realized.Clear();
-            foreach (var (element, glow) in _glows)
+            else
             {
-                if (element is FrameworkElement fe) fe.SizeChanged -= OnCoverSizeChanged;
-                ReleaseGlow(glow);
+                foreach (var old in _realized.Values)
+                {
+                    old.HideArtwork();
+                    old.ArtResolved -= OnArtResolved;
+                }
+                _realized.Clear();
+                foreach (var (element, glow) in _glows)
+                {
+                    if (element is FrameworkElement fe) fe.SizeChanged -= OnCoverSizeChanged;
+                    ReleaseGlow(glow);
+                }
+                _glows.Clear();
+                _glowsToPlace.Clear();
+                _items = new ObservableCollection<CoverItem>(list);
             }
-            _glows.Clear();
-            _items = items.ToList();
             int focus = 0;
             for (int i = 0; i < _items.Count; i++)
             {
@@ -381,14 +492,22 @@ namespace Scarlett.Controls
             Index = focus;
             EmptyText.Text = emptyText;
             EmptyText.Visibility = _items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            HideRing();
+            // The ring stays on a tile that is still the current one (it goes straight to where that tile is now).
+            if (edits == null || !ReferenceEquals(wasCurrent, Current)) HideRing();
             _snap = true;
             TimeCovers();
-            Repeater.ItemsSource = _items;
+            if (edits == null) Repeater.ItemsSource = _items;
             _bringPending = true;
             if (_active && IsLoaded) QueueBringIntoView();
             UpdateGlowFocus();
-            QueuePlaceGlows();
+            if (edits == null) QueuePlaceGlows();
+            else
+            {
+                // Tiles that stayed may have moved: placed once the repeater has laid them out in their new places.
+                _placeAllGlows = true;
+                PlaceGlowsAfterLayout();
+                Kick();
+            }
         }
 
         private void OnTileTapped(CoverItem item)
@@ -481,7 +600,10 @@ namespace Scarlett.Controls
 
         private void OnArtResolved(CoverItem item)
         {
-            QueuePlaceGlows();
+            foreach (var (element, shown) in _realized)
+                if (ReferenceEquals(shown, item)) _glowsToPlace.Add(element);
+            _placeRetries = 0;
+            QueuePlacement();
             if (LogName == null || _coversTimed || _coversCheckQueued) return;
             // Looked at once the tiles being laid out now are all there: a cover on disk resolves while its tile is prepared.
             _coversCheckQueued = DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
@@ -511,10 +633,40 @@ namespace Scarlett.Controls
             _coversTimed = _coversPartLogged = false;
         }
 
-        private void OnCoverSizeChanged(object sender, SizeChangedEventArgs e) => QueuePlaceGlows();
+        private void OnCoverSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (sender is UIElement element) QueuePlaceGlow(element);
+        }
 
+        /// <summary>Every glow is placed again: the grid's size, columns or list changed.</summary>
         private void QueuePlaceGlows()
         {
+            _placeAllGlows = true;
+            _placeRetries = 0;
+            QueuePlacement();
+        }
+
+        /// <summary>One tile's glow is placed again: the tile is new, or its size changed.</summary>
+        private void QueuePlaceGlow(UIElement element)
+        {
+            _glowsToPlace.Add(element);
+            _placeRetries = 0;
+            QueuePlacement();
+        }
+
+        // Tiles moved by a change to the list are where they belong only once the repeater has laid them out again, so
+        // their glows are placed after the next layout rather than at once.
+        private void PlaceGlowsAfterLayout()
+        {
+            if (_placeAfterLayout) return;
+            _placeAfterLayout = true;
+            Repeater.LayoutUpdated += OnLaidOutForGlows;
+        }
+
+        private void OnLaidOutForGlows(object? sender, object e)
+        {
+            Repeater.LayoutUpdated -= OnLaidOutForGlows;
+            _placeAfterLayout = false;
             _placeRetries = 0;
             QueuePlacement();
         }
@@ -525,34 +677,103 @@ namespace Scarlett.Controls
             _placeQueued = DispatcherQueue.TryEnqueue(PlaceGlows);
         }
 
-        /// <summary>Puts each glow on its cover's card (positions are only known after layout) and gives it the art's colour.</summary>
+        /// <summary>
+        /// Puts each glow that needs it on its cover's card (positions are only known after layout) and gives it the art's
+        /// colour. The glows' layer and the tiles' repeater share the scrolled content, so one transform between the two
+        /// and each tile's own offset in the repeater say where its card is: a transform for every glow on every new tile
+        /// was most of a step down the grid.
+        /// </summary>
         private void PlaceGlows()
         {
             _placeQueued = false;
-            bool unplaced = false;
-            foreach (var (element, glow) in _glows)
+            long t = FrameProbe.Stamp();
+            bool all = _placeAllGlows;
+            _placeAllGlows = false;
+            Point origin;
+            try { origin = Repeater.TransformToVisual(Glows).TransformPoint(new Point(0, 0)); }
+            catch
             {
-                if (!_realized.TryGetValue(element, out var item) || element is not FrameworkElement el) continue;
-                double w = el.ActualWidth - CardInsets, h = el.ActualHeight - CardInsets;
-                if (w <= 0 || h <= 0) { unplaced = true; continue; }
-                Point p;
-                try { p = el.TransformToVisual(Glows).TransformPoint(new Point(CardInsets / 2, CardInsets / 2)); }
-                catch { unplaced = true; continue; } // not in the visual tree yet
-                var g = glow.Element;
-                Canvas.SetLeft(g, p.X);
-                Canvas.SetTop(g, p.Y);
-                g.Width = w;
-                g.Height = h;
-                glow.SetArt(GlowArt(item));
+                // Not in the visual tree yet: look again shortly.
+                _placeAllGlows |= all;
+                if (_placeRetries++ < 4) QueuePlacement();
+                return;
+            }
+            bool unplaced = false;
+            if (all)
+            {
+                _glowsToPlace.Clear();
+                foreach (var (element, glow) in _glows) unplaced |= !PlaceGlow(element, glow, origin);
+            }
+            else
+            {
+                _placing.Clear();
+                _placing.AddRange(_glowsToPlace);
+                _glowsToPlace.Clear();
+                foreach (var element in _placing)
+                    if (_glows.TryGetValue(element, out var glow)) unplaced |= !PlaceGlow(element, glow, origin);
+                _placing.Clear();
             }
             // Covers realized but not yet arranged: look again shortly, a few times at most (a hidden grid never arranges).
             if (unplaced && _placeRetries++ < 4) QueuePlacement();
+            FrameProbe.AddWorkSince("grid:glows", t);
         }
 
-        // ── Ring animation (runs only while moving) ─────────────────────
+        /// <summary>Places one glow; false (and kept for the next look) when its tile hasn't been laid out yet.</summary>
+        private bool PlaceGlow(UIElement element, CardGlow glow, Point origin)
+        {
+            if (!_realized.TryGetValue(element, out var item) || element is not FrameworkElement el) return true;
+            double w = el.ActualWidth - CardInsets, h = el.ActualHeight - CardInsets;
+            if (w <= 0 || h <= 0)
+            {
+                _glowsToPlace.Add(element);
+                return false;
+            }
+            var at = el.ActualOffset;
+            var g = glow.Element;
+            Canvas.SetLeft(g, origin.X + at.X + CardInsets / 2);
+            Canvas.SetTop(g, origin.Y + at.Y + CardInsets / 2);
+            g.Width = w;
+            g.Height = h;
+            glow.SetArt(GlowArt(item));
+            return true;
+        }
+
+        // ── Ring animation ──────────────────────────────────────────────
+        // The ring's glide from cover to cover runs on the compositor (RingGlide): a press looks once at where the cover
+        // is and starts one animation, where the ring used to be moved through XAML's layout on every frame of its glide
+        // (about a third of a second after each press). Its size still eases frame by frame, but only changes when the
+        // covers' size does. Its fades are its own Opacity, as before.
+
+        // RingHost's place: "P" is where the ring is going (animated), "S" the display's scale. Its visual's Translation
+        // follows P rounded to whole pixels, as XAML's layout rounded the ring's Canvas place, so it rests as sharp.
+        private readonly CompositionPropertySet _ringPlace;
+        // The glide under way, and when it set off: where the ring is now, without asking the compositor.
+        private RingGlide _glide;
+        private long _glideAt;
+        // The ring's size, eased frame by frame when the covers' size changes.
+        private double _ringW, _ringH;
+        // Where the next glide starts from instead of where the ring is: the cartridge the cursor was last on.
+        private (double X, double Y)? _ringFrom;
+        // The ring is on its cover: scrolling needn't look again.
+        private bool _ringPlaced;
+
+        private CompositionPropertySet MakeRingPlace()
+        {
+            ElementCompositionPreview.SetIsTranslationEnabled(RingHost, true);
+            var visual = ElementCompositionPreview.GetElementVisual(RingHost);
+            var compositor = visual.Compositor;
+            var place = compositor.CreatePropertySet();
+            place.InsertVector3("P", Vector3.Zero);
+            place.InsertScalar("S", 1);
+            var follow = compositor.CreateExpressionAnimation("Vector3(Round(g.P.X * g.S) / g.S, Round(g.P.Y * g.S) / g.S, 0)");
+            follow.SetReferenceParameter("g", place);
+            visual.StartAnimation("Translation", follow);
+            return place;
+        }
 
         private void Kick()
         {
+            _ringPlaced = false;
             if (_animating || !_active || !IsLoaded || !_ringVisible || _items.Count == 0) return;
             _animating = true;
             _clock.Restart();
@@ -561,9 +782,11 @@ namespace Scarlett.Controls
 
         private void OnFrame(object? sender, object e)
         {
+            long t = FrameProbe.Stamp();
             double dt = Math.Min(_clock.Elapsed.TotalSeconds, 0.05);
             _clock.Restart();
             if (!Step(dt)) StopRendering();
+            FrameProbe.AddWorkSince("grid:ring", t);
         }
 
         private void StopRendering()
@@ -575,6 +798,7 @@ namespace Scarlett.Controls
 
         private void HideRing()
         {
+            _ringPlaced = false;
             Ring.Opacity = 0;
             _shapeRing.Element.Opacity = 0;
         }
@@ -582,11 +806,12 @@ namespace Scarlett.Controls
         private static bool Approach(ref double v, double t, double k)
         {
             double d = t - v;
-            if (Math.Abs(d) < 0.3) { v = t; return false; }
+            if (Math.Abs(d) < RingGlide.Settle) { v = t; return false; }
             v += d * k;
             return true;
         }
 
+        /// <summary>Puts the ring on the current cover. True while it needs another frame (its size easing).</summary>
         private bool Step(double dt)
         {
             if (Index >= _items.Count) return false;
@@ -604,7 +829,10 @@ namespace Scarlett.Controls
                 double boxW = el.ActualWidth - CardInsets, boxH = el.ActualHeight - CardInsets;
                 double scale = Math.Min(boxW / cartridge.Width, boxH / cartridge.Height);
                 double rw = cartridge.Width * scale, rh = cartridge.Height * scale;
-                _ring = new Rect(p.X, p.Y, el.ActualWidth, el.ActualHeight);
+                // The plain ring fades where it is, and glides from this tile to the next.
+                _ringFrom = (p.X, p.Y);
+                _ringW = el.ActualWidth;
+                _ringH = el.ActualHeight;
                 _snap = false;
                 _shapeRing.Show(cartridge, rw);
                 Canvas.SetLeft(_shapeRing.Element, p.X + (el.ActualWidth - rw) / 2);
@@ -613,20 +841,51 @@ namespace Scarlett.Controls
                 _shapeRing.Element.Height = rh;
                 _shapeRing.Element.Opacity = 1;
                 Ring.Opacity = 0;
+                _ringPlaced = true;
                 return false;
             }
             _shapeRing.Element.Opacity = 0;
-            double k = _snap ? 1 : 1 - Math.Exp(-RingSpeed * dt);
+            bool snap = _snap;
+            double k = snap ? 1 : 1 - Math.Exp(-RingSpeed * dt);
             _snap = false;
-            double x = _ring.X, y = _ring.Y, w = _ring.Width, h = _ring.Height;
-            bool moving = Approach(ref x, p.X, k) | Approach(ref y, p.Y, k) | Approach(ref w, el.ActualWidth, k) | Approach(ref h, el.ActualHeight, k);
-            _ring = new Rect(x, y, w, h);
-            Canvas.SetLeft(Ring, x);
-            Canvas.SetTop(Ring, y);
-            Ring.Width = w;
-            Ring.Height = h;
+            double w = _ringW, h = _ringH;
+            bool sizing = Approach(ref w, el.ActualWidth, k) | Approach(ref h, el.ActualHeight, k);
+            _ringW = w;
+            _ringH = h;
+            if (Ring.Width != w) Ring.Width = w;
+            if (Ring.Height != h) Ring.Height = h;
+            MoveRing(p.X, p.Y, snap);
             Ring.Opacity = 1;
-            return moving;
+            _ringPlaced = !sizing;
+            return sizing;
+        }
+
+        /// <summary>Sends the ring to (<paramref name="x"/>, <paramref name="y"/>): straight there, or gliding on the compositor.</summary>
+        private void MoveRing(double x, double y, bool snap)
+        {
+            long now = Stopwatch.GetTimestamp();
+            bool restart = _ringFrom != null;
+            var (fromX, fromY) = _ringFrom ?? _glide.Position(Stopwatch.GetElapsedTime(_glideAt, now).TotalSeconds);
+            _ringFrom = null;
+            // Already on its way there (or there): the glide under way goes on.
+            if (!snap && !restart && x == _glide.ToX && y == _glide.ToY) return;
+            var glide = snap ? RingGlide.At(x, y) : RingGlide.Plan(fromX, fromY, x, y, RingSpeed);
+            _glide = glide;
+            _glideAt = now;
+            _ringPlace.InsertScalar("S", (float)(XamlRoot?.RasterizationScale ?? 1));
+            if (glide.Jumps || restart)
+            {
+                _ringPlace.StopAnimation("P");
+                _ringPlace.InsertVector3("P", glide.Jumps ? new Vector3((float)x, (float)y, 0) : new Vector3((float)fromX, (float)fromY, 0));
+                if (glide.Jumps) return;
+            }
+            // From where the ring is now on the compositor (a glide under way included) to the cover.
+            var compositor = _ringPlace.Compositor;
+            var move = compositor.CreateVector3KeyFrameAnimation();
+            move.InsertKeyFrame(1, new Vector3((float)x, (float)y, 0),
+                CompositionEasingFunction.CreateExponentialEasingFunction(compositor, CompositionEasingFunctionMode.Out, (float)glide.Exponent));
+            move.Duration = TimeSpan.FromSeconds(glide.Seconds);
+            _ringPlace.StartAnimation("P", move);
         }
     }
 }

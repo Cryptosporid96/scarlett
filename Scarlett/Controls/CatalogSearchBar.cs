@@ -60,6 +60,12 @@ namespace Scarlett.Controls
             Unloaded += (_, _) => Scarlett.Services.PadFace.Changed -= OnPadFaceChanged;
         }
 
+        /// <summary>The shell page this bar is in is torn down (a live rebuild): it stops following the pad's faces.</summary>
+        public void Release() => Scarlett.Services.PadFace.Changed -= OnPadFaceChanged;
+
+        /// <summary>Puts <paramref name="query"/> in the box, as if typed (the search a rebuilt shell puts back).</summary>
+        public void SetQuery(string query) => _box.Text = query;
+
         /// <summary>The listener thread noticed the pad's faces flip; the hint is drawn on the UI thread's.</summary>
         private void OnPadFaceChanged() => DispatcherQueue.TryEnqueue(RefreshHint);
 

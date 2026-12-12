@@ -36,6 +36,26 @@ namespace Scarlett.Surfaces
     /// <summary>What the shell offers its screens. Implemented by ShellPage until phase 2 leaves only the frame there.</summary>
     internal interface IShellHost
     {
+        /// <summary>
+        /// The page's lifetime: every subscription a screen makes to a static event or to the session's feeds, and every
+        /// timer it keeps running, goes through it, so the page's teardown before a live rebuild releases it.
+        /// </summary>
+        ShellLifetime Lifetime { get; }
+
+        /// <summary>
+        /// Builds the shell again in the theme with this ID, at once and without restarting Scarlett (Apply and Reset
+        /// theme). First, only once the shell can be built again, <paramref name="beforeBuild"/> runs (selecting the theme
+        /// in the store): it returns null to go on, or the sentence that says why not. Returns null when the rebuild
+        /// started; otherwise the sentence that says why it can't now, for a toast, and nothing was selected or built.
+        /// </summary>
+        string? ApplyTheme(string themeId, Func<string?>? beforeBuild = null);
+
+        /// <summary>
+        /// Asks before Scarlett restarts (<paramref name="question"/>, <paramref name="yes"/>), saying what happens to a game
+        /// that is running or frozen in Quick Resume when there is one, then runs <paramref name="restart"/>.
+        /// </summary>
+        void ConfirmRestart(string question, string yes, Action restart);
+
         /// <summary>The screen is the one showing.</summary>
         bool IsShowing(ISurface surface);
 
@@ -322,12 +342,26 @@ namespace Scarlett.Surfaces
     internal interface IWarmSurface
     {
         /// <summary>
-        /// Builds what the screen shows from what is already on the device, before the screen is first shown: the shell
-        /// calls it after start, and again when the screen asked for it (<see cref="IShellHost.WarmSoon"/>), while
-        /// Scarlett is in front and left alone and another tab is up, so that switching to the tab doesn't have to.
-        /// Nothing is asked of the network for it.
+        /// Builds what the screen shows from what is already on the device, before the screen is first shown, all at once.
+        /// The shell asks for it (through <see cref="WarmStep"/>) after start, and again when the screen asked for it
+        /// (<see cref="IShellHost.WarmSoon"/>), while Scarlett is in front and left alone and another tab is up, so that
+        /// switching to the tab doesn't have to. Nothing is asked of the network for it.
         /// </summary>
         void Warm();
+
+        /// <summary>
+        /// One piece of <see cref="Warm"/>, short enough that a press arriving meanwhile isn't kept waiting (a few ms on
+        /// the Ally at 7 W). Returns whether there is more to do: the shell then calls it again a frame or so later, while
+        /// Scarlett is still in front and left alone and the tab still isn't showing; pressing something holds the rest
+        /// back until Scarlett is idle again. A tab shown before its last piece does whatever is left as it shows, as it
+        /// would have without the warm-up, so it never shows half built; the shell doesn't call it again for that round.
+        /// A screen whose warm-up is one short piece, or that spreads its own steps over frames, does it all in one call.
+        /// </summary>
+        bool WarmStep()
+        {
+            Warm();
+            return false;
+        }
     }
 
     /// <summary>

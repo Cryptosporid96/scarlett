@@ -41,6 +41,16 @@
       "description": "The theme definition's path in the package, usually \"theme.json\". Relative, with forward slashes.",
       "type": "string",
       "minLength": 1
+    },
+    "author": {
+      "description": "Who made the theme, shown in Settings. At most 60 characters.",
+      "type": "string",
+      "maxLength": 60
+    },
+    "description": {
+      "description": "What the theme is, shown on its page in Settings. At most 300 characters.",
+      "type": "string",
+      "maxLength": 300
     }
   },
   "required": [

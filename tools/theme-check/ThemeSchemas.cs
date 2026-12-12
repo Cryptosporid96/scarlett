@@ -23,7 +23,10 @@ namespace Scarlett.Authoring
             LayoutSchema = "layout.schema.json", TemplateSchema = "template.schema.json";
 
         /// <summary>The fields of manifest.json, as <see cref="LayoutParser.ParseManifest(string, string, List{LayoutProblem})"/> reads them.</summary>
-        internal static readonly IReadOnlyList<string> ManifestFields = new[] { "schemaVersion", "kind", "apiVersion", "id", "name", "version", "theme" };
+        internal static readonly IReadOnlyList<string> ManifestFields = new[] { "schemaVersion", "kind", "apiVersion", "id", "name", "version", "theme", "author", "description" };
+
+        /// <summary>The fields every manifest.json has; the author and description are optional.</summary>
+        private static readonly IReadOnlyList<string> RequiredManifestFields = ManifestFields.Take(7).ToArray();
 
         /// <summary>The fields of theme.json besides its token sections, as the parser reads them.</summary>
         internal static readonly IReadOnlyList<string> ThemeFields = new[] { "apiVersion", "base", "templates", "layouts" };
@@ -86,10 +89,12 @@ namespace Scarlett.Authoring
                     "name" => NonEmptyText("The theme's name, shown in Settings."),
                     "version" => NonEmptyText("The theme's version, such as \"1.0.0\"."),
                     "theme" => PackagePath("The theme definition's path in the package, usually \"theme.json\"."),
+                    "author" => ShownText($"Who made the theme, shown in Settings. At most {PackageManifest.MaxAuthorLength} characters.", PackageManifest.MaxAuthorLength),
+                    "description" => ShownText($"What the theme is, shown on its page in Settings. At most {PackageManifest.MaxDescriptionLength} characters.", PackageManifest.MaxDescriptionLength),
                     _ => throw new InvalidOperationException("No schema for the manifest field " + field),
                 };
             }
-            return FileSchema("Scarlett theme manifest", "manifest.json at the root of a Scarlett theme package.", properties, ManifestFields);
+            return FileSchema("Scarlett theme manifest", "manifest.json at the root of a Scarlett theme package.", properties, RequiredManifestFields);
         }
 
         private static JsonObject Theme()
@@ -439,6 +444,12 @@ namespace Scarlett.Authoring
             PropertyKind.Radius => Ref("radius"),
             PropertyKind.Duration => Ref("duration"),
             PropertyKind.Word => new JsonObject { ["enum"] = JsonList(property.Words!.ToArray()) },
+            PropertyKind.Words => new JsonObject
+            {
+                ["type"] = "array",
+                ["items"] = new JsonObject { ["enum"] = JsonList(property.Words!.ToArray()) },
+                ["uniqueItems"] = true,
+            },
             PropertyKind.Field => Ref("field"),
             PropertyKind.Text => new JsonObject { ["type"] = "string" },
             _ => throw new InvalidOperationException("No schema for the property kind " + property.Kind),
@@ -551,6 +562,9 @@ namespace Scarlett.Authoring
 
         private static JsonObject PackagePath(string description) =>
             new() { ["description"] = description + " Relative, with forward slashes.", ["type"] = "string", ["minLength"] = 1 };
+
+        private static JsonObject ShownText(string description, int maxLength) =>
+            new() { ["description"] = description, ["type"] = "string", ["maxLength"] = maxLength };
 
         private static JsonObject NonEmptyText(string description) =>
             new() { ["description"] = description, ["type"] = "string", ["pattern"] = "\\S" };

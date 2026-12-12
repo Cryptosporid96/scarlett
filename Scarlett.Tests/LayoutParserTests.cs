@@ -141,6 +141,34 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheAuthorAndDescriptionAreReadAsPlainTextAndNeverRejectTheTheme()
+        {
+            var problems = new List<LayoutProblem>();
+            var manifest = LayoutParser.ParseManifest("manifest.json", """
+                { "schemaVersion": 1, "kind": "theme", "apiVersion": 1, "id": "example.midnight", "name": "Midnight",
+                  "version": "1.0.0", "theme": "theme.json", "author": "  Ada‮\tLovelace\n ", "description": "Dark\r\n\r\nand calm." }
+                """, problems);
+
+            Assert.Empty(problems);
+            Assert.Equal("Ada Lovelace", manifest!.Author);
+            Assert.Equal("Dark and calm.", manifest.Description);
+
+            manifest = LayoutParser.ParseManifest("manifest.json", $$"""
+                { "author": 5, "description": "{{new string('x', PackageManifest.MaxDescriptionLength + 10)}}" }
+                """, problems);
+            Assert.Null(manifest!.Author);
+            Assert.Equal(PackageManifest.MaxDescriptionLength, manifest.Description!.Length);
+            Assert.Equal(2, problems.Count);
+            Assert.All(problems, p => Assert.False(p.IsError));
+            Assert.True(Has(problems, "$.author", ProblemSeverity.Warning, "manifest.json"), Report(problems));
+            Assert.True(Has(problems, "$.description", ProblemSeverity.Warning, "manifest.json"), Report(problems));
+
+            Assert.Null(PackageManifest.DisplayText(" ⁦⁩ \n"));
+            Assert.Equal("a\U0001F600", PackageManifest.Cut("a\U0001F600b", 3));
+            Assert.Equal("a", PackageManifest.Cut("a\U0001F600b", 2));
+        }
+
+        [Fact]
         public void MalformedJsonIsAProblemNotAnException()
         {
             var problems = new List<LayoutProblem>();

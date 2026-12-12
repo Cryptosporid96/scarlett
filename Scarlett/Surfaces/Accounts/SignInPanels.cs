@@ -58,10 +58,18 @@ namespace Scarlett.Surfaces
         /// <summary>The Epic Games sign-in; <paramref name="after"/> runs once an account is signed in.</summary>
         internal async void OpenEpicSignIn(Action? after)
         {
+            _busy++;
             // async void: an error escaping here would end the app. Log it and stay up.
             try { await OpenEpicSignInAsync(after); }
             catch (Exception ex) { DebugLogger.Log($"[CRASH] Epic sign-in: {ex}"); }
+            finally { _busy--; }
         }
+
+        // Sign-ins in progress: the shell isn't built again in a new theme under one (ShellRebuildRules).
+        private int _busy;
+
+        /// <summary>A sign-in is in progress (Epic's, Xbox's code, Steam's sign-in read in Scarlett's browser).</summary>
+        internal bool Busy => _busy > 0;
 
         private async Task OpenEpicSignInAsync(Action? after)
         {

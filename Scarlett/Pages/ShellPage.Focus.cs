@@ -71,7 +71,8 @@ namespace Scarlett.Pages
         /// follows Quick Resume's cards while the cursor is on them, and the row's pick once it is back on the row), the
         /// footer follows and the move sounds. Onto a search bar Home isn't told, as it never was.
         /// </summary>
-        private void CursorTo(FocusSpot spot)
+        /// <param name="sound">False for a cursor put back after a rebuild, which isn't a move the player made.</param>
+        private void CursorTo(FocusSpot spot, bool sound = true)
         {
             _focus.Put(spot);
             RefreshFocusVisuals();
@@ -83,7 +84,7 @@ namespace Scarlett.Pages
                 _homeSurface.CursorMoved(toStrip, toContent);
             }
             UpdateFooter();
-            UiSound.Play(ElementSoundKind.Focus);
+            if (sound) UiSound.Play(ElementSoundKind.Focus);
         }
 
         /// <summary>The region the cursor is on can't use the press: the cursor goes where the named moves say, or stays.</summary>
@@ -94,11 +95,29 @@ namespace Scarlett.Pages
 
         private void RefreshFocusVisuals()
         {
+            RefreshFrameRings();
+            foreach (var tab in _tabs) tab.Value.Surface.RefreshFocus();
+        }
+
+        /// <summary>
+        /// The rings after a tab switch: the header's, the tab going out (it is still fading) and the one coming in. A tab
+        /// hidden before the switch and after it is left as it is: nobody sees its rings, and showing it again comes
+        /// through here with it as <paramref name="to"/>, which draws them for where the cursor is then. Every other
+        /// change of the cursor still refreshes every tab.
+        /// </summary>
+        private void RefreshFocusVisuals(ISurface from, ISurface to)
+        {
+            if (from == to) { RefreshFocusVisuals(); return; }
+            RefreshFrameRings();
+            foreach (var tab in _tabs)
+                if (tab.Value.Surface == from || tab.Value.Surface == to) tab.Value.Surface.RefreshFocus();
+        }
+
+        private void RefreshFrameRings()
+        {
             var at = _focus.Cursor;
             foreach (var (id, element) in _frameParts)
                 if (element is Border button) button.BorderBrush = at.InFrame && at.Region == id ? RingBrush : NoRing;
-
-            foreach (var tab in _tabs) tab.Value.Surface.RefreshFocus();
         }
 
         /// <summary>

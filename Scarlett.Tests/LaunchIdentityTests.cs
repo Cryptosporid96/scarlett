@@ -172,5 +172,33 @@ namespace Scarlett.Tests
             Assert.Equal(@"C:\Users\me\Desktop\", LaunchIdentity.InstallDir(onDesktop));
             Assert.Equal(@"C:\Program Files\Thing\", LaunchIdentity.InstallDir(Manual(@"C:\Program Files\Thing\thing.exe"), shared: Shared));
         }
+
+        [Fact]
+        public void WhatALaunchStartedThatTheFolderDoesNotKnowIsASidekick()
+        {
+            // The Witcher 3's and Cyberpunk 2077's REDprelauncher hands over to REDlauncher, installed outside the
+            // game's folder: the launch's own program started it, the folder match doesn't know it.
+            Assert.True(LaunchIdentity.IsSidekick(followChildren: false, tracked: true, matchesGame: false));
+        }
+
+        [Fact]
+        public void TheGamesOwnFolderIsNeverASidekick()
+        {
+            // The game's process (or a launcher in its folder) is the title, however it got started.
+            Assert.False(LaunchIdentity.IsSidekick(followChildren: false, tracked: true, matchesGame: true));
+        }
+
+        [Fact]
+        public void AHandAddedTitleHasNoSidekicksItsFamilyIsHowTheGameIsFound()
+        {
+            Assert.False(LaunchIdentity.IsSidekick(followChildren: true, tracked: true, matchesGame: false));
+        }
+
+        [Fact]
+        public void AStoreGamesLaunchFollowsNothingSoNothingIsASidekick()
+        {
+            // Steam / Epic / Xbox launches start no process of their own to follow: the family stays empty.
+            Assert.False(LaunchIdentity.IsSidekick(followChildren: false, tracked: false, matchesGame: false));
+        }
     }
 }

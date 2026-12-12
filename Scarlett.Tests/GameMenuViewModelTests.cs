@@ -58,7 +58,7 @@ namespace Scarlett.Tests
                     GameMenuViewModel.OverlayTile, GameMenuViewModel.RsrTile, GameMenuViewModel.Fsr4Tile, GameMenuViewModel.FrameGenTile,
                     GameMenuViewModel.FrameLimitTile, GameMenuViewModel.DesktopControlsTile,
                     GameMenuViewModel.RefreshRateTile });
-            Assert.Equal(new[] { "game", "performance", "controller", "system" }, GameMenuEntries.Tabs.Select(e => e.Id));
+            Assert.Equal(new[] { "game", "achievements", "performance", "controller", "system" }, GameMenuEntries.Tabs.Select(e => e.Id));
             Assert.Equal(new[] { "header", "actions", "open", "recent", "apps", "empty" }, GameMenuEntries.Sections.Select(e => e.Id));
             Assert.Equal(new[] { "game", "home", "quick" },
                 new[] { GameMenuViewModel.OverGameContext, GameMenuViewModel.OverHomeContext, GameMenuViewModel.QuickContext });
@@ -72,7 +72,7 @@ namespace Scarlett.Tests
             Assert.True(model.Quick);
             Assert.False(model.OverHome);
             Assert.Equal("quick", model.Read(GameMenuViewModel.ContextFeed));
-            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Achievements, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
             Assert.Equal(QuickMenu.Opening, model.Tab);
             Assert.Equal(MenuTab.Game, model.Tab);
             Assert.Equal(0, model.TabIndex);
@@ -298,7 +298,7 @@ namespace Scarlett.Tests
             model.OpenOverGame("steam:a");
             Assert.False(model.OverHome);
             Assert.Equal("game", model.Read(GameMenuViewModel.ContextFeed));
-            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Achievements, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
             Assert.Equal(MenuTab.Game, model.Read(GameMenuViewModel.TabFeed));
             Assert.Equal(0, model.TabIndex);
             Assert.Equal(new[] { "gamemenu.resume", "gamemenu.home", "gamemenu.suspend", "gamemenu.close-game" },
@@ -360,7 +360,7 @@ namespace Scarlett.Tests
             model.Preview("steam:a");
             Assert.False(model.OverHome);
             Assert.Equal(MenuTab.Game, model.Tab);
-            Assert.Equal(4, model.Tabs.Count);
+            Assert.Equal(5, model.Tabs.Count);
         }
 
         [Fact]
@@ -373,7 +373,7 @@ namespace Scarlett.Tests
             Assert.True(model.Run(GameMenuViewModel.NextTab));
             Assert.Equal(MenuTab.Game, model.Tab);
             Assert.True(model.Run(GameMenuViewModel.NextTab));
-            Assert.Equal(MenuTab.Performance, model.Tab);
+            Assert.Equal(MenuTab.Achievements, model.Tab);
 
             model.OpenOverHome(null);
             Assert.Equal(MenuTab.Game, model.Tab);
@@ -774,6 +774,34 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheListsAtOnceAreTheListsOneByOneWithTheLibraryReadOnce()
+        {
+            var suspended = new List<SuspendedGame> { Frozen("steam:frozen", 10) };
+            var running = new List<QuickRow> { Running("steam:running", "Running"), Running("app:open", "Open", app: true) };
+            var played = new List<QuickRow>
+            {
+                Played("steam:running", 1), Played("steam:frozen", 2), Played("app:open", 3, app: true), Played("steam:front", 4),
+                Played("steam:idle", 5), Played("app:late", 6, app: true), Played("steam:hidden", 7), Played("app:early", 8, app: true),
+            };
+            int reads = 0;
+            var model = new GameMenuViewModel(() => suspended, () => null, () => true, (_, _) => { }, () => running,
+                () => { reads++; return played; }, key => key == "steam:hidden");
+            foreach (var open in new Action[] { () => model.OpenOverHome(null), () => model.OpenQuick("steam:front", fullMenu: false) })
+            {
+                open();
+                var openRows = model.OpenNowRows();
+                var recent = model.RecentRows(openRows);
+                var apps = model.AppRows(openRows);
+                reads = 0;
+                var lists = model.Lists();
+                Assert.Equal(1, reads);
+                Assert.Equal(openRows, lists.Open);
+                Assert.Equal(recent, lists.Recent);
+                Assert.Equal(apps, lists.Apps);
+            }
+        }
+
+        [Fact]
         public void OverHomeTheGameTabIsTheListsWithEverythingOpen()
         {
             var suspended = new List<SuspendedGame> { Frozen("steam:frozen", 10) };
@@ -853,6 +881,92 @@ namespace Scarlett.Tests
             Assert.False(h.Model.Run(GameMenuViewModel.StartRecent, ""));
             Assert.False(h.Model.Run(GameMenuViewModel.StartRecent));
             Assert.Equal(new[] { ("gamemenu.open-now.running.select", (object?)"steam:b"), ("gamemenu.recent.start", (object?)"app:c") }, h.Pressed);
+        }
+
+        [Fact]
+        public void TheRowsEntriesAreTheFirstOfEachKeyAndNoOthers()
+        {
+            // Games before apps, as the card reads them: a key in both is the game's, as the dictionary of all of them had it.
+            var library = new[] { ("steam:a", "game a"), ("steam:b", "game b"), ("app:c", "app c"), ("steam:a", "app with a game's key"), ("app:d", "app d") };
+            var found = GameMenuViewModel.EntriesFor(library, e => e.Item1, new[] { "steam:a", "app:c", "steam:missing", "steam:a" });
+            Assert.Equal(2, found.Count);
+            Assert.Equal("game a", found["steam:a"].Item2);
+            Assert.Equal("app c", found["app:c"].Item2);
+            Assert.False(found.ContainsKey("steam:b"));
+            Assert.False(found.ContainsKey("steam:missing"));
+        }
+
+        [Fact]
+        public void TheRowsEntriesStopReadingOnceEveryOneIsFound()
+        {
+            int read = 0;
+            IEnumerable<string> Library()
+            {
+                foreach (var key in new[] { "steam:a", "steam:b", "steam:c", "steam:d" }) { read++; yield return key; }
+            }
+            var found = GameMenuViewModel.EntriesFor(Library(), k => k, new[] { "steam:b", "steam:a" });
+            Assert.Equal(2, found.Count);
+            Assert.Equal(2, read);
+            Assert.Empty(GameMenuViewModel.EntriesFor(Library(), k => k, Array.Empty<string>()));
+        }
+
+        [Fact]
+        public void PluginTabsFollowTheBuiltInOnesAndTheBumpersGoRoundThemAll()
+        {
+            var plugin = new List<string> { "example.timer/session", "example.notes/notes" };
+            var model = new GameMenuViewModel(() => Array.Empty<SuspendedGame>(), () => null, () => true, (_, _) => { },
+                pluginTabs: _ => plugin.ToList());
+            model.OpenOverGame("steam:a");
+            Assert.Equal(7, model.StripCount); // Game, Achievements, Performance, Controller, System and the two plugin tabs
+            Assert.True(model.Run(GameMenuViewModel.SelectTab, MenuTab.System));
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal(MenuTab.Plugin, model.Tab);
+            Assert.Equal("example.timer/session", model.PluginTab);
+            Assert.Equal(5, model.TabIndex);
+            Assert.True(model.IsShowing(5));
+            Assert.Equal("gamemenu.plugin.example.timer/session:0", model.FocusId);
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal("example.notes/notes", model.PluginTab);
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal(MenuTab.Game, model.Tab);
+            Assert.Null(model.PluginTab);
+            Assert.True(model.Run(GameMenuViewModel.PreviousTab));
+            Assert.Equal("example.notes/notes", model.PluginTab);
+            // By key, and a built-in one after it.
+            Assert.True(model.Run(GameMenuViewModel.SelectTab, "example.timer/session"));
+            Assert.Equal(5, model.TabIndex);
+            Assert.False(model.Run(GameMenuViewModel.SelectTab, "example.other/tab"));
+            Assert.False(model.Run(GameMenuViewModel.SelectTab, MenuTab.Plugin));
+            Assert.True(model.Run(GameMenuViewModel.SelectTab, MenuTab.Controller));
+            Assert.Null(model.PluginTab);
+        }
+
+        [Fact]
+        public void APluginTabThatGoesWhileShowingGivesWayToTheLastBuiltInTab()
+        {
+            var plugin = new List<string> { "example.timer/session" };
+            var model = new GameMenuViewModel(() => Array.Empty<SuspendedGame>(), () => null, () => true, (_, _) => { },
+                pluginTabs: _ => plugin.ToList());
+            model.OpenOverHome(null);
+            Assert.True(model.Run(GameMenuViewModel.SelectTab, "example.timer/session"));
+            Assert.False(model.RefreshPluginTabs()); // nothing changed
+            plugin.Clear();
+            Assert.True(model.RefreshPluginTabs());
+            Assert.Equal(MenuTab.System, model.Tab);
+            Assert.Null(model.PluginTab);
+            Assert.Equal(4, model.StripCount);
+        }
+
+        [Fact]
+        public void WithoutPluginsTheStripIsTheBuiltInTabs()
+        {
+            var h = new Harness();
+            h.Model.OpenOverGame("steam:a");
+            Assert.Empty(h.Model.PluginTabs);
+            Assert.Equal(h.Model.Tabs.Count, h.Model.StripCount);
+            Assert.Equal("gamemenu.game:0", h.Model.FocusId);
+            Assert.True(h.Model.Run(GameMenuViewModel.PreviousTab));
+            Assert.Equal(MenuTab.System, h.Model.Tab);
         }
     }
 }

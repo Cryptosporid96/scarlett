@@ -40,6 +40,9 @@ namespace Scarlett.Layout.Rendering
         /// <summary>The elements drawn for the layout's nodes, by node ID (a root drawn into the host is the host).</summary>
         internal readonly Dictionary<string, FrameworkElement> ById = new(StringComparer.Ordinal);
 
+        /// <summary>The shell's open tab panel as drawn (a <c>tabPanel</c> node), or null when the layout has none.</summary>
+        public Grid? TabPanel { get; internal set; }
+
         internal RenderedLayout(LayoutPlan plan, Grid host, SurfaceBinding binding)
         {
             Plan = plan;
@@ -155,6 +158,7 @@ namespace Scarlett.Layout.Rendering
             foreach (var scroll in Scrolls) scroll.Content = null;
             Containers.Clear();
             Scrolls.Clear();
+            TabPanel = null;
             foreach (var part in _binding.Parts.Values) LayoutRenderer.Detach(part);
             foreach (var element in _binding.Smart.Values) LayoutRenderer.Detach(element);
             // The parts and the row get back the place their XAML gave them, so the next layout starts from that.

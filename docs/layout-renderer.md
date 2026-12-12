@@ -256,6 +256,20 @@ otherwise the row; every other tab: its content); Up goes nowhere. Up from the c
 name goes on from the content, so Up from the top of any tab reaches the header's last button. The cursor starts in
 the content (`focus.start`), that is, where the showing tab starts.
 
+**Blades.** A frame may draw the tabs as blades instead (`tabStrip` with `style: blades`; Blades, the second official
+theme, does). The shell then hands the renderer its blades canvas (`TabBladesHost`, under the key `tabStrip.blades`) in
+place of the header's tab strip, and the frame's `tabPanel` (a grid the renderer builds and hands back on
+`RenderedLayout.TabPanel`) is the open tab's panel. Where everything goes is `Layout/TabBladeLayout.cs`, free of XAML
+and held by the tests: blade X per tab, which blades are next to the panel, the panel's X and width. The blades
+themselves are `Controls/TabBlades.cs`: one canvas per tab, made once, with a fill path, its curved edge as a second
+path, the LB or RB keycap, the icon and the name turned to run up the blade. A tab change moves the panel and each
+blade by a `TranslateTransform` set straight to where it ends, so layout, touches and the focus manager's geometry
+(`TransformToVisual`) see the new place at once and nothing is laid out again; the compositor then slides each visual
+from where it was over `Motion.Normal` (its `Translation`, as the tabs' views slide). The panel's width changes only
+when a tab is hidden or shown, or the frame's size changes. The frame is drawn again on a development switch, so the
+shell attaches or leaves out the blades each time it is drawn (`ShellPage.Blades.cs`). A frame without blades leaves
+the canvas out of the tree, and its `tabPanel`, if it has one, fills its place as a layer does.
+
 ### Scarlett Default's Library, as it is written
 
 ```json
@@ -1109,7 +1123,7 @@ written from it in step 11 is [theme-authoring.md](theme-authoring.md). In short
 | `padList` | no | yes | `items`, `selected`, `itemTemplate`, `previous`, `next`, `activate`, `x`, `y`, `menu`. For now only a side panel's own list (`PadList`), placed like a part: none of its properties is available yet |
 | `rail` | no | yes | `items`, `selected`, `previous`, `next`, `activate`. For now only on the Library, as its rail: `items` `library.sections`, `selected` `library.section`, `previous` `library.section.previous`, `next` `library.section.next` |
 | `searchBar` | no | yes | `search`, `typed` (actions taking the text), `placeholder`. For now only the Library's, the Store's and Game Pass's own, as their search bars: on the Library `typed` `library.search` (the grid follows every keystroke); on the Store `search` `store.search` (Enter) and `typed` `store.search.typed` (once typing pauses); on Game Pass `typed` `gamepass.search` |
-| `tabStrip` | no | no (LB / RB are global) | `items`. For now only the shell's own (LB, the tabs' icons with their dot, and RB), placed like a part: `items` isn't available yet |
+| `tabStrip` | no | no (LB / RB are global) | `items`, `dot` (`below` / `above`). For now only the shell's own (LB, the tabs' icons with their dot, and RB), placed like a part with its dot under or over the icons: `items` isn't available yet |
 | `clock`, `statusArea`, `hints` | no | no | `size`, `color`; `hints` also `padding`. For now only the shell's own (the clock, the battery, the footer's hints), placed like a part: `size` and `color` aren't available yet, the hints' `padding` is. `hints` is also the game page's and the media viewer's own hint bar there, only placed |
 | `part` | no | per part | the part's parameters (none yet); the part is its `name` |
 

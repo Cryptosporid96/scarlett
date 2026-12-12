@@ -198,7 +198,7 @@ namespace Scarlett.Services.Power
             Windows.System.Power.PowerManager.PowerSupplyStatus == Windows.System.Power.PowerSupplyStatus.NotPresent
                 ? PowerSource.Battery : PowerSource.Plugged;
 
-        public static string SourceName(PowerSource s) => s == PowerSource.Battery ? "on battery" : "plugged in";
+        public static string SourceName(PowerSource s) => s == PowerSource.Battery ? L10n.Get("OnBatteryLower") : L10n.Get("PluggedInLower");
 
         public static void Start(DispatcherQueue dispatcher)
         {
@@ -657,14 +657,16 @@ namespace Scarlett.Services.Power
             SettingsStore.Save();
         }
 
+        private static string PresetName(string name) => name switch { "Silent" => L10n.Get("Silent"), "Performance" => L10n.Get("Performance"), "Turbo" => L10n.Get("Turbo"), _ => name };
+
         /// <summary>"Armoury Crate", "Silent · 13 W", "21 W"… (in Armoury Crate mode: just the mode name).</summary>
         public static string Describe(int watts)
         {
-            if (watts <= 0) return ScarlettControl ? "Not set" : "Don't change";
+            if (watts <= 0) return ScarlettControl ? L10n.Get("NotSet") : "Don't change";
             if (!ScarlettControl) return ModeFor(watts);
             // A device with power levels of its own names them by Scarlett's levels: its maker's modes aren't what they are.
             if (LevelWatts.Device != null) return LevelWatts.LevelAt(watts) is { } level ? $"{L10n.Get(LevelWatts.NameKey(level))} · {watts} W" : $"{watts} W";
-            foreach (var (name, w) in Presets) if (w == watts) return $"{name} · {w} W";
+            foreach (var (name, w) in Presets) if (w == watts) return $"{PresetName(name)} · {w} W";
             return $"{watts} W";
         }
 
@@ -733,9 +735,9 @@ namespace Scarlett.Services.Power
         {
             if (!ScarlettControl) return OemSoftware;
             int b = GameWatts(g, PowerSource.Battery), p = GameWatts(g, PowerSource.Plugged);
-            if (b < 0 && p < 0) return "Default";
-            string B(int w) => w < 0 ? "default" : Describe(w);
-            return b == p ? Describe(b) : $"{B(b)} on battery · {B(p)} plugged in";
+            if (b < 0 && p < 0) return L10n.Get("Default");
+            string B(int w) => w < 0 ? L10n.Get("Default").ToLowerInvariant() : Describe(w);
+            return b == p ? Describe(b) : $"{B(b)} {L10n.Get("OnBatteryLower")} · {B(p)} {L10n.Get("PluggedInLower")}";
         }
 
         /// <summary>Whole-device power draw from the battery sensor (only while on battery).</summary>

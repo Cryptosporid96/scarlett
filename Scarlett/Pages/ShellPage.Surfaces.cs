@@ -91,7 +91,15 @@ namespace Scarlett.Pages
         /// What Scarlett's screens and (from phase 6) plugins contribute: the tabs, the Settings categories, the rows of
         /// ≡ Options. Scarlett's own are registered by the constructor.
         /// </summary>
-        private readonly ContributionRegistry _contributions = new();
+        private readonly ContributionRegistry _contributions;
+
+        /// <summary>What outlives this page: the feeds and the registry above are the session's (MainWindow keeps it across rebuilds).</summary>
+        private readonly ShellSession _session;
+
+        /// <summary>Every subscription, timer and static callback this page and its screens hold outside it, released by <see cref="TearDown"/>.</summary>
+        internal ShellLifetime Lifetime { get; } = new();
+
+        ShellLifetime IShellHost.Lifetime => Lifetime;
 
         /// <summary>
         /// The tabs (nav.tab), hidden ones too, in the header's order as the constructor registered them: the header's labels

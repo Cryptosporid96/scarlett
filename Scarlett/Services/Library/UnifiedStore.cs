@@ -527,10 +527,14 @@ namespace Scarlett.Services.Library
         private static string Money(int cents, string currency)
         {
             if (cents == 0) return "Free";
-            var culture = CultureInfo.GetCultures(CultureTypes.SpecificCultures)
-                .FirstOrDefault(c => { try { return new RegionInfo(c.Name).ISOCurrencySymbol == currency && c.Name.EndsWith(Country, StringComparison.OrdinalIgnoreCase); } catch { return false; } })
-                ?? CultureInfo.GetCultures(CultureTypes.SpecificCultures).FirstOrDefault(c => { try { return new RegionInfo(c.Name).ISOCurrencySymbol == currency; } catch { return false; } });
+            // Looking through every culture for the currency costs hundreds of objects, so the pick is kept per currency and country.
+            var culture = MoneyCultures.GetOrAdd((currency, Country), key =>
+                CultureInfo.GetCultures(CultureTypes.SpecificCultures)
+                    .FirstOrDefault(c => { try { return new RegionInfo(c.Name).ISOCurrencySymbol == key.Currency && c.Name.EndsWith(key.Country, StringComparison.OrdinalIgnoreCase); } catch { return false; } })
+                ?? CultureInfo.GetCultures(CultureTypes.SpecificCultures).FirstOrDefault(c => { try { return new RegionInfo(c.Name).ISOCurrencySymbol == key.Currency; } catch { return false; } }));
             return (cents / 100m).ToString("C", culture ?? CultureInfo.CurrentCulture);
         }
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Currency, string Country), CultureInfo?> MoneyCultures = new();
     }
 }

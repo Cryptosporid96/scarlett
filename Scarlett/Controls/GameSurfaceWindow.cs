@@ -147,7 +147,12 @@ namespace Scarlett.Controls
             var display = DisplayArea.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(targetWindow), DisplayAreaFallback.Nearest);
             RectInt32 bounds = Services.DevPreview.DemoBounds ?? display.OuterBounds;
             Bounds = bounds;
-            if (_host.ScaleBasis != null) { _host.ScaleBasis = null; _host.InvalidateMeasure(); }
+            if (_host.ScaleBasis != null || _host.ScaleWindow != targetWindow)
+            {
+                _host.ScaleBasis = null;
+                _host.ScaleWindow = targetWindow;
+                _host.InvalidateMeasure();
+            }
             // Prepare the native and XAML bounds while hidden. Showing changes only z-order and visibility.
             SetWindowPos(_hwnd, TopmostWindow, bounds.X, bounds.Y, bounds.Width, bounds.Height, NoActivateFlag);
             _source.SiteBridge.MoveAndResize(new RectInt32(0, 0, bounds.Width, bounds.Height));
@@ -167,6 +172,7 @@ namespace Scarlett.Controls
         {
             var (bounds, pixels, basis) = Measure(targetWindow);
             _host.ScaleBasis = basis;
+            _host.ScaleWindow = targetWindow;
             _host.InvalidateMeasure();
             int w = Math.Min(bounds.Width, (int)Math.Round(width * pixels)), h = Math.Min(bounds.Height, (int)Math.Round(height * pixels));
             var (x, y) = Services.Library.AchievementPopupLook.Place(position, bounds.X, bounds.Y, bounds.Width, bounds.Height, w, h,
@@ -189,7 +195,7 @@ namespace Scarlett.Controls
             RectInt32 bounds = Services.DevPreview.DemoBounds ?? display.OuterBounds;
             double dpi = GetDpiForMonitor(MonitorFromWindow(targetWindow, 2 /* MONITOR_DEFAULTTONEAREST */), 0 /* MDT_EFFECTIVE_DPI */, out uint dpiX, out _) == 0 && dpiX > 0 ? dpiX / 96.0 : 1;
             var basis = new Windows.Foundation.Size(bounds.Width / dpi, bounds.Height / dpi);
-            double pixels = InterfaceScale.For(basis.Width, basis.Height, DeviceProfile.IsLivingRoom, SettingsStore.Data.InterfaceSize) * dpi;
+            double pixels = InterfaceScale.For(basis.Width, basis.Height, InterfaceScale.Fits(targetWindow), SettingsStore.Data.InterfaceSize) * dpi;
             return (bounds, pixels, basis);
         }
 
@@ -202,6 +208,7 @@ namespace Scarlett.Controls
         {
             var (display, pixels, basis) = Measure(targetWindow);
             _host.ScaleBasis = basis;
+            _host.ScaleWindow = targetWindow;
             _host.InvalidateMeasure();
             var bounds = new RectInt32(display.X, display.Y, QuickMenu.SidebarPixels(width, pixels, display.Width), display.Height);
             Bounds = bounds;

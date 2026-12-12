@@ -52,7 +52,7 @@ namespace Scarlett.Surfaces
         public const string HomeId = "home", PerformanceId = "performance", InGameId = "inGame", OverlayId = "overlay",
             QuickResumeId = "quickResume", SleepId = "sleep", LibraryId = "library", StorageId = "storage", AccountsId = "accounts",
             ControllerId = "controller", DesktopControlsId = "desktopControlsSettings", SystemId = "system", ConnectionsId = "connections",
-            UpdatesId = "updates";
+            UpdatesId = "updates", ExtensionsId = "extensions";
 
         public SettingsViewModel()
         {

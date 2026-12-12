@@ -11,8 +11,9 @@ namespace Scarlett.Layout
     internal sealed record ArchiveOpenResult(ZipPackageFiles? Files, LayoutProblem? Problem);
 
     /// <summary>
-    /// Reads a <c>.scarlett-theme</c> (a ZIP) as hostile input (docs/theme-packages.md, section 1, "Checks before
-    /// anything is unpacked"). The whole file is held in memory, at most <see cref="PackageLimits.MaxArchiveBytes"/>, and
+    /// Reads a <c>.scarlett-theme</c> or <c>.scarlett-plugin</c> (a ZIP) as hostile input (docs/theme-packages.md,
+    /// section 1, "Checks before anything is unpacked"), held to its kind's <see cref="PackageRules"/> (a theme's when
+    /// none are given). The whole file is held in memory, at most the kind's largest archive, and
     /// its central directory is read by hand so every field can be checked: names, links, encryption, the packing method,
     /// sizes and where each entry's data lies. The whole file is refused on the first problem. Nothing is unpacked and
     /// nothing is written to disk here; <see cref="ZipPackageFiles"/> inflates one entry at a time when it is asked for.
@@ -30,8 +31,9 @@ namespace Scarlett.Layout
         private const ushort Stored = 0, Deflated = 8;
 
         /// <summary>Reads an archive from a stream, never more than the limit, whatever the stream says its length is.</summary>
-        public static ArchiveOpenResult Open(Stream stream)
+        public static ArchiveOpenResult Open(Stream stream, PackageRules? kind = null)
         {
+            var rules = kind ?? PackageRules.Theme;
             byte[] data;
             int length;
             try
@@ -39,11 +41,11 @@ namespace Scarlett.Layout
                 if (stream.CanSeek)
                 {
                     long remaining = stream.Length - stream.Position;
-                    if (remaining > PackageLimits.MaxArchiveBytes) return TooLarge();
+                    if (remaining > rules.MaxArchiveBytes) return TooLarge(rules);
                     data = new byte[remaining];
                     length = ReadUpTo(stream, data);
                     // A stream that grows while it is read is read no further than the limit.
-                    if (length == data.Length && stream.ReadByte() >= 0) return TooLarge();
+                    if (length == data.Length && stream.ReadByte() >= 0) return TooLarge(rules);
                 }
                 else
                 {
@@ -52,7 +54,7 @@ namespace Scarlett.Layout
                     int read;
                     while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
                     {
-                        if (memory.Length + read > PackageLimits.MaxArchiveBytes) return TooLarge();
+                        if (memory.Length + read > rules.MaxArchiveBytes) return TooLarge(rules);
                         memory.Write(chunk, 0, read);
                     }
                     data = memory.GetBuffer();
@@ -61,29 +63,30 @@ namespace Scarlett.Layout
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or ObjectDisposedException)
             {
-                return new ArchiveOpenResult(null, LayoutProblem.Error(ArchiveLabel, "$", "The theme file couldn't be read."));
+                return new ArchiveOpenResult(null, LayoutProblem.Error(rules.Label, "$", $"The {rules.Noun} file couldn't be read."));
             }
-            return Open(data, length);
+            return Open(data, length, rules);
         }
 
         /// <summary>Reads an archive held in memory: the first <paramref name="length"/> bytes of <paramref name="data"/>.</summary>
-        public static ArchiveOpenResult Open(byte[] data, int length)
+        public static ArchiveOpenResult Open(byte[] data, int length, PackageRules? kind = null)
         {
-            if (length > PackageLimits.MaxArchiveBytes) return TooLarge();
+            var rules = kind ?? PackageRules.Theme;
+            if (length > rules.MaxArchiveBytes) return TooLarge(rules);
             try
             {
-                return new ArchiveOpenResult(Read(data, length), null);
+                return new ArchiveOpenResult(Read(data, length, rules), null);
             }
             catch (Refusal refusal)
             {
-                return new ArchiveOpenResult(null, LayoutProblem.Error(refusal.Entry ?? ArchiveLabel, "$", refusal.Message));
+                return new ArchiveOpenResult(null, LayoutProblem.Error(refusal.Entry ?? rules.Label, "$", refusal.Message));
             }
         }
 
-        public static ArchiveOpenResult Open(byte[] data) => Open(data, data.Length);
+        public static ArchiveOpenResult Open(byte[] data, PackageRules? kind = null) => Open(data, data.Length, kind);
 
-        private static ArchiveOpenResult TooLarge() => new(null, LayoutProblem.Error(ArchiveLabel, "$",
-            $"The theme file is larger than {PackageLimits.MaxArchiveBytes / (1024 * 1024)} MiB, the most a theme may be."));
+        private static ArchiveOpenResult TooLarge(PackageRules rules) => new(null, LayoutProblem.Error(rules.Label, "$",
+            $"The {rules.Noun} file is larger than {rules.MaxArchiveBytes / (1024 * 1024)} MiB, the most a {rules.Noun} may be."));
 
         private static int ReadUpTo(Stream stream, byte[] into)
         {
@@ -100,10 +103,11 @@ namespace Scarlett.Layout
             public Refusal(string? entry, string message) : base(message) => Entry = entry;
         }
 
-        private static Refusal Damaged() => new(null, "The theme file isn't a ZIP archive, or it is damaged.");
-
-        private static ZipPackageFiles Read(byte[] data, int length)
+        private static ZipPackageFiles Read(byte[] data, int length, PackageRules rules)
         {
+            string noun = rules.Noun;
+            Refusal Damaged() => new(null, $"The {noun} file isn't a ZIP archive, or it is damaged.");
+            Refusal Plain(string? entry, string what) => new(entry, $"{what} Pack the {noun} as a plain ZIP.");
             ushort U16(long p) => p >= 0 && p + 2 <= length ? (ushort)(data[p] | data[p + 1] << 8) : throw Damaged();
             uint U32(long p) => p >= 0 && p + 4 <= length ? (uint)(data[p] | data[p + 1] << 8 | data[p + 2] << 16 | data[p + 3] << 24) : throw Damaged();
 
@@ -119,15 +123,15 @@ namespace Scarlett.Layout
             }
             if (end < 0) throw Damaged();
             if (end >= 20 && U32(end - 20) == Zip64LocatorSignature)
-                throw new Refusal(null, "The theme file is a ZIP64 archive, which a theme never needs. Pack it as a plain ZIP.");
+                throw new Refusal(null, $"The {noun} file is a ZIP64 archive, which a {noun} never needs. Pack it as a plain ZIP.");
             if (U16(end + 4) != 0 || U16(end + 6) != 0 || U16(end + 8) != U16(end + 10))
-                throw new Refusal(null, "The theme file is split across several files. Pack it as one ZIP.");
+                throw new Refusal(null, $"The {noun} file is split across several files. Pack it as one ZIP.");
             int count = U16(end + 10);
             uint directorySize = U32(end + 12), directoryStart = U32(end + 16);
             if (count == 0xFFFF || directorySize == 0xFFFFFFFF || directoryStart == 0xFFFFFFFF)
-                throw new Refusal(null, "The theme file is a ZIP64 archive, which a theme never needs. Pack it as a plain ZIP.");
-            if (count > PackageLimits.MaxEntries)
-                throw new Refusal(null, $"The theme file holds {count} entries; a theme may hold at most {PackageLimits.MaxEntries}.");
+                throw new Refusal(null, $"The {noun} file is a ZIP64 archive, which a {noun} never needs. Pack it as a plain ZIP.");
+            if (count > rules.MaxEntries)
+                throw new Refusal(null, $"The {noun} file holds {count} entries; a {noun} may hold at most {rules.MaxEntries}.");
             // The central directory ends where the end record starts: nothing hidden between them.
             if ((long)directoryStart + directorySize != end) throw Damaged();
 
@@ -153,21 +157,21 @@ namespace Scarlett.Layout
 
                 bool folder = name.EndsWith('/');
                 string path = folder ? name[..^1] : name;
-                if (CheckName(path, folder) is { } nameProblem) throw new Refusal(name, nameProblem);
-                if ((flags & EncryptedFlags) != 0) throw new Refusal(name, "This entry is encrypted. A theme's files are never encrypted.");
+                if (CheckName(path, folder, noun) is { } nameProblem) throw new Refusal(name, nameProblem);
+                if ((flags & EncryptedFlags) != 0) throw new Refusal(name, $"This entry is encrypted. A {noun}'s files are never encrypted.");
                 if (method != Stored && method != Deflated)
-                    throw new Refusal(name, "This entry is packed with a method other than stored or deflate. Pack the theme as a plain ZIP.");
+                    throw Plain(name, "This entry is packed with a method other than stored or deflate.");
                 if (packed == 0xFFFFFFFF || size == 0xFFFFFFFF || offset == 0xFFFFFFFF)
-                    throw new Refusal(name, "This entry is in the ZIP64 format, which a theme never needs. Pack it as a plain ZIP.");
-                if (disk != 0) throw new Refusal(name, "The theme file is split across several files. Pack it as one ZIP.");
+                    throw new Refusal(name, $"This entry is in the ZIP64 format, which a {noun} never needs. Pack it as a plain ZIP.");
+                if (disk != 0) throw new Refusal(name, $"The {noun} file is split across several files. Pack it as one ZIP.");
                 if (IsLink(madeBy, attributes))
-                    throw new Refusal(name, "This entry is a link. A theme holds only files and folders.");
+                    throw new Refusal(name, $"This entry is a link. A {noun} holds only files and folders.");
                 if (method == Stored && packed != size) throw Damaged();
 
                 // Where the entry's data is, from its local header, which must agree with the central directory.
                 if (offset + (long)LocalSize > directoryStart || U32(offset) != LocalSignature) throw Damaged();
                 ushort localFlags = U16(offset + 6), localMethod = U16(offset + 8), localNameLength = U16(offset + 26), localExtra = U16(offset + 28);
-                if ((localFlags & EncryptedFlags) != 0) throw new Refusal(name, "This entry is encrypted. A theme's files are never encrypted.");
+                if ((localFlags & EncryptedFlags) != 0) throw new Refusal(name, $"This entry is encrypted. A {noun}'s files are never encrypted.");
                 long dataStart = offset + LocalSize + localNameLength + localExtra;
                 if (dataStart + packed > directoryStart) throw Damaged();
                 if (localMethod != method || localNameLength != nameLength
@@ -178,29 +182,29 @@ namespace Scarlett.Layout
                 string key = Key(path);
                 if (folder)
                 {
-                    if (size != 0) throw new Refusal(name, "This folder entry holds data. Pack the theme as a plain ZIP.");
+                    if (size != 0) throw Plain(name, "This folder entry holds data.");
                     if (entries.ContainsKey(key) || !folders.TryAdd(key, name)) throw Duplicate(name);
                     continue;
                 }
 
                 if ((attributes & 0x10) != 0 && (madeBy >> 8) == 0)
-                    throw new Refusal(name, "This entry is marked as a folder but named as a file. Pack the theme as a plain ZIP.");
-                var type = PackageLimits.TypeOf(path)
-                    ?? throw new Refusal(name, $"A theme can't hold this kind of file. It may hold {PackageLimits.Extensions()} files.");
+                    throw Plain(name, "This entry is marked as a folder but named as a file.");
+                var type = rules.TypeOf(path)
+                    ?? throw new Refusal(name, $"A {noun} can't hold this kind of file. It may hold {rules.Extensions()} files.");
                 if (size > type.MaxBytes)
-                    throw new Refusal(name, $"This file is larger than {type.MaxBytes:N0} bytes, the most a theme's {Describe(type.Kind)} may be.");
+                    throw new Refusal(name, $"This file is larger than {type.MaxBytes:N0} bytes, the most a {noun}'s {Describe(type.Kind)} may be.");
                 if (type.MaxOfKind > 0)
                 {
                     int kindCount = ofKind.TryGetValue(type.Kind, out var n) ? n + 1 : 1;
                     if (kindCount > type.MaxOfKind)
-                        throw new Refusal(name, $"A theme may hold at most {type.MaxOfKind} {Describe(type.Kind)}s.");
+                        throw new Refusal(name, $"A {noun} may hold at most {type.MaxOfKind} {Describe(type.Kind)}s.");
                     ofKind[type.Kind] = kindCount;
                 }
                 if (size > (long)PackageLimits.MaxRatio * Math.Max(packed, 1u))
-                    throw new Refusal(name, $"This file unpacks to more than {PackageLimits.MaxRatio} times its packed size, which no theme file needs.");
+                    throw new Refusal(name, $"This file unpacks to more than {PackageLimits.MaxRatio} times its packed size, which no {noun} file needs.");
                 total += size;
-                if (total > PackageLimits.MaxUnpackedBytes)
-                    throw new Refusal(null, $"The theme's files add up to more than {PackageLimits.MaxUnpackedBytes / (1024 * 1024)} MiB unpacked, the most a theme may be.");
+                if (total > rules.MaxUnpackedBytes)
+                    throw new Refusal(null, $"The {noun}'s files add up to more than {rules.MaxUnpackedBytes / (1024 * 1024)} MiB unpacked, the most a {noun} may be.");
                 if (entries.ContainsKey(key) || folders.ContainsKey(key)) throw Duplicate(name);
                 entries[key] = new ZipEntry(name, method, crc, packed, size, dataStart, type);
                 names.Add(name);
@@ -213,16 +217,16 @@ namespace Scarlett.Layout
                 string path = entry.Name;
                 for (int slash = path.IndexOf('/'); slash > 0; slash = path.IndexOf('/', slash + 1))
                     if (entries.ContainsKey(Key(path[..slash])))
-                        throw new Refusal(path[..slash], "This name is both a file and a folder in the theme file.");
+                        throw new Refusal(path[..slash], $"This name is both a file and a folder in the {noun} file.");
             }
 
             // No two entries share bytes: each entry's data is its own.
             ranges.Sort((a, b) => a.Start.CompareTo(b.Start));
             for (int i = 1; i < ranges.Count; i++)
-                if (ranges[i].Start < ranges[i - 1].End) throw new Refusal(ranges[i].Name, "This entry overlaps another in the theme file, which is damaged or crafted.");
+                if (ranges[i].Start < ranges[i - 1].End) throw new Refusal(ranges[i].Name, $"This entry overlaps another in the {noun} file, which is damaged or crafted.");
 
             string hash = Convert.ToHexString(SHA256.HashData(data.AsSpan(0, length))).ToLowerInvariant();
-            return new ZipPackageFiles(data, entries, names, hash);
+            return new ZipPackageFiles(data, entries, names, hash, rules.MaxUnpackedBytes);
         }
 
         private static Refusal Duplicate(string name) => new(name,
@@ -233,6 +237,7 @@ namespace Scarlett.Layout
             PackageFileKind.Json => "JSON file",
             PackageFileKind.Image => "picture",
             PackageFileKind.Font => "font",
+            PackageFileKind.Script => "script",
             _ => "text file",
         };
 
@@ -246,7 +251,7 @@ namespace Scarlett.Layout
             if (!utf8)
             {
                 foreach (byte b in bytes)
-                    if (b >= 0x80) throw new Refusal(null, "An entry's name isn't written in UTF-8. Pack the theme with a tool that writes UTF-8 names.");
+                    if (b >= 0x80) throw new Refusal(null, "An entry's name isn't written in UTF-8. Pack it with a tool that writes UTF-8 names.");
                 return Encoding.ASCII.GetString(bytes);
             }
             try
@@ -255,7 +260,7 @@ namespace Scarlett.Layout
             }
             catch (DecoderFallbackException)
             {
-                throw new Refusal(null, "An entry's name isn't valid UTF-8, so the theme file is damaged.");
+                throw new Refusal(null, "An entry's name isn't valid UTF-8, so the file is damaged.");
             }
         }
 
@@ -281,18 +286,18 @@ namespace Scarlett.Layout
         /// (<see cref="PackagePaths.IsSafe"/>), a character Windows refuses, a device name, a segment ending in a dot or
         /// a space, too long a name or too deep a folder.
         /// </summary>
-        internal static string? CheckName(string path, bool folder)
+        internal static string? CheckName(string path, bool folder, string noun = "theme")
         {
             if (path.Length > PackageLimits.MaxNameLength)
-                return $"This name is longer than {PackageLimits.MaxNameLength} characters, the most a theme's file name may be.";
+                return $"This name is longer than {PackageLimits.MaxNameLength} characters, the most a {noun}'s file name may be.";
             if (!PackagePaths.IsSafe(path))
-                return "This name leads outside the theme's folder. Names are relative, with forward slashes and no \"..\".";
+                return $"This name leads outside the {noun}'s folder. Names are relative, with forward slashes and no \"..\".";
             if (path.IndexOfAny(WindowsRefuses) >= 0)
                 return "This name has a character Windows doesn't allow in a file name (< > \" | ? *).";
             var segments = path.Split('/');
             int folders = folder ? segments.Length : segments.Length - 1;
             if (folders > PackageLimits.MaxFolderDepth)
-                return $"This entry is {folders} folders deep; a theme's files may sit at most {PackageLimits.MaxFolderDepth} deep.";
+                return $"This entry is {folders} folders deep; a {noun}'s files may sit at most {PackageLimits.MaxFolderDepth} deep.";
             foreach (var segment in segments)
             {
                 if (segment.EndsWith('.') || segment.EndsWith(' '))
@@ -447,10 +452,10 @@ namespace Scarlett.Layout
     internal sealed record ZipEntry(string Name, ushort Method, uint Crc, long PackedSize, long Size, long DataStart, PackageFileType Type);
 
     /// <summary>
-    /// The files of a checked <c>.scarlett-theme</c>, read one at a time into memory. Each read inflates no more than the
-    /// size the archive states (already held to the limits), refuses an entry that inflates to more or less than that
-    /// or whose checksum differs, and counts the bytes it really gets from each entry, so the archive's files can't
-    /// unpack past <see cref="PackageLimits.MaxUnpackedBytes"/> together. A name is found as Windows would find it,
+    /// The files of a checked archive, read one at a time into memory. Each read inflates no more than the size the
+    /// archive states (already held to the limits), refuses an entry that inflates to more or less than that or whose
+    /// checksum differs, and counts the bytes it really gets from each entry, so the archive's files can't unpack past
+    /// their kind's limit together (<see cref="PackageRules.MaxUnpackedBytes"/>). A name is found as Windows would find it,
     /// ignoring case, so the archive reads as its unpacked folder does.
     /// </summary>
     internal sealed class ZipPackageFiles : IPackageFiles
@@ -459,14 +464,16 @@ namespace Scarlett.Layout
         private readonly Dictionary<string, ZipEntry> _entries;
         // Each entry counts once, so the loader reading a file and the store unpacking it later don't add up twice.
         private readonly HashSet<string> _counted = new(StringComparer.Ordinal);
+        private readonly long _maxUnpacked;
         private long _unpacked;
 
-        public ZipPackageFiles(byte[] data, Dictionary<string, ZipEntry> entries, IReadOnlyList<string> fileNames, string hash)
+        public ZipPackageFiles(byte[] data, Dictionary<string, ZipEntry> entries, IReadOnlyList<string> fileNames, string hash, long maxUnpacked)
         {
             _data = data;
             _entries = entries;
             FileNames = fileNames;
             Hash = hash;
+            _maxUnpacked = maxUnpacked;
         }
 
         /// <summary>Every file's name as the archive writes it, folders left out.</summary>
@@ -485,7 +492,7 @@ namespace Scarlett.Layout
             if (!_entries.TryGetValue(PackageArchive.Key(relativePath), out var entry)) return PackageRead.Missing;
             if (entry.Size > Math.Min(maxBytes, entry.Type.MaxBytes)) return PackageRead.TooLarge;
             bool first = !_counted.Contains(entry.Name);
-            if (first && _unpacked + entry.Size > PackageLimits.MaxUnpackedBytes) return PackageRead.Failed;
+            if (first && _unpacked + entry.Size > _maxUnpacked) return PackageRead.Failed;
 
             var buffer = new byte[entry.Size];
             try

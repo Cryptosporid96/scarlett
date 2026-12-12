@@ -8105,4 +8105,297 @@
   <data name="LegionSleepPressNow" xml:space="preserve">
     <value>Tekan tombol daya dan tunggu 10 detik. Kali ini saja, Legion Go Anda tidur dengan cara normal Windows. Lalu tekan lagi untuk membangunkannya, dan Scarlett akan menyelesaikan penyiapan di sini.</value>
   </data>
+  <data name="Extensions" xml:space="preserve">
+    <value>Ekstensi</value>
+  </data>
+  <data name="ThemeInUse0" xml:space="preserve">
+    <value>Tema: {0}</value>
+  </data>
+  <data name="Themes" xml:space="preserve">
+    <value>Tema</value>
+  </data>
+  <data name="ThemeColorChoice" xml:space="preserve">
+    <value>Tema</value>
+  </data>
+  <data name="ImportATheme" xml:space="preserve">
+    <value>Impor tema</value>
+  </data>
+  <data name="ImportAThemeDescription" xml:space="preserve">
+    <value>Dari file .scarlett-theme</value>
+  </data>
+  <data name="ChooseAThemeFile" xml:space="preserve">
+    <value>Pilih file .scarlett-theme</value>
+  </data>
+  <data name="OpenImport" xml:space="preserve">
+    <value>Buka / impor</value>
+  </data>
+  <data name="ResetTheme" xml:space="preserve">
+    <value>Atur ulang tema</value>
+  </data>
+  <data name="ResetThemeDescription0" xml:space="preserve">
+    <value>Kembali ke {0}</value>
+  </data>
+  <data name="OfficialTheme" xml:space="preserve">
+    <value>Resmi</value>
+  </data>
+  <data name="PublisherNotVerified" xml:space="preserve">
+    <value>Penerbit tidak terverifikasi</value>
+  </data>
+  <data name="ThemeBy0" xml:space="preserve">
+    <value>Oleh {0}</value>
+  </data>
+  <data name="NeedsANewerScarlett" xml:space="preserve">
+    <value>Memerlukan Scarlett yang lebih baru</value>
+  </data>
+  <data name="CantBeUsedOneProblem" xml:space="preserve">
+    <value>Tidak dapat digunakan: 1 masalah</value>
+  </data>
+  <data name="CantBeUsed0Problems" xml:space="preserve">
+    <value>Tidak dapat digunakan: {0} masalah</value>
+  </data>
+  <data name="ThemeVersion" xml:space="preserve">
+    <value>Versi</value>
+  </data>
+  <data name="ThemeAuthor" xml:space="preserve">
+    <value>Dibuat oleh</value>
+  </data>
+  <data name="ThemePublisher" xml:space="preserve">
+    <value>Penerbit</value>
+  </data>
+  <data name="ThemeStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="ApplyTheme" xml:space="preserve">
+    <value>Terapkan</value>
+  </data>
+  <data name="GoBackToVersion0" xml:space="preserve">
+    <value>Kembali ke versi {0}</value>
+  </data>
+  <data name="GoBackToVersion0Of1" xml:space="preserve">
+    <value>Kembali ke versi {0} dari {1}?</value>
+  </data>
+  <data name="RemoveTheme0" xml:space="preserve">
+    <value>Hapus {0}? Ini tidak dapat dibatalkan.</value>
+  </data>
+  <data name="ThemeProblems" xml:space="preserve">
+    <value>Masalah</value>
+  </data>
+  <data name="ThemeErrorIn0" xml:space="preserve">
+    <value>Kesalahan di {0}</value>
+  </data>
+  <data name="ThemeWarningIn0" xml:space="preserve">
+    <value>Peringatan di {0}</value>
+  </data>
+  <data name="AndMoreProblems0" xml:space="preserve">
+    <value>Dan {0} lainnya</value>
+  </data>
+  <data name="RestartToUse0" xml:space="preserve">
+    <value>Mulai ulang Scarlett untuk menggunakan {0}?</value>
+  </data>
+  <data name="ThemeNotApplied" xml:space="preserve">
+    <value>Tidak dapat menerapkan tema. Coba lagi.</value>
+  </data>
+  <data name="ThemeVersionNotChanged" xml:space="preserve">
+    <value>Tidak dapat mengubah versi tema. Coba lagi.</value>
+  </data>
+  <data name="ThemeBackToVersion01" xml:space="preserve">
+    <value>{0} kembali ke versi {1}</value>
+  </data>
+  <data name="ThemeNotRemoved" xml:space="preserve">
+    <value>Tidak dapat menghapus tema. Coba lagi.</value>
+  </data>
+  <data name="CheckingTheTheme" xml:space="preserve">
+    <value>Memeriksa tema…</value>
+  </data>
+  <data name="ThemeFileUnreadable" xml:space="preserve">
+    <value>Tidak dapat membaca file itu.</value>
+  </data>
+  <data name="ThemeCantBeImported" xml:space="preserve">
+    <value>Tema ini tidak dapat diimpor</value>
+  </data>
+  <data name="ThemeNeedsNewerScarlett" xml:space="preserve">
+    <value>Tema ini memerlukan Scarlett yang lebih baru</value>
+  </data>
+  <data name="ThemeAlreadyInstalled" xml:space="preserve">
+    <value>Tema ini sudah terpasang</value>
+  </data>
+  <data name="ThemeReadyToInstall" xml:space="preserve">
+    <value>Siap dipasang</value>
+  </data>
+  <data name="ThemeOtherVersion" xml:space="preserve">
+    <value>Versi lain dari tema yang Anda miliki</value>
+  </data>
+  <data name="ThemeOlderVersion" xml:space="preserve">
+    <value>Lebih lama dari versi yang Anda miliki</value>
+  </data>
+  <data name="InstalledVersion" xml:space="preserve">
+    <value>Versi terpasang</value>
+  </data>
+  <data name="ThemeChanges" xml:space="preserve">
+    <value>Perubahan</value>
+  </data>
+  <data name="ThemeChanges012" xml:space="preserve">
+    <value>Layar: {0} · Templat: {1} · Warna dan ukuran: {2}</value>
+  </data>
+  <data name="InstallTheme" xml:space="preserve">
+    <value>Pasang</value>
+  </data>
+  <data name="ReplaceVersion0With1" xml:space="preserve">
+    <value>Ganti versi {0} dengan {1}</value>
+  </data>
+  <data name="Installing0" xml:space="preserve">
+    <value>Memasang {0}…</value>
+  </data>
+  <data name="ThemeInstalled0" xml:space="preserve">
+    <value>{0} terpasang</value>
+  </data>
+  <data name="ThemesChangedTryAgain" xml:space="preserve">
+    <value>Tema Anda berubah saat tema ini diperiksa. Impor lagi.</value>
+  </data>
+  <data name="ThemeNotInstalled" xml:space="preserve">
+    <value>Tidak dapat memasang tema. Pastikan ada ruang di drive lalu coba lagi.</value>
+  </data>
+  <data name="ThemeFellBackToast" xml:space="preserve">
+    <value>{0} gagal dimulai dengan benar dua kali berturut-turut, jadi {1} digunakan sekarang.</value>
+  </data>
+  <data name="ThemeCantBeUsedToast" xml:space="preserve">
+    <value>{0} tidak bisa digunakan, jadi Scarlett Default digunakan untuk sementara.</value>
+  </data>
+  <data name="ThemeNeedsNewerToast" xml:space="preserve">
+    <value>{0} memerlukan Scarlett versi lebih baru, jadi Scarlett Default digunakan untuk sementara.</value>
+  </data>
+  <data name="SafeModeTitle" xml:space="preserve">
+    <value>Scarlett dimulai dalam mode aman</value>
+  </data>
+  <data name="SafeModeBodyTheme" xml:space="preserve">
+    <value>Scarlett Default sedang digunakan. {0} masih terpasang dan dipilih.</value>
+  </data>
+  <data name="SafeModeBodyNoTheme" xml:space="preserve">
+    <value>Scarlett Default sedang digunakan, dan tidak ada tema lain yang dipilih.</value>
+  </data>
+  <data name="RecoveryResetTheme" xml:space="preserve">
+    <value>Atur ulang tema</value>
+  </data>
+  <data name="SafeModeResetDetail" xml:space="preserve">
+    <value>Gunakan Scarlett Default mulai sekarang. {0} tetap terpasang.</value>
+  </data>
+  <data name="SafeModeRemoveTheme" xml:space="preserve">
+    <value>Hapus tema</value>
+  </data>
+  <data name="SafeModeRemoveDetail" xml:space="preserve">
+    <value>Hapus {0} dan gunakan Scarlett Default.</value>
+  </data>
+  <data name="SafeModeRemoveConfirmBody" xml:space="preserve">
+    <value>Tindakan ini tidak bisa dibatalkan. Scarlett Default akan digunakan mulai sekarang.</value>
+  </data>
+  <data name="SafeModeContinue" xml:space="preserve">
+    <value>Lanjutkan dalam mode aman</value>
+  </data>
+  <data name="SafeModeContinueDetail" xml:space="preserve">
+    <value>Sampai Scarlett ditutup. Tidak ada yang diubah.</value>
+  </data>
+  <data name="SafeModeRestart" xml:space="preserve">
+    <value>Mulai ulang secara normal</value>
+  </data>
+  <data name="SafeModeRestartDetail" xml:space="preserve">
+    <value>Mulai Scarlett lagi dengan tema yang dipilih.</value>
+  </data>
+  <data name="ThemeResetDone" xml:space="preserve">
+    <value>Scarlett Default sedang digunakan.</value>
+  </data>
+  <data name="ThemeResetFailed" xml:space="preserve">
+    <value>Tidak dapat mengatur ulang tema. Coba lagi.</value>
+  </data>
+  <data name="ThemeRemovedToast" xml:space="preserve">
+    <value>{0} telah dihapus. Scarlett Default sedang digunakan.</value>
+  </data>
+  <data name="ThemeRemoveFailed" xml:space="preserve">
+    <value>Tidak dapat menghapus tema. Coba lagi.</value>
+  </data>
+  <data name="RecoveryTitle" xml:space="preserve">
+    <value>Pemulihan tema</value>
+  </data>
+  <data name="RecoveryBody" xml:space="preserve">
+    <value>Jika {0} tidak tampil atau berfungsi dengan benar, kembali ke Scarlett Default. Scarlett akan dimulai ulang, dan {0} tetap terpasang.</value>
+  </data>
+  <data name="RecoveryBodyNotDrawn" xml:space="preserve">
+    <value>{0} dipilih tetapi tidak bisa digunakan, jadi Scarlett Default yang ditampilkan. Atur ulang tema memilih Scarlett Default secara permanen.</value>
+  </data>
+  <data name="RecoveryBodyDefault" xml:space="preserve">
+    <value>Scarlett Default sedang digunakan, jadi tidak ada tema yang perlu diatur ulang.</value>
+  </data>
+  <data name="ThemeSelectedNotInUse" xml:space="preserve">
+    <value>Dipilih, tidak digunakan</value>
+  </data>
+  <data name="ThemeDidntStartTwice" xml:space="preserve">
+    <value>Gagal dimulai dengan benar dua kali berturut-turut</value>
+  </data>
+  <data name="RestartInSafeMode" xml:space="preserve">
+    <value>Mulai ulang dalam mode aman</value>
+  </data>
+  <data name="RestartInSafeModeDetail" xml:space="preserve">
+    <value>Mulai dengan Scarlett Default, untuk mengatur ulang atau menghapus tema</value>
+  </data>
+  <data name="RestartInSafeModeQuestion" xml:space="preserve">
+    <value>Mulai ulang Scarlett dalam mode aman?</value>
+  </data>
+  <data name="ThemeApplyWaitGame" xml:space="preserve">
+    <value>Tunggu hingga game dimulai, lalu terapkan tema.</value>
+  </data>
+  <data name="ThemeApplyCloseMenu" xml:space="preserve">
+    <value>Tutup menu di atas game, lalu terapkan tema.</value>
+  </data>
+  <data name="ThemeApplyWaitSwitch" xml:space="preserve">
+    <value>Tunggu hingga peralihan kontrol selesai, lalu terapkan tema.</value>
+  </data>
+  <data name="ThemeApplyWaitSignIn" xml:space="preserve">
+    <value>Selesaikan proses masuk, lalu terapkan tema.</value>
+  </data>
+  <data name="ThemeApplyNotNow" xml:space="preserve">
+    <value>Tema tidak dapat diterapkan sekarang. Coba lagi sebentar lagi.</value>
+  </data>
+  <data name="ThemeAppliedAfterRestart" xml:space="preserve">
+    <value>Scarlett dimulai ulang untuk menyelesaikan penerapan tema.</value>
+  </data>
+  <data name="RestartKeepsGames0" xml:space="preserve">
+    <value>{0} tidak ditutup: tetap berjalan, atau tetap dibekukan di Quick Resume, dan Anda dapat kembali ke sana setelah Scarlett dimulai lagi.</value>
+  </data>
+  <data name="GoBackToVersion0Of1InUse" xml:space="preserve">
+    <value>Kembali ke versi {0} dari {1}? Scarlett langsung beralih ke versi itu.</value>
+  </data>
+  <data name="RemoveThemeInUseLive01" xml:space="preserve">
+    <value>Hapus {0}? Ini tidak dapat dibatalkan. Scarlett langsung beralih ke {1}.</value>
+  </data>
+  <data name="BackgroundColor" xml:space="preserve">
+    <value>Latar belakang</value>
+  </data>
+  <data name="BackgroundColorDescription" xml:space="preserve">
+    <value>Warna di balik setiap layar serta warna panel dan kartu di atasnya. Setiap tema menyimpan latar belakang dan warna sorotannya sendiri; warna aksen sama di semua tema.</value>
+  </data>
+  <data name="BackgroundScarlett" xml:space="preserve">
+    <value>Gelap Scarlett</value>
+  </data>
+  <data name="BackgroundSlate" xml:space="preserve">
+    <value>Batu sabak</value>
+  </data>
+  <data name="BackgroundMidnight" xml:space="preserve">
+    <value>Tengah malam</value>
+  </data>
+  <data name="BackgroundPlum" xml:space="preserve">
+    <value>Ungu plum</value>
+  </data>
+  <data name="BackgroundForest" xml:space="preserve">
+    <value>Hutan</value>
+  </data>
+  <data name="BackgroundCocoa" xml:space="preserve">
+    <value>Kakao</value>
+  </data>
+  <data name="XboxAppOpened0Page" xml:space="preserve">
+    <value>Aplikasi Xbox membuka halaman {0}</value>
+    <comment>LaunchMonitor.cs — {0} is the game's name</comment>
+  </data>
+  <data name="XboxAppInsteadOfGame" xml:space="preserve">
+    <value>Xbox tidak memulai game itu sendiri dan malah membuka halamannya di aplikasi Xbox. Tampilkan untuk memulai game dari sana.</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
 </root>
