@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Text;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -168,6 +169,33 @@ namespace Scarlett.Tests
             Assert.Equal("Session Timer (example.session-timer 1.0.0): no problems.", PluginTool.Summary(check));
             Assert.True(check.Manifest!.Has(PluginPermissions.QuickAccessTab));
             Assert.Empty(check.Manifest.Network);
+        }
+
+        [Fact]
+        public void TheStepTwoSampleChecksClean()
+        {
+            var check = PluginTool.CheckFolder(SampleFolder("recently-played"));
+            Assert.Empty(check.Problems.Select(ThemeCheck.Line));
+            foreach (var permission in new[] { PluginPermissions.SettingsPage, PluginPermissions.GameAction, PluginPermissions.HomeShelf,
+                         PluginPermissions.LibraryCollection, PluginPermissions.LibraryRead })
+                Assert.True(check.Manifest!.Has(permission), permission);
+        }
+
+        [Fact]
+        public void APluginsCallsAreCheckedAgainstItsPermissions()
+        {
+            var manifest = PluginManifest.Parse(Encoding.UTF8.GetBytes(PluginPackageTests.Manifest(permissions: "[\"quickaccess.tab\", \"home.shelf\"]")),
+                new List<LayoutProblem>())!;
+            var problems = PluginTool.ApiUse("""
+                scarlett.home.addShelf({ id: 'a', title: 'A', games: [] });
+                scarlett.gameActions.add({ id: 'b', label: 'B', onRun: () => {} });
+                scarlett.events.on('game.started', () => {});
+                """, manifest);
+            Assert.All(problems, p => Assert.Equal(ProblemSeverity.Warning, p.Severity));
+            Assert.Equal(3, problems.Count);
+            Assert.Contains(problems, p => p.Message.Contains("scarlett.library.games()") || p.Message.Contains("the game.started event"));
+            Assert.Contains(problems, p => p.Message.Contains("scarlett.gameActions.add()") && p.Message.Contains("\"game.action\""));
+            Assert.Contains(problems, p => p.File == PluginManifest.FileName && p.Message.Contains("\"quickaccess.tab\""));
         }
 
         [Fact]

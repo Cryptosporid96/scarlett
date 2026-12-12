@@ -19,7 +19,11 @@ namespace Scarlett.Tests
     {
         public readonly ConcurrentQueue<string> Logs = new(), Toasts = new();
         public readonly ConcurrentQueue<PluginTabHead> Tabs = new();
-        public readonly ConcurrentQueue<IReadOnlyList<PluginRow>> RowSets = new();
+        public readonly ConcurrentQueue<IReadOnlyList<PluginRow>> RowSets = new(), PageRowSets = new();
+        public readonly ConcurrentQueue<PluginTabHead> Pages = new();
+        public readonly ConcurrentQueue<PluginActionHead> Actions = new();
+        public readonly ConcurrentQueue<PluginListHead> Lists = new();
+        public readonly ConcurrentQueue<(PluginListKind Kind, string Id, IReadOnlyList<string> Ids)> ListSets = new();
         public int Problems, TurnedOff;
 
         public void Log(string pluginId, string line) => Logs.Enqueue(line);
@@ -28,7 +32,16 @@ namespace Scarlett.Tests
 
         public void TabAdded(PluginRuntime runtime, PluginTabHead head) => Tabs.Enqueue(head);
 
-        public void Rows(string pluginId, string tabId, IReadOnlyList<PluginRow> rows) => RowSets.Enqueue(rows);
+        public void PageAdded(PluginRuntime runtime, PluginTabHead head) => Pages.Enqueue(head);
+
+        public void Rows(string pluginId, string tabId, IReadOnlyList<PluginRow> rows) =>
+            (tabId == PluginRuntime.PageId ? PageRowSets : RowSets).Enqueue(rows);
+
+        public void ActionAdded(PluginRuntime runtime, PluginActionHead head) => Actions.Enqueue(head);
+
+        public void ListAdded(PluginRuntime runtime, PluginListHead head) => Lists.Enqueue(head);
+
+        public void ListIds(string pluginId, PluginListKind kind, string listId, IReadOnlyList<string> ids) => ListSets.Enqueue((kind, listId, ids));
 
         public void Problem(PluginRuntime runtime, bool turnOff)
         {

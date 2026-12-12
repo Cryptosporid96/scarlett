@@ -8562,4 +8562,28 @@ Menu · M    Exibir · V</value>
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>O firmware não está mantendo o limite de {0} W: o dispositivo inteiro consumiu em média {1} W nos últimos 30 segundos.</value>
   </data>
+  <data name="PermissionLibraryRead" xml:space="preserve">
+    <value>Ver seus jogos e o tempo de jogo deles, e qual jogo inicia, termina, é suspenso ou retomado</value>
+    <comment>The library.read permission in words</comment>
+  </data>
+  <data name="PermissionSettingsPage" xml:space="preserve">
+    <value>Adicionar uma página própria às Configurações</value>
+    <comment>The settings.page permission in words</comment>
+  </data>
+  <data name="PermissionGameAction" xml:space="preserve">
+    <value>Adicionar ações às ≡ Opções de um jogo</value>
+    <comment>The game.action permission in words</comment>
+  </data>
+  <data name="PermissionHomeShelf" xml:space="preserve">
+    <value>Adicionar uma prateleira de jogos ao Início</value>
+    <comment>The home.shelf permission in words</comment>
+  </data>
+  <data name="PermissionLibraryCollection" xml:space="preserve">
+    <value>Adicionar coleções de jogos à biblioteca</value>
+    <comment>The library.collection permission in words</comment>
+  </data>
+  <data name="PluginOpenSettings" xml:space="preserve">
+    <value>Abrir configurações</value>
+    <comment>Settings → Extensions → a plugin: opens the page the plugin added to Settings</comment>
+  </data>
 </root>

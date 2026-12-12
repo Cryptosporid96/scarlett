@@ -33,8 +33,10 @@ namespace Scarlett.Plugins
 
     /// <summary>
     /// A plugin's tab in Quick access, as the menu holds it: its head, the rows it last had (null until the first come),
-    /// and the calls back to the plugin. Used on the UI thread only: the plugin's rows reach it through the host, posted
-    /// to the dispatcher. No XAML: linked into the tests.
+    /// and the calls back to the plugin. A plugin's Settings page is held the same way, with
+    /// <see cref="PluginRuntime.PageId"/> as its tab ID (<see cref="PluginPoints.SettingsPages"/>): the same rows, the
+    /// same calls. Used on the UI thread only: the plugin's rows reach it through the host, posted to the dispatcher. No
+    /// XAML: linked into the tests.
     /// </summary>
     internal sealed class QuickAccessTab
     {

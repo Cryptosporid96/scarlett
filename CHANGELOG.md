@@ -9,6 +9,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   bar moves along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way; a tap
   on a chevron moves one tab. Plugins can now add up to six tabs in all.
 
+- **Plugins can add more.** A plugin can now add a page of its own to Settings (opened from its entry in Settings →
+  Extensions → Plugins), rows to a game's ≡ Options, a shelf of games to Home, and collections to the Library, and
+  can read the library. Scarlett draws each one itself, and Home, the Library and ≡ Options never wait on a plugin. A
+  new sample, Recently Played, shows each.
+
 - **Scrolling under the search bar.** Scrolled, Game Pass's and the Store's shelves drew the games' names a little
   way into the search bar above them, and the Library's covers stopped at the right line while their glow went on up
   to the search bar. Names, covers and glows now all stop at the same line, in every theme; at the top of the page the
