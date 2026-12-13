@@ -367,7 +367,7 @@ namespace Scarlett.Tests
             var registry = new ContributionRegistry();
             HomeShelves.Register(registry);
             var recent = new List<Game> { _games[0] };
-            var home = new HomeViewModel(Array.Empty<Game>, () => recent, () => 10, () => QuickResumePlacement.Row, registry, _ => { }, _ => { }, () => { });
+            var home = new HomeViewModel(Array.Empty<Game>, () => recent, () => 10, () => QuickResumePlacement.Row, registry, _ => { }, _ => { }, _ => { }, () => { });
 
             Assert.True(PluginPoints.AddShelf(registry, List("example.plugin", PluginListKind.Shelf, "mine", Id(2), Id(1)), Resolve, place: 0));
             // A shelf with nothing in the library yet is left out.
