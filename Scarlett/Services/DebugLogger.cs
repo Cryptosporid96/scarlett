@@ -10,8 +10,8 @@ namespace Scarlett.Services
     /// Timestamped trace log, kept in every build so users can attach it to bug reports.
     /// Written to %LOCALAPPDATA%\Scarlett\LaunchTrace.log, which Windows redirects for the packaged app to
     /// %LOCALAPPDATA%\Packages\{family name}\LocalCache\Local\Scarlett\LaunchTrace.log
-    /// (Settings → About → Open log folder). At 1 MB the log moves to LaunchTrace.old.log and starts over,
-    /// so the two files never take more than about 2 MB.
+    /// (Settings → Updates and about → Recent log shows its last lines). At 1 MB the log moves to LaunchTrace.old.log and
+    /// starts over, so the two files never take more than about 2 MB.
     /// </summary>
     public static class DebugLogger
     {

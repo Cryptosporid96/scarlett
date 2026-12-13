@@ -55,7 +55,7 @@ ROG Ally to sleep with almost no battery drain.
   Home offers a choice of background, clock format and where suspended games appear. **Minimal UI** hides the
   source pill and shows the **Jump back in** heading only when it separates games in the same row as Quick Resume.
 - **Enhanced sleep and hibernate (ROG Ally; experimental on the Legion Go).** Windows standby keeps draining the
-  battery while the device sleeps. Turn on **Settings → Quick Resume → Enhanced sleep** and the power button
+  battery while the device sleeps. Turn on **Settings → Sleep → Enhanced sleep** and the power button
   suspends your games before the device sleeps, or keeps running downloads going with the screen dark and sleeps
   when they finish. After a one-time set-up (**Turn the screen off** under **Download mode**, one administrator
   approval), download mode switches the screen off completely; without it, it shows a black screen at the lowest
@@ -133,7 +133,7 @@ Controller settings. These are the devices Scarlett is developed and tested on.
 What is there, untested:
 
 - **Recognition.** Setup names the model and marks it experimental. All three models are also in setup's
-  device list and under **Settings → Device**, so you can pick yours if it isn't recognized. Picking a model
+  device list and under **Settings → System → Device profile**, so you can pick yours if it isn't recognized. Picking a model
   only changes what Scarlett shows: power limits and the Legion buttons need the device to be recognized.
 - **Per-game power limits**, with separate limits on battery and plugged in, from 7 W up to 30 W (Legion Go,
   Legion Go S) or 35 W (Legion Go 2). This needs Scarlett control, which stops Legion Space's background
@@ -172,7 +172,7 @@ What is there, untested:
   approval (none if Scarlett control already gave it), and only takes it after it has heard one press that Windows
   still handled. On the Legion Go 2 the sleep screen's hint points at the power button on the left. Before a game
   is frozen for sleep, the controller's gamepad is switched off in Windows and back on once the game has resumed,
-  which needs **Settings → Quick Resume → Controller reconnect after sleep → Gamepad only** (one more approval);
+  which needs **Settings → Sleep → Controller reconnect after sleep → Gamepad only** (one more approval);
   without it the controller stays on. Only the gamepad's own USB interface is switched: Legion L and R, the back
   buttons and the touchpad keep working. Known risks: the original Legion Go's BIOS N3CN42WW, since pulled, fixed a
   power button and Modern Standby problem, so units on N3CN40WW or older may still have it; and some Legion Go 2
@@ -221,12 +221,12 @@ device's own software. Their own setups are planned for a future update.
 
 ### Living-room PC
 
-- Choose **Living-room PC** in setup or under **Settings → Device → Device profile**. If Scarlett opens its Xbox mode setup screen, choose **Use as living-room PC**. Scarlett then opens directly in full screen when started from the Windows desktop.
+- Choose **Living-room PC** in setup or under **Settings → System → Device profile**. If Scarlett opens its Xbox mode setup screen, choose **Use as living-room PC**. Scarlett then opens directly in full screen when started from the Windows desktop.
 - Enable **Settings → System → Start Scarlett at sign-in** to open Scarlett automatically.
 - Press **View + Menu** together to open the in-game menu for a recognized game or get back to Home from an external window. On a keyboard, use **Ctrl + Shift + M** for the same shortcut and **Ctrl + Shift + H** to go straight to Home.
 - **Settings → In game → Menu button** switches that to a tap of the **Xbox button** instead. Holding the Xbox button is left to Windows.
 - While Scarlett is running it turns off the Windows shortcut on the menu button you chose, both under **Windows Settings → Gaming → Game Bar**: *Use View + Menu as Guide button in apps*, or *Allow your controller to open Game Bar* (**Win + G** still opens it). Scarlett puts the Windows setting back when it closes or when you change the menu button.
-- Scarlett sizes its screens to fit your display, including ultrawide monitors, whatever the resolution or Windows scaling. **Settings → System → Interface size** makes everything larger or smaller.
+- Scarlett sizes its screens to fit your display, including ultrawide monitors, whatever the resolution or Windows scaling. **Settings → Appearance → Interface size** makes everything larger or smaller.
 - Press **View** in Scarlett to open its menu, then **System → Quick Settings** to choose audio output and the launcher display, connect to Wi-Fi, or pair a Bluetooth device. Windows may ask for location permission or pairing confirmation.
 - The in-game **Display** tab changes the resolution or refresh rate on the display where the game is running. Unconfirmed changes revert after 15 seconds.
 - Windows manages the PC’s power settings. The in-game **Performance** tab provides the performance overlay controls.
@@ -247,7 +247,7 @@ to Epic adds your owned games, and Xbox uses the account signed in to the Xbox a
 
 ### Update
 
-Scarlett tells you when a new version is out (a message, and a dot on the Settings icon). Open **Settings → Updates**
+Scarlett tells you when a new version is out (a message, and a dot on the Settings icon). Open **Settings → Updates and about**
 and choose **Check for updates** to download and install it. To have Scarlett install new versions on its own, turn on
 **Install updates automatically** there: it updates when you're back on Home with no game running.
 Scarlett verifies the installer from GitHub and opens setup to update the app and widget in place.
@@ -255,8 +255,8 @@ You can also run the installer from a newer release directly.
 
 ### Uninstall
 
-If download mode turns the screen off on your device, remove that set-up first: **Settings → Quick Resume →
-Remove the screen-off set-up** (**Settings → Sleep** in the tile layout). Windows can't run Scarlett's clean-up
+If download mode turns the screen off on your device, remove that set-up first: **Settings → Sleep →
+Remove the screen-off set-up**. Windows can't run Scarlett's clean-up
 when the app is uninstalled, so otherwise a disabled virtual display driver, two scheduled tasks, a folder in
 Program Files and the driver signer's certificate among the trusted publishers stay behind. Then uninstall Scarlett
 from Windows Settings → **Apps → Installed apps**.
@@ -306,7 +306,7 @@ import the release certificate first if you have it).
 - If an installer **older than 0.1.3** fails at the **Scarlett** step with "invalid catalog" or `0x80073CF6`,
   download the [latest release](https://github.com/Eltarras/scarlett/releases/latest). If you need the older
   installer, turn on Developer Mode (Settings → System → For developers) and run setup again.
-- Use **Settings → About → Recent log** to read or copy the latest log entries. **Settings → Updates → Repair Scarlett** downloads the latest verified installer when a compatible release is available.
+- Use **Settings → Updates and about → Recent log** to read or copy the latest log entries. **Settings → Updates and about → Repair Scarlett** downloads the latest verified installer when a compatible release is available.
 - To switch back to the Xbox home screen, go to **Gaming → Xbox mode → Choose home app** in Windows Settings
   and select **Xbox**.
 - To leave Xbox mode, go to **Settings → System → Switch to desktop mode** in Scarlett (or the **System** tab of Quick

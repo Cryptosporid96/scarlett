@@ -201,7 +201,7 @@
   <data name="HomeOnly" xml:space="preserve"><value>Solo Inicio</value></data>
   <data name="HomeRowInSquareAndFixedSquare" xml:space="preserve"><value>Fila de Inicio en Cuadrado y Cuadrado fijo</value></data>
   <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve"><value>Cuánto hay que pulsar el gatillo</value></data>
-  <data name="HowGamesOnHomeLookCan" xml:space="preserve"><value>Cómo se ven los juegos en Inicio. Puedes cambiarlo más tarde en Ajustes → Inicio.</value></data>
+  <data name="HowGamesOnHomeLookCan" xml:space="preserve"><value>Cómo se ven los juegos en Inicio. Puedes cambiarlo más tarde en Ajustes → Apariencia.</value></data>
   <data name="HowItWorks" xml:space="preserve"><value>Cómo funciona</value></data>
   <data name="HowShouldQuickResumeWork" xml:space="preserve"><value>¿Cómo debe funcionar la Reanudación rápida?</value></data>
   <data name="HowShouldScarlettUpdate" xml:space="preserve"><value>¿Cómo debe actualizarse Scarlett?</value></data>
@@ -1003,7 +1003,7 @@
   <data name="Cpu" xml:space="preserve"><value>CPU</value></data>
   <data name="Gpu" xml:space="preserve"><value>GPU</value></data>
   <data name="Ram" xml:space="preserve"><value>RAM</value></data>
-  <data name="StandardGamepadLayoutChooseAHandheld" xml:space="preserve"><value>Disposición de mando estándar. Elige un modelo de portátil en los ajustes del dispositivo.</value></data>
+  <data name="StandardGamepadLayoutChooseAHandheld" xml:space="preserve"><value>Disposición de mando estándar. Elige un modelo de portátil en Ajustes → Sistema → Perfil del dispositivo.</value></data>
   <data name="AutoShowsAGamepadWhenOneIsConnected" xml:space="preserve"><value>Auto muestra un mando cuando hay uno conectado. Elige Integrado para seguir mostrando tu {0}.</value></data>
   <data name="StandardGamepad" xml:space="preserve"><value>Mando estándar</value></data>
   <data name="BuiltIn" xml:space="preserve"><value>Integrado</value></data>
@@ -1798,7 +1798,7 @@
   <data name="XboxHoldWindowsDescription" xml:space="preserve"><value>Hace lo que haría Windows: abre la Vista de tareas.</value></data>
   <data name="QuickAccessReplacesGameBar" xml:space="preserve"><value>Abrir Quick access en lugar de Game Bar</value></data>
   <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve"><value>Los botones configurados para abrir Game Bar o el widget de Command Center abren Quick access, la barra lateral de Scarlett sobre el juego. Tus ajustes de botones no cambian: desactívalo para volver. En una pantalla táctil, deslizar desde el borde izquierdo también abre Quick access.</value></data>
-  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve"><value>{0}: sigue con Windows y abre Game Bar hasta que se configure el controlador que lo oculta de Windows. Pronto se podrá configurar desde Scarlett.</value></data>
+  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve"><value>{0}: sigue con Windows y abre Game Bar hasta que se configure el controlador que lo oculta de Windows.</value></data>
   <data name="DeviceButtons" xml:space="preserve"><value>Botones del dispositivo</value></data>
   <data name="DevicePress" xml:space="preserve"><value>Pulsar</value></data>
   <data name="DeviceHold" xml:space="preserve"><value>Mantener</value></data>
@@ -1883,8 +1883,8 @@
   <data name="SwatchPink" xml:space="preserve"><value>Rosa</value></data>
   <data name="SwatchRed" xml:space="preserve"><value>Rojo</value></data>
   <data name="SwatchOrange" xml:space="preserve"><value>Naranja</value></data>
-  <data name="UpdateColorsBody" xml:space="preserve"><value>Scarlett ahora usa los mismos colores que Windows y la experiencia a pantalla completa de Xbox. Elige el color de énfasis y el resaltado alrededor de lo que el mando tiene seleccionado. Ambos están también en Ajustes → Sistema → Colores.</value></data>
-  <data name="SetupColorsBody" xml:space="preserve"><value>Elige el color de énfasis de Scarlett y el resaltado alrededor de lo que el mando tiene seleccionado. Ambos están también en Ajustes → Sistema → Colores.</value></data>
+  <data name="UpdateColorsBody" xml:space="preserve"><value>Scarlett ahora usa los mismos colores que Windows y la experiencia a pantalla completa de Xbox. Elige el color de énfasis y el resaltado alrededor de lo que el mando tiene seleccionado. Ambos están también en Ajustes → Apariencia → Colores.</value></data>
+  <data name="SetupColorsBody" xml:space="preserve"><value>Elige el color de énfasis de Scarlett y el resaltado alrededor de lo que el mando tiene seleccionado. Ambos están también en Ajustes → Apariencia → Colores.</value></data>
   <data name="ColorsAccentDetail" xml:space="preserve"><value>Interruptores, barras de progreso y el juego en ejecución.</value></data>
   <data name="ColorsHint" xml:space="preserve"><value>Izquierda / Derecha  Cambiar   ·   Cada color se ve al instante.</value></data>
   <data name="ChangeProgram" xml:space="preserve"><value>Cambiar programa</value></data>
@@ -2518,6 +2518,34 @@
     <value>Pulsa el botón de encendido y espera 10 segundos. Solo esta vez, tu Legion Go entra en reposo como en Windows. Después vuelve a pulsarlo para despertarla y Scarlett terminará la configuración aquí.</value>
   </data>
   <data name="Extensions" xml:space="preserve"><value>Extensiones</value></data>
+  <data name="Appearance" xml:space="preserve">
+    <value>Apariencia</value>
+    <comment>AppearanceSettingsRows.cs, FeatureSteps.cs — Settings category name: the themes, colours, the look of Home, the interface size and the layouts</comment>
+  </data>
+  <data name="TileStyle" xml:space="preserve">
+    <value>Estilo de los mosaicos</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance → Home: wide, square or portrait tiles on Home</comment>
+  </data>
+  <data name="LayoutAndSize" xml:space="preserve">
+    <value>Disposición y tamaño</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance: section heading over Interface size, Settings layout and Menu layout</comment>
+  </data>
+  <data name="OfficialThemeCantBeRemoved" xml:space="preserve">
+    <value>Viene con Scarlett, así que no se puede quitar.</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: on the page of a theme that comes with Scarlett, in place of Remove</comment>
+  </data>
+  <data name="PluginsOn0" xml:space="preserve">
+    <value>{0} activados</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category; {0} is how many plugins are on</comment>
+  </data>
+  <data name="NoPlugins" xml:space="preserve">
+    <value>Ninguno</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category with no plugin installed</comment>
+  </data>
+  <data name="Plugins" xml:space="preserve">
+    <value>Plugins</value>
+    <comment>ExtensionsSettingsRows.Plugins.cs — Settings category name, and the title of a plugin's page</comment>
+  </data>
   <data name="ThemeInUse0" xml:space="preserve"><value>Tema: {0}</value></data>
   <data name="Themes" xml:space="preserve"><value>Temas</value></data>
   <data name="ThemeColorChoice" xml:space="preserve"><value>Tema</value></data>
@@ -2775,6 +2803,38 @@
   </data>
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>El firmware no mantiene el límite de {0} W: todo el dispositivo consumió {1} W de media en los últimos 30 segundos.</value>
+  </data>
+  <data name="GameDetailsAndArt" xml:space="preserve">
+    <value>Detalles e imágenes de los juegos</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: section heading over LaunchBox metadata and the SteamGridDB key (was "Metadata")</comment>
+  </data>
+  <data name="SteamGridDBKeyInAccountsDescription" xml:space="preserve">
+    <value>Opcional. Añade portadas, banners y logotipos de la comunidad a las imágenes de las tiendas. La clave está en Cuentas, con las demás claves de API; esto te lleva allí.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Game details and art: under the SteamGridDB API key row, which opens Settings → Accounts → API keys</comment>
+  </data>
+  <data name="LanguageAndSound" xml:space="preserve">
+    <value>Idioma y sonido</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over Language and Navigation sounds</comment>
+  </data>
+  <data name="StartUp" xml:space="preserve">
+    <value>Arranque</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over starting at sign-in, Scarlett is the home app and Launcher display</comment>
+  </data>
+  <data name="Lights" xml:space="preserve">
+    <value>Luces</value>
+    <comment>StickLightingSettingsRows.cs, SystemSettingsRows.cs — Settings → System: section heading over stick lighting, the Xbox button light and the power button light</comment>
+  </data>
+  <data name="Troubleshooting" xml:space="preserve">
+    <value>Solución de problemas</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about: section heading over Recent log and Repair Scarlett</comment>
+  </data>
+  <data name="RecentLogDescription" xml:space="preserve">
+    <value>Las últimas entradas del registro de Scarlett, las más recientes primero, para copiarlas en un informe de error.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Recent log</comment>
+  </data>
+  <data name="RepairScarlettDescription" xml:space="preserve">
+    <value>Descarga el último instalador verificado y vuelve a instalar Scarlett. El instalador pregunta antes de reemplazar archivos.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
   </data>
   <data name="ArrangeTabs" xml:space="preserve">
     <value>Ordenar pestañas</value>

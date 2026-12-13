@@ -29,7 +29,7 @@ namespace Scarlett.Tests
             Picks = new Dictionary<string, string> { [ShellTabs.Home] = "steam:504230", [ShellTabs.Store] = "store:9NBLGGH4R315" },
             Library = new LibraryState("installed", "Name", "Steam", "cel"),
             Overlays = { new OverlayState(Overlays.GamePage, "Celeste", "steam:504230"), new OverlayState(Overlays.MediaViewer, Index: 2) },
-            Settings = new SettingsState("extensions", "themes", true, new Dictionary<string, string> { ["extensions"] = "themes" }, "com.example.midnight"),
+            Settings = new SettingsState("appearance", "Midnight", true, new Dictionary<string, string> { ["appearance"] = "Midnight" }, "com.example.midnight"),
         };
 
         private static void AssertSame(ShellState expected, ShellState? actual)

@@ -18,7 +18,7 @@ namespace Scarlett.Services
         LampArray,
     }
 
-    /// <summary>How the user wants the lights of a Dynamic Lighting controller set (Settings → Stick lighting → Set the lights).</summary>
+    /// <summary>How the user wants the lights of a Dynamic Lighting controller set (Settings → System → Lights → Set the lights).</summary>
     internal enum StickLightingMode
     {
         /// <summary>

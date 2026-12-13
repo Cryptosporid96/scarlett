@@ -8,7 +8,7 @@ using Windows.UI.ViewManagement;
 namespace Scarlett.Theming
 {
     /// <summary>
-    /// The accent, highlight and background choices (Settings → System → Colors, and the Colors page of the update screen
+    /// The accent, highlight and background choices (Settings → Appearance → Colors, and the Colors page of the update screen
     /// and setup): the accent one pick for every theme, the highlight and background each theme's own
     /// (<see cref="ThemeColorPicks"/>). Applies the saved ones at launch, follows Windows' accent while that is the choice,
     /// and saves new ones, the highlight and background for the theme in use. Every change of the accent or the highlight
@@ -79,7 +79,7 @@ namespace Scarlett.Theming
             DebugLogger.Log($"[Appearance] {ActiveTheme.InUseId}: background {background}");
         }
 
-        /// <summary>Whether the theme in use sets an accent: Settings → System → Accent colour then offers a Theme entry (<see cref="ThemeColorChoice"/>).</summary>
+        /// <summary>Whether the theme in use sets an accent: Settings → Appearance → Accent colour then offers a Theme entry (<see cref="ThemeColorChoice"/>).</summary>
         internal static bool ThemeGivesAccent => _themeAccent != null;
 
         /// <summary>Whether the theme in use sets the highlight (<c>focusRing</c>): Highlight colour then offers a Theme entry.</summary>
