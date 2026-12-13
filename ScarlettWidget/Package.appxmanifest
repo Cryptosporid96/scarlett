@@ -6,7 +6,7 @@
   xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   IgnorableNamespaces="uap uap3 mp">
 
-  <Identity Name="ScarlettWidget" Publisher="CN=ScarlettDev" Version="0.2.6.0" />
+  <Identity Name="ScarlettWidget" Publisher="CN=ScarlettDev" Version="0.2.7.0" />
   <mp:PhoneIdentity PhoneProductId="6c1f0a52-8f2e-4a3b-9d71-2b5e8c4f1a90" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
