@@ -131,10 +131,11 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// Tears this page down before a new one takes its place: the controller stopped first (two pages listening would
-        /// double every press), panels, the tour, the toast and the recovery panel closed, the loading screen's and the
-        /// menu's own windows closed, then every subscription, timer and static callback the page and its screens hold
-        /// released through <see cref="Lifetime"/>, every rendered layout disposed, and Scarlett's own contributions taken
-        /// out of the session's registry so the next page registers them again. Returns how many releases failed.
+        /// double every press), panels, the tour, the toast, the recovery panel and the theme preview's screens closed,
+        /// the loading screen's and the menu's own windows closed, then every subscription, timer and static callback the
+        /// page and its screens hold released through <see cref="Lifetime"/>, every rendered layout disposed, and
+        /// Scarlett's own contributions taken out of the session's registry so the next page registers them again.
+        /// Returns how many releases failed.
         /// </summary>
         internal int TearDown()
         {
@@ -142,8 +143,12 @@ namespace Scarlett.Pages
             _input.Pressed -= OnPad;
             _input.RecoveryHeld -= OpenRecoveryPanel;
             _input.RecoveryHoldAllowed = null;
+            _input.ViewReleasedAlone -= OnViewAlone;
             _input.Dispose();
             _recoveryCard?.Close();
+            _previewDialog?.Close();
+            _keepPrompt?.Close();
+            _previewBar?.Hide();
             _notice.Hide();
             // A trailer playing in the media viewer stops with it; the page itself goes with the old view.
             if (_gamePage.Viewer.IsOpen) _gamePage.Viewer.Close();

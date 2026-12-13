@@ -23,11 +23,15 @@ namespace Scarlett.Pages
 
         private RecoveryCard Recovery => _recoveryCard ??= new RecoveryCard(Root);
 
-        /// <summary>The constructor, once the controller reader is made: the hold that opens the recovery panel.</summary>
+        /// <summary>
+        /// The constructor, once the controller reader is made: the hold that opens the recovery panel, and the theme
+        /// preview's own input and bar (ShellPage.Preview.cs).
+        /// </summary>
         private void InitRecovery()
         {
             _input.RecoveryHoldAllowed = RecoveryHoldAllowed;
             _input.RecoveryHeld += OpenRecoveryPanel;
+            InitPreview();
         }
 
         /// <summary>
@@ -70,10 +74,14 @@ namespace Scarlett.Pages
             };
         }
 
-        /// <summary>A press while safe mode's page or the recovery panel is up: theirs, and nothing behind them gets it.</summary>
+        /// <summary>
+        /// A press while safe mode's page or the recovery panel is up: theirs, and nothing behind them gets it. Below them,
+        /// Scarlett's other own screens: the Keep theme prompt and the theme preview's dialog, and View during a preview
+        /// (<see cref="PreviewInput"/>).
+        /// </summary>
         private bool RecoveryInput(PadButton b)
         {
-            if (_recoveryCard is not { IsOpen: true } card) return false;
+            if (_recoveryCard is not { IsOpen: true } card) return PreviewInput(b);
             card.Press(b);
             return true;
         }
@@ -181,6 +189,9 @@ namespace Scarlett.Pages
                         return;
                     }
                     Recovery.Close();
+                    // A theme preview or a Keep theme prompt up ends: Scarlett Default is selected, which the prompt's
+                    // pending entry gave way to in the same write.
+                    Surfaces.Themes.ThemeChange.Abandon?.Invoke();
                     // Scarlett Default is drawn already when the theme in use is it: nothing to build again.
                     if (inUse == ThemeLoader.DefaultId) ShowToast(L10n.Get("ThemeResetDone"));
                     else if (((IShellHost)this).ApplyTheme(ThemeLoader.DefaultId) is { } why) ShowToast(why, NoticeKind.Error);

@@ -3,6 +3,7 @@ using Scarlett.Extensions;
 using Scarlett.Layout;
 using Scarlett.Plugins;
 using Scarlett.Services;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -16,16 +17,19 @@ namespace Scarlett.Surfaces
     /// The themes and the plugins (docs/theme-packages.md, section 2). Settings → Appearance → Themes, the first group of
     /// Appearance (<see cref="AppearanceSettingsRows"/> has the rest): every theme (the official ones first, then the
     /// imported ones by name, the one in use marked), Import a theme and, while another theme is in use, Reset theme. A
-    /// theme's row opens its page: what it is, Apply, Go back to version and Remove (or why an official one can't be
-    /// removed), and its problems. Importing goes through the add-game file browser, so it works with a controller. Every
-    /// change goes through the one theme store (<see cref="ActiveTheme.Store"/>). Apply builds the shell again in the
-    /// theme. Settings → Plugins, its own category, is ExtensionsSettingsRows.Plugins.cs.
+    /// theme's row opens its page: what it is, Preview, Apply, Go back to version and Remove (or why an official one
+    /// can't be removed), and its problems. Importing goes through the add-game file browser, so it works with a
+    /// controller. Every change goes through the one theme store (<see cref="ActiveTheme.Store"/>). Preview shows the
+    /// whole launcher in the theme without applying it (<see cref="ThemePreview"/>); Apply and Reset theme build the
+    /// shell again in the theme and ask "Keep it?" (<see cref="ThemeChange.Propose"/>). While a preview is on, what
+    /// changes the themes or the plugins is held back. Settings → Plugins, its own category, is
+    /// ExtensionsSettingsRows.Plugins.cs.
     /// </summary>
     internal sealed partial class ExtensionsSettingsRows : SettingsRowsBase
     {
         private const string ThemeFileExtension = ".scarlett-theme";
         private const string GlyphTheme = "", GlyphImport = "", GlyphReset = "", GlyphApply = "",
-            GlyphGoBack = "", GlyphRemove = "", GlyphError = "", GlyphWarning = "", GlyphInfo = "";
+            GlyphGoBack = "", GlyphRemove = "", GlyphPreview = "\uE890", GlyphError = "", GlyphWarning = "", GlyphInfo = "";
 
         /// <summary>The file browser that adding games uses.</summary>
         private readonly AddGamePanels _files;
@@ -115,7 +119,11 @@ namespace Scarlett.Surfaces
                 rows.Add(new PadRow
                 {
                     Label = L10n.Get("ResetTheme"), Glyph = GlyphReset, Detail = L10n.Format("ResetThemeDescription0", scarlettDefault.Name),
-                    Invoke = () => AskToApply(scarlettDefault),
+                    Invoke = () =>
+                    {
+                        if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                        AskToApply(scarlettDefault);
+                    },
                 });
             return rows.ToArray();
         }
@@ -140,10 +148,16 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>Why a theme can't be applied, or null when it can.</summary>
-        private static string? HealthText(ThemeEntry entry) => entry.Health switch
+        private static string? HealthText(ThemeEntry entry) => HealthText(entry.Health, entry.Errors);
+
+        /// <summary>
+        /// Why a theme in this health, with this many errors, can't be applied, or null when it can: what its row says, and
+        /// what Preview and Apply say when the theme turns out unusable as they load it.
+        /// </summary>
+        internal static string? HealthText(ThemeHealth health, int errors) => health switch
         {
             ThemeHealth.NeedsNewerScarlett => L10n.Get("NeedsANewerScarlett"),
-            ThemeHealth.CantBeUsed => entry.Errors == 1 ? L10n.Get("CantBeUsedOneProblem") : L10n.Format("CantBeUsed0Problems", entry.Errors),
+            ThemeHealth.CantBeUsed => errors == 1 ? L10n.Get("CantBeUsedOneProblem") : L10n.Format("CantBeUsed0Problems", errors),
             _ => null,
         };
 
@@ -167,9 +181,16 @@ namespace Scarlett.Surfaces
         /// <summary>Opens the page of the theme with this ID inside the open Settings (a rebuilt shell putting it back).</summary>
         internal void ShowThemePage(string id) => OpenThemePage(id);
 
+        /// <summary>The selection changed under the theme's page showing (Keep on the Keep theme prompt): its rows again, and the list's.</summary>
+        internal void RefreshThemePage()
+        {
+            if (_themePage is { } shown && ThemePageShowing != null && EntryOf(shown.Id) is { } entry) FillThemePage(shown.Page, entry);
+            Settings.Rebuild();
+        }
+
         /// <summary>
-        /// A theme's page: its version, maker and publisher, whether it can be used, then Apply, Go back to version and
-        /// Remove where they apply, then its problems, errors first.
+        /// A theme's page: its version, maker and publisher, whether it can be used, then Preview and Apply (for a theme
+        /// that isn't the one in use), Go back to version and Remove where they apply, then its problems, errors first.
         /// </summary>
         private void FillThemePage(PadPanel page, ThemeEntry entry)
         {
@@ -186,20 +207,45 @@ namespace Scarlett.Surfaces
                     Value = () => HealthText(entry) ?? L10n.Get("InUse") });
 
             if (!entry.InUse)
+            {
+                rows.Add(new()
+                {
+                    Label = L10n.Get("PreviewTheme"), Glyph = GlyphPreview, Detail = L10n.Get("PreviewThemeDescription"),
+                    Blocked = () => HealthText(entry),
+                    Invoke = () => Preview(entry),
+                });
                 rows.Add(new()
                 {
                     Label = L10n.Get("ApplyTheme"), Glyph = GlyphApply,
                     Blocked = () => HealthText(entry),
-                    Invoke = () => AskToApply(entry),
+                    Invoke = () =>
+                    {
+                        // During a preview the dialog's Apply is the way: this one would change the theme under it.
+                        if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                        AskToApply(entry);
+                    },
                 });
+            }
             if (entry.CanGoBack)
                 rows.Add(new()
                 {
                     Label = L10n.Format("GoBackToVersion0", entry.Listing.PreviousVersion!), Glyph = GlyphGoBack,
-                    Invoke = () => AskToGoBack(entry, page),
+                    Invoke = () =>
+                    {
+                        if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                        AskToGoBack(entry, page);
+                    },
                 });
             if (entry.CanRemove)
-                rows.Add(new() { Label = L10n.Get("Remove"), Glyph = GlyphRemove, Invoke = () => AskToRemove(entry, page) });
+                rows.Add(new()
+                {
+                    Label = L10n.Get("Remove"), Glyph = GlyphRemove,
+                    Invoke = () =>
+                    {
+                        if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                        AskToRemove(entry, page);
+                    },
+                });
             else
                 rows.Add(new() { Label = L10n.Get("OfficialThemeCantBeRemoved"), Glyph = GlyphInfo, Fact = true });
 
@@ -224,12 +270,29 @@ namespace Scarlett.Surfaces
             if (more > 0) rows.Add(new() { Label = L10n.Format("AndMoreProblems0", more), Glyph = "", Fact = true });
         }
 
-        // ── Apply, go back, remove ───────────────────────────────────────────
+        // ── Preview, apply, go back, remove ──────────────────────────────────
 
         /// <summary>
-        /// Apply and Reset theme: selects the theme and builds the shell again in it at once (decision 1), without
-        /// restarting. When the shell can't be built again now (a game starting, the menu over a game...) nothing is
-        /// selected and a toast says why. Step 8 adds the Keep theme prompt after it.
+        /// Preview: the whole launcher in the theme, on Home, without applying it (docs/theme-packages.md, section 4).
+        /// When it can't start (the shell can't be built again now, or the theme turns out unusable as it is loaded) nothing
+        /// changes on screen and a toast says why.
+        /// </summary>
+        private void Preview(ThemeEntry entry)
+        {
+            if (entry.Health != ThemeHealth.Fine)
+            {
+                Host.ShowToast(HealthText(entry) ?? L10n.Get("ThemeNotApplied"), NoticeKind.Error);
+                return;
+            }
+            if (ThemePreview.Start(entry.Id) is { } why) Host.ShowToast(why, NoticeKind.Error);
+        }
+
+        /// <summary>
+        /// Apply and Reset theme: notes the theme as pending, builds the shell again in it at once (decision 1), without
+        /// restarting, and asks "Keep it?" (docs/theme-packages.md, section 5); only Keep selects it. Its highlight and
+        /// background picks are its own (decision 3, ThemeColorPicks), the accent pick one for every theme. When the shell
+        /// can't be built again now (a game starting, the menu over a game...) or the theme turns out unusable, nothing is
+        /// written and a toast says why.
         /// </summary>
         private void AskToApply(ThemeEntry entry)
         {
@@ -238,19 +301,7 @@ namespace Scarlett.Surfaces
                 Host.ShowToast(HealthText(entry) ?? L10n.Get("ThemeNotApplied"), NoticeKind.Error);
                 return;
             }
-            if (Host.ApplyTheme(entry.Id, () => Select(entry)) is { } why) Host.ShowToast(why, NoticeKind.Error);
-        }
-
-        /// <summary>
-        /// Selects the theme: null, or why it couldn't be. Its highlight and background picks are its own (decision 3,
-        /// ThemeColorPicks): the shell built in it shows them, or its own colours where it gives them and the player
-        /// picked none. The accent pick is one for every theme and stays as it is.
-        /// </summary>
-        private static string? Select(ThemeEntry entry)
-        {
-            if (Store.Select(entry.Id) != StoreResult.Done) return L10n.Get("ThemeNotApplied");
-            DebugLogger.Log($"[Themes] {entry.Id} selected; building the shell again in it");
-            return null;
+            if (ThemeChange.Propose(entry.Id) is { } why) Host.ShowToast(why, NoticeKind.Error);
         }
 
         /// <summary>Asks, then makes the kept previous version current again; for the theme in use Scarlett restarts in it.</summary>
@@ -327,6 +378,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         internal void ImportFile(string path)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             if (path.EndsWith(PluginPackage.Extension, StringComparison.OrdinalIgnoreCase)) CheckPluginFile(path, browser: null);
             else CheckFile(path, browser: null);
         }
@@ -334,6 +386,7 @@ namespace Scarlett.Surfaces
         /// <summary>The file browser, filtered to theme files and opening in Downloads.</summary>
         private void Import()
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
             _files.BrowseForFile(L10n.Get("ImportATheme"), L10n.Get("ChooseAThemeFile"),
                 path => path.EndsWith(ThemeFileExtension, StringComparison.OrdinalIgnoreCase),
@@ -433,7 +486,7 @@ namespace Scarlett.Surfaces
         /// <summary>Installs a checked archive away from the UI thread, then offers to apply the theme.</summary>
         private async void Install(ImportPlan plan, string name, PadPanel page, PadPanel? browser)
         {
-            if (_busy) return;
+            if (_busy || ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             _busy = true;
             Host.ShowToast(L10n.Format("Installing0", name), NoticeKind.Working);
             StoreResult result;
@@ -474,10 +527,20 @@ namespace Scarlett.Surfaces
             Settings.Rebuild();
             if (Settings.Active == null || EntryOf(id) is not { } entry) return;
 
-            // Installed: Apply (or, for a new version of the theme in use, a restart into it) or Later.
+            // Installed: Preview, Apply or Later (or, for a new version of the theme in use, a restart into it or Later).
             var rows = new List<PadRow>
             {
                 new() { Label = L10n.Format("ThemeInstalled0", entry.Name), Glyph = GlyphApply, Fact = true },
+            };
+            if (!entry.InUse)
+                rows.Add(new()
+                {
+                    Label = L10n.Get("PreviewTheme"), Glyph = GlyphPreview, Detail = L10n.Get("PreviewThemeDescription"),
+                    Blocked = () => HealthText(entry),
+                    Invoke = () => Preview(entry),
+                });
+            rows.AddRange(new PadRow[]
+            {
                 new()
                 {
                     Label = L10n.Get(entry.InUse ? "RestartNow" : "ApplyTheme"), Glyph = GlyphApply,
@@ -497,7 +560,7 @@ namespace Scarlett.Surfaces
                         browser?.Back?.Invoke();
                     },
                 },
-            };
+            });
             page.List.SetRows(rows, 1);
         }
     }

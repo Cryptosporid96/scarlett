@@ -7016,4 +7016,64 @@ Menu · M    View · V</value>
     <value>Non durante l'anteprima di un tema.</value>
     <comment>ThemePreview — notification when an action (a launch, a setting, a power change...) is held back while a theme is previewed</comment>
   </data>
+  <data name="PreviewTheme" xml:space="preserve">
+    <value>Anteprima</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme's page (and after installing one), shows the whole launcher in the theme without applying it</comment>
+  </data>
+  <data name="PreviewThemeDescription" xml:space="preserve">
+    <value>Guarda tutto il launcher con questo tema prima di applicarlo</value>
+    <comment>ExtensionsSettingsRows.cs — the line under Preview on a theme's page</comment>
+  </data>
+  <data name="PreviewingTheme0" xml:space="preserve">
+    <value>Anteprima di {0}</value>
+    <comment>PreviewBar / PreviewDialog — the theme preview's bar along the top edge, and its dialog's title; {0} is the theme's name</comment>
+  </data>
+  <data name="PreviewBarHint" xml:space="preserve">
+    <value>View: applica o esci</value>
+    <comment>PreviewBar — the right end of the theme preview's bar: pressing View opens a dialog to apply the theme or leave the preview</comment>
+  </data>
+  <data name="PreviewDialogBody" xml:space="preserve">
+    <value>Guardati intorno quanto vuoi. Non cambia nulla finché non lo applichi.</value>
+    <comment>PreviewDialog — the theme preview's dialog (View during a preview), under its title</comment>
+  </data>
+  <data name="PreviewApplyDetail" xml:space="preserve">
+    <value>Usa questo tema. Potrai ancora tornare indietro.</value>
+    <comment>PreviewDialog — the line under Apply in the theme preview's dialog; a 'Keep this theme?' prompt follows</comment>
+  </data>
+  <data name="PreviewKeepLooking" xml:space="preserve">
+    <value>Continua a guardare</value>
+    <comment>PreviewDialog — closes the theme preview's dialog and goes on previewing</comment>
+  </data>
+  <data name="PreviewLeave" xml:space="preserve">
+    <value>Esci</value>
+    <comment>PreviewDialog — ends the theme preview</comment>
+  </data>
+  <data name="PreviewLeaveDetail" xml:space="preserve">
+    <value>Torna al tema che usi ora</value>
+    <comment>PreviewDialog — the line under Leave: the launcher goes back to the theme in use, on the theme's page in Settings</comment>
+  </data>
+  <data name="KeepTheme0" xml:space="preserve">
+    <value>Mantenere {0}?</value>
+    <comment>KeepThemePrompt — the prompt after applying a theme; {0} is the theme's name</comment>
+  </data>
+  <data name="GoingBackIn0" xml:space="preserve">
+    <value>Si torna indietro tra {0} s</value>
+    <comment>KeepThemePrompt — the countdown under the prompt's title; {0} is the seconds left (15 down to 1)</comment>
+  </data>
+  <data name="KeepThemeKeep" xml:space="preserve">
+    <value>Mantieni</value>
+    <comment>KeepThemePrompt — keeps the theme just applied</comment>
+  </data>
+  <data name="KeepThemeGoBack" xml:space="preserve">
+    <value>Torna indietro</value>
+    <comment>KeepThemePrompt — goes back to the theme used before</comment>
+  </data>
+  <data name="ThemeKept0" xml:space="preserve">
+    <value>{0} è ora il tuo tema.</value>
+    <comment>MainWindow.Preview.cs — notification after Keep on the Keep theme prompt; {0} is the theme's name</comment>
+  </data>
+  <data name="WentBackToTheme0" xml:space="preserve">
+    <value>Tornato a {0}.</value>
+    <comment>MainWindow.Preview.cs — notification when the Keep theme prompt's countdown ran out; {0} is the name of the theme gone back to</comment>
+  </data>
 </root>

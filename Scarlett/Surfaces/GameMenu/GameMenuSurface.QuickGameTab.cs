@@ -6,6 +6,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -810,7 +811,7 @@ namespace Scarlett.Surfaces
         private void QuickSwitchToRunning(string key)
         {
             if (!_menuOpen || !_menuCard || LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(x => x.Key == key) is not { } next) return;
-            if (!SuspendMenuGameForSwitch()) return;
+            if (ThemePreview.Holds(PreviewGate.Resume) || !SuspendMenuGameForSwitch()) return;
             var window = GameSession.MainWindow(next);
             if (!OpenNowRules.SwitchTo(window != IntPtr.Zero))
             {
@@ -834,6 +835,7 @@ namespace Scarlett.Surfaces
         private void QuickStartRecent(string key)
         {
             if (!_menuOpen || !_menuCard || LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(x => x.Key == key) is not { } next) return;
+            if (ThemePreview.Holds(PreviewGate.Launch)) return;
             // The loading screen is Scarlett's: in desktop mode, Back to Scarlett first, and the game starts there.
             if (BackToScarlettFirst(DesktopCardAction.StartRecent, () => _host.StartGame(next))) return;
             if (!SuspendMenuGameForSwitch()) return;

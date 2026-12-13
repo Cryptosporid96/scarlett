@@ -86,6 +86,8 @@ namespace Scarlett
             _session.CanRebuild = CanRebuildShell;
             _session.Rebuild = RebuildShell;
             _session.RebuildRepeatedly = RebuildRepeatedlyAsync;
+            // The theme preview and the Keep theme prompt (MainWindow.Preview.cs).
+            InitThemePreview();
             // A rebuild that failed and restarted Scarlett left where the player was: put back once the shell is up.
             _session.RestoreAtStart = TakeSavedShellState();
             PointerHider.Init(DispatcherQueue);
@@ -1194,6 +1196,11 @@ namespace Scarlett
         private void RunHoldAction(string action)
         {
             action = DeviceButtons.EffectiveAction(action, ControllerMap.QuickAccessReplacesGameBar);
+            // A theme preview holds back what leaves Scarlett or changes how the controller works (Task View, Game Bar,
+            // Task Manager, desktop controls); a screenshot, a recording, the touch keyboard, sleep and Quick access go on.
+            if (action is HoldShortcuts.TaskView or HoldShortcuts.GameBar or HoldShortcuts.TaskManager or HoldShortcuts.DesktopControls
+                && Surfaces.Themes.ThemePreview.Holds(Surfaces.Themes.PreviewGate.LeaveScarlett))
+                return;
             if (action == HoldShortcuts.QuickMenu)
             {
                 RunQuickMenuAction("action");
@@ -1782,7 +1789,8 @@ namespace Scarlett
 
         private async void OpenGameMenu(Game game, IntPtr hwnd, bool preferKeyboard)
         {
-            if (_menuOpening) return;
+            // A theme preview opens no menu over a game: nothing is paused, copied or moved (docs/theme-packages.md, section 4).
+            if (_menuOpening || Surfaces.Themes.ThemePreview.Holds(Surfaces.Themes.PreviewGate.GameMenu)) return;
             _menuOpening = true;
             bool paused = false;
             bool allowFreeze = false;

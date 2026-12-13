@@ -5,6 +5,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -19,6 +20,8 @@ namespace Scarlett.Surfaces
     {
         private void OpenArtMenu(Game g)
         {
+            // Every page under it picks or resets the game's art: a theme preview opens none of them.
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             var p = new PadPanel(PanelSide.Right, L10n.Get("ChangeArtwork"), g.Name);
             p.List.SetRows(new[]
             {
@@ -210,6 +213,7 @@ namespace Scarlett.Surfaces
 
         private void RefreshArt(Game game)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             ArtworkService.Forget(game);
             RefreshArtworkViews();
             _host.ShowToast(L10n.Format("RefreshingArtworkFor0", game.Name));

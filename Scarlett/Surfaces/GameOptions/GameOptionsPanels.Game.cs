@@ -6,6 +6,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -28,6 +29,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         internal async void UninstallGame(Game g)
         {
+            if (ThemePreview.Holds(PreviewGate.Uninstall)) return;
             if (_uninstalling is { } running)
             {
                 _host.ShowToast(L10n.Format("Uninstalling0", running.Name), NoticeKind.Working);
@@ -57,6 +59,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void OpenRename(Game g)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             var copies = _libraryFeed.EntryFor(g).Games.ToList();
             if (!copies.Contains(g)) copies.Add(g);
             var storeName = g.StoreName ?? g.Name;
@@ -93,6 +96,7 @@ namespace Scarlett.Surfaces
         /// <summary>Hide a game (every installed copy of it) or an app, or show it again.</summary>
         private void SetHidden(Game g, bool hidden)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             var copies = g.IsApp ? new List<Game> { g } : _libraryFeed.EntryFor(g).Games.ToList();
             if (!copies.Contains(g)) copies.Add(g);
             if (hidden) _gamePage.Close();

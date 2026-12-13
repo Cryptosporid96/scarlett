@@ -8,6 +8,7 @@ using Scarlett.Layout;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Surfaces;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -309,7 +310,11 @@ namespace Scarlett.Pages
 
         Task IShellHost.LoadSquareArtAsync(Game game, Grid tile) => _homeSurface.LoadSquareArtAsync(game, tile);
 
-        void IShellHost.OpenUri(string uri) => _ = OpenUriAsync(uri);
+        // A link opens in another app, which a theme preview holds back (docs/theme-packages.md, section 4).
+        void IShellHost.OpenUri(string uri)
+        {
+            if (!ThemePreview.Holds(PreviewGate.LeaveScarlett)) _ = OpenUriAsync(uri);
+        }
 
         void IShellHost.OpenStoreProduct(StoreGame game) => _gamePage.OpenStoreProduct(game);
 
@@ -404,7 +409,10 @@ namespace Scarlett.Pages
 
         Task IShellHost.GetStoreItemAsync(StoreItem item) => GetStoreItemAsync(item);
 
-        void IShellHost.OpenPhoneCheckout(string checkout) => _livingRoom.OpenPhoneCheckout(checkout);
+        void IShellHost.OpenPhoneCheckout(string checkout)
+        {
+            if (!ThemePreview.Holds(PreviewGate.Buy)) _livingRoom.OpenPhoneCheckout(checkout);
+        }
 
         void IShellHost.OpenSettingsPage(PadPanel page, string name) => PushSettingsPage(page, name);
 
@@ -424,7 +432,10 @@ namespace Scarlett.Pages
 
         TimeSpan IShellHost.ResumeTransitionTime => ResumeTransition.Time;
 
-        void IShellHost.ExitToDesktop() => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty);
+        void IShellHost.ExitToDesktop()
+        {
+            if (!ThemePreview.Holds(PreviewGate.LeaveScarlett)) ExitToDesktopRequested?.Invoke(this, EventArgs.Empty);
+        }
 
         bool IShellHost.InDesktopMode => Services.DesktopMode.Active;
 
@@ -432,7 +443,10 @@ namespace Scarlett.Pages
 
         void IShellHost.BackToScarlett(Action? then) => _ = Services.DesktopMode.ReturnAsync(ShellTabs.Home, then);
 
-        void IShellHost.CloseScarlett() => Services.DesktopMode.Quit();
+        void IShellHost.CloseScarlett()
+        {
+            if (!ThemePreview.Holds(PreviewGate.LeaveScarlett)) Services.DesktopMode.Quit();
+        }
 
         /// <summary>A message in the shell's toast, for MainWindow (desktop mode's "stayed in Xbox mode").</summary>
         internal void ShowShellToast(string text) => ShowToast(text);
@@ -451,7 +465,11 @@ namespace Scarlett.Pages
             !Services.Sleep.SleepCoordinator.Active && _controlSwitch.Window == null && !_surfaces.PanelsCovered
             && _panels.Count > 0 && (_panels[^1] == panel || ActiveSettings?.ActivePage == panel);
 
-        void IShellHost.RunFpsSetup() => RunFpsSetup();
+        // The frame counter's setup installs a task with an admin prompt: held back in a theme preview.
+        void IShellHost.RunFpsSetup()
+        {
+            if (!ThemePreview.Holds(PreviewGate.Install)) RunFpsSetup();
+        }
 
         bool IShellHost.ShellVisible => Visibility == Visibility.Visible;
 

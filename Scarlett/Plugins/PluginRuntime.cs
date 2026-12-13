@@ -5,6 +5,7 @@ using Jint.Runtime.Interop;
 using Scarlett.HostApi;
 using Scarlett.Layout;
 using Scarlett.Services;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -512,28 +513,38 @@ namespace Scarlett.Plugins
             if (shown) Pull(tabId);
         });
 
-        public void TabAction(string tabId, string rowId) => Post(() =>
+        public void TabAction(string tabId, string rowId)
         {
-            if (!_tabs.ContainsKey(tabId)) return;
-            Call("onAction", PluginLimits.UiBudget, engine =>
-                engine.Call(Internal("action"), _internals, new JsValue[] { new JsString(tabId), new JsString(rowId) }));
-            Pull(tabId);
-        });
-
-        public void TabChange(string tabId, string rowId, object value) => Post(() =>
-        {
-            if (!_tabs.ContainsKey(tabId)) return;
-            JsValue sent = value switch
+            // A theme preview calls no plugin for a change (docs/theme-packages.md, section 4): Quick access's tab and the
+            // Settings page show their rows, and a press on one is held back here, before the plugin hears of it.
+            if (ThemePreview.Holds(tabId == PageId ? PreviewGate.SaveSetting : PreviewGate.QuickAccessChange)) return;
+            Post(() =>
             {
-                bool on => on ? JsBoolean.True : JsBoolean.False,
-                int index => JsNumber.Create(index),
-                double number => JsNumber.Create(number),
-                _ => JsValue.Undefined,
-            };
-            Call("onChange", PluginLimits.UiBudget, engine =>
-                engine.Call(Internal("change"), _internals, new JsValue[] { new JsString(tabId), new JsString(rowId), sent }));
-            Pull(tabId);
-        });
+                if (!_tabs.ContainsKey(tabId)) return;
+                Call("onAction", PluginLimits.UiBudget, engine =>
+                    engine.Call(Internal("action"), _internals, new JsValue[] { new JsString(tabId), new JsString(rowId) }));
+                Pull(tabId);
+            });
+        }
+
+        public void TabChange(string tabId, string rowId, object value)
+        {
+            if (ThemePreview.Holds(tabId == PageId ? PreviewGate.SaveSetting : PreviewGate.QuickAccessChange)) return;
+            Post(() =>
+            {
+                if (!_tabs.ContainsKey(tabId)) return;
+                JsValue sent = value switch
+                {
+                    bool on => on ? JsBoolean.True : JsBoolean.False,
+                    int index => JsNumber.Create(index),
+                    double number => JsNumber.Create(number),
+                    _ => JsValue.Undefined,
+                };
+                Call("onChange", PluginLimits.UiBudget, engine =>
+                    engine.Call(Internal("change"), _internals, new JsValue[] { new JsString(tabId), new JsString(rowId), sent }));
+                Pull(tabId);
+            });
+        }
 
         private sealed class TabState
         {
@@ -598,6 +609,7 @@ namespace Scarlett.Plugins
 
         public void RunAction(string actionId, GameInfo game)
         {
+            if (ThemePreview.Holds(PreviewGate.PluginAction)) return;
             string json = PluginGameJson.Info(game);
             Post(() =>
             {

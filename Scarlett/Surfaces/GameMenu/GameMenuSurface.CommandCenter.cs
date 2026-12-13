@@ -5,6 +5,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -503,7 +504,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void StartBoardEdit()
         {
-            if (_tourMenuShowing) return;
+            if (_tourMenuShowing || ThemePreview.Holds(PreviewGate.QuickAccessChange)) return;
             string? at = CursorKey(_boardKeys);
             if (!_model.StartEditing()) return;
             SetMenuGrab(null);

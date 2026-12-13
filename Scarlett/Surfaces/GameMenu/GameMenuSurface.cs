@@ -14,6 +14,7 @@ using Scarlett.Plugins;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -205,6 +206,14 @@ namespace Scarlett.Surfaces
         /// <summary>What the model's actions do, by their IDs.</summary>
         private void Press(string id, object? argument)
         {
+            // A theme preview holds back what leaves Home or changes something (docs/theme-packages.md, section 4); closing
+            // the menu and moving between its tabs go on.
+            if (id is GameMenuViewModel.SwitchTo or GameMenuViewModel.SwitchToRunning && ThemePreview.Holds(PreviewGate.Resume)) return;
+            if (id == GameMenuViewModel.StartRecent && ThemePreview.Holds(PreviewGate.Launch)) return;
+            if (id == GameMenuViewModel.Suspend && ThemePreview.Holds(PreviewGate.Suspend)) return;
+            if (id == GameMenuViewModel.CloseGame && ThemePreview.Holds(PreviewGate.Close)) return;
+            if (id is GameMenuViewModel.PowerDown or GameMenuViewModel.PowerUp && ThemePreview.Holds(PreviewGate.Power)) return;
+            if (id == GameMenuViewModel.FullMenu && ThemePreview.Holds(PreviewGate.GameMenu)) return;
             switch (id)
             {
                 case GameMenuViewModel.Resume: ResumeFromMenu(); break;
@@ -1293,6 +1302,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private async void MenuSwitchTo(string key)
         {
+            if (ThemePreview.Holds(PreviewGate.Resume)) return;
             // The resume screen is Scarlett's: in desktop mode, Back to Scarlett first.
             if (BackToScarlettFirst(DesktopCardAction.ResumeSuspended, () => ResumeAfterDesktop(key))) return;
             var next = LibraryService.Games.FirstOrDefault(x => x.Key == key);
@@ -1474,13 +1484,16 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>"Force close …?" for a suspended game on the Switch to shelf.</summary>
-        private void AskKillSuspended(SuspendedGame entry) =>
+        private void AskKillSuspended(SuspendedGame entry)
+        {
+            if (ThemePreview.Holds(PreviewGate.Close)) return;
             AskInMenu(L10n.Format("Close0", entry.Name), L10n.Get("GameClosesRightAwayAnythingSince"), L10n.Get("CloseGame"), async () =>
             {
                 bool closed = await QuickResume.ForceCloseSuspendedAsync(entry);
                 ShowToast(closed ? L10n.Format("0WasClosed", entry.Name) : L10n.Format("WindowsDidntLetScarlettClose0", entry.Name), closed ? NoticeKind.Info : NoticeKind.Error);
                 if (_menuOpen) FillMenuBody();
             }, Palette.Danger);
+        }
 
         private void ShowMenuAsk()
         {
@@ -1575,9 +1588,10 @@ namespace Scarlett.Surfaces
                         case PadButton.A or PadButton.B:
                             SetMenuGrab(null);
                             UiSound.Play(b == PadButton.A ? ElementSoundKind.Invoke : ElementSoundKind.GoBack);
-                            if (b == PadButton.A) held.Commit?.Invoke();
+                            if (b == PadButton.A && !ThemePreview.Holds(PreviewGate.QuickAccessChange)) held.Commit?.Invoke();
                             return;
                         case PadButton.Left or PadButton.Right:
+                            if (ThemePreview.Holds(PreviewGate.QuickAccessChange)) return;
                             held.Adjust?.Invoke(b == PadButton.Right ? 1 : -1);
                             UiSound.Play(ElementSoundKind.Focus);
                             return;
@@ -1607,13 +1621,13 @@ namespace Scarlett.Surfaces
             switch (b)
             {
                 case PadButton.Y when cur.Close != null:
-                    cur.Close();
+                    if (!ThemePreview.Holds(PreviewGate.Close)) cur.Close();
                     return;
                 case PadButton.X when cur.Suspended != null:
                     AskKillSuspended(cur.Suspended);
                     return;
                 case PadButton.X when cur.X != null:
-                    cur.X();
+                    if (!ThemePreview.Holds(PreviewGate.Close)) cur.X();
                     return;
                 case PadButton.A:
                     ActivateMenuItem(cur);
@@ -1622,7 +1636,11 @@ namespace Scarlett.Surfaces
                 case PadButton.Left or PadButton.Right:
                 {
                     int dir = b == PadButton.Right ? 1 : -1;
-                    if (cur.Adjust != null && !cur.Grab && !cur.Tile) { cur.Adjust(dir); UiSound.Play(ElementSoundKind.Focus); return; }
+                    if (cur.Adjust != null && !cur.Grab && !cur.Tile)
+                    {
+                        if (!ThemePreview.Holds(PreviewGate.QuickAccessChange)) { cur.Adjust(dir); UiSound.Play(ElementSoundKind.Focus); }
+                        return;
+                    }
                     long move = FrameProbe.Stamp();
                     MoveSpatial(dir, 0);
                     FrameProbe.AddWorkSince("menu:move", move);
@@ -1773,6 +1791,9 @@ namespace Scarlett.Surfaces
         /// <summary>A on an item (or a tap): a slider tile is taken hold of; anything else runs, or steps its value on.</summary>
         private void ActivateMenuItem(MenuItem item)
         {
+            // A theme preview shows the card but holds back every change made from it, plugin tabs' rows too: none of
+            // their handlers is called (docs/theme-packages.md, section 4).
+            if (ThemePreview.Holds(PreviewGate.QuickAccessChange)) return;
             if (item.Grab) { SetMenuGrab(item); return; }
             if (item.Activate != null) item.Activate();
             else item.Adjust?.Invoke(+1);
