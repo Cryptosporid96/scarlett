@@ -104,11 +104,15 @@ namespace Scarlett.Surfaces.Themes
             if (first) Reset();
         }
 
-        /// <summary>Leave (the dialog, the two minutes, Scarlett back in front after another window): the theme from before, where the preview began.</summary>
+        /// <summary>
+        /// Leave (the dialog, the two minutes, Scarlett back in front after a game): the theme from before. The dialog's
+        /// Leave and the two minutes put the player where the preview began (the theme's page); back from a game, the
+        /// player stays where they came back to (Home, after the Home button).
+        /// </summary>
         public TrialExit? Leave()
         {
             if (Stage != TrialStage.Previewing || Before is not { } before) return null;
-            var exit = new TrialExit(before, Return, DropPending: false, SayWentBack: false);
+            var exit = new TrialExit(before, LeaveWhenInFront ? null : Return, DropPending: false, SayWentBack: false);
             Reset();
             return exit;
         }
@@ -241,6 +245,28 @@ namespace Scarlett.Surfaces.Themes
             AskingName = "";
             _clock = null;
             LeaveWhenInFront = false;
+        }
+    }
+
+    /// <summary>
+    /// Whether there was input since the last look, from the latest input time (UserActivity.LastInputTimestamp). Windows'
+    /// last-input time (touch, mouse, keyboard) is read up to a second late and dated when the input happened, so a look
+    /// that only asked "input after my last look?" missed it whenever it had looked in between; a change in the latest
+    /// time is never missed. Free of WinUI.
+    /// </summary>
+    internal sealed class InputMark
+    {
+        private long _seen;
+
+        /// <summary>Starts from this latest input time: what came before isn't new.</summary>
+        public void Reset(long latest) => _seen = latest;
+
+        /// <summary>True when the latest input time moved on since the last look.</summary>
+        public bool Moved(long latest)
+        {
+            if (latest <= _seen) return false;
+            _seen = latest;
+            return true;
         }
     }
 }

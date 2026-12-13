@@ -127,6 +127,46 @@ namespace Scarlett.Tests
             // Another program between the game and Scarlett (a pop-up) changes nothing.
             Assert.Equal(TrialTick.Nothing, Run(flow, ref now, 1000, front: TrialFront.Other));
             Assert.Equal(TrialTick.LeavePreview, Run(flow, ref now, 250, input: true));
+            // The player stays where they came back to (Home), not on the theme's page.
+            var exit = flow.Leave()!;
+            Assert.Same(Midnight, exit.Draw);
+            Assert.Null(exit.Land);
+        }
+
+        [Fact]
+        public void TheDialogsLeaveAndTheTwoMinutesGoBackToTheThemesPage()
+        {
+            long now = 0;
+            var flow = Previewing(now);
+            Assert.Equal(TrialTick.LeavePreview, Run(flow, ref now, PreviewIdle.LeaveAfterMs));
+            Assert.Same(ThemePage, flow.Leave()!.Land);
+        }
+
+        [Fact]
+        public void InputWindowsDatesLateIsStillSeen()
+        {
+            // A tap at t=100 that Windows' last-input time reports at t=900, dated 100, after looks at 250, 500 and 750.
+            var mark = new InputMark();
+            mark.Reset(0);
+            Assert.False(mark.Moved(0));
+            Assert.False(mark.Moved(0));
+            Assert.True(mark.Moved(100));
+            Assert.False(mark.Moved(100));
+            // A pad press noted at its own time later still moves it.
+            Assert.True(mark.Moved(1200));
+        }
+
+        [Fact]
+        public void TheShellIsDrawnWholeBelowTheBar()
+        {
+            // 1280 × 720 (an Ally at 150 %) under a 44-high bar: the full layout, smaller, centred, below the bar.
+            var (scale, left, top) = ThemePreview.BelowBar(1280, 720, 44);
+            Assert.Equal(676.0 / 720, scale, 6);
+            Assert.Equal(44, top);
+            Assert.Equal(1280 - 2 * left, 1280 * scale, 6);
+            Assert.Equal(720, 720 * scale + top, 6);
+            // Not laid out yet: drawn as it is.
+            Assert.Equal((1.0, 0.0, 0.0), ThemePreview.BelowBar(0, 0, 44));
         }
 
         [Fact]
@@ -185,6 +225,7 @@ namespace Scarlett.Tests
             var flow = Previewing(now);
             Assert.True(flow.BackToScarlett());
             Assert.Equal(TrialTick.LeavePreview, Run(flow, ref now, 250));
+            Assert.Null(flow.Leave()!.Land);
         }
 
         [Fact]

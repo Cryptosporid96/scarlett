@@ -218,17 +218,21 @@ drawn by Scarlett above every overlay and never by the theme, says "Previewing <
 View opens Scarlett's own dialog: **Apply** (goes on to the Keep theme prompt), **Keep looking**, **Leave** (rebuilds
 the previous theme and returns to the theme's page). Two minutes without a press leaves the preview.
 
-As built (step 8): the preview starts on Home. The shell moves down by the bar's height while the bar shows, so the
-theme's own top edge stays in view. View opens the dialog when it is let go having been pressed on its own (so View
+As built (step 8): the preview starts on Home. While the bar shows, the shell is drawn a little smaller below it,
+laid out at its full size (`ThemePreview.BelowBar`), so the theme's own spacing shows as it is; Scarlett's background
+fills the strips beside it, and toasts sit below the bar. View opens the dialog when it is let go having been pressed on its own (so View
 held with ≡ for the recovery panel never opens it); V on a keyboard or a tap on the bar opens it too. A wake from sleep
 counts as a press, and sleep pauses the Keep prompt's countdown. Quick access over Home opens, but its rows' changes
 are held back; its Game tab and lists run actions that ask the gate one by one, so Home and Resume go on. A theme's
 Preview rows change nothing, so another theme can be previewed from a preview. Apply from the dialog proposes the
 theme without a second rebuild (the preview already shows it) and goes straight to the Keep prompt. The automatic
 update waits while a preview or the prompt is on, and neither a preview nor a theme change begins while Scarlett's
-update is downloading ("Wait for Scarlett's update"). Input counts toward the two minutes only while Scarlett is in
+update is downloading ("Wait for Scarlett's update"). Touch, mouse and keyboard are read from Windows' last-input
+time at each look and counted by the time moving on, as it comes up to a second late and dated when it happened.
+Preview on the theme being previewed opens its dialog. Input counts toward the two minutes only while Scarlett is in
 front: any of its own windows, Quick access over Home included. When a library game comes to the front during a
-preview, the preview ends as soon as Scarlett is in front again ("Went back to <name>"); another program for a while
+preview, the preview ends as soon as Scarlett is in front again ("Went back to <name>"), leaving the player where they
+came back to (the dialog's Leave and the two minutes go back to the theme's page); another program for a while
 (Quick Settings, Game Bar, a maker's overlay, a pop-up) doesn't end it. The menu button over a game brings Scarlett to
 the front instead of opening the menu, and Task View, Game Bar and Task Manager go on while Scarlett is behind. The gate is
 `ThemePreview.Holds(PreviewGate)` (`Surfaces/Themes/ThemePreview.cs`), called where each action begins;

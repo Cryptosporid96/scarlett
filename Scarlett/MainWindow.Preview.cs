@@ -43,8 +43,8 @@ namespace Scarlett
         /// <summary>The preview's and the prompt's decisions and state (Surfaces/Themes/ThemeTrialFlow.cs).</summary>
         private readonly ThemeTrialFlow _trial = new();
         private DispatcherQueueTimer? _themeClock;
-        /// <summary>The Stopwatch time of the clock's last look, so input since then counts as a press.</summary>
-        private long _themeClockLooked;
+        /// <summary>The latest input time the clock has seen, so input since then counts as a press.</summary>
+        private readonly InputMark _themeInput = new();
 
         /// <summary>The constructor: the hooks the preview's gate, Settings' rows and the page's dialog call.</summary>
         private void InitThemePreview()
@@ -98,7 +98,10 @@ namespace Scarlett
             switch (_trial.AskPreview(themeId, ThemePreview.PreviewingId, ActiveTheme.InUseId))
             {
                 case PreviewAsk.Busy: return ShellPage.BlockText(ShellRebuildBlock.Rebuilding);
-                case PreviewAsk.AlreadyShown: return null;
+                case PreviewAsk.AlreadyShown:
+                    // Preview on the theme being previewed: its dialog (Apply, Keep looking, Leave), as View opens it.
+                    if (ThemePreview.Active) ShellPageControl.OpenPreviewDialog();
+                    return null;
             }
             var block = CanRebuildShell();
             if (block != ShellRebuildBlock.None)
@@ -310,7 +313,7 @@ namespace Scarlett
                 _themeClock.IsRepeating = true;
                 _themeClock.Tick += (_, _) => LookAtThemeClock();
             }
-            _themeClockLooked = Stopwatch.GetTimestamp();
+            _themeInput.Reset(UserActivity.LastInputTimestamp);
             _themeClock.Start();
         }
 
@@ -337,8 +340,9 @@ namespace Scarlett
         /// <summary>A few times a second while a trial is on: what the flow asks for (ThemeTrialFlow.Look).</summary>
         private void LookAtThemeClock()
         {
-            bool input = UserActivity.InputSince(_themeClockLooked);
-            _themeClockLooked = Stopwatch.GetTimestamp();
+            // Windows' last-input time (touch, mouse, keyboard) read now rather than at its once-a-second look.
+            UserActivity.LookNow();
+            bool input = _themeInput.Moved(UserActivity.LastInputTimestamp);
             switch (_trial.Look(Environment.TickCount64, input, Services.Sleep.SleepCoordinator.Active, WhoIsInFront()))
             {
                 case TrialTick.ShowSeconds: ShellPageControl.ShowKeepSeconds(_trial.SecondsLeft); break;

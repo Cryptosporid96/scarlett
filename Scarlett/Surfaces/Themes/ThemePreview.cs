@@ -90,6 +90,18 @@ namespace Scarlett.Surfaces.Themes
         }
 
         /// <summary>
+        /// How the shell is drawn below the preview's bar (PreviewBar): the scale that fits its full height into the height
+        /// under the bar, and where its top left corner goes (centred, below the bar), for a shell of this size. The shell
+        /// is still laid out at its full size, so a theme's own spacing shows as it is, only smaller.
+        /// </summary>
+        public static (double Scale, double Left, double Top) BelowBar(double width, double height, double bar)
+        {
+            if (width <= 0 || height <= bar) return (1, 0, 0);
+            double scale = (height - bar) / height;
+            return (scale, width * (1 - scale) / 2, bar);
+        }
+
+        /// <summary>
         /// Whether a press on a list's row changes something, so a preview holds it back. A row without an action of its own
         /// steps its value when it has one; in a settings list every row's action changes something, but for one that opens
         /// a page or one marked as changing nothing (a theme's Preview, so another theme can be previewed from a preview).

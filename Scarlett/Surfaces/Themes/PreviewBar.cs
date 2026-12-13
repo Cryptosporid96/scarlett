@@ -12,7 +12,8 @@ namespace Scarlett.Surfaces.Themes
     /// &lt;name&gt;" at the left and "View: Apply or leave" at the right, shown on every tab and over every overlay and
     /// panel while a preview is on. Scarlett draws it, never the theme: built in code from <see cref="RecoveryLook"/>
     /// only, on its own layer of the shell's root, below the preview's dialog, the Keep theme prompt and the recovery panel.
-    /// A tap or a click on it opens the preview's dialog, as View does. UI thread only.
+    /// A tap or a click on it opens the preview's dialog, as View does. While it shows, the shell under it is drawn a little
+    /// smaller (<see cref="ThemePreview.BelowBar"/>), with Scarlett's own background beside it. UI thread only.
     /// </summary>
     internal sealed class PreviewBar
     {
@@ -24,6 +25,7 @@ namespace Scarlett.Surfaces.Themes
         private readonly Grid _root;
         private readonly Action _open;
         private Grid? _bar;
+        private Brush? _pageBackground;
 
         /// <param name="root">The shell's root grid.</param>
         /// <param name="open">Opens the preview's dialog (a tap or a click on the bar).</param>
@@ -64,18 +66,36 @@ namespace Scarlett.Surfaces.Themes
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_bar, previewing + ". " + hint);
             Canvas.SetZIndex(_bar, Layer);
-            // The shell moves down by the bar's height, so the theme's own top edge (its tabs, a title) shows below the bar
-            // rather than under it; the bar takes the strip the padding leaves.
-            _bar.Margin = new Thickness(0, -RecoveryLook.BarHeight, 0, 0);
-            _root.Padding = new Thickness(0, RecoveryLook.BarHeight, 0, 0);
             _root.Children.Add(_bar);
+            // The shell is drawn smaller below the bar, laid out at its full size, so every theme's own spacing shows as it
+            // is (moving it down instead squeezed what the theme places between its top and bottom edges).
+            if (_root.Parent is Control page)
+            {
+                _pageBackground = page.Background;
+                page.Background = Paint(RecoveryLook.Background);
+            }
+            _root.SizeChanged += OnRootSized;
+            Fit();
+        }
+
+        private void OnRootSized(object sender, SizeChangedEventArgs e) => Fit();
+
+        private void Fit()
+        {
+            if (_bar == null) return;
+            var (scale, left, top) = ThemePreview.BelowBar(_root.ActualWidth, _root.ActualHeight, RecoveryLook.BarHeight);
+            _root.RenderTransform = new CompositeTransform { ScaleX = scale, ScaleY = scale, TranslateX = left, TranslateY = top };
+            _bar.RenderTransform = new CompositeTransform { ScaleX = 1 / scale, ScaleY = 1 / scale, TranslateX = -left / scale, TranslateY = -top / scale };
         }
 
         /// <summary>Takes the bar down.</summary>
         public void Hide()
         {
             if (_bar == null) return;
-            _root.Padding = new Thickness(0);
+            _root.SizeChanged -= OnRootSized;
+            _root.RenderTransform = null;
+            if (_root.Parent is Control page) page.Background = _pageBackground;
+            _pageBackground = null;
             _root.Children.Remove(_bar);
             _bar = null;
         }

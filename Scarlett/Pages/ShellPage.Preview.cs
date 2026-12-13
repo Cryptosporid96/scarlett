@@ -39,6 +39,9 @@ namespace Scarlett.Pages
         /// <summary>The Keep theme prompt for the theme with this name, the cursor on Keep, with this many seconds left.</summary>
         internal void ShowKeepPrompt(string name, int seconds, Action keep, Action goBack) => _preview?.ShowKeepPrompt(name, seconds, keep, goBack);
 
+        /// <summary>The preview's dialog (Preview pressed again on the theme being previewed).</summary>
+        internal void OpenPreviewDialog() => _preview?.OpenDialog();
+
         /// <summary>The prompt's countdown moved on.</summary>
         internal void ShowKeepSeconds(int seconds) => _preview?.ShowKeepSeconds(seconds);
 
