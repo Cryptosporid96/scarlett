@@ -8494,7 +8494,7 @@
     <comment>Under a site a plugin reaches written as *.example.com</comment>
   </data>
   <data name="PermissionLibraryRead" xml:space="preserve">
-    <value>Melihat game mana yang dimulai, berakhir, dijeda, atau dilanjutkan, beserta waktu bermainnya</value>
+    <value>Melihat game kamu dan waktu bermainnya, serta game mana yang dimulai, berakhir, dijeda, atau dilanjutkan</value>
     <comment>The library.read permission in words</comment>
   </data>
   <data name="PermissionQuickAccessTab" xml:space="preserve">
@@ -8978,10 +8978,6 @@
   </data>
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>Firmware tidak menahan batas {0} W: seluruh perangkat memakai rata-rata {1} W selama 30 detik terakhir.</value>
-  </data>
-  <data name="PermissionLibraryRead" xml:space="preserve">
-    <value>Melihat game kamu dan waktu bermainnya, serta game mana yang dimulai, berakhir, ditangguhkan, atau dilanjutkan</value>
-    <comment>The library.read permission in words</comment>
   </data>
   <data name="PermissionSettingsPage" xml:space="preserve">
     <value>Menambahkan halamannya sendiri ke Pengaturan</value>
