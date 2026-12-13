@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What a plugin can do | Scarlett plugins</title>
+<meta name="description" content="What a Scarlett plugin is, what it can and can't do in Scarlett 0.2.6, and how a player installs, approves and turns one on.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/make/plugins/">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/make/plugins/">
+<meta property="og:title" content="What a plugin can do | Scarlett plugins">
+<meta property="og:description" content="What a Scarlett plugin is, what it can and can't do in Scarlett 0.2.6, and how a player installs, approves and turns one on.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/make.css">
+<script src="../../assets/make.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Guide"><a href="../">Start here</a><a href="../themes/" data-part="Themes">Themes</a><a href="../plugins/" data-part="Plugins">Plugins</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<div class="doc">
+  <details class="side" id="side"><summary>All pages</summary><div class="list"><ul class="all"><li><a href="../">Every page of the guide</a></li></ul></div></details>
+
+  <main id="main">
+    <article class="prose">
+      <p class="label">Plugins</p>
+      <h1>What a plugin can do</h1>
+      <p class="lede">A plugin adds small features to Scarlett with a few lines of JavaScript. This page shows what a plugin can and can't do in Scarlett 0.2.6, and what a player sees when they install one.</p>
+      <p class="for">For Scarlett 0.2.6</p>
+
+      <h2 id="what-a-plugin-is">What a plugin is</h2>
+      <p>A plugin is a small JavaScript program packed in a <code>.scarlett-plugin</code> file. That file is a ZIP that holds a <code>manifest.json</code>, which says what the plugin is and what it asks for, and one script, usually <code>main.js</code>.</p>
+      <p>The script runs inside Scarlett in a sandbox. It runs on its own thread, never on the thread that draws the screen. It can only reach the outside through one object, <code>scarlett</code>, and four timer functions. It has no access to Windows, to files or to other programs.</p>
+      <p>A plugin that shows a tab in Quick access, made of rows Scarlett draws, takes about this much code:</p>
+      <figure class="code"><figcaption>main.js</figcaption><pre><code class="lang-js">"use strict";
+
+let presses = scarlett.storage.get("presses") ?? 0;
+
+scarlett.quickAccess.addTab({
+  id: "hello",
+  title: "Hello",
+  rows: () =&gt; [
+    { type: "value", label: "Pressed", value: presses },
+    { type: "button", id: "press", label: "Press me" },
+  ],
+  onAction: (id) =&gt; {
+    if (id === "press") {
+      presses += 1;
+      scarlett.storage.set("presses", presses);
+    }
+  },
+});</code></pre></figure>
+      <p>For a whole plugin to read, see the sample in Scarlett's repository, <a href="https://github.com/Eltarras/scarlett/tree/main/samples/plugins/session-timer">Session Timer</a>. It adds a Session tab that shows how long you have played this session and can remind you after a time you choose.</p>
+
+      <h2 id="what-it-can-do">What a plugin can do in 0.2.6</h2>
+      <ul>
+        <li><strong>Add tabs to Quick access.</strong> Up to 2 tabs per plugin. Scarlett draws each tab from rows the plugin gives: headings, lines of text, values, switches, choices, sliders and buttons. The tabs match the theme and work with the controller without extra code. Needs the <code>quickaccess.tab</code> permission.</li>
+        <li><strong>Hear what happens.</strong> A game starts, ends, is suspended into Quick Resume or resumed from it. The library changes. The device goes to sleep or wakes. The game events need the <code>library.read</code> permission. The others need none.</li>
+        <li><strong>Keep its own settings and data.</strong> Up to 256 KiB of JSON, kept between restarts and updates.</li>
+        <li><strong>Show a notification</strong> with the plugin's name in front, so the player knows which plugin said it.</li>
+        <li><strong>Fetch from the web</strong>, over https only, and only from the sites its manifest lists. The player sees those sites before they turn the plugin on.</li>
+        <li><strong>Write to Scarlett's log</strong>, so you can see what it does.</li>
+        <li><strong>Run timers</strong> with <code>setTimeout</code> and <code>setInterval</code>.</li>
+      </ul>
+      <p>Every call has limits on time, memory and size, all listed in <a href="api.html">Runtime and API</a>.</p>
+
+      <h2 id="what-it-cant-do">What a plugin can't do</h2>
+      <ul>
+        <li>Read or write files, or start, see or stop programs. The script has no file system, no <code>require</code>, no modules and no way to run code from a string (<code>eval</code> and <code>new Function</code> are turned off).</li>
+        <li>Reach the player's accounts or tokens. The game it hears about carries no file paths, launch commands, store or account IDs. <code>fetch</code> sends no cookies and keeps none.</li>
+        <li>Reach this device, the local network, an IP address, or any site its manifest doesn't list.</li>
+        <li>Draw its own screens or controls. A tab is rows that Scarlett draws.</li>
+        <li>Change Scarlett's settings, change what Scarlett does, or read the library as a list. It only hears the events above.</li>
+        <li>Choose where its tabs sit in Quick access, or read it. The player arranges tabs.</li>
+        <li>Read another plugin's data.</li>
+        <li>Slow down the screen. Its code never runs on the thread that draws Scarlett. A call that takes too long is stopped.</li>
+        <li>Run in safe mode. Plugins don't run when Scarlett starts in safe mode.</li>
+      </ul>
+      <p>Game events cover games, not apps, and only games Scarlett launched or holds in Quick Resume. A game started outside Scarlett isn't seen.</p>
+
+      <div class="note soon"><strong>Not in 0.2.6</strong>
+        <p>Coming in the next release: a plugin's own page in Settings, rows in a game's Options menu, shelves on Home, collections in the Library, and asking for the list of games in the library. Planned after that: hooks that let a plugin change what Scarlett does, each approved by the player on its own.</p>
+        <p>None of these work in 0.2.6, and this guide doesn't cover them yet. A manifest that asks for a permission this Scarlett doesn't open can't be imported: Scarlett shows "This plugin needs a newer Scarlett". In 0.2.6 the open permissions are <code>library.read</code> and <code>quickaccess.tab</code>.</p>
+      </div>
+
+      <h2 id="install-and-turn-on">How a player installs and turns one on</h2>
+      <ol>
+        <li>In <strong>Settings → Extensions</strong>, under <strong>Plugins</strong>, they choose <strong>Import a plugin</strong> and pick the <code>.scarlett-plugin</code> file. The file browser opens in the Downloads folder.</li>
+        <li>Scarlett checks the file before anything is written to disk. The import page shows the plugin's version, author, what it may do and the sites it reaches, then <strong>Install</strong>. If the plugin has an error, the page says "This plugin can't be imported" and lists the problems.</li>
+        <li>The plugin is installed <strong>turned off</strong> ("It comes in turned off").</li>
+        <li>On the plugin's page, <strong>Turn on</strong> opens the approval page, "Turn on <em>name</em>?". It says the plugin runs in a sandbox and lists <strong>What it may do</strong> (each permission in words, such as "Add tabs to Quick access") and <strong>Sites it reaches</strong> (or "No network access").</li>
+        <li><strong>Approve and turn on</strong> starts the plugin at once. After that, it starts by itself a few seconds after Scarlett opens.</li>
+      </ol>
+      <p>The approval is for those exact files. Scarlett keeps a fingerprint (a hash) of every file in the version the player approved, and checks the files on disk against it each time the plugin starts. A plugin whose files changed on disk doesn't start. A new version, even one that asks for nothing new, needs approval again before it runs. The approval page says so: "You approve this version. A new version asks again". Turning a plugin off and on again doesn't ask again.</p>
+      <p>The plugin's page also shows <strong>Last error</strong> and <strong>Time used</strong> since Scarlett started, <strong>Go back to version</strong> for the version installed before, and <strong>Remove</strong>, which deletes the plugin and its stored data. <a href="package.html#versions-and-approval">Package and permissions</a> has the details.</p>
+
+      <h2 id="publisher-not-verified">"Publisher not verified"</h2>
+      <p>Every plugin's page, import page and approval page shows <strong>Publisher: Publisher not verified</strong>. Scarlett 0.2.6 has no way to check who made a plugin. The author in the manifest is whatever its maker typed. Players should install plugins only from people they trust, and read what each one asks for before they approve it.</p>
+
+      <h2 id="three-strikes">Three strikes</h2>
+      <p>A call that runs too long, uses too much memory, runs too many statements or nests too deeply is stopped and counts as a strike. On the third strike since it started, Scarlett turns the plugin off and says so: "<em>name</em> was turned off: it broke its limits three times. Turn it on again in Settings → Extensions". An error thrown by your script is shown as the plugin's last error but isn't a strike. See <a href="api.html#strikes">Strikes</a>.</p>
+
+      <h2 id="next">Where to go next</h2>
+      <ul class="cards">
+        <li><a class="card" href="first-plugin.html"><h3>Your first plugin</h3><p>Make a plugin with a Quick access tab, step by step, and install it.</p></a></li>
+        <li><a class="card" href="package.html"><h3>Package and permissions</h3><p>The <code>.scarlett-plugin</code> file, every key of <code>manifest.json</code>, permissions, sites and versions.</p></a></li>
+        <li><a class="card" href="api.html"><h3>Runtime and API</h3><p>The sandbox, every limit, and the whole <code>scarlett</code> object with rows, events, storage and fetch.</p></a></li>
+        <li><a class="card" href="debug-and-share.html"><h3>Debug and share</h3><p>Check a plugin, read its log, pack it and hand it to players.</p></a></li>
+      </ul>
+
+    </article>
+    <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>

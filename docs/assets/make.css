@@ -1,0 +1,203 @@
+/* The "Make" pages: guides for making Scarlett themes and plugins (docs/make/).
+   Same look as the home page (docs/index.html keeps its own inline styles): its greys, pink accent, fonts, corners,
+   pinned bar and buttons. A list of every page at the left, the page in the middle, "On this page" at the right. */
+:root{
+  color-scheme:dark;
+  --bg:#0a0a0a; --panel:#1c1c1c; --raised:#282828; --line:#2e2e2e; --line2:#3d3d3d; --edge:#3a3a3a;
+  --text:#fff; --body:#d6d6d6; --dim:#a9a9a9; --accent:#f3aebc; --ok:#84e08c; --warn:#f1c76a; --info:#9cc3f5;
+  --r-btn:.5rem; --r-card:.75rem; --r-visual:.5rem;
+  --font:"Segoe UI Variable Display","Segoe UI Variable","Segoe UI","Figtree",system-ui,sans-serif;
+  --mono:"Cascadia Code","Cascadia Mono",Consolas,ui-monospace,"SF Mono",Menlo,monospace;
+  --pad:clamp(1.1rem,4vw,3rem);
+  --bar:4.2rem;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:calc(var(--bar) + 1.2rem);-webkit-text-size-adjust:100%}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--bg);color:var(--text);font:1.03rem/1.65 var(--font)}
+a{color:inherit;text-underline-offset:.22em}
+:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:.3rem}
+img{max-width:100%}
+[hidden]{display:none!important}
+.skip{position:absolute;top:-10rem;left:1rem;background:var(--text);color:var(--bg);padding:.6rem 1rem;border-radius:.5rem;z-index:10}.skip:focus{top:1rem}
+
+/* ---------- Pinned bar (the home page's) ---------- */
+.top{position:sticky;top:0;z-index:5;background:#0a0a0ad9;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #ffffff12}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:.4rem 1.4rem;min-height:var(--bar);max-width:88rem;margin-inline:auto;padding-inline:var(--pad)}
+.brand{display:inline-flex;align-items:center;gap:.65rem;font-weight:750;font-size:1.12rem;text-decoration:none;flex:none}
+.brand img{width:2rem;height:2rem;border-radius:.55rem;border:1px solid #ffffff30}
+.tabs{display:flex;align-items:center;gap:1.5rem;margin-right:auto;padding-left:clamp(.4rem,2vw,1.6rem)}
+.tabs a{position:relative;color:#ffffff9c;text-decoration:none;padding:.35rem 0;white-space:nowrap}
+.tabs a:hover{color:#fff}
+.tabs a.cur{color:#fff;font-weight:700}
+.tabs a.cur::after{content:"";position:absolute;left:25%;right:25%;bottom:-.1rem;height:3px;border-radius:2px;background:#fff}
+.right{display:flex;align-items:center;gap:1.2rem;font-size:.95rem}
+.right a:not(.btn){color:var(--dim);text-decoration:none}.right a:not(.btn):hover{color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:3.1rem;padding:.6rem 1.5rem;border-radius:var(--r-btn);border:1px solid #ffffff3a;
+  color:var(--text);font-weight:650;text-decoration:none}
+.btn:hover{background:#ffffff14}
+.btn.primary{background:var(--text);color:var(--bg);border-color:var(--text)}.btn.primary:hover{background:#fff}
+.btn.small{min-height:2.4rem;padding:.3rem 1.05rem;font-size:.92rem}
+
+/* ---------- Three columns ---------- */
+.doc{display:grid;grid-template-columns:15rem minmax(0,1fr) 13rem;gap:clamp(1.6rem,3.5vw,3.6rem);align-items:start;max-width:88rem;margin-inline:auto;padding-inline:var(--pad)}
+main{min-width:0;padding-block:2.6rem 4.5rem}
+
+/* The list of every page. make.js fills it; on a phone it is a drop-down under the bar. */
+.side{position:sticky;top:calc(var(--bar) + 1px);max-height:calc(100dvh - var(--bar));overflow-y:auto;padding-block:2.4rem 2rem;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;font-size:.96rem}
+.side summary{display:none}
+.side h2{margin:1.6rem 0 .45rem;font-size:.76rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.side h2:first-child{margin-top:0}
+.side ul{list-style:none;margin:0;padding:0}
+.side a{display:block;padding:.34rem .75rem;margin-left:-.75rem;border-radius:.45rem;color:#ffffffb8;text-decoration:none;line-height:1.35}
+.side a:hover{color:#fff;background:#ffffff0d}
+.side a.cur{color:#fff;font-weight:650;background:var(--panel);box-shadow:inset 2px 0 0 var(--accent)}
+.side .all{margin-top:0}
+
+/* On this page */
+.toc{position:sticky;top:calc(var(--bar) + 1px);max-height:calc(100dvh - var(--bar));overflow-y:auto;padding-block:2.9rem 2rem;font-size:.9rem;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.toc h2{margin:0 0 .6rem;font-size:.76rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.toc ul{list-style:none;margin:0;padding:0;border-left:1px solid var(--line)}
+.toc a{display:block;padding:.24rem 0 .24rem .9rem;margin-left:-1px;border-left:1px solid transparent;color:var(--dim);text-decoration:none;line-height:1.35}
+.toc a:hover{color:#fff}
+.toc a.cur{color:#fff;border-left-color:var(--accent)}
+.toc a.sub{padding-left:1.7rem;font-size:.94em}
+
+/* ---------- The page ---------- */
+.prose{color:var(--body)}
+.prose>*{max-width:46rem}
+.prose>.scroll,.prose>figure,.prose>pre,.prose>.cards,.prose>.wide{max-width:none}
+.label{margin:0;font-size:.8rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--accent)}
+h1,h2,h3,h4{color:var(--text);margin:0;text-wrap:balance}
+h1{font-size:clamp(2.1rem,4.4vw,3.1rem);font-weight:750;line-height:1.06;letter-spacing:-.03em;margin-top:.7rem}
+.lede{color:var(--dim);font-size:clamp(1.06rem,1.5vw,1.2rem);margin:1.1rem 0 0}
+.for{display:inline-flex;align-items:center;gap:.5rem;margin:1.2rem 0 0;padding:.22rem .7rem;border:1px solid var(--line2);border-radius:99px;color:var(--dim);font-size:.85rem}
+.for::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--ok)}
+.prose h2{font-size:clamp(1.45rem,2.4vw,1.75rem);font-weight:750;line-height:1.15;letter-spacing:-.02em;margin-top:3rem;padding-top:2.2rem;border-top:1px solid var(--line)}
+.prose h3{font-size:1.2rem;font-weight:700;line-height:1.3;margin-top:2.2rem}
+.prose h4{font-size:1rem;font-weight:700;margin-top:1.6rem}
+.prose p{margin:1rem 0 0}
+.prose h2+p,.prose h3+p,.prose h4+p{margin-top:.7rem}
+.prose ul,.prose ol{margin:1rem 0 0;padding-left:1.3rem}
+.prose li{margin-top:.4rem}
+.prose li::marker{color:var(--dim)}
+.prose li>ul,.prose li>ol{margin-top:.3rem}
+.prose strong{color:var(--text);font-weight:650}
+.prose a{color:var(--text);text-decoration-color:#ffffff66}
+.prose a:hover{text-decoration-color:var(--accent)}
+.prose em{font-style:normal;color:var(--accent)}
+/* A heading's own link, added by make.js */
+.anchor{margin-left:.45rem;color:var(--line2);text-decoration:none;font-weight:400;opacity:0}
+h2:hover .anchor,h3:hover .anchor,.anchor:focus-visible{opacity:1}
+.anchor:hover{color:var(--accent)}
+
+kbd{font:600 .82em/1 var(--font);border:1px solid #ffffff55;border-radius:.35rem;padding:.12em .4em;color:var(--text);white-space:nowrap}
+code{font:.88em/1.5 var(--mono);background:var(--raised);color:var(--text);padding:.1em .38em;border-radius:.3rem;overflow-wrap:anywhere}
+a code{text-decoration:inherit}
+
+/* Code blocks, with an optional file name above (figure.code > figcaption) and a Copy button from make.js */
+pre{position:relative;margin:1.2rem 0 0;padding:1rem 1.15rem;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);overflow-x:auto;
+  font:.86rem/1.62 var(--mono);color:#e4e4e4;tab-size:2;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+pre code{font:inherit;background:none;padding:0;border-radius:0;color:inherit;overflow-wrap:normal;white-space:pre}
+figure.code{margin:1.2rem 0 0;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);overflow:hidden}
+figure.code figcaption{padding:.5rem 1.15rem;border-bottom:1px solid var(--line);color:var(--dim);font:.82rem/1.5 var(--mono)}
+figure.code pre{margin:0;border:0;border-radius:0}
+.codewrap{position:relative}
+.copy{position:absolute;top:.5rem;right:.5rem;z-index:1;padding:.22rem .6rem;border:1px solid var(--line2);border-radius:.4rem;background:var(--panel);color:var(--dim);font:600 .76rem/1.4 var(--font);cursor:pointer;opacity:0}
+.codewrap:hover .copy,.copy:focus-visible,.copy.done{opacity:1}
+.copy:hover{color:#fff;border-color:#ffffff80}
+.copy.done{color:var(--ok);border-color:var(--ok)}
+@media(hover:none){.copy{opacity:1}}
+.t-k{color:var(--accent)}.t-s{color:#a9dba6}.t-n{color:var(--warn)}.t-c{color:#7f7f7f}.t-w{color:var(--info)}
+
+/* Boxes: a note, a caution, and something that is not in this version */
+.note{margin:1.4rem 0 0;padding:.9rem 1.15rem 1rem;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--r-visual)}
+.note>strong:first-child{display:block;font-size:.76rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.note>strong:first-child+p{margin-top:.3rem}
+.note p,.note ul{margin-top:.6rem}
+.note.warn{border-left-color:var(--warn)}.note.warn>strong:first-child{color:var(--warn)}
+.note.soon{border-left-color:var(--info)}.note.soon>strong:first-child{color:var(--info)}
+
+/* Tables scroll sideways inside .scroll when the screen is narrow */
+.scroll{margin:1.2rem 0 0;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+/* In a table a name is kept whole where it can be, so a column is never squeezed to a few letters */
+table code{overflow-wrap:break-word}
+th,td{text-align:left;padding:.62rem .9rem .62rem 0;border-bottom:1px solid var(--line);vertical-align:top}
+th:last-child,td:last-child{padding-right:0}
+thead th{font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);border-bottom-color:var(--line2);vertical-align:bottom}
+tbody th{font-weight:650;color:var(--text)}
+/* A table whose first column is a key, a name or a value to type */
+table.keys td:first-child,table.keys tbody th:first-child{white-space:nowrap}
+table.keys td:first-child code,table.keys tbody th code{background:none;padding:0;color:var(--text);font-size:.9em}
+td .req,td .opt{font-size:.78rem;color:var(--dim)}
+.swatch{display:inline-block;width:.95em;height:.95em;margin-right:.45em;border-radius:.2em;border:1px solid #ffffff40;vertical-align:-.12em}
+
+/* Numbered steps */
+ol.steps{list-style:none;padding:0;counter-reset:s}
+ol.steps>li{position:relative;counter-increment:s;margin-top:2rem;padding-left:3.1rem}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:-.15rem;display:grid;place-items:center;width:2.1rem;height:2.1rem;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);font-weight:700;font-size:1rem}
+ol.steps>li>h3{margin-top:0}
+
+/* Folder trees */
+pre.tree{color:var(--body)}
+pre.tree b{color:var(--text);font-weight:600}
+pre.tree i{font-style:normal;color:#7f7f7f}
+
+/* Cards that lead somewhere */
+.prose ul.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.4rem 0 0;padding:0;list-style:none}
+.prose ul.cards li{margin:0}
+.card{display:block;height:100%;padding:1.25rem 1.3rem 1.3rem;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);text-decoration:none!important}
+.card:hover{background:var(--raised);border-color:var(--line2)}
+.card h3{margin:0;font-size:1.12rem;font-weight:700;color:var(--text)}
+.card h3::after{content:" →";color:var(--accent)}
+.card p{margin:.35rem 0 0;color:var(--dim);font-size:.96rem}
+.card .label{margin-bottom:.5rem}
+
+/* Previous and Next, from make.js */
+.pager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;max-width:46rem;margin-top:4rem;padding-top:2rem;border-top:1px solid var(--line)}
+.pager a{display:block;padding:.9rem 1.1rem;border:1px solid var(--line);border-radius:var(--r-card);text-decoration:none}
+.pager a:hover{background:var(--panel);border-color:var(--line2)}
+.pager small{display:block;color:var(--dim);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.pager b{display:block;margin-top:.15rem;font-weight:650}
+.pager .next{grid-column:2;text-align:right}
+.fix{margin-top:1.6rem;color:var(--dim);font-size:.9rem}
+
+footer{border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;max-width:88rem;margin-inline:auto;padding:1.6rem var(--pad) 2rem;color:var(--dim);font-size:.9rem}
+.flinks{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem}
+
+/* ---------- Narrower screens ---------- */
+@media(max-width:76rem){
+  .doc{grid-template-columns:14rem minmax(0,1fr)}
+  .toc{display:none}
+}
+@media(max-width:60rem){.right a:not(.btn){display:none}}
+@media(max-width:54rem){
+  .doc{display:block}
+  main{padding-top:1.6rem}
+  /* The list of pages folds into a drop-down */
+  .side{position:static;max-height:none;overflow:visible;margin-top:1rem;padding:0;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel)}
+  .side summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.75rem 1rem;cursor:pointer;font-weight:650;list-style:none}
+  .side summary::-webkit-details-marker{display:none}
+  .side summary::after{content:"";width:.5rem;height:.5rem;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg) translate(-2px,-2px);flex:none}
+  .side[open] summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+  .side summary small{display:block;color:var(--dim);font-size:.76rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+  .side .list{padding:.4rem 1rem 1rem;border-top:1px solid var(--line)}
+  .side a{margin-left:0}
+  .side h2{margin-top:1.1rem}.side h2:first-child{margin-top:.6rem}
+}
+@media(max-width:40rem){
+  :root{--bar:6.3rem}
+  .bar{flex-wrap:wrap;padding-top:.6rem}
+  .tabs{order:3;width:100%;margin:0;padding:0 0 .45rem;gap:1.4rem;overflow-x:auto;scrollbar-width:none}
+  .prose ul.cards,.pager{grid-template-columns:1fr}
+  .pager .next{grid-column:auto;text-align:left}
+  ol.steps>li{padding-left:0;padding-top:2.7rem}
+  pre{font-size:.8rem;padding:.85rem .9rem}
+  figure.code figcaption{padding-inline:.9rem}
+  pre,figure.code{margin-inline:calc(var(--pad) * -1);border-radius:0;border-inline:0}
+  figure.code pre{margin-inline:0}
+  .note pre,li pre,li figure.code{margin-inline:0;border-radius:var(--r-card);border:1px solid var(--line)}
+  li figure.code pre{border:0}
+}

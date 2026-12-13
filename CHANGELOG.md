@@ -5,6 +5,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Indonesian, brought up to 0.2.6.** The strings 0.2.6 added now have Indonesian translations, and many earlier
+  ones read better. Contributed by [trubus155-bit](https://github.com/trubus155-bit).
 - **Settings, rearranged.** A new Appearance category, second after Home, gathers how Scarlett looks:
   the themes, the accent, highlight and background colours (from System), Home's tile style, game logos, minimal UI
   and clock (from Home; the tile style row, called Theme before, is now Tile style), and the interface size, Settings

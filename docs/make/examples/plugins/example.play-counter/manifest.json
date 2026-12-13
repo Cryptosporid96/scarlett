@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "kind": "plugin",
+  "apiVersion": 1,
+  "id": "example.play-counter",
+  "name": "Play Counter",
+  "version": "1.0.0",
+  "author": "Example",
+  "description": "Counts how many times you start each game from Scarlett, and shows the count in a Quick access tab.",
+  "main": "main.js",
+  "permissions": ["library.read", "quickaccess.tab"],
+  "network": []
+}

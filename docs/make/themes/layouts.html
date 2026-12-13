@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layouts | Scarlett themes</title>
+<meta name="description" content="How a Scarlett layout file works: screens, variants, nodes, sizes, conditions, the cursor, lists and templates, with a worked example.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/make/themes/layouts.html">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/make/themes/layouts.html">
+<meta property="og:title" content="Layouts | Scarlett themes">
+<meta property="og:description" content="How a Scarlett layout file works: screens, variants, nodes, sizes, conditions, the cursor, lists and templates, with a worked example.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/make.css">
+<script src="../../assets/make.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Guide"><a href="../">Start here</a><a href="../themes/" data-part="Themes">Themes</a><a href="../plugins/" data-part="Plugins">Plugins</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<div class="doc">
+  <details class="side" id="side"><summary>All pages</summary><div class="list"><ul class="all"><li><a href="../">Every page of the guide</a></li></ul></div></details>
+
+  <main id="main">
+    <article class="prose">
+      <p class="label">Themes</p>
+      <h1>Layouts</h1>
+      <p class="lede">A layout file says where everything on one screen goes and how the cursor moves between its pieces. After this page you can read any of Scarlett's own layouts, change one, and write your own.</p>
+      <p class="for">For Scarlett 0.2.6</p>
+
+      <h2 id="what-a-layout-is">What a layout is</h2>
+      <p>Scarlett draws each of its screens from a <strong>layout</strong>: a JSON file that describes the screen as a tree of <strong>nodes</strong>. A node is one box on the screen. Some nodes hold other nodes (a grid, a stack), some show something (a line of text, a picture), and some are pieces Scarlett builds itself and the layout only places (the Play button, the Library's grid of covers).</p>
+      <p>The code calls a screen a <strong>surface</strong>, and every screen has an ID you type in your files: <code>shell</code> for the frame around the tabs, <code>home</code>, <code>library</code>, <code>game-page</code> and so on. The <a href="screens.html">Screen reference</a> lists every screen with what its layout can use.</p>
+      <p>A theme names its layout files in <code>theme.json</code>, under <code>layouts</code>, by screen ID:</p>
+      <figure class="code"><figcaption>theme.json (part)</figcaption><pre><code class="lang-json">"layouts": {
+  "shell": "layouts/shell.json",
+  "home": "layouts/home.json"
+}</code></pre></figure>
+      <p>The path is relative to the package, with forward slashes. Each file must lay out the screen it is named under: a file listed as <code>"home"</code> whose <code>surface</code> says <code>"library"</code> is an error.</p>
+      <p>A screen your theme doesn't list keeps the layout of the theme it builds on (its <code>base</code>), and in the end Scarlett Default's. So a theme that only moves the header needs only <code>layouts/shell.json</code>; every other screen stays as it is.</p>
+      <p>These are the screen IDs a theme can lay out, with the file name Scarlett Default uses for each:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Screen ID</th><th>Scarlett Default's file</th><th>What it is</th></tr></thead>
+        <tbody>
+          <tr><td><code>shell</code></td><td><code>layouts/shell.json</code></td><td>The frame around every tab: header, tabs, battery, clock, button hints</td></tr>
+          <tr><td><code>home</code></td><td><code>layouts/home.json</code></td><td>Home</td></tr>
+          <tr><td><code>library</code></td><td><code>layouts/library.json</code></td><td>The Library tab</td></tr>
+          <tr><td><code>game-pass</code></td><td><code>layouts/game-pass.json</code></td><td>The Game Pass tab</td></tr>
+          <tr><td><code>store</code></td><td><code>layouts/store.json</code></td><td>The Store tab</td></tr>
+          <tr><td><code>friends</code></td><td><code>layouts/friends.json</code></td><td>The Friends tab</td></tr>
+          <tr><td><code>game-page</code></td><td><code>layouts/game-page.json</code></td><td>A game's page</td></tr>
+          <tr><td><code>media-viewer</code></td><td><code>layouts/media-viewer.json</code></td><td>Screenshots and trailers, full screen</td></tr>
+          <tr><td><code>launch</code></td><td><code>layouts/launch.json</code></td><td>The loading screen while a game starts</td></tr>
+          <tr><td><code>settings</code></td><td><code>layouts/settings.json</code></td><td>Settings</td></tr>
+          <tr><td><code>panel</code></td><td><code>layouts/panel.json</code></td><td>The side panels (≡ Options, pickers, confirmations)</td></tr>
+          <tr><td><code>game-menu</code></td><td><code>layouts/gamemenu.json</code></td><td>The full menu over a game</td></tr>
+          <tr><td><code>quick-access</code></td><td><code>layouts/quickaccess.json</code></td><td>Quick access, the card beside a game</td></tr>
+        </tbody>
+      </table></div>
+      <p>The checks also accept <code>livingroom</code> and <code>tour</code> as screen IDs, but nothing in Scarlett 0.2.6 draws a layout for either, so a layout for them has no effect.</p>
+
+      <h2 id="the-file">The layout file</h2>
+      <p>A layout file is one JSON object with these keys:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Key</th><th>Value</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>surface</code></td><td>screen ID, required</td><td>The screen this file lays out, the same ID <code>theme.json</code> names it under.</td></tr>
+          <tr><td><code>variants</code></td><td>object, required</td><td>The file's variants by name. Each variant is one node, the root of the tree.</td></tr>
+          <tr><td><code>$schema</code></td><td>text, optional</td><td>For your editor only. Scarlett ignores it.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Any other key at the top is a warning and is ignored. The file must be strict JSON: no comments, no trailing commas.</p>
+
+      <h3 id="variants">Variants</h3>
+      <p>A <strong>variant</strong> is a whole arrangement of the screen for one kind of device. There are two names:</p>
+      <ul>
+        <li><code>default</code> is required. Every handheld uses it.</li>
+        <li><code>tv</code> is optional. It is used when the device profile is <strong>Living-room PC</strong>. A living-room PC whose layout has no <code>tv</code> variant uses <code>default</code>.</li>
+      </ul>
+      <p>That is the whole rule: Scarlett doesn't pick a variant by screen size or shape. It reads the device profile when it builds its screens, and every screen uses the same choice. Both variants are checked on every device, so a mistake in <code>tv</code> shows up on a handheld too. Any other variant name is a warning and is never used. Scarlett Default has no <code>tv</code> variants.</p>
+
+      <h3 id="schema">Pointing your editor at the schema</h3>
+      <p>Scarlett's repository has JSON schemas for every theme file in <a href="https://github.com/Eltarras/scarlett/tree/main/docs/theme-schema"><code>docs/theme-schema</code></a>. An editor that understands JSON schemas (Visual Studio Code does) completes node types and property names and underlines wrong ones if you add <code>"$schema"</code> at the top of the file:</p>
+      <pre><code class="lang-json">{
+  "$schema": "https://eltarras.github.io/scarlett/theme-schema/layout.schema.json",
+  "surface": "friends",
+  "variants": { "default": { "type": "layer" } }
+}</code></pre>
+      <p>The schema catches names and values. Some rules it can't express (a region inside a region, the cursor's reach, which parts a screen needs), so Scarlett's own checks have the last word. See <a href="check-and-share.html">Check, fix and share</a>.</p>
+
+      <h2 id="first-layout">A first layout, line by line</h2>
+      <p>This is Scarlett Default's own layout for the Friends tab, exactly as it ships:</p>
+      <figure class="code"><figcaption>layouts/friends.json</figcaption><pre><code class="lang-json">{
+  "surface": "friends",
+  "variants": {
+    "default": {
+      "type": "grid",
+      "columns": [430, "*"],
+      "columnSpacing": 28,
+      "focus": { "start": "main" },
+      "children": [
+        { "type": "grid", "rows": ["auto", "*"], "rowSpacing": 12, "children": [
+          { "type": "part", "name": "friends.filters", "alignY": "center" },
+          { "type": "part", "name": "friends.list", "id": "main", "row": 1 } ] },
+        { "type": "part", "name": "friends.spotlight", "column": 1 }
+      ]
+    }
+  }
+}</code></pre></figure>
+      <ol>
+        <li><code>"surface": "friends"</code>: this file lays out the Friends tab.</li>
+        <li><code>"variants"</code> has only <code>default</code>, so every device uses it.</li>
+        <li>The root is a <code>grid</code> with two columns. The first is 430 pixels wide; the second, <code>"*"</code>, takes whatever room is left. <code>columnSpacing</code> keeps 28 pixels between them.</li>
+        <li><code>"focus": { "start": "main" }</code> says the cursor starts on the node whose <code>id</code> is <code>main</code>.</li>
+        <li>The first child is another grid, in column 0 (a child without <code>column</code> or <code>row</code> goes in the first cell). It has two rows: <code>"auto"</code> is as tall as its content needs, <code>"*"</code> takes the rest.</li>
+        <li>In its first row is the part <code>friends.filters</code>, the service chips, centred down its row with <code>"alignY": "center"</code>.</li>
+        <li>In its second row (<code>"row": 1</code>, counted from 0) is the part <code>friends.list</code>, the list of friends. It has the <code>id</code> <code>main</code>, so it is where the cursor starts.</li>
+        <li>In the root's second column is the part <code>friends.spotlight</code>, the panel about the picked friend.</li>
+      </ol>
+      <p>Everything on this screen is a <strong>part</strong>: Scarlett builds the chips, the list and the panel, and the layout only says where they go. Swap <code>"columns": [430, "*"]</code> for <code>["*", 430]</code> and move <code>"column": 1</code> from the spotlight to the inner grid, and the list moves to the right of the screen.</p>
+
+      <h2 id="nodes">What every node has</h2>
+      <p>Every node is a JSON object with a <code>type</code>. These keys work on every node type:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Key</th><th>Value</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>type</code></td><td>node type, required</td><td>What the node is. A node without a <code>type</code> is an error, and it and everything under it is left out. The types are in the <a href="nodes.html">Node reference</a>.</td></tr>
+          <tr><td><code>id</code></td><td>text</td><td>A name for the node. Moves and <code>focus</code> find regions by it, and a template's states find its nodes by it. Each <code>id</code> must be unique within a variant (or within a template).</td></tr>
+          <tr><td><code>name</code></td><td>text</td><td>Only for a <code>part</code> (the part's name) and a <code>template</code> node (the template's name). On any other node it is a warning.</td></tr>
+          <tr><td><code>children</code></td><td>list of nodes</td><td>The nodes inside it. Only on a node type that holds children; anywhere else it is an error.</td></tr>
+          <tr><td><code>when</code></td><td>object</td><td>Shows the node only while a condition holds. See <a href="#when">Showing a node only sometimes</a>.</td></tr>
+          <tr><td><code>up</code>, <code>down</code>, <code>left</code>, <code>right</code>, <code>back</code></td><td>a target, or a list of them</td><td>Where the cursor goes from this node. See <a href="#cursor">Regions and the cursor</a>.</td></tr>
+          <tr><td><code>focus</code></td><td>object</td><td>Only on a variant's root: where the cursor starts. Anywhere else it is a warning and ignored.</td></tr>
+          <tr><td><code>trailing</code></td><td>one node</td><td>Only on a <code>list</code>: a node drawn after its items. On any other node it is a warning.</td></tr>
+          <tr><td>the place keys</td><td>see <a href="#sizes">Sizes and places</a></td><td>Where the node sits in its parent and how big it is.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Every other key is one of the node type's own properties, listed per type in the <a href="nodes.html">Node reference</a>. A key the type doesn't know is a warning and is ignored, so a theme written for a newer Scarlett still loads in an older one. A key written twice in one object is an error (the later one is used).</p>
+
+      <h2 id="sizes">Sizes and places</h2>
+      <p>A node's place in its parent is set by these keys. What a node doesn't set keeps its own default: an ordinary node stretches to fill its place both ways, has no margin and is as big as its content; a part keeps what Scarlett gives it.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Key</th><th>Value</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>row</code>, <code>column</code></td><td>whole number, 0 or more</td><td>The cell of a <code>grid</code>, counted from 0. Left out, 0.</td></tr>
+          <tr><td><code>rowSpan</code>, <code>columnSpan</code></td><td>whole number, 1 or more</td><td>How many rows or columns of the grid the node covers.</td></tr>
+          <tr><td><code>align</code></td><td><code>topLeft</code>, <code>top</code>, <code>topRight</code>, <code>left</code>, <code>center</code>, <code>right</code>, <code>bottomLeft</code>, <code>bottom</code>, <code>bottomRight</code>, <code>stretch</code></td><td>Both directions at once. <code>top</code> and <code>bottom</code> are centred across; <code>left</code> and <code>right</code> are centred down.</td></tr>
+          <tr><td><code>alignX</code></td><td><code>left</code>, <code>center</code>, <code>right</code>, <code>stretch</code></td><td>Across only; the other direction keeps its default.</td></tr>
+          <tr><td><code>alignY</code></td><td><code>top</code>, <code>center</code>, <code>bottom</code>, <code>stretch</code></td><td>Down only.</td></tr>
+          <tr><td><code>margin</code></td><td>one value, or a list of 2 or 4</td><td>Room outside the node: one value for every side, <code>[sides, top and bottom]</code>, or <code>[left, top, right, bottom]</code>.</td></tr>
+          <tr><td><code>width</code>, <code>height</code></td><td>number or measure token</td><td>The node's size in pixels.</td></tr>
+          <tr><td><code>minWidth</code>, <code>maxWidth</code>, <code>minHeight</code>, <code>maxHeight</code></td><td>number or measure token</td><td>Limits on its size, in pixels.</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><code>align</code> can't be given together with <code>alignX</code> or <code>alignY</code>: that is an error. Use <code>align</code> alone, or the other two.</li>
+        <li><code>row</code>, <code>column</code>, <code>rowSpan</code> and <code>columnSpan</code> only work on a child of a <code>grid</code>. Under any other parent they are an error, found when the layout is drawn.</li>
+        <li>Every number here (each side of a margin too) can't be negative. Each can also be a <a href="#tokens">measure token</a>.</li>
+        <li><code>width</code>, <code>height</code> and their limits take pixels or a measure token only: <code>"auto"</code> and <code>"*"</code> are for a grid's rows and columns, not for a node's size.</li>
+      </ul>
+
+      <h3 id="grids">Grids and star sizes</h3>
+      <p>A <code>grid</code>'s <code>rows</code> and <code>columns</code> are lists of lengths. Each length is one of:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Length</th><th>Means</th></tr></thead>
+        <tbody>
+          <tr><td><code>"auto"</code></td><td>As big as what is in it needs.</td></tr>
+          <tr><td><code>"*"</code></td><td>One share of the room left after the fixed and <code>auto</code> rows or columns.</td></tr>
+          <tr><td><code>"2*"</code>, <code>"1.5*"</code></td><td>That many shares. Digits, at most one point with digits on both sides, then <code>*</code>: no spaces, no sign.</td></tr>
+          <tr><td><code>430</code></td><td>Exactly that many pixels.</td></tr>
+          <tr><td><code>"list.rowHeight"</code></td><td>A measure token's value, in pixels.</td></tr>
+        </tbody>
+      </table></div>
+      <p>A grid without <code>rows</code> has one row; without <code>columns</code>, one column. <code>"columns": ["*", "2*"]</code> gives the second column twice the width of the first.</p>
+
+      <h3 id="stacks-and-layers">Stacks, layers and padding</h3>
+      <ul>
+        <li>A <code>stack</code> puts its children one after another, down (<code>"orientation": "vertical"</code>, the default) or across (<code>"horizontal"</code>), with <code>spacing</code> pixels between them.</li>
+        <li>A <code>layer</code> puts its children on top of each other, each placed by its own alignment and margin. Later children are drawn in front of earlier ones.</li>
+        <li><code>grid</code>, <code>stack</code> and <code>layer</code> take <code>padding</code>: room inside their own edges, written like a margin (one value, two or four).</li>
+      </ul>
+      <p>When a variant's root is a <code>layer</code> or a <code>grid</code> with no place keys, no <code>padding</code> and no <code>when</code>, it becomes the screen's own container rather than a box inside it. Any other root is placed inside the screen's container.</p>
+
+      <h2 id="tokens">Using a token as a value</h2>
+      <p>A <strong>token</strong> is a named value a theme sets once in <code>theme.json</code>, such as the color <code>accent</code> or the type size <code>title</code> (see <a href="tokens.html">Design tokens</a>). Anywhere a layout or template takes a color, a size or a number, you can write a token's name instead, as a plain JSON string. There is no prefix or other syntax:</p>
+      <pre><code class="lang-json">{ "type": "text", "text": "Now playing", "size": "title", "color": "textStrong" }</code></pre>
+      <p>Which tokens fit where depends on the kind of value:</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Where</th><th>Takes</th></tr></thead>
+        <tbody>
+          <tr><td>A color (<code>color</code>, <code>fill</code>, <code>stroke</code>, <code>placeholder</code>)</td><td><code>"#RRGGBB"</code>, <code>"#AARRGGBB"</code>, or a color token</td></tr>
+          <tr><td>A type size (<code>size</code>)</td><td>A number of pixels, or a type token</td></tr>
+          <tr><td>A corner radius (<code>radius</code>)</td><td>A number of pixels, or a radius token</td></tr>
+          <tr><td>A duration (a template state's <code>duration</code>)</td><td>A number of milliseconds, or a duration token</td></tr>
+          <tr><td>Sizes, margins, paddings, spacings, a grid's pixel lengths, and other numbers (<code>opacity</code>, <code>strokeWidth</code>, <code>maxLines</code>)</td><td>A number, or a measure token</td></tr>
+        </tbody>
+      </table></div>
+      <p>A name that isn't a token, or a token of the wrong kind, is an error; the message says which kind the name is. Numbers can't be negative.</p>
+      <p>Measure tokens used for a place (sizes, margins, paddings, spacings, grid lengths) are read once, when the layout is prepared, from your theme or the nearest theme it builds on that sets them. Colors, type sizes and radii on a node are read when the node is drawn.</p>
+
+      <h2 id="when">Showing a node only sometimes</h2>
+      <p><code>when</code> shows a node only while a condition holds. The condition reads a <strong>feed</strong>: a named value the screen gives its layout, such as <code>home.hero</code> (the game Home shows at the top) or <code>home.quick-resume</code> (the games in Quick Resume). Each screen has its own feeds; they are listed per screen in the <a href="screens.html">Screen reference</a>.</p>
+      <pre><code class="lang-json">{ "type": "part", "name": "home.hero.friends", "when": { "feed": "home.hero" } }</code></pre>
+      <p>That is Scarlett Default's own line: the friends who play the game show only while there is a game at the top of Home.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Key</th><th>Value</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>feed</code></td><td>a feed ID of this screen</td><td>The value the condition reads.</td></tr>
+          <tr><td><code>field</code></td><td>an item field</td><td>Only inside a template, in place of <code>feed</code>: a field of the item the template is drawn for. It must be a text or yes-or-no field, not art.</td></tr>
+          <tr><td><code>is</code></td><td>text, a number, <code>true</code>, <code>false</code> or <code>null</code></td><td>The value it must equal. Left out, the feed or field must simply have a value: not empty, not false, not zero, not an empty list.</td></tr>
+          <tr><td><code>not</code></td><td><code>true</code> or <code>false</code></td><td><code>true</code> turns the answer round.</td></tr>
+        </tbody>
+      </table></div>
+      <p>That is the whole grammar. A <code>when</code> names exactly one of <code>feed</code> and <code>field</code>; both, or neither, is an error. There are no <code>and</code>, <code>or</code>, comparisons other than "equals", expressions or scripts. To combine two conditions, put one <code>when</code> on a container and the other on a node inside it.</p>
+      <p>Some feeds hold one of a few words, and then <code>is</code> must be one of them. In 0.2.6 there is one: <code>home.quick-resume.placement</code> is <code>row</code>, <code>strip</code> or <code>dock</code>, whichever the player picked for Quick Resume.</p>
+      <pre><code class="lang-json">{ "type": "stack", "when": { "feed": "home.quick-resume.placement", "is": "strip" }, "children": [] }</code></pre>
+      <pre><code class="lang-json">{ "type": "text", "text": "Nothing suspended", "when": { "feed": "home.quick-resume", "not": true } }</code></pre>
+      <ul>
+        <li>A node hidden by its <code>when</code> takes no room, as if it weren't there.</li>
+        <li>A part, or a control the screen supplies, shows and hides itself as it always does. A <code>when</code> on it hides an extra frame around it, so the two never fight.</li>
+        <li>The node shows or hides again whenever the feed changes.</li>
+        <li>The frame (<code>shell</code>) and the side panels (<code>panel</code>) have no feeds, so a <code>when</code> on a feed is an error there. And when Scarlett draws a layout, only Home, the Library, the Store, Game Pass and Friends hand their layout the values it reads; on any other screen a node that reads a feed is refused when it is drawn, and the screen falls back to Scarlett Default's layout. The <a href="screens.html">Screen reference</a> says what each screen has.</li>
+      </ul>
+      <p>A move can carry a <code>when</code> of its own as well; see <a href="#moves">Moves</a>.</p>
+
+      <h2 id="parts">Parts, smart primitives and plain nodes</h2>
+      <p>Nodes come in three kinds:</p>
+      <ul>
+        <li><strong>Plain nodes</strong> (the code calls them basic primitives): <code>grid</code>, <code>stack</code>, <code>layer</code>, <code>scroll</code>, <code>text</code>, <code>image</code>, <code>shape</code>, <code>spacer</code>, <code>button</code> and <code>template</code>. Scarlett draws them entirely from what your layout says.</li>
+        <li><strong>Smart primitives</strong>: <code>carousel</code>, <code>list</code>, <code>coverGrid</code>, <code>shelves</code>, <code>padList</code>, <code>rail</code>, <code>searchBar</code>, <code>tabStrip</code>, <code>tabPanel</code>, <code>clock</code>, <code>statusArea</code> and <code>hints</code>. Controls with their own motion and controller handling. A <code>list</code>, and a <code>carousel</code> that isn't Home's own row of games, are drawn from a template of yours. The others are, in 0.2.6, one screen's own control: the layout places them, and their properties can only take the values that screen uses.</li>
+        <li><strong>Parts</strong>: a <code>part</code> node places a piece of one screen that Scarlett builds itself, named by <code>name</code>, such as <code>home.hero.buttons</code> (Play and Options) or <code>gamepage.media</code> (a game's screenshots and trailers). You choose where a part goes and how big it is; what it shows and how it behaves is Scarlett's.</li>
+      </ul>
+      <p>Rules for parts:</p>
+      <ul>
+        <li>A part works only on its own screen. A part of another screen, or a name that isn't a part, is an error.</li>
+        <li>A part can be placed once in a variant.</li>
+        <li>No part takes properties of its own in 0.2.6: only the keys every node has. Anything else is a warning.</li>
+        <li>Some parts are named for later and can't be placed yet; placing one is an error. The <a href="screens.html">Screen reference</a> marks them.</li>
+        <li>Each screen has its own rules about what its layout must contain. The frame must place every one of its parts and its tab strip, battery, clock and hints exactly once; other screens need particular <code>id</code>s or a particular start. Those lists are per screen in the <a href="screens.html">Screen reference</a>: <a href="screens.html#shell">shell</a>, <a href="screens.html#home">home</a>, <a href="screens.html#library">library</a>, <a href="screens.html#game-pass">game-pass</a>, <a href="screens.html#store">store</a>, <a href="screens.html#friends">friends</a>, <a href="screens.html#game-page">game-page</a>, <a href="screens.html#media-viewer">media-viewer</a>, <a href="screens.html#launch">launch</a>, <a href="screens.html#settings">settings</a>, <a href="screens.html#panel">panel</a>, <a href="screens.html#game-menu">game-menu</a>, <a href="screens.html#quick-access">quick-access</a>.</li>
+      </ul>
+      <p>If you want something a part doesn't offer, you can leave the part out (where the screen allows that) and build the region from plain nodes and templates bound to the same feeds and actions.</p>
+
+      <h2 id="cursor">Regions and the cursor</h2>
+      <p>Scarlett has one cursor, the highlight you move with the controller. It is always on a <strong>region</strong>: a node that takes the cursor. A region is one of:</p>
+      <ul>
+        <li>a <code>button</code>;</li>
+        <li>a smart primitive that takes the cursor: <code>carousel</code>, <code>list</code>, <code>coverGrid</code>, <code>shelves</code>, <code>padList</code>, <code>rail</code>, <code>searchBar</code>;</li>
+        <li>a part that takes the cursor, such as <code>home.hero.buttons</code> or <code>shell.settings</code>. The <a href="screens.html">Screen reference</a> says which parts do.</li>
+      </ul>
+      <p>Two rules always hold: no region may be inside another region, and no region may be inside a template. The frame (the <code>shell</code> layout) has its own regions, the header's buttons and <code>shell.content</code>, the place where the showing screen is; the showing screen's regions are in its own layout. The cursor moves across both.</p>
+
+      <h3 id="moves">Moves</h3>
+      <p>Inside a region, the region handles the controller itself: Left and Right along a row of games, Up and Down along a list. When it can't use a press (at the end of the row, or a direction across it), the press becomes a <strong>move</strong>, and the layout's named moves say where the cursor goes. The moves are <code>up</code>, <code>down</code>, <code>left</code>, <code>right</code>, and <code>back</code>, which is <kbd>B</kbd> on a region that has no use of its own for it.</p>
+      <p>A move names a region by its <code>id</code>, so a region needs an <code>id</code> to be a move's target. A move's value is one target, or a list of targets tried in order. A target is an <code>id</code>, or an object with an <code>id</code> and a <code>when</code> of its own:</p>
+      <pre><code class="lang-json">"up": ["strip", { "id": "buttons", "when": { "feed": "home.on-game" } }]</code></pre>
+      <p>This is how Scarlett Default's row of games on Home moves up: to Quick Resume's strip if it is showing, otherwise to Play and Options if the row's pick is a game (not the Full library tile).</p>
+      <p>How a move is decided:</p>
+      <ol>
+        <li>If the region names the move, the cursor goes to the first target that is showing and whose own <code>when</code> holds.</li>
+        <li>If the region doesn't name the move and the variant is spatial (below), the cursor goes to the nearest showing region in that direction.</li>
+        <li>Otherwise (or when none of the named targets can be taken), the same move is tried from the frame's <code>shell.content</code> region, by the frame's moves. In Scarlett Default, <code>shell.content</code> has <code>"up": "power"</code>, which is why Up from the top of any screen reaches the header.</li>
+        <li>A move that finds nothing leaves the cursor where it is.</li>
+      </ol>
+      <p>From a header button, a move to <code>content</code> goes into the showing screen. Arriving at a region by Left puts the cursor on its last place (Options, on Home's Play and Options); any other move puts it on the first.</p>
+      <p>A move target's <code>when</code> reads the screen's feeds on Home, and on the Library, the Store, Game Pass and Friends when their layout also has a region you built yourself (a <code>button</code>, a <code>list</code>, or a carousel drawn from your template). Elsewhere it counts as true.</p>
+
+      <h3 id="focus">Where the cursor starts: <code>focus</code></h3>
+      <p>The root of each variant says where the cursor starts, with <code>focus</code>:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Key</th><th>Value</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>start</code></td><td>a region's <code>id</code></td><td>The region the cursor is on when the screen shows.</td></tr>
+          <tr><td><code>enter</code></td><td>object: move name to target(s)</td><td>Where the cursor lands when it comes into this screen from the frame, by the move it came with. A move <code>enter</code> doesn't name lands on <code>start</code>. A key that isn't a move name is a warning.</td></tr>
+          <tr><td><code>spatial</code></td><td><code>true</code> or <code>false</code></td><td><code>true</code>: a move a region doesn't name goes to the nearest region on screen that way. Left out, <code>false</code>.</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code class="lang-json">"focus": { "start": "row", "enter": {
+  "down": [ { "id": "buttons", "when": { "feed": "home.hero" } }, "row" ],
+  "back": [ { "id": "buttons", "when": { "feed": "home.hero" } }, "row" ] } }</code></pre>
+      <p>This is Scarlett Default's Home: the cursor starts on the row of games, and coming down from the header (or pressing <kbd>B</kbd> there) it lands on Play when there is a game at the top, otherwise on the row.</p>
+      <p><code>focus</code> on any node but a variant's root, or in a template, is a warning and is ignored.</p>
+
+      <h3 id="spatial">Spatial moves</h3>
+      <p>With <code>"spatial": true</code>, you don't have to name every move. A direction a region doesn't name goes to the nearest showing region on screen that way:</p>
+      <ul>
+        <li>A region lies that way when it reaches further in that direction than the cursor's region and starts beyond its near edge.</li>
+        <li>Of those, one that shares the cursor's row (for Left and Right) or column (for Up and Down) wins; then the one with the smallest gap; then the one whose middle is closest across the move.</li>
+        <li>A named move always wins. A region that names a move whose targets can't be taken isn't filled in spatially; the move goes on from the frame as above.</li>
+        <li><code>back</code> is never spatial.</li>
+      </ul>
+      <p>Spatial moves work on the frame, on Home, and on the Library, the Store, Game Pass and Friends when their layout also has a region you built yourself. On every other screen, and on those four tabs when their layout has no such region, <code>spatial</code> is accepted and checked but the cursor moves by named moves only. Scarlett Default names every move and is spatial nowhere.</p>
+
+      <h3 id="actions">Actions and Required actions</h3>
+      <p>An <strong>action</strong> is something a screen can do, named by an ID: <code>home.open</code> plays or opens the picked game, <code>library.section.next</code> moves the Library's rail down. A part carries the actions its own buttons run. A region you build names the actions its buttons run with these properties:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Button</th></tr></thead>
+        <tbody>
+          <tr><td><code>activate</code></td><td><kbd>A</kbd></td></tr>
+          <tr><td><code>x</code></td><td><kbd>X</kbd></td></tr>
+          <tr><td><code>y</code></td><td><kbd>Y</kbd></td></tr>
+          <tr><td><code>menu</code></td><td><kbd>≡</kbd></td></tr>
+          <tr><td><code>previous</code>, <code>next</code></td><td>A step along a list or carousel (Up and Down along a vertical list, Left and Right along a horizontal one or a carousel)</td></tr>
+        </tbody>
+      </table></div>
+      <p>These six are all a region can bind: LB, RB, LT, RT and View aren't among them, and a layout can't take them. A region you build runs what it binds on Home, the Library, the Store, Game Pass and Friends. On the other screens nothing runs a region you build yet, so its actions do nothing there.</p>
+      <p>Some actions are <strong>Required</strong>: the player must be able to reach them, or they could get stuck. Home's <code>home.open</code> (play) is one; the game page's <code>gamepage.primary</code> is another. The <a href="screens.html">Screen reference</a> lists each screen's actions and which are Required. A Required action counts as reachable when a region the cursor can reach carries it: a part that carries it, or a region of yours that binds it on a screen that runs it.</p>
+
+      <h3 id="reachability">What the checks demand</h3>
+      <p>When the theme loads, Scarlett walks each variant's named moves from <code>focus.start</code> and from every place <code>focus.enter</code> can land (every target of a list counts, since any of them may be the one taken), following every move, <code>back</code> included. Then:</p>
+      <ul>
+        <li>A Required action that no reached region carries is an <strong>error</strong>.</li>
+        <li>A region that no move leads to is a <strong>warning</strong>: it shows, but the cursor can't get there.</li>
+        <li>Every <code>id</code> a move, <code>focus.start</code> or <code>focus.enter</code> names must exist in the same variant and be a region; anything else is an error.</li>
+      </ul>
+      <p>The walk can't always decide from the file alone. A variant without <code>focus.start</code>, a variant that names no moves but has several regions, and a spatial variant are left to the <strong>on-screen check</strong>, with a warning for the first two. The on-screen check runs once, the first time your layout is laid out on screen. Every showing region that carries a Required action must take up room and lie inside the screen (half a pixel either way is allowed), and in a spatial variant the cursor must reach it by the named moves and the spatial rule. The screens that don't move spatially still get walked with the spatial rule there, so on them name your moves. What a failure costs, and the exact messages, are on <a href="check-and-share.html">Check, fix and share</a>.</p>
+
+      <h2 id="lists">Lists of things and templates</h2>
+      <p>Some feeds are lists: <code>home.games</code> is the games on Home, <code>library.tiles</code> the Library's tiles, <code>friends.online</code> the friends who are online. To show a list you need a node that draws it and a <strong>template</strong>: a small tree of plain nodes drawn once per item.</p>
+      <p>A feed has one of four shapes, and each node needs a particular one:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Shape</th><th>Example</th><th>Used by</th></tr></thead>
+        <tbody>
+          <tr><td>a list of items</td><td><code>home.games</code></td><td>a <code>list</code>'s or a <code>carousel</code>'s <code>items</code></td></tr>
+          <tr><td>one item</td><td><code>home.hero</code>, <code>friends.selected</code></td><td>a <code>template</code> node's <code>data</code>; a <code>text</code> or <code>image</code> with <code>feed</code> and <code>field</code></td></tr>
+          <tr><td>a place in a list</td><td><code>home.selected</code></td><td>a <code>list</code>'s or a <code>carousel</code>'s <code>selected</code></td></tr>
+          <tr><td>any other value</td><td><code>home.on-game</code>, <code>library.counts</code></td><td>a <code>text</code>'s <code>feed</code>; a <code>when</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Every list or one-item feed holds one kind of item: a <strong>game</strong> (Home, the Library), a <strong>store game</strong> (the Store, Game Pass) or a <strong>friend</strong>. Each kind has its own <strong>item fields</strong>, such as <code>title</code>, <code>art.cover</code> or <code>online</code>, which a template reads. The fields of each kind are in the <a href="screens.html#item-fields">Screen reference</a>. No field gives a file path, a launch command or an account ID.</p>
+
+      <h3 id="list-nodes">The nodes that draw items</h3>
+      <ul>
+        <li>A <code>list</code> draws a feed of items, one template each (its <code>itemTemplate</code>), in a column or a row that scrolls to keep the pick in view. The cursor steps through it. At most 30 items are drawn; the rest are left out and that is logged.</li>
+        <li>A <code>carousel</code> that isn't Home's own row draws a feed of items as a row of tiles (its <code>tile</code> template) that scrolls across, building only the tiles in view.</li>
+        <li>A <code>template</code> node draws one template for one item: the item a one-item feed (<code>data</code>) gives.</li>
+      </ul>
+      <p>The picked item's template is in its <code>selected</code> state, and in its <code>focused</code> state too while the list or carousel has the cursor. With a <code>selected</code> feed, the pick is the screen's: stepping runs the list's <code>previous</code> and <code>next</code> actions, and the screen moves the pick. Without one, the list keeps its own pick, starting on the first item. The details are on the <a href="nodes.html#list">list</a> and <a href="nodes.html#carousel">carousel</a> entries of the Node reference.</p>
+      <p>Here is a list of Quick Resume's games for a Home layout, drawn with a template named <code>game-row</code>:</p>
+      <pre><code class="lang-json">{ "type": "list", "id": "suspended", "items": "home.quick-resume", "selected": "home.quick-resume.selected",
+  "itemTemplate": "game-row", "spacing": 6,
+  "previous": "home.quick-resume.previous", "next": "home.quick-resume.next",
+  "activate": "home.quick-resume.open", "x": "home.quick-resume.close" }</code></pre>
+
+      <h3 id="templates">Template files</h3>
+      <p>A template is a file of its own, named in <code>theme.json</code> under <code>templates</code>:</p>
+      <figure class="code"><figcaption>theme.json (part)</figcaption><pre><code class="lang-json">"templates": {
+  "game-row": "templates/game-row.json"
+}</code></pre></figure>
+      <p>The file has these keys:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Key</th><th>Value</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>name</code></td><td>text, required</td><td>The template's name: the same name <code>theme.json</code> lists the file under. A mismatch is an error.</td></tr>
+          <tr><td><code>root</code></td><td>one node, required</td><td>The tree drawn for each item. Plain nodes only, and no <code>button</code>: no smart primitive, no part, nothing that takes the cursor.</td></tr>
+          <tr><td><code>states</code></td><td>object, optional</td><td>How the template changes when its item is picked. See below.</td></tr>
+          <tr><td><code>$schema</code></td><td>text, optional</td><td>For your editor; Scarlett ignores it. The template schema is <code>template.schema.json</code>.</td></tr>
+        </tbody>
+      </table></div>
+      <figure class="code"><figcaption>templates/game-row.json</figcaption><pre><code class="lang-json">{
+  "name": "game-row",
+  "root": { "type": "layer", "height": 64, "children": [
+    { "type": "shape", "id": "back", "fill": "#00000000", "radius": "radiusMedium" },
+    { "type": "grid", "columns": [44, "*"], "columnSpacing": 12, "margin": [10, 6, 12, 6], "children": [
+      { "type": "image", "field": "art.cover", "width": 44, "height": 52, "radius": "radiusSmall" },
+      { "type": "stack", "column": 1, "alignY": "center", "spacing": 2, "children": [
+        { "type": "text", "id": "title", "field": "title", "weight": "semiBold", "color": "textSecondary", "wrap": "none" },
+        { "type": "text", "field": "badge", "size": "caption", "color": "accent", "when": { "field": "badge" } } ] } ] } ] },
+  "states": {
+    "selected": { "duration": "durationFast", "set": { "back": { "fill": "surfaceRaised" }, "title": { "color": "text" } } },
+    "focused": { "set": { "title": { "color": "textStrong" } } }
+  }
+}</code></pre></figure>
+      <p>Inside a template, a <code>text</code> or <code>image</code> with a <code>field</code> (and no <code>feed</code>) reads that field of the template's item, a <code>when</code> may test a <code>field</code>, and a <code>template</code> node without <code>data</code> draws another template for the same item. A template that places itself, directly or through another, is an error.</p>
+      <p>A template must only read fields the items it is drawn for have. Scarlett checks each template against every list, carousel or template node that draws it: a template that reads <code>price</code> can draw store games but not Home's games. One template can serve games on Home and in the Library, since both are games.</p>
+
+      <h3 id="states">States</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>State</th><th>On while</th></tr></thead>
+        <tbody>
+          <tr><td><code>selected</code></td><td>The item is its list's or carousel's pick.</td></tr>
+          <tr><td><code>focused</code></td><td>The item is the pick and its list or carousel has the cursor. A <code>template</code> node inside a <code>button</code> is <code>focused</code> while the button has the cursor.</td></tr>
+          <tr><td><code>pressed</code>, <code>disabled</code></td><td>Accepted and checked, but nothing turns them on in 0.2.6.</td></tr>
+        </tbody>
+      </table></div>
+      <p>A state has <code>set</code>, an object from a node's <code>id</code> in the template to the properties it changes on that node, and optionally <code>duration</code> (milliseconds, or a duration token; left out, the change is instant). A state can change <code>opacity</code>, <code>color</code>, <code>size</code>, <code>weight</code>, <code>text</code>, <code>fill</code>, <code>stroke</code>, <code>strokeWidth</code> and <code>radius</code>, each only on a node type that has that property. Only <code>opacity</code> moves smoothly over the duration; every other change happens at once. When several states are on, each property follows the last of <code>selected</code>, <code>focused</code>, <code>pressed</code>, <code>disabled</code> that changes it; with none on, it goes back to the template's own value. A state name Scarlett doesn't know is a warning; an <code>id</code> the template doesn't have is an error.</p>
+
+      <h3 id="built-in-templates">Built-in templates</h3>
+      <p>Scarlett Default lists six template names as <code>"builtIn"</code>: <code>home-tile</code>, <code>game-card</code>, <code>pad-row</code>, <code>panel</code>, <code>toast</code> and <code>empty-state</code>. They are drawn by Scarlett's own controls, not from JSON, so a <code>list</code>, a drawn <code>carousel</code> or a <code>template</code> node can't use them. <code>"builtIn"</code> for any other name is an error. A theme may give one of these names a file of its own, but in 0.2.6 no Scarlett control draws your file in its place: only your own nodes can use it. Your templates are inherited by themes that build on yours, like layouts.</p>
+
+      <h2 id="limits">Limits</h2>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Limit</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Nodes in one variant (a list's <code>trailing</code> node counts)</td><td>400</td></tr>
+          <tr><td>Nodes in one template</td><td>60</td></tr>
+          <tr><td>How deep nodes nest (the root is depth 1)</td><td>12</td></tr>
+          <tr><td>Items a <code>list</code> draws</td><td>30 (the rest aren't drawn; logged, not an error)</td></tr>
+          <tr><td>Size of any file</td><td>512 KiB (524,288 bytes)</td></tr>
+          <tr><td>How deep the JSON itself nests</td><td>64 levels</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="example">A complete example: the header at the bottom</h2>
+      <p>This theme moves the frame's header, with the tabs, to the bottom of the screen, and the button hints to the top right. Everything else is inherited from Scarlett Default. The files are in Scarlett's repository at <a href="https://github.com/Eltarras/scarlett/tree/main/docs/make/examples/themes/example.bottom-header"><code>docs/make/examples/themes/example.bottom-header</code></a>.</p>
+      <pre class="tree"><b>example.bottom-header/</b>
+  <b>manifest.json</b>        <i>what the package is</i>
+  <b>theme.json</b>           <i>two measures and the frame's layout</i>
+  <b>layouts/</b>
+    <b>shell.json</b>         <i>the frame, header at the bottom</i></pre>
+      <figure class="code"><figcaption>manifest.json</figcaption><pre><code class="lang-json">{
+  "schemaVersion": 1,
+  "kind": "theme",
+  "apiVersion": 1,
+  "id": "example.bottom-header",
+  "name": "Bottom header",
+  "version": "1.0.0",
+  "theme": "theme.json",
+  "description": "The header and its tabs along the bottom of the screen, the button hints at the top right."
+}</code></pre></figure>
+      <figure class="code"><figcaption>theme.json</figcaption><pre><code class="lang-json">{
+  "apiVersion": 1,
+  "base": "scarlett.default",
+  "measures": {
+    "shell.contentTop": 56,
+    "shell.contentBottom": 88
+  },
+  "layouts": {
+    "shell": "layouts/shell.json"
+  }
+}</code></pre></figure>
+      <figure class="code"><figcaption>layouts/shell.json</figcaption><pre><code class="lang-json">{
+  "surface": "shell",
+  "variants": {
+    "default": {
+      "type": "layer",
+      "focus": { "start": "content" },
+      "children": [
+        { "type": "part", "name": "shell.backdrop" },
+        { "type": "part", "name": "shell.content", "id": "content", "down": "power" },
+        { "type": "layer", "id": "header", "alignY": "bottom", "height": 88, "padding": [40, 0], "children": [
+          { "type": "part", "name": "shell.profile", "align": "left" },
+          { "type": "tabStrip", "align": "center", "dot": "above" },
+          { "type": "stack", "id": "status", "orientation": "horizontal", "spacing": 14, "align": "right", "children": [
+            { "type": "part", "name": "shell.downloads", "id": "downloads", "right": "settings", "up": "content", "back": "content" },
+            { "type": "statusArea", "alignY": "center" },
+            { "type": "clock", "alignY": "center", "margin": [0, 0, 6, 0] },
+            { "type": "part", "name": "shell.settings", "id": "settings", "left": "downloads", "right": "power", "up": "content", "back": "content" },
+            { "type": "part", "name": "shell.power", "id": "power", "left": "settings", "up": "content", "back": "content" } ] } ] },
+        { "type": "hints", "align": "topRight", "height": 48, "padding": [40, 0] }
+      ]
+    }
+  }
+}</code></pre></figure>
+
+      <h3 id="example-what-it-does">What it does</h3>
+      <p>Compare it with Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/shell.json"><code>shell.json</code></a>: the pieces are the same, only their places and the moves differ.</p>
+      <ul>
+        <li><strong>The order of the root's children</strong> is the order they are drawn, back to front: the backdrop, then the showing screen (<code>shell.content</code>), then the header and the hints over it.</li>
+        <li><strong>The header</strong> is a <code>layer</code> 88 pixels high, held at the bottom by <code>"alignY": "bottom"</code> (Scarlett Default's says <code>top</code> and 72). Its 40 pixels of padding at each side keep the profile, at its left, and the group at its right off the screen's edges. The tab strip is in its middle; <code>"dot": "above"</code> hangs the current tab's dot over the icons instead of under them, which suits a bar at the bottom.</li>
+        <li><strong>The right-hand group</strong> is a horizontal <code>stack</code>: Downloads, the battery, the clock, Settings and Power, 14 pixels apart.</li>
+        <li><strong>The hints</strong> move to the top right with <code>"align": "topRight"</code>.</li>
+        <li><strong>The frame's needs</strong>: every one of the six frame parts and the tab strip, battery, clock and hints is placed exactly once, which the frame requires.</li>
+        <li><strong>The measures</strong> <code>shell.contentTop</code> and <code>shell.contentBottom</code> are the room the Library, Game Pass, the Store and Friends keep clear above and below their content (Scarlett Default's are 76 and 52). Here they keep 56 at the top, clear of the hints, and 88 at the bottom, clear of the header. These four tabs use them even though this theme doesn't lay them out.</li>
+      </ul>
+      <p>How the cursor moves:</p>
+      <ul>
+        <li>The cursor starts in <code>content</code>, which means the showing screen.</li>
+        <li>A move the showing screen doesn't name goes on from <code>content</code>. Its only move is <code>"down": "power"</code>, so Down past the bottom of a screen reaches Power in the header. Scarlett Default's has <code>"up": "power"</code> instead; here Up at the top of a screen does nothing.</li>
+        <li>In the header, Left and Right step between Downloads, Settings and Power. Up, or <kbd>B</kbd>, goes back into the showing screen, where that screen's <code>focus.enter</code> decides where the cursor lands.</li>
+        <li>The frame has no Required actions, and the walk from <code>content</code> reaches all four regions, so the checks pass with no warnings.</li>
+      </ul>
+
+      <h3 id="example-what-you-see">What you would see, and what is left to do</h3>
+      <p>The Library, Game Pass, the Store and Friends sit between the hints and the header. Home is different: it is laid out by its own layout, which this theme inherits from Scarlett Default, and that layout keeps its row of games 52 pixels above the bottom of the screen, where Scarlett Default's hints are. The 88-pixel header is drawn over the bottom of that row. To fix it, give the theme its own <code>layouts/home.json</code> with more room at the bottom (start from a copy of Scarlett Default's and raise the bottom margin of the stack that holds the row), or make the header lower.</p>
+      <p>On a living-room PC you might want a taller header that finds its own way between the buttons. Add a <code>tv</code> variant beside <code>default</code> in the same file:</p>
+      <pre><code class="lang-json">"tv": {
+  "type": "layer",
+  "focus": { "start": "content", "spatial": true },
+  "children": [
+    { "type": "part", "name": "shell.backdrop" },
+    { "type": "part", "name": "shell.content", "id": "content", "down": "power" },
+    { "type": "layer", "id": "header", "alignY": "bottom", "height": 96, "padding": [64, 0], "children": [
+      { "type": "part", "name": "shell.profile", "align": "left" },
+      { "type": "tabStrip", "align": "center", "dot": "above" },
+      { "type": "stack", "id": "status", "orientation": "horizontal", "spacing": 20, "align": "right", "children": [
+        { "type": "part", "name": "shell.downloads", "id": "downloads", "up": "content", "back": "content" },
+        { "type": "statusArea", "alignY": "center" },
+        { "type": "clock", "alignY": "center", "margin": [0, 0, 6, 0] },
+        { "type": "part", "name": "shell.settings", "id": "settings", "up": "content", "back": "content" },
+        { "type": "part", "name": "shell.power", "id": "power", "up": "content", "back": "content" } ] } ] },
+    { "type": "hints", "align": "topRight", "height": 64, "padding": [64, 0] }
+  ]
+}</code></pre>
+      <p>The header buttons name only <code>up</code> and <code>back</code>; Left and Right are found by the spatial rule from where the buttons are on screen. Remember to raise <code>shell.contentBottom</code> to match a taller header: measures aren't per variant, so one value serves both.</p>
+
+      <h2 id="learn-from-scarlett">Learn from Scarlett's own layouts</h2>
+      <p>The best worked examples are the layouts Scarlett itself uses. They are plain files in the repository, and every one of them passes the same checks yours do:</p>
+      <ul>
+        <li><a href="https://github.com/Eltarras/scarlett/tree/main/Scarlett/Themes/scarlett.default">Scarlett Default</a>, in <code>Scarlett/Themes/scarlett.default/</code>: a layout for every screen in <code>layouts/</code>, and its <code>theme.json</code>, which sets nearly every token. Copy one of its layouts into your theme as a starting point.</li>
+        <li><a href="https://github.com/Eltarras/scarlett/tree/main/Scarlett/Themes/scarlett.blades">Blades</a>, in <code>Scarlett/Themes/scarlett.blades/</code>: a theme with a single <code>shell.json</code> that draws the tabs as blades along the screen's edges, with a <code>tabPanel</code> and its own tab <code>order</code>.</li>
+      </ul>
+      <p>Every node type and property is in the <a href="nodes.html">Node reference</a>; every screen's parts, feeds and actions are in the <a href="screens.html">Screen reference</a>.</p>
+
+    </article>
+    <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>

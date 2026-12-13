@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Package and manifest | Scarlett themes</title>
+<meta name="description" content="What a Scarlett theme package holds: manifest.json, theme.json, bases, paths, the .scarlett-theme file and every limit it is held to.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/make/themes/package.html">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/make/themes/package.html">
+<meta property="og:title" content="Package and manifest | Scarlett themes">
+<meta property="og:description" content="What a Scarlett theme package holds: manifest.json, theme.json, bases, paths, the .scarlett-theme file and every limit it is held to.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/make.css">
+<script src="../../assets/make.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Guide"><a href="../">Start here</a><a href="../themes/" data-part="Themes">Themes</a><a href="../plugins/" data-part="Plugins">Plugins</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<div class="doc">
+  <details class="side" id="side"><summary>All pages</summary><div class="list"><ul class="all"><li><a href="../">Every page of the guide</a></li></ul></div></details>
+
+  <main id="main" data-toc="deep">
+    <article class="prose">
+      <p class="label">Themes</p>
+      <h1>Package and manifest</h1>
+      <p class="lede">Everything about the files a theme is made of: what goes in <code>manifest.json</code> and <code>theme.json</code>, what a theme takes from the theme it builds on, and how to pack it as a <code>.scarlett-theme</code> file that Scarlett will accept.</p>
+      <p class="for">For Scarlett 0.2.6</p>
+
+      <h2 id="what-a-package-is">What a theme package is</h2>
+      <p>A theme package is a folder of JSON files. You work on it as a folder, and you share it as one file: a ZIP of that folder's contents, renamed to end in <code>.scarlett-theme</code>.</p>
+      <pre class="tree"><b>example.midnight/</b>
+  <b>manifest.json</b>          <i>what the package is: its ID, name and version</i>
+  <b>theme.json</b>             <i>the theme itself: tokens, and which layouts and templates it has</i>
+  <b>layouts/home.json</b>      <i>a layout for one screen (any path theme.json names)</i>
+  <b>templates/row.json</b>     <i>a template drawn from JSON (any path theme.json names)</i>
+  <b>LICENSE.txt</b>            <i>optional: a licence or a readme (.txt or .md)</i></pre>
+      <p>Scarlett always starts from <code>manifest.json</code> at the top of the package. The manifest names <code>theme.json</code>, and <code>theme.json</code> names every layout and template file. Scarlett reads only the files named this way. A theme that only changes colors, sizes and timings needs just the first two files.</p>
+      <p>Three words you will meet on this page:</p>
+      <ul>
+        <li>A <strong>token</strong> is a named value Scarlett draws with, such as the color <code>surface</code> or the corner radius <code>radiusMedium</code>. See <a href="tokens.html">Design tokens</a>.</li>
+        <li>A <strong>layout</strong> is a JSON file that arranges one screen (Scarlett calls a screen a surface, with an ID such as <code>home</code> or <code>game-page</code>). See <a href="layouts.html">Layouts</a> and <a href="screens.html">Screen reference</a>.</li>
+        <li>A <strong>template</strong> is a small JSON tree a layout repeats, such as the look of one row. See <a href="layouts.html">Layouts</a>.</li>
+      </ul>
+
+      <h2 id="manifest">manifest.json</h2>
+      <p>The manifest says what the package is. It must be at the top level of the package and named exactly <code>manifest.json</code>.</p>
+      <figure class="code"><figcaption>manifest.json</figcaption><pre><code class="lang-json">{
+  "schemaVersion": 1,
+  "kind": "theme",
+  "apiVersion": 1,
+  "id": "example.minimal",
+  "name": "Minimal example",
+  "version": "1.0.0",
+  "theme": "theme.json",
+  "author": "Scarlett guide",
+  "description": "An amber highlight and rounder corners. Everything else is Scarlett Default."
+}</code></pre></figure>
+
+      <h3 id="manifest-keys">The keys</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Key</th><th>Value</th><th>Required</th><th>Rule</th></tr></thead>
+        <tbody>
+          <tr><td><code>schemaVersion</code></td><td>whole number</td><td>yes</td><td>Must be <code>1</code>, the manifest format Scarlett 0.2.6 reads.</td></tr>
+          <tr><td><code>kind</code></td><td>text</td><td>yes</td><td>Must be <code>"theme"</code>.</td></tr>
+          <tr><td><code>apiVersion</code></td><td>whole number</td><td>yes</td><td>The theme format the package is written for. Scarlett 0.2.6 reads <code>1</code>. A higher number is shown as needing a newer Scarlett, and the theme can't be installed.</td></tr>
+          <tr><td><code>id</code></td><td>text</td><td>yes</td><td>The theme's ID. See <a href="#ids">Choosing an ID</a>.</td></tr>
+          <tr><td><code>name</code></td><td>text</td><td>yes</td><td>The name Settings shows for the theme. Must not be empty or only spaces.</td></tr>
+          <tr><td><code>version</code></td><td>text</td><td>yes</td><td>Must not be empty, for example <code>"1.0.0"</code>. See <a href="#versions">Versions</a>.</td></tr>
+          <tr><td><code>theme</code></td><td>text</td><td>yes</td><td>The path of the theme definition in the package. Use <code>"theme.json"</code>. It follows the <a href="#paths">rules for paths</a>.</td></tr>
+          <tr><td><code>author</code></td><td>text</td><td>no</td><td>Who made the theme. Settings shows it as "By …" in the theme list and as "Made by" on the theme's page. At most 60 characters are shown.</td></tr>
+          <tr><td><code>description</code></td><td>text</td><td>no</td><td>One or two sentences about the theme, shown under its name on its page in Settings. At most 300 characters are shown.</td></tr>
+          <tr><td><code>"$schema"</code></td><td>text</td><td>no</td><td>For your editor only (see <a href="#schemas">Schemas for your editor</a>). Scarlett skips it.</td></tr>
+        </tbody>
+      </table></div>
+      <p>What happens when a key is wrong:</p>
+      <ul>
+        <li>A required key that is missing or breaks its rule is an <strong>error</strong>. Scarlett can't use the package at all.</li>
+        <li>A value of the wrong kind (text where a number goes, or the other way round) is an error. Whole numbers must be at least 1.</li>
+        <li><code>author</code> and <code>description</code> are never errors, because nothing depends on them. If either is not text, it is ignored with a <strong>warning</strong>. If it is longer than its limit, Settings shows only the start of it, with a warning. Control characters (line breaks, tabs) become spaces, runs of spaces become one, and characters that change the direction of text are removed.</li>
+        <li>Any other key is a warning: <em>"… isn't a field of a theme's manifest.json, so it is ignored."</em></li>
+      </ul>
+      <p>A warning never stops a theme. An error does: Scarlett refuses to install a theme that has any error. <a href="check-and-share.html">Check, fix and share</a> shows where you see both.</p>
+
+      <h3 id="ids">Choosing an ID</h3>
+      <p>The ID is how Scarlett tells themes apart. Choose it once and keep it for every version you share.</p>
+      <ul>
+        <li>It is a lowercase reverse-DNS name: at least two parts joined by dots. Each part is lowercase letters <code>a</code>–<code>z</code> and digits, optionally in groups joined by single hyphens. <code>example.midnight</code>, <code>jo-smith.deep-sea</code> and <code>studio2.neon.v2</code> are fine. <code>Example.Midnight</code>, <code>midnight</code>, <code>my_theme.one</code>, <code>a..b</code> and <code>a.b-</code> are not.</li>
+        <li>IDs starting <code>scarlett.</code> belong to Scarlett's own themes. A theme you import can't use one.</li>
+        <li>At most 64 characters. An installed theme is kept in a folder named by its ID.</li>
+        <li>The first part can't be a name Windows keeps for a device: <code>con</code>, <code>prn</code>, <code>aux</code>, <code>nul</code>, <code>com0</code>–<code>com9</code>, <code>lpt0</code>–<code>lpt9</code>.</li>
+      </ul>
+      <p>A good ID starts with something that is yours (your name, handle or site written backwards) and ends with the theme's name: <code>jo-smith.deep-sea</code>. Two different themes with the same ID would replace each other on a player's device.</p>
+
+      <h3 id="versions">Versions</h3>
+      <p><code>version</code> is free text, but Scarlett compares versions to tell a player when the file they import is older than the one installed. It compares part by part between the dots: parts that are numbers as numbers, any other part as text (ignoring letter case), and a missing part counts as <code>0</code>. So <code>1.10.0</code> is newer than <code>1.9.2</code>, and <code>1.0</code> is the same as <code>1.0.0</code>. Plain numbers such as <code>1.0.0</code>, <code>1.1.0</code>, <code>2.0.0</code> compare the way you expect.</p>
+      <p>When a player imports a file for a theme ID that is already installed:</p>
+      <ul>
+        <li>The very same file (byte for byte) is reported as already installed, and nothing changes.</li>
+        <li>Any other file is treated as another version, even when its <code>version</code> text is the same: zipping the same folder again can give a file with different bytes. Scarlett names both versions, says so when the new one is older, and asks before installing. The version it replaces is kept, so the player can use <strong>Go back to version …</strong> on the theme's page.</li>
+      </ul>
+      <p>So raise <code>version</code> every time you share a change. The import screens are described in <a href="check-and-share.html">Check, fix and share</a>.</p>
+
+      <h2 id="theme-json">theme.json</h2>
+      <p><code>theme.json</code> is the theme itself. Every key but <code>apiVersion</code> is optional, so the smallest theme sets one token and builds on Scarlett Default for everything else.</p>
+      <figure class="code"><figcaption>theme.json</figcaption><pre><code class="lang-json">{
+  "apiVersion": 1,
+  "colors": {
+    "focusRing": "#FFB000"
+  },
+  "radii": {
+    "radiusMedium": 14,
+    "radiusLarge": 16
+  }
+}</code></pre></figure>
+
+      <h3 id="theme-keys">The keys</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Key</th><th>Value</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>apiVersion</code></td><td>whole number, required</td><td>The theme format this file is written for: <code>1</code>. Leaving it out is an error.</td></tr>
+          <tr><td><code>base</code></td><td>theme ID</td><td>The theme this one builds on. Left out, it is <code>scarlett.default</code>. See <a href="#bases">Bases</a>.</td></tr>
+          <tr><td><code>listCursor</code></td><td><code>"glide"</code> or <code>"snap"</code></td><td>How the cursor travels inside a list that doesn't say for itself: <code>glide</code>, one ring that slides from item to item, or <code>snap</code>, each item lighting up in turn. Left out everywhere in the chain of bases, it is <code>glide</code>. Any other word is an error. See <a href="nodes.html">Node reference</a>.</td></tr>
+          <tr><td><code>colors</code></td><td>object</td><td>Color tokens: token name to <code>"#RRGGBB"</code> or <code>"#AARRGGBB"</code>.</td></tr>
+          <tr><td><code>type</code></td><td>object</td><td>Font size tokens, in pixels.</td></tr>
+          <tr><td><code>radii</code></td><td>object</td><td>Corner radius tokens, in pixels.</td></tr>
+          <tr><td><code>durations</code></td><td>object</td><td>Animation lengths, in milliseconds.</td></tr>
+          <tr><td><code>measures</code></td><td>object</td><td>Every other number: ring widths, gaps, sizes, speeds, effects.</td></tr>
+          <tr><td><code>templates</code></td><td>object</td><td>Template name to the path of its file, or to <code>"builtIn"</code> to use the template Scarlett draws itself. The built-in names are <code>home-tile</code>, <code>game-card</code>, <code>pad-row</code>, <code>panel</code>, <code>toast</code> and <code>empty-state</code>; <code>"builtIn"</code> with any other name is an error.</td></tr>
+          <tr><td><code>layouts</code></td><td>object</td><td>Screen ID to the path of its layout file, for example <code>"home": "layouts/home.json"</code>. An ID that isn't a screen a theme can lay out is an error. The IDs are in <a href="screens.html">Screen reference</a>.</td></tr>
+          <tr><td><code>"$schema"</code></td><td>text</td><td>For your editor only. Scarlett skips it.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Every token name, its default and what it changes are on <a href="tokens.html">Design tokens</a>. A token in the wrong section (a color in <code>measures</code>, say), a name that isn't a token, or a value of the wrong kind is an error.</p>
+      <p>Any other key is a warning and is ignored. If its value is an object, the warning says it isn't a token section this version of Scarlett reads; otherwise it says Scarlett doesn't read it from <code>theme.json</code>.</p>
+      <p>Two checks join <code>theme.json</code> to the files it names. A layout file must say it lays out the same screen <code>theme.json</code> names it for, and a template file must call itself by the name <code>theme.json</code> gives it. Otherwise it is an error: <em>"theme.json names this file as the layout for "…", but it lays out "…". Make the two agree."</em></p>
+
+      <h2 id="bases">Bases: Scarlett Default and Blades</h2>
+      <p>Every theme builds on another, called its <strong>base</strong>, and takes from it whatever it doesn't define itself. A theme you import may build only on one of Scarlett's official themes, so it keeps working when other themes are removed or updated:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th><code>base</code></th><th>Theme</th><th>What it is</th></tr></thead>
+        <tbody>
+          <tr><td><code>scarlett.default</code></td><td>Scarlett Default</td><td>Every screen's layout and every token's value. It builds on nothing. This is the base when you leave <code>base</code> out.</td></tr>
+          <tr><td><code>scarlett.blades</code></td><td>Blades</td><td>Builds on Scarlett Default and changes only the frame around the tabs: every tab but the open one folds into a tall blade at the edge of the screen. It sets the measures <code>shell.bladeWidth</code>, <code>shell.bladeCurve</code>, <code>shell.contentTop</code> and <code>shell.contentBottom</code> and has its own <code>shell</code> layout.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Naming any other theme as <code>base</code> is an error on import: <em>"An imported theme builds only on an official theme, such as "scarlett.default", so it keeps working when other themes are removed or updated. Copy what it needs from "…" into it instead."</em></p>
+
+      <h3 id="inherited">What is taken from the base</h3>
+      <p>Scarlett loads your theme, then its base, then that theme's base, down to Scarlett Default. Then it lays them over each other from Scarlett Default up, so each theme overrides what is below it:</p>
+      <ul>
+        <li><strong>Layouts</strong>, by screen. Your layout for a screen replaces the base's. A screen you don't name in <code>layouts</code> keeps the base's layout, and in the end Scarlett Default's.</li>
+        <li><strong>Templates</strong>, by name. Your template file replaces the base's template of the same name; <code>"builtIn"</code> puts back Scarlett's own template of that name.</li>
+        <li><strong>Tokens</strong>, by name within each section. A token you don't set keeps the base's value, and in the end Scarlett Default's. Setting one token in a section doesn't clear the others.</li>
+        <li><strong><code>listCursor</code></strong>: the nearest theme in the chain that sets it.</li>
+      </ul>
+      <p>A chain holds at most four themes, yours included. Since an imported theme builds only on an official one, the longest chain you can make is three: your theme, Blades, Scarlett Default.</p>
+
+      <h2 id="paths">Paths and files</h2>
+      <p>Every path a package names (<code>theme</code> in the manifest, every entry of <code>templates</code> and <code>layouts</code>) is relative to the top of the package. A path:</p>
+      <ul>
+        <li>uses forward slashes: <code>layouts/home.json</code>, never <code>layouts\home.json</code>;</li>
+        <li>doesn't start with <code>/</code> and contains no <code>:</code> (so no drive letter and no web address);</li>
+        <li>has no empty part, no <code>.</code> part and no <code>..</code> part (<code>layouts//home.json</code>, <code>./theme.json</code> and <code>../x.json</code> are all refused);</li>
+        <li>has no control characters and is at most 260 characters long.</li>
+      </ul>
+      <p>A path that breaks a rule is an error at the place that names it: <em>""…" isn't a path inside the package. Use a relative path with forward slashes and no "..", such as "layouts/home.json"."</em> A file that is a link (a shortcut or symbolic link) is refused.</p>
+      <p>Every JSON file a theme uses:</p>
+      <ul>
+        <li>is strict JSON: no comments and no trailing commas;</li>
+        <li>is saved as UTF-8 (a byte order mark at the start is allowed);</li>
+        <li>is at most 512 KiB (524,288 bytes);</li>
+        <li>nests at most 64 levels deep;</li>
+        <li>gives each key once per object. A key that appears twice in one object is an error, <em>""…" appears twice here. Keep one; the later one is used."</em></li>
+      </ul>
+      <p>Write file names in <code>theme.json</code> with the same letter case as the files. Scarlett runs on Windows, which ignores case, so a package may not hold two files whose names differ only in case.</p>
+
+      <h3 id="schemas">Schemas for your editor</h3>
+      <p>Scarlett publishes JSON Schemas for its theme files. An editor that understands JSON Schema (Visual Studio Code does, for example) can then complete key names and point out mistakes as you type. Add a <code>"$schema"</code> key at the top of the file:</p>
+      <pre><code class="lang-json">{
+  "$schema": "https://eltarras.github.io/scarlett/theme-schema/manifest.schema.json",
+  "schemaVersion": 1
+}</code></pre>
+      <p>Use <code>manifest.schema.json</code> for the manifest and <code>theme.schema.json</code> for <code>theme.json</code>. Scarlett ignores the key in every theme file, so you can leave it in the package you share. The schemas catch most mistakes, but not all: Scarlett's own checks have the last word.</p>
+
+      <h2 id="archive">The .scarlett-theme file</h2>
+      <p>To share a theme, put the <em>contents</em> of the package folder in a ZIP file and rename it to end in <code>.scarlett-theme</code>, for example <code>example.minimal-1.0.0.scarlett-theme</code>.</p>
+      <div class="note warn"><strong>Careful</strong><p>Zip the files inside the folder, not the folder itself. <code>manifest.json</code> must be at the top level of the ZIP. If you zip the folder, the manifest ends up at <code>example.minimal/manifest.json</code> and Scarlett reports <em>"The package has no file "manifest.json"."</em></p></div>
+      <p>The surest way is Scarlett's checker, which checks the folder and packs it in one step; see <a href="check-and-share.html">Check, fix and share</a>. Without it, any tool that writes a plain ZIP will do.</p>
+      <p>On Windows, open a terminal in the package folder and use <code>tar.exe</code>, which comes with Windows 10 and 11:</p>
+      <pre><code class="lang-sh">cd example.minimal
+tar.exe -c --format=zip -f ..\example.minimal-1.0.0.scarlett-theme *</code></pre>
+      <p>Or open the package folder in File Explorer, select everything in it, right-click and choose <strong>Send to</strong> → <strong>Compressed (zipped) folder</strong>, then rename the <code>.zip</code> file. Don't use PowerShell's <code>Compress-Archive</code> for a theme with folders in it: Windows PowerShell 5.1 writes <code>layouts\shell.json</code> with a backslash, and Scarlett refuses the file.</p>
+      <p>On a Mac, the Finder's <strong>Compress</strong> can add hidden files that Scarlett refuses, so use Terminal from inside the package folder:</p>
+      <pre><code class="lang-sh">cd example.minimal
+zip -r -X ../example.minimal-1.0.0.scarlett-theme . -x ".*" -x "*/.*"</code></pre>
+      <p><a href="check-and-share.html">Check, fix and share</a> covers checking the file before you share it and importing it on a device.</p>
+
+      <h3 id="archive-contents">What the file may hold</h3>
+      <p>Files are told apart by their extension, in any letter case. Any other kind of file, including a file with no extension such as <code>.DS_Store</code>, makes Scarlett refuse the whole archive.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Extension</th><th>Largest file</th><th>Used in 0.2.6</th></tr></thead>
+        <tbody>
+          <tr><td><code>.json</code></td><td>512 KiB (524,288 bytes)</td><td>Yes: the manifest, <code>theme.json</code>, layouts and templates.</td></tr>
+          <tr><td><code>.txt</code>, <code>.md</code></td><td>512 KiB (524,288 bytes)</td><td>Never read. Room for a licence or a readme.</td></tr>
+          <tr><td><code>.png</code>, <code>.jpg</code>, <code>.jpeg</code></td><td>8 MiB (8,388,608 bytes)</td><td>No. Accepted in the file, but nothing in a theme can use them yet.</td></tr>
+          <tr><td><code>.ttf</code>, <code>.otf</code></td><td>4 MiB (4,194,304 bytes), at most 4 fonts</td><td>No. Accepted in the file, but nothing in a theme can use them yet.</td></tr>
+        </tbody>
+      </table></div>
+      <p>A JSON file, picture or font that nothing in <code>theme.json</code> names gives a warning: <em>"Nothing in theme.json names this file, so Scarlett never uses it. Name it there, or leave it out of the theme."</em> <code>.txt</code> and <code>.md</code> files don't.</p>
+      <div class="note soon"><strong>Not in 0.2.6</strong><p>A theme can't show its own pictures or use its own fonts, and it has no preview picture. There is no key for them: an <code>assets</code> or <code>fonts</code> object in <code>theme.json</code> is ignored with a warning, as is a <code>preview</code> key in the manifest. Leave pictures and fonts out of your package for now.</p></div>
+
+      <h3 id="archive-refused">What makes Scarlett refuse the file</h3>
+      <p>Scarlett reads the ZIP's own table of contents before anything is unpacked, and refuses the whole file on the first of these it finds:</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Problem</th><th>What to do</th></tr></thead>
+        <tbody>
+          <tr><td>The file is larger than 32 MiB, isn't a ZIP, or is damaged.</td><td>Make the ZIP again with an ordinary ZIP tool.</td></tr>
+          <tr><td>More than 512 entries (files and folders together).</td><td>Leave out what the theme doesn't use.</td></tr>
+          <tr><td>All files together unpack to more than 64 MiB, or a file unpacks to more than 100 times its packed size.</td><td>Leave out what the theme doesn't use.</td></tr>
+          <tr><td>A file of a kind not in the table above, or larger than its limit, or more than 4 fonts.</td><td>Remove it. Watch for hidden files such as <code>.DS_Store</code>.</td></tr>
+          <tr><td>A name longer than 200 characters, or a file more than 8 folders deep.</td><td>Shorten the names, flatten the folders.</td></tr>
+          <tr><td>A name with <code>&lt; &gt; " | ? *</code>, a backslash, a colon, a leading slash, or a <code>..</code> part.</td><td>Rename the file.</td></tr>
+          <tr><td>A part of a name that ends in a dot or a space, or is a Windows device name (<code>CON</code>, <code>PRN</code>, <code>AUX</code>, <code>NUL</code>, <code>COM0</code>–<code>COM9</code>, <code>LPT0</code>–<code>LPT9</code>, with any extension: <code>nul.json</code> counts).</td><td>Rename it.</td></tr>
+          <tr><td>Two entries whose names differ only in letter case or in how an accented letter is encoded, or a name that is both a file and a folder.</td><td>Give each file its own name.</td></tr>
+          <tr><td>A name with letters outside plain ASCII that the ZIP doesn't mark as UTF-8, or that isn't valid UTF-8.</td><td>Use plain ASCII names, or a ZIP tool that writes UTF-8 names.</td></tr>
+          <tr><td>An encrypted entry (a password-protected ZIP).</td><td>Pack it without a password.</td></tr>
+          <tr><td>An entry packed with a method other than stored or deflate, a ZIP64 archive, or an archive split across several files.</td><td>Pack it as one plain ZIP (the default of the Windows and Mac tools above).</td></tr>
+          <tr><td>An entry that is a link, a folder entry that holds data, or entries that overlap.</td><td>Pack real files only, with an ordinary ZIP tool.</td></tr>
+        </tbody>
+      </table></div>
+      <p>If the archive passes, Scarlett checks the theme in it exactly as described on this page and on <a href="check-and-share.html">Check, fix and share</a>, and installs it only when there is no error.</p>
+
+      <h2 id="example">A complete minimal example</h2>
+      <p>This theme makes the highlight (the ring around whatever the controller is on) amber and rounds the corners of game tiles, list rows, buttons and cards. Every other value, and every screen's layout, is Scarlett Default's. The files are in Scarlett's repository at <a href="https://github.com/Eltarras/scarlett/tree/main/docs/make/examples/themes/example.minimal"><code>docs/make/examples/themes/example.minimal/</code></a>.</p>
+      <pre class="tree"><b>example.minimal/</b>
+  <b>manifest.json</b>
+  <b>theme.json</b></pre>
+      <figure class="code"><figcaption>manifest.json</figcaption><pre><code class="lang-json">{
+  "schemaVersion": 1,
+  "kind": "theme",
+  "apiVersion": 1,
+  "id": "example.minimal",
+  "name": "Minimal example",
+  "version": "1.0.0",
+  "theme": "theme.json",
+  "author": "Scarlett guide",
+  "description": "An amber highlight and rounder corners. Everything else is Scarlett Default."
+}</code></pre></figure>
+      <figure class="code"><figcaption>theme.json</figcaption><pre><code class="lang-json">{
+  "apiVersion": 1,
+  "colors": {
+    "focusRing": "#FFB000"
+  },
+  "radii": {
+    "radiusMedium": 14,
+    "radiusLarge": 16
+  }
+}</code></pre></figure>
+      <p>It passes the contrast check: the amber highlight on Scarlett Default's background is 10.80:1, where 3:1 is needed (see <a href="tokens.html">Design tokens</a>). Change the ID before you share anything built from it.</p>
+
+      <h2 id="reference">Every key at a glance</h2>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Key</th><th>File</th><th>Value</th><th>Required</th></tr></thead>
+        <tbody>
+          <tr><td><code>schemaVersion</code></td><td>manifest.json</td><td><code>1</code></td><td>yes</td></tr>
+          <tr><td><code>kind</code></td><td>manifest.json</td><td><code>"theme"</code></td><td>yes</td></tr>
+          <tr><td><code>apiVersion</code></td><td>manifest.json</td><td><code>1</code></td><td>yes</td></tr>
+          <tr><td><code>id</code></td><td>manifest.json</td><td>lowercase reverse-DNS name, not <code>scarlett.*</code>, at most 64 characters</td><td>yes</td></tr>
+          <tr><td><code>name</code></td><td>manifest.json</td><td>text, not blank</td><td>yes</td></tr>
+          <tr><td><code>version</code></td><td>manifest.json</td><td>text, not blank</td><td>yes</td></tr>
+          <tr><td><code>theme</code></td><td>manifest.json</td><td>path, normally <code>"theme.json"</code></td><td>yes</td></tr>
+          <tr><td><code>author</code></td><td>manifest.json</td><td>text, 60 characters shown</td><td>no</td></tr>
+          <tr><td><code>description</code></td><td>manifest.json</td><td>text, 300 characters shown</td><td>no</td></tr>
+          <tr><td><code>"$schema"</code></td><td>both</td><td>text, ignored by Scarlett</td><td>no</td></tr>
+          <tr><td><code>apiVersion</code></td><td>theme.json</td><td><code>1</code></td><td>yes</td></tr>
+          <tr><td><code>base</code></td><td>theme.json</td><td><code>"scarlett.default"</code> (the default) or <code>"scarlett.blades"</code></td><td>no</td></tr>
+          <tr><td><code>listCursor</code></td><td>theme.json</td><td><code>"glide"</code> (the default) or <code>"snap"</code></td><td>no</td></tr>
+          <tr><td><code>colors</code></td><td>theme.json</td><td>token name to <code>"#RRGGBB"</code> or <code>"#AARRGGBB"</code></td><td>no</td></tr>
+          <tr><td><code>type</code>, <code>radii</code>, <code>durations</code>, <code>measures</code></td><td>theme.json</td><td>token name to a number of zero or more</td><td>no</td></tr>
+          <tr><td><code>templates</code></td><td>theme.json</td><td>template name to a path or <code>"builtIn"</code></td><td>no</td></tr>
+          <tr><td><code>layouts</code></td><td>theme.json</td><td>screen ID to a path</td><td>no</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="limits">Limits</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>What</th><th>Limit</th></tr></thead>
+        <tbody>
+          <tr><td>A <code>.scarlett-theme</code> file</td><td>32 MiB</td></tr>
+          <tr><td>Entries in the file (files and folders)</td><td>512</td></tr>
+          <tr><td>All files unpacked</td><td>64 MiB, and no file more than 100 times its packed size</td></tr>
+          <tr><td>A name in the file, folders included</td><td>200 characters</td></tr>
+          <tr><td>Folder depth</td><td>8 folders</td></tr>
+          <tr><td>A path named in the manifest or <code>theme.json</code></td><td>260 characters</td></tr>
+          <tr><td>A JSON, <code>.txt</code> or <code>.md</code> file</td><td>512 KiB (524,288 bytes)</td></tr>
+          <tr><td>JSON nesting</td><td>64 levels</td></tr>
+          <tr><td>A picture (accepted, not used in 0.2.6)</td><td>8 MiB</td></tr>
+          <tr><td>A font (accepted, not used in 0.2.6)</td><td>4 MiB, at most 4</td></tr>
+          <tr><td>Themes in a chain of bases</td><td>4, your theme included (3 in practice for an imported theme)</td></tr>
+          <tr><td>The ID</td><td>64 characters</td></tr>
+          <tr><td><code>author</code> / <code>description</code> shown</td><td>60 / 300 characters</td></tr>
+          <tr><td><code>schemaVersion</code>, <code>apiVersion</code></td><td>1</td></tr>
+        </tbody>
+      </table></div>
+      <p>Layouts and templates have limits of their own (how many nodes, how deep). They are on <a href="layouts.html">Layouts</a>.</p>
+
+    </article>
+    <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>
