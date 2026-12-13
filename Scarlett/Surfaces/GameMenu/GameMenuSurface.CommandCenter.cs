@@ -338,7 +338,7 @@ namespace Scarlett.Surfaces
         /// The Power tile Wide, as the Command Center widget had it: "Power" between LT and RT, the mode large with its
         /// marks (LT / RT step it, as anywhere on the tab), and under them the power limit's watts (‹ › while held) over a
         /// slider. A holds the tile: Left / Right then change the watts 1 W at a time, which switches the mode to Manual
-        /// (MenuStepManualWatts, as the Manual power limit row does), knocking against 7 and 35 W. While another app
+        /// (MenuStepManualWatts, as the Manual power limit row does), knocking against the model's lowest and highest. While another app
         /// controls performance it names that app and has no slider.
         /// </summary>
         private MenuItem PowerSliderTile(Action<FrameworkElement, int> place)
@@ -858,11 +858,15 @@ namespace Scarlett.Surfaces
 
         // ── Commands the settings rows and the board's tiles share ──────
 
-        /// <summary>The manual power limit's range (the Manual power limit row, the Wide Power tile's slider).</summary>
-        private const int MenuManualMinWatts = 7, MenuManualMaxWatts = 35;
-
-        /// <summary>Where <paramref name="watts"/> sit along the manual power limit's range, 0 to 1.</summary>
-        private static double MenuManualShare(int watts) => Math.Clamp((watts - MenuManualMinWatts) / (double)(MenuManualMaxWatts - MenuManualMinWatts), 0, 1);
+        /// <summary>
+        /// Where <paramref name="watts"/> sit along this model's manual power limit range (PowerService.MinWatts to MaxWatts:
+        /// the Manual power limit row, the Wide Power tile's slider), 0 to 1.
+        /// </summary>
+        private static double MenuManualShare(int watts)
+        {
+            int min = PowerService.MinWatts, max = PowerService.MaxWatts;
+            return Math.Clamp((watts - min) / (double)Math.Max(1, max - min), 0, 1);
+        }
 
         /// <summary>
         /// The power limit a watt up or down (from 15 W when Windows decides), in Manual: changing it switches the mode to
@@ -878,7 +882,7 @@ namespace Scarlett.Surfaces
                 return;
             }
             int w = MenuWatts(st);
-            MenuSetWatts(Math.Clamp((w > 0 ? w : 15) + dir, MenuManualMinWatts, MenuManualMaxWatts), true);
+            MenuSetWatts(Math.Clamp((w > 0 ? w : 15) + dir, PowerService.MinWatts, PowerService.MaxWatts), true);
         }
 
         /// <summary>The screen's resolution as the Screen card shows it ("1920 × 1080").</summary>

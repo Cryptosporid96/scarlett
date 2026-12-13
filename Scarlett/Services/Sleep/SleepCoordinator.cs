@@ -834,15 +834,15 @@ namespace Scarlett.Services.Sleep
 
         /// <summary>
         /// The limit while dark: <see cref="DarkLimit.Default"/> (or the dev-dark-watts file's value) where the backend
-        /// may go below <see cref="PowerService.MinWatts"/>, else <see cref="PowerService.MinWatts"/>. The file is read
-        /// each time (a few bytes in LocalState) and left in place.
+        /// may go below <see cref="PowerService.StandardMinWatts"/>, else <see cref="PowerService.StandardMinWatts"/>. The file
+        /// is read each time (a few bytes in LocalState) and left in place.
         /// </summary>
         private static int DarkWatts()
         {
             if (PowerService.Backend?.LowerDarkLimit != true)
             {
-                DebugLogger.Log($"[Sleep] power: {PowerService.MinWatts} W, the lowest limit on this device");
-                return PowerService.MinWatts;
+                DebugLogger.Log($"[Sleep] power: {PowerService.StandardMinWatts} W, the standard floor on this device");
+                return PowerService.StandardMinWatts;
             }
             string? text = null, error = null;
             try

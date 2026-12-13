@@ -852,7 +852,7 @@
   <data name="ManualPowerLimit" xml:space="preserve"><value>Límite de potencia manual</value></data>
   <data name="GamePresetDescription0" xml:space="preserve"><value>Activado: {0} usa sus propios ajustes, y los cambios que hagas aquí se guardan en ellos. Desactivado: usa tus ajustes normales y su preajuste se conserva.</value></data>
   <data name="Silent0WPerformance1WTurbo2WManual" xml:space="preserve"><value>Silencioso {0} W · Rendimiento {1} W · Turbo {2} W · Manual</value></data>
-  <data name="7To35WChangingItSwitchesToManual" xml:space="preserve"><value>7–35 W (al cambiarlo pasa a Manual)</value></data>
+  <data name="ManualPowerLimitRange01" xml:space="preserve"><value>{0}–{1} W (al cambiarlo pasa a Manual)</value></data>
   <data name="PowerPluggedIn" xml:space="preserve"><value>Energía · enchufado</value></data>
   <data name="PowerOnBattery" xml:space="preserve"><value>Energía · con batería</value></data>
   <data name="SavedFor0PluggedIn" xml:space="preserve"><value>guardado para {0}, enchufado</value></data>

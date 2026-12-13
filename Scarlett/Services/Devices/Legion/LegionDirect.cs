@@ -36,7 +36,7 @@ namespace Scarlett.Services.Devices
                     "mode" when words.Length == 1 => $"ok mode now {Mode()}",
                     "mode" when words.Length == 2 && words[1] is "1" or "2" or "3" => SetMode(uint.Parse(words[1], CultureInfo.InvariantCulture)),
                     "watts" when words.Length == 2 && int.TryParse(words[1], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
-                        && words[1].Length <= 2 && w >= LegionModel.MinWatts && w <= _model.MaxWatts => Watts(w),
+                        && words[1].Length <= 2 && w >= _model.LowestWatts && w <= _model.MaxWatts => Watts(w),
                     "fanfull" when words.Length == 2 && words[1] is "0" or "1" => SetFeature("fanfull", LenovoFirmware.FanFullSpeed, words[1]),
                     "charge" when words.Length == 2 && words[1] is "0" or "1" => SetFeature("charge", LenovoFirmware.ChargeLongLife, words[1]),
                     "light" when words.Length == 1 => Light(null),
@@ -84,7 +84,7 @@ namespace Scarlett.Services.Devices
         private string Watts(int watts)
         {
             var rows = LenovoWmi.CapabilityRows();
-            int Fit(int w, uint id) => LegionModel.Clamp(w, _model.MaxWatts,
+            int Fit(int w, uint id) => LegionModel.Clamp(w, _model.LowestWatts, _model.MaxWatts,
                 rows != null && rows.TryGetValue(id, out var r) ? (r.Min, r.Max, 1u) : null);
             int spl = Fit(watts, LenovoFirmware.SustainedLimit);
             int sppt = Fit(Math.Max(watts, spl), LenovoFirmware.SlowBoostLimit);

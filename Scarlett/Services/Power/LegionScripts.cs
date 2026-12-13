@@ -30,12 +30,14 @@ namespace Scarlett.Services.Power
         /// <summary>What the helper is built with: everything it checks a request against is fixed here, at install time.</summary>
         /// <param name="PipeName">The pipe it serves (<see cref="LegionHelperProtocol.PipeName"/>; another name only for a test run).</param>
         /// <param name="UserSid">The signed-in user, the only account besides SYSTEM and Administrators that may open the pipe.</param>
-        /// <param name="MinWatts">Scarlett's lowest limit (<see cref="LegionModel.MinWatts"/>).</param>
+        /// <param name="MinWatts">Scarlett's standard lowest limit (<see cref="LegionModel.MinWatts"/>).</param>
         /// <param name="MaxWatts">This model's highest limit (<see cref="LegionModel.MaxWatts"/>).</param>
         /// <param name="FanFloor">This model's lowest fan curve (<see cref="LegionModel.FanCurveFloor"/>), or null: no fan table is
         /// written on this model.</param>
+        /// <param name="LowestWatts">This model's lowest limit (<see cref="LegionModel.LowestWatts"/>): below
+        /// <paramref name="MinWatts"/> only where the firmware's own range for the power source goes that low.</param>
         internal sealed record HelperSettings(string PipeName, string UserSid, int MinWatts, int MaxWatts, IReadOnlyList<int>? FanFloor,
-            int IdleSeconds = LegionHelperProtocol.IdleSeconds);
+            int IdleSeconds = LegionHelperProtocol.IdleSeconds, int LowestWatts = LegionModel.MinWatts);
 
         /// <summary>A user SID as Windows writes it: the only thing ever put into the helper as the pipe's user.</summary>
         internal static bool ValidSid(string sid) => Regex.IsMatch(sid, @"^S-1-5-21(-\d{1,10}){3,6}$");
@@ -69,6 +71,7 @@ namespace Scarlett.Services.Power
             if (!ValidSid(s.UserSid)) throw new ArgumentException("Not a user SID: " + s.UserSid, nameof(s));
             if (!Regex.IsMatch(s.PipeName, "^[A-Za-z0-9]{1,64}$")) throw new ArgumentException("Not a pipe name: " + s.PipeName, nameof(s));
             if (s.FanFloor != null && !LegionFanTable.Valid(s.FanFloor)) throw new ArgumentException("Not a fan curve", nameof(s));
+            if (s.LowestWatts < 1 || s.LowestWatts > s.MinWatts) throw new ArgumentException("Not a lowest limit: " + s.LowestWatts, nameof(s));
             string floor = s.FanFloor == null ? "" : string.Join(",", s.FanFloor);
             string temps = string.Join(",", LegionFanTable.Temperatures);
             return $$"""
@@ -81,6 +84,7 @@ namespace Scarlett.Services.Power
                 $pipeName = '{{s.PipeName}}'
                 $userSid = '{{s.UserSid}}'
                 $minWatts = {{s.MinWatts}}
+                $lowestWatts = {{s.LowestWatts}}
                 $maxWatts = {{s.MaxWatts}}
                 $fanFloor = @({{floor}})
                 $idleSeconds = {{s.IdleSeconds}}
@@ -156,6 +160,8 @@ namespace Scarlett.Services.Power
                     if ($row -and [int]$row.MaxValue -ge [int]$row.MinValue -and [int]$row.MaxValue -ge $minWatts) {
                         if ([int]$row.MaxValue -lt $high) { $high = [int]$row.MaxValue }
                         if ([int]$row.MinValue -gt $low -and [int]$row.MinValue -le $high) { $low = [int]$row.MinValue }
+                        # Only the firmware's own range opens limits below the standard lowest, and never past the model's.
+                        if ([int]$row.MinValue -lt $minWatts) { $low = [Math]::Max($lowestWatts, [int]$row.MinValue) }
                     }
                     [Math]::Min($high, [Math]::Max($low, $watts))
                 }
@@ -266,7 +272,7 @@ namespace Scarlett.Services.Power
                             }
                             'watts' {
                                 Check ($n -eq 2 -and $words[1] -match '^\d{1,2}$')
-                                Check ([int]$words[1] -ge $minWatts -and [int]$words[1] -le $maxWatts)
+                                Check ([int]$words[1] -ge $lowestWatts -and [int]$words[1] -le $maxWatts)
                                 Set-Watts ([int]$words[1])
                             }
                             'fanfull' {

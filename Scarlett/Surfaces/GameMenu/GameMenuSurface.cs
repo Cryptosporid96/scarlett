@@ -4424,7 +4424,7 @@ namespace Scarlett.Surfaces
                                 note: st => MenuWatts(st) is int w and > 0 ? $"{w} W" : "", extra: MenuDrawLine,
                                 shortOptions: MenuModeChoices.Select(x => L10n.Get(x.Key == "Performance" ? "PerformanceShort" : x.Key)).ToArray());
                             Row(body, RowKind.Slider, L10n.Get("ManualPowerLimit"), st => MenuMode(st) == "manual" ? MenuWatts(st) + " W" : "—", null,
-                                MenuStepManualWatts, L10n.Get("7To35WChangingItSwitchesToManual"), st => MenuMode(st) == "manual",
+                                MenuStepManualWatts, L10n.Format("ManualPowerLimitRange01", PowerService.MinWatts, PowerService.MaxWatts), st => MenuMode(st) == "manual",
                                 fraction: st => MenuMode(st) == "manual" ? MenuManualShare(MenuWatts(st)) : 0, extra: MenuDrawLine);
                             FrameLimitRow(body);
                             // What the device draws now, while there is a reading (full screen; over a game the card has tiles on this tab instead).

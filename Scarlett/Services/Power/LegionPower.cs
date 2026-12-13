@@ -41,6 +41,8 @@ namespace Scarlett.Services.Power
         private PowerSource? _rangeSource;
         /// <summary>The limits Scarlett writes (its range narrowed by the firmware's), as the last read left it: read on any thread.</summary>
         private volatile Tuple<int, int>? _limitRange;
+        /// <summary>The lowest limit (<see cref="Lowest"/>) that <see cref="_limitRange"/> was worked out with. Firmware queue only.</summary>
+        private int _limitRangeLowest;
         private volatile (string Name, int Watts)[]? _firmwarePresets;
         /// <summary>Lenovo's mode before Scarlett switched to Custom: where giving power back returns to.</summary>
         private uint? _modeBefore;
@@ -76,6 +78,18 @@ namespace Scarlett.Services.Power
         /// <summary>The lowest and highest limit Scarlett writes here: the model's range, narrowed by the firmware's once read.</summary>
         internal (int Min, int Max) LimitRange => _limitRange is { } range ? (range.Item1, range.Item2) : (LegionModel.MinWatts, _maxWatts);
         /// <summary>
+        /// The lowest manual limit: below <see cref="LegionModel.MinWatts"/> only once the firmware's range on the power source
+        /// in use has been read and goes lower (a Legion Go 2's can), never above it (writes are clamped to the firmware's).
+        /// </summary>
+        public int MinWatts => Math.Min(LegionModel.MinWatts, LimitRange.Min);
+
+        /// <summary>
+        /// The lowest limit that may be asked for: the model's own (<see cref="LegionModel.LowestWatts"/>) where the link to the
+        /// firmware takes it, Scarlett's standard <see cref="LegionModel.MinWatts"/> through an older helper, which answers
+        /// anything lower with "error bad request".
+        /// </summary>
+        private int Lowest => LegionLink.HelperAtLeast(LegionHelperProtocol.LowFloorVersion) ? _model.LowestWatts : LegionModel.MinWatts;
+        /// <summary>
         /// The firmware keeps custom limits by itself; this catches what it dropped behind Scarlett's back (a mode change
         /// whose event was missed, sleep). Through the current helper or directly it is a cheap read.
         /// </summary>
@@ -103,7 +117,8 @@ namespace Scarlett.Services.Power
             var probe = LenovoWmi.GetMode(out uint mode);
             if (probe == LenovoWmi.Outcome.Missing) return L10n.Get("PowerUnavailableNoLenovoInterface");
             bool direct = probe == LenovoWmi.Outcome.Ok;
-            if (direct) DebugLogger.Log($"[Lenovo] firmware interface reachable from Scarlett, mode {mode}, Scarlett's range {LegionModel.MinWatts}–{_maxWatts} W");
+            if (direct) DebugLogger.Log($"[Lenovo] firmware interface reachable from Scarlett, mode {mode}, Scarlett's range {LegionModel.MinWatts}–{_maxWatts} W"
+                + (_model.LowestWatts < LegionModel.MinWatts ? $", down to {_model.LowestWatts} W where the firmware's own range goes that low" : ""));
             else DebugLogger.Log($"[Lenovo] firmware interface not reachable from Scarlett ({probe}): it goes through the helper");
             LegionLink.Start(_model, direct, preview: false);
             return null;
@@ -115,7 +130,7 @@ namespace Scarlett.Services.Power
         /// <summary>The limit, in Custom mode with all three limits at <paramref name="watts"/>.</summary>
         public void Apply(int watts, PowerSource source, bool changed, int floor)
         {
-            watts = Math.Clamp(watts, LegionModel.MinWatts, _maxWatts);
+            watts = Math.Clamp(watts, Lowest, _maxWatts);
             var target = new Target(watts, source);
             _last = target;
             if (_preview)
@@ -202,12 +217,17 @@ namespace Scarlett.Services.Power
         /// <summary>Read the firmware's range and modes again when the power source changed (or they weren't read yet).</summary>
         private void ReadCaps(PowerSource source)
         {
-            if (_rangeSource == source && _range != null) return;
+            if (_rangeSource == source && _range != null)
+            {
+                // The link changed since (the handoff renewed the helper): the lowest limit may have too.
+                if (Lowest != _limitRangeLowest) SetLimitRange();
+                return;
+            }
             var caps = LegionHelperProtocol.Values(LegionLink.Call("caps"));
             uint? min = LegionHelperProtocol.Number(caps, "splmin"), max = LegionHelperProtocol.Number(caps, "splmax");
             _range = min is uint lo && max is uint hi ? (lo, hi, 1u) : null;
             _rangeSource = _range == null ? null : source;
-            _limitRange = Tuple.Create(LegionModel.Clamp(LegionModel.MinWatts, _maxWatts, _range), LegionModel.Clamp(_maxWatts, _maxWatts, _range));
+            SetLimitRange();
             int? Mode(string name) => LegionHelperProtocol.Number(caps, name) is uint w and > 0 ? (int)w : null;
             var presets = _model.PresetsFrom(Mode("quiet"), Mode("balanced"), Mode("performance"));
             _firmwarePresets = ReferenceEquals(presets, _model.Presets) ? null : presets;
@@ -215,6 +235,14 @@ namespace Scarlett.Services.Power
                 + (_range is { } r ? $"{r.Min}–{r.Max} W" : "unknown")
                 + $"; Lenovo's modes: {string.Join(", ", Array.ConvertAll(Presets, p => $"{p.Name} {p.Watts} W"))}"
                 + (_firmwarePresets == null ? " (this model's table)" : " (from the firmware)"));
+        }
+
+        /// <summary>The limits Scarlett writes, from its range and the firmware's as last read. Runs on the firmware queue.</summary>
+        private void SetLimitRange()
+        {
+            int lowest = Lowest;
+            _limitRangeLowest = lowest;
+            _limitRange = Tuple.Create(LegionModel.Clamp(lowest, lowest, _maxWatts, _range), LegionModel.Clamp(_maxWatts, lowest, _maxWatts, _range));
         }
 
         /// <summary>Put a limit in force (<see cref="Write(int, PowerSource, bool)"/>). Runs on the firmware queue.</summary>
@@ -227,7 +255,7 @@ namespace Scarlett.Services.Power
         private void Write(int watts, PowerSource source, bool verify)
         {
             ReadCaps(source);
-            int target = LegionModel.Clamp(watts, _maxWatts, _range);
+            int target = LegionModel.Clamp(watts, Lowest, _maxWatts, _range);
             if (target != watts && !verify) DebugLogger.Log($"[Lenovo] {watts} W is outside the firmware's range {PowerService.SourceName(source)}: writing {target} W");
             if (verify)
             {
