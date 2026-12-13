@@ -674,6 +674,7 @@ namespace Scarlett.Pages
             if (!foreground && _launcherForeground && HomeMenuOpen) _gameMenu.HideGameMenu();
             _launcherForeground = foreground;
             RefreshPresentation();
+            NoteStartInFront();
         }
 
         private void RefreshPresentation() => RefreshPresentation(null, null);
