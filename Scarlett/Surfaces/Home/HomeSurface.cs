@@ -620,7 +620,7 @@ namespace Scarlett.Surfaces
                     var portrait = picture.AddGroup();
                     bool crop = game.Source == GameSource.Xbox;
                     _ = LoadLayerAsync(tile, game, ArtKind.Cover, 460, art => picture.AddArt(portrait, art, cover: crop, centred: false),
-                        () => { picture.AddColor(portrait, placeholder, behind: true); Covered(tile, placeholder); }, fallback: ArtKind.Landscape);
+                        () => { picture.AddColor(portrait, placeholder, behind: true); Covered(tile, placeholder); }, fallback: ArtKind.Landscape, glow: true);
                 }
                 if (_homeTheme.FocusedArt == ArtKind.Landscape)
                 {
@@ -634,7 +634,7 @@ namespace Scarlett.Surfaces
                     {
                         picture.AddColor(wide, placeholder, behind: true);
                         if (!restingCovers) Covered(tile, placeholder);
-                    });
+                    }, glow: !restingCovers);
                 }
                 if (gi < _model.QuickResumeInRow) root.Children.Add(RunBadge(game));
             }
@@ -732,15 +732,17 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// One picture of a tile, by kind. <paramref name="add"/> puts it in the tile right away (it shows once decoded);
-        /// <paramref name="opened"/> runs when it can be seen.
+        /// <paramref name="opened"/> runs when it can be seen. With <paramref name="glow"/> it is the picture the tile
+        /// shows at rest, and the glow takes its colour: the wide art a tile only opens into leaves the glow alone, or
+        /// the colour would be whichever of the two happened to be found last.
         /// </summary>
-        private async Task LoadLayerAsync(HomeTile tile, Game g, ArtKind kind, int decodeWidth, Action<LoadedImageSurface> add, Action? opened, ArtKind? fallback = null)
+        private async Task LoadLayerAsync(HomeTile tile, Game g, ArtKind kind, int decodeWidth, Action<LoadedImageSurface> add, Action? opened, ArtKind? fallback = null, bool glow = false)
         {
             var path = await ArtworkService.GetAsync(g, kind);
             if (path == null && fallback != null) path = await ArtworkService.GetAsync(g, fallback.Value);
             if (path != null)
             {
-                tile.Glow?.SetArt(path);
+                if (glow && !tile.Closed) tile.Glow?.SetArt(path);
                 AddLayer(tile, g, path, decodeWidth, add, opened);
             }
         }
@@ -776,7 +778,7 @@ namespace Scarlett.Surfaces
                 string? background = square ?? await ArtworkService.GetAsync(g, ArtKind.Hero) ?? await ArtworkService.GetAsync(g, ArtKind.Landscape);
                 string? logo = square == null && !fit && showLogo ? await ArtworkService.GetAsync(g, ArtKind.Logo) : null;
                 if (background == null || tile.Art is not HomeTileArt picture) return;
-                tile.Glow?.SetArt(background);
+                if (!tile.Closed) tile.Glow?.SetArt(background);
                 var placeholder = Palette.ArtPlaceholder;
                 bool whole = fit && g.Source != GameSource.Xbox;
                 // The background and its logo are decoded apart: the group stays hidden until both are in, so the art
