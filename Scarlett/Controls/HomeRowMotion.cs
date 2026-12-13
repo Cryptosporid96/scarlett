@@ -278,6 +278,23 @@ namespace Scarlett.Controls
         /// <summary>The label of the group that starts at <paramref name="first"/>: over that tile until it reaches the row's start, then it stays there.</summary>
         internal void Trail(UIElement label, Part first) => Bind(label, first, "Vector3(Max(row.left, me.x - row.scroll), 0, 0)");
 
+        /// <summary>
+        /// The label of a group between two others: over its <paramref name="first"/> tile until that reaches the row's
+        /// start, then it stays there while the group is in view, and leaves with its <paramref name="last"/> tile, so the
+        /// next group's label takes the start in its place.
+        /// </summary>
+        internal void Between(UIElement label, Part first, Part last, double width)
+        {
+            ElementCompositionPreview.SetIsTranslationEnabled(label, true);
+            const string LastWidth = "(last.cw + last.dw * last.f)";
+            var expression = Expression("Vector3(Min(Max(row.left, me.x - row.scroll), Max(me.x - row.scroll, last.x + " + LastWidth
+                + " - row.scroll - w)), 0, 0)");
+            expression.SetReferenceParameter("me", first.Set);
+            expression.SetReferenceParameter("last", last.Set);
+            expression.SetScalarParameter("w", (float)width);
+            ElementCompositionPreview.GetElementVisual(label).StartAnimation("Translation", expression);
+        }
+
         private void Bind(UIElement label, Part part, string text)
         {
             ElementCompositionPreview.SetIsTranslationEnabled(label, true);

@@ -164,7 +164,8 @@ namespace Scarlett.Services
         private static bool Init()
         {
             if (_system != IntPtr.Zero) return true;
-            if (_tried) return false;
+            // A safe start (SafeStart): ADLX isn't loaded, so every feature reads as unsupported this run.
+            if (_tried || SafeStart.Active) return false;
             _tried = true;
             try
             {

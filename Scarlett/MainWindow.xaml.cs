@@ -80,6 +80,8 @@ namespace Scarlett
 
         public MainWindow()
         {
+            // Before any service below starts: a safe start names what it holds back on this device (Services.SafeStart).
+            SafeStart.LogHeld();
             InitializeComponent();
             // The launcher, made here rather than in the XAML so a live rebuild can put a new one in its place.
             ShellPageControl = CreateShell();
@@ -202,6 +204,35 @@ namespace Scarlett
                 systemButton.Changed += () => DispatcherQueue.TryEnqueue(UpdateXboxButton);
                 systemButton.Start();
             }
+            // A safe start ends once the game it began behind has closed and no game is in front: what it held starts then.
+            if (SafeStart.Active)
+            {
+                SafeStart.Lifted += StartWhatSafeStartHeld;
+                SafeStart.WatchForClose(DispatcherQueue);
+            }
+        }
+
+        /// <summary>
+        /// A safe start was lifted (Services.SafeStart; UI thread, once): what it held back starts, in the order the start
+        /// runs it: game presets (PowerService.Start, from the first ShellPage), the controller's chip, the lighting, the
+        /// back buttons and the external controller switch. The overlay and frame counter, the AMD driver features and the
+        /// live achievement checks need nothing: they read SafeStart.Active each time (the next tick, the next read, the
+        /// next game).
+        /// </summary>
+        private void StartWhatSafeStartHeld()
+        {
+            if (_shuttingDown) return;
+            static void Run(string what, Action start)
+            {
+                try { start(); }
+                catch (Exception ex) { DebugLogger.Log($"[SafeStart] {what} didn't start: {ex.Message}"); }
+            }
+            Run("game presets", GamePresets.StartHeld);
+            Run("the controller's mapping", GameControllerMapping.WriteAfterSafeStart);
+            // Writes the rings and the Xbox button light ("start") once it has looked for the control apps.
+            Run("the lighting", AllyLighting.Start);
+            Run("the back buttons", () => BackButtonRemapApplier.Start(DispatcherQueue, DeviceButtonContext));
+            Run("the external controller switch", ExternalControllerSwitch.StartHeld);
         }
 
         /// <summary>Safe mode's page over the launcher (a second launch asked for safe mode while Scarlett is in it).</summary>
@@ -254,9 +285,55 @@ namespace Scarlett
             return timer;
         }
 
+        /// <summary>
+        /// While Scarlett reads itself as behind another window, a look once a second at whether its window has the
+        /// foreground after all. Windows can hand the window the foreground with no event Scarlett hears: a Scarlett
+        /// restarted behind a running game was never activated, and when that game closed the foreground event came
+        /// while nothing was in front, then the window got the foreground silently, so Home stayed half built (no art,
+        /// no tiles, no clock) until something else brought Scarlett forward. It only reads who is in front: it never
+        /// takes the foreground. Stopped while Scarlett is in front.
+        /// </summary>
+        private DispatcherQueueTimer? _behindRecheck;
+
+        /// <summary>What <see cref="UpdateLauncherForeground"/> last told the shell.</summary>
+        private bool _launcherInFront;
+
+        private void WatchWhileBehind(bool inFront)
+        {
+            if (inFront || _shuttingDown) { _behindRecheck?.Stop(); return; }
+            if (_behindRecheck == null)
+            {
+                _behindRecheck = DispatcherQueue.CreateTimer();
+                _behindRecheck.Interval = TimeSpan.FromSeconds(1);
+                _behindRecheck.IsRepeating = true;
+                _behindRecheck.Tick += (timer, _) =>
+                {
+                    if (_shuttingDown) { timer.Stop(); return; }
+                    // Only a change is passed on: telling the shell "behind" again would lay its presentation out for nothing.
+                    if (_launcherInFront || !GameSession.IsForeground(_hwnd)) return;
+                    DebugLogger.Log("[Shell] in front: found by the re-check (no foreground event came)");
+                    UpdateLauncherForeground();
+                };
+            }
+            if (!_behindRecheck.IsRunning) _behindRecheck.Start();
+        }
+
+        /// <summary>
+        /// The window was activated (WM_ACTIVATE, WM_ACTIVATEAPP): look at who is in front, in case WinUI's Activated
+        /// and the foreground event both stay quiet. Only while Scarlett reads itself as behind; queued, so the look
+        /// comes after the activation has finished.
+        /// </summary>
+        private void OnWindowActivated()
+        {
+            if (_launcherInFront || _shuttingDown) return;
+            DispatcherQueue.TryEnqueue(() => { if (!_shuttingDown && !_launcherInFront) UpdateLauncherForeground(); });
+        }
+
         private void UpdateLauncherForeground()
         {
             bool inFront = GameSession.IsForeground(_hwnd);
+            _launcherInFront = inFront;
+            WatchWhileBehind(inFront);
             ShellPageControl.SetLauncherForeground(inFront);
             // An app run beside Scarlett may have taken the controller (G-Helper's mouse mode): take it back.
             PowerService.LauncherInFront(inFront);
@@ -541,6 +618,8 @@ namespace Scarlett
         /// </summary>
         private IntPtr WatchForFrame(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
         {
+            // Windows is signing out, restarting or shutting down and ends Scarlett without a close: still a clean exit.
+            if (message == 0x0016 /* WM_ENDSESSION */ && wParam != IntPtr.Zero) SafeStart.EndRun("Windows is ending the session");
             if (message == 0x007D /* WM_STYLECHANGED */)
             {
                 try
@@ -554,6 +633,9 @@ namespace Scarlett
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Display] style change check failed: {ex.Message}"); }
             }
+            else if ((message == 0x0006 /* WM_ACTIVATE */ && (wParam.ToInt64() & 0xFFFF) != 0 /* not WA_INACTIVE */)
+                || (message == 0x001C /* WM_ACTIVATEAPP */ && wParam != IntPtr.Zero))
+                OnWindowActivated();
             return DefSubclassProc(hwnd, message, wParam, lParam);
         }
 
@@ -731,6 +813,8 @@ namespace Scarlett
         {
             if (_shuttingDown) return;
             _shuttingDown = true;
+            // First: the run is ending on purpose, however long the rest takes (Services.SafeStart).
+            SafeStart.EndRun("Scarlett is closing");
             SettingsStore.Changed -= OnSettingsChanged;
             AllyButtons.Pressed -= OnAllyButtonPressed;
             AllyButtons.Held -= OnAllyButtonHeld;
@@ -772,6 +856,7 @@ namespace Scarlett
             _desktopControls.Dispose();
             PointerHider.Stop();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
+            _behindRecheck?.Stop();
             ForegroundMonitor.Stop();
             // No game preset switch starts from here on; one being written gets a moment to finish (the next start puts
             // back what applies then, as before).

@@ -6712,6 +6712,9 @@ Menu · M    View · V</value>
   <data name="ThemeFellBackToast" xml:space="preserve">
     <value>{0} non si è avviato correttamente due volte di fila, quindi ora è in uso {1}.</value>
   </data>
+  <data name="SafeStartNotice" xml:space="preserve">
+    <value>Scarlett si è riavviato due volte mentre {0} era in esecuzione, quindi alcune funzioni di gioco sono in pausa finché non chiudi {0}.</value>
+  </data>
   <data name="ThemeCantBeUsedToast" xml:space="preserve">
     <value>{0} non può essere usato, quindi per ora è in uso Scarlett Default.</value>
   </data>
@@ -6907,6 +6910,30 @@ Menu · M    View · V</value>
   </data>
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>Il firmware non mantiene il limite di {0} W: l’intero dispositivo ha consumato in media {1} W negli ultimi 30 secondi.</value>
+  </data>
+  <data name="PermissionLibraryRead" xml:space="preserve">
+    <value>Vedere i tuoi giochi e il loro tempo di gioco, e quale gioco si avvia, termina, viene sospeso o ripreso</value>
+    <comment>The library.read permission in words</comment>
+  </data>
+  <data name="PermissionSettingsPage" xml:space="preserve">
+    <value>Aggiungere una propria pagina alle Impostazioni</value>
+    <comment>The settings.page permission in words</comment>
+  </data>
+  <data name="PermissionGameAction" xml:space="preserve">
+    <value>Aggiungere azioni a ≡ Opzioni di un gioco</value>
+    <comment>The game.action permission in words</comment>
+  </data>
+  <data name="PermissionHomeShelf" xml:space="preserve">
+    <value>Aggiungere uno scaffale di giochi alla Home</value>
+    <comment>The home.shelf permission in words</comment>
+  </data>
+  <data name="PermissionLibraryCollection" xml:space="preserve">
+    <value>Aggiungere raccolte di giochi alla Raccolta</value>
+    <comment>The library.collection permission in words</comment>
+  </data>
+  <data name="PluginOpenSettings" xml:space="preserve">
+    <value>Apri impostazioni</value>
+    <comment>Settings → Plugins → a plugin: opens the page the plugin added to Settings</comment>
   </data>
   <data name="GameDetailsAndArt" xml:space="preserve">
     <value>Dettagli e immagini dei giochi</value>
