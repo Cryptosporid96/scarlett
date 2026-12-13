@@ -628,7 +628,7 @@ namespace Scarlett
             if (message == 0x0016 /* WM_ENDSESSION */ && wParam != IntPtr.Zero)
             {
                 SafeStart.EndRun("Windows is ending the session");
-                CloseWithWindows("Windows is ending the session");
+                CloseWithWindows("Windows is ending the session", EndSessionLimit);
             }
             if (message == 0x007D /* WM_STYLECHANGED */)
             {
@@ -882,6 +882,18 @@ namespace Scarlett
         }
 
         /// <summary>
+        /// How long the clean-up gets once Windows is ending the session. Windows ends an app that is still answering
+        /// WM_ENDSESSION after about 5 s, wherever it is by then. The clean-up takes about a second on a handheld, but its
+        /// waits for hardware work caught under way (the controller being switched on, a game preset being written, the
+        /// way out of download mode, the power button daemon's goodbye) add up to more than that at their longest. Past
+        /// this, Scarlett ends itself as a clean exit: each of those is finished or written again at the next start.
+        /// </summary>
+        private static readonly TimeSpan EndSessionLimit = TimeSpan.FromSeconds(3);
+
+        // Kept so the timer isn't collected while the clean-up runs.
+        private System.Threading.Timer? _closeDeadline;
+
+        /// <summary>
         /// Windows closes Scarlett (the window's close, or the session ending: sign-out, restart, shutdown, an install
         /// over the running app): clean up, then end the process here, on this thread, before it dispatches anything
         /// else. ShutDown() alone left the message loop running with the services stopped and the window going: timers
@@ -890,10 +902,17 @@ namespace Scarlett
         /// never sees. A clean-up already under way (Quit, ExitApp, RestartApp, or this) ends the process itself when
         /// it is done, so a second message arriving meanwhile changes nothing.
         /// </summary>
-        private void CloseWithWindows(string why)
+        /// <param name="limit">The longest the clean-up may take before the process ends anyway; none for a plain close.</param>
+        private void CloseWithWindows(string why, TimeSpan? limit = null)
         {
             if (_shuttingDown) return;
             DebugLogger.Log($"[App] closing: {why}");
+            if (limit is { } most)
+                _closeDeadline = new System.Threading.Timer(_ =>
+                {
+                    DebugLogger.Log($"[App] the clean-up is still running {most.TotalSeconds:0} s into closing; ending Scarlett now, the next start finishes what is left");
+                    Environment.Exit(0);
+                }, null, most, System.Threading.Timeout.InfiniteTimeSpan);
             try { ShutDown(); }
             catch (Exception ex) { DebugLogger.Log($"[App] clean-up while closing failed: {ex.Message}"); }
             App.ExitApp();
