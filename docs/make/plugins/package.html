@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Package and permissions | Scarlett plugins</title>
+<meta name="description" content="The .scarlett-plugin file, every manifest.json key, permissions, the network list, versions and how approval follows a plugin's files.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/make/plugins/package.html">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/make/plugins/package.html">
+<meta property="og:title" content="Package and permissions | Scarlett plugins">
+<meta property="og:description" content="The .scarlett-plugin file, every manifest.json key, permissions, the network list, versions and how approval follows a plugin's files.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/make.css">
+<script src="../../assets/make.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Guide"><a href="../">Start here</a><a href="../themes/" data-part="Themes">Themes</a><a href="../plugins/" data-part="Plugins">Plugins</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<div class="doc">
+  <details class="side" id="side"><summary>All pages</summary><div class="list"><ul class="all"><li><a href="../">Every page of the guide</a></li></ul></div></details>
+
+  <main id="main">
+    <article class="prose">
+      <p class="label">Plugins</p>
+      <h1>Package and permissions</h1>
+      <p class="lede">How a plugin is packed, every key its <code>manifest.json</code> can have, the permissions and sites it can ask for, and how versions and the player's approval work.</p>
+      <p class="for">For Scarlett 0.2.6</p>
+
+      <h2 id="the-folder">The folder</h2>
+      <p>While you work on a plugin, keep it in a folder of its own. Name the folder after the plugin's ID, so you can tell your plugins apart:</p>
+      <pre class="tree"><b>example.play-counter/</b>
+  <b>manifest.json</b>      <i>what the plugin is and what it asks for</i>
+  <b>main.js</b>            <i>the script Scarlett runs</i>
+  <b>icon.png</b>           <i>optional: a picture for a tab</i>
+  <b>README.md</b>          <i>optional: notes for people who read the package</i></pre>
+      <p>A plugin has <strong>one script</strong>. Scarlett runs the file <code>main</code> names and nothing else: there are no modules and no <code>require</code>, so another <code>.js</code> file in the package is never loaded. The check warns about one ("Only main.js runs: a plugin has one script").</p>
+
+      <h2 id="the-file">The .scarlett-plugin file</h2>
+      <p>Players install a <code>.scarlett-plugin</code> file. It is a plain ZIP archive of the folder's <em>contents</em>, with <code>manifest.json</code> at the root of the archive, not inside a folder. If you ZIP the folder itself, the manifest ends up one level down and Scarlett says "A plugin has a manifest.json at its root".</p>
+      <p>Scarlett's checker can check a folder and pack it into a <code>.scarlett-plugin</code> that passes the same checks an import does. See <a href="debug-and-share.html">Debug and share</a>.</p>
+
+      <h3 id="file-types">What it may hold</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>File type</th><th>Largest file</th><th>Used for</th></tr></thead>
+        <tbody>
+          <tr><td><code>.js</code></td><td>512 KiB</td><td>The script. It must be UTF-8 text (a byte-order mark is allowed) and must parse as strict-mode JavaScript.</td></tr>
+          <tr><td><code>.json</code></td><td>256 KiB</td><td><code>manifest.json</code>. Other JSON files may be in the package, but the script can't read them.</td></tr>
+          <tr><td><code>.png</code></td><td>256 KiB</td><td>A tab's icon (see <a href="api.html#add-tab">addTab</a>).</td></tr>
+          <tr><td><code>.txt</code>, <code>.md</code></td><td>256 KiB</td><td>A licence or a readme.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Any other kind of file makes the whole archive fail: "A plugin can't hold this kind of file. It may hold .js, .json, .png, .txt, .md files." Extensions are matched without regard to case.</p>
+
+      <h3 id="archive-limits">Archive limits</h3>
+      <p>Scarlett reads the archive as untrusted input and refuses it at the first problem. Nothing is written to disk until it passes.</p>
+      <ul>
+        <li>At most <strong>4 MiB</strong> as a file.</li>
+        <li>At most <strong>64 entries</strong>. Folder entries count too.</li>
+        <li>At most <strong>8 MiB</strong> for all its files together once unpacked.</li>
+        <li>No file may unpack to more than 100 times its packed size.</li>
+        <li>Files are stored or packed with deflate, the usual ZIP method. No other packing method, no encryption, no ZIP64, no archive split across several files, no links.</li>
+        <li>Entry names are UTF-8 (or plain ASCII), at most 200 characters with their folders, and at most 8 folders deep.</li>
+        <li>Names are relative, with forward slashes: no leading <code>/</code>, no drive, no backslash, no <code>.</code> or <code>..</code> part.</li>
+        <li>No name may hold <code>&lt; &gt; " | ? *</code>, end a part with a dot or a space, or use a name Windows keeps for a device, such as <code>con</code>, <code>nul</code>, <code>com1</code> or <code>lpt1</code>, with or without an extension.</li>
+        <li>No two entries may have the same name once letter case and accents are set aside, and no name may be both a file and a folder.</li>
+      </ul>
+
+      <h2 id="manifest">manifest.json</h2>
+      <p><code>manifest.json</code> is a JSON object at the root of the package. It must be strict JSON: no comments and no trailing commas. Here is every key Scarlett 0.2.6 reads.</p>
+
+      <h3 id="schema-version"><code>schemaVersion</code></h3>
+      <p>Required. A whole number: <code>1</code>. It is the version of the manifest's format. A higher number means "This plugin is written for a newer Scarlett"; any other number is an error.</p>
+
+      <h3 id="kind"><code>kind</code></h3>
+      <p>Required. The text <code>"plugin"</code>.</p>
+
+      <h3 id="api-version"><code>apiVersion</code></h3>
+      <p>Required. A whole number: the version of the <code>scarlett</code> API your script is written for. Scarlett 0.2.6 has version <code>1</code>. A higher number needs a newer Scarlett; <code>0</code> or below is an error.</p>
+
+      <h3 id="id"><code>id</code></h3>
+      <p>Required. The plugin's ID, which never changes once players have it. Scarlett knows a plugin by its ID: a file with the same ID is another version of the same plugin. The rules:</p>
+      <ul>
+        <li>Lowercase reverse-DNS, such as <code>example.play-counter</code> or <code>com.yourname.timer</code>.</li>
+        <li>Only <code>a</code>–<code>z</code>, <code>0</code>–<code>9</code>, dots and hyphens. At least two parts separated by dots.</li>
+        <li>It starts and ends with a letter or a digit, and a dot or a hyphen sits only between letters or digits: no <code>..</code>, <code>--</code>, <code>.-</code> or <code>-.</code>.</li>
+        <li>At most 64 characters.</li>
+        <li>IDs starting <code>scarlett.</code> belong to Scarlett and are refused.</li>
+        <li>Its first part can't be a name Windows keeps for a device, such as <code>con</code> or <code>nul</code>, because the ID names the plugin's folder.</li>
+      </ul>
+
+      <h3 id="name"><code>name</code></h3>
+      <p>Required. The name players see in Settings, in front of its notifications, and on the approval page. Text of 1 to 64 characters, spaces at the ends trimmed.</p>
+
+      <h3 id="version"><code>version</code></h3>
+      <p>Required. Text of 1 to 32 characters, such as <code>"1.0.0"</code>. Shown in Settings. See <a href="#versions">Versions</a>.</p>
+
+      <h3 id="author"><code>author</code></h3>
+      <p>Optional. Text of at most 64 characters, shown as "Made by" on the plugin's page and the import page. Empty text or <code>null</code> is the same as leaving it out. Scarlett doesn't check it: every plugin shows "Publisher not verified".</p>
+
+      <h3 id="description"><code>description</code></h3>
+      <p>Optional. Text of at most 300 characters, shown under the plugin's name on its page in Settings. Empty text or <code>null</code> is the same as leaving it out.</p>
+
+      <h3 id="main-key"><code>main</code></h3>
+      <p>Optional. The path of the script in the package, ending in <code>.js</code>, such as <code>"main.js"</code> or <code>"src/plugin.js"</code>. Relative, with forward slashes. When it is left out, it is <code>main.js</code>. The file must be in the package.</p>
+
+      <h3 id="permissions-key"><code>permissions</code></h3>
+      <p>Optional. A list of permission names, each at most once, such as <code>["library.read", "quickaccess.tab"]</code>. Left out or empty, the plugin asks for none. See <a href="#permissions">Permissions</a>.</p>
+
+      <h3 id="network-key"><code>network</code></h3>
+      <p>Optional. A list of the sites <code>scarlett.fetch</code> may reach, at most 16, each at most once. Left out, <code>null</code> or empty, the plugin can't reach the network. See <a href="#network">The network list</a>.</p>
+
+      <h3 id="icon"><code>icon</code></h3>
+      <p>Optional. The path of a <code>.png</code> in the package, such as <code>"icon.png"</code>. If you give it, the file must be there. Scarlett 0.2.6 checks it but doesn't show it anywhere. To give a Quick access tab a picture, pass the <code>.png</code> to <a href="api.html#add-tab"><code>addTab</code></a> instead.</p>
+
+      <h3 id="other-keys">Other keys</h3>
+      <p>Any other key at the top level, <code>$schema</code> included, is a warning ("Scarlett doesn't know this field, so it is left alone"). A warning doesn't stop the import. Key names are matched exactly, including case: <code>"Name"</code> is not <code>"name"</code>. Each key must have the right type: a number where text is expected is an error.</p>
+
+      <h2 id="versions">Versions</h2>
+      <p>The version is text you choose. Scarlett uses it in three places: it shows it in Settings, it names the folder it installs into, and it compares it with the installed version when a player imports another one. To compare, Scarlett splits both versions at the dots and compares part by part. Parts that are whole numbers compare as numbers, so <code>1.10.0</code> is newer than <code>1.9.2</code>. Other parts compare as text, ignoring case. A missing part counts as <code>0</code>, so <code>1.2</code> and <code>1.2.0</code> are the same.</p>
+      <p>An import with a lower version than the installed one shows "An older version than the one installed". It can still be installed. Scarlett doesn't use the version to decide whether files are new: the files themselves decide (see <a href="#versions-and-approval">Versions and approval</a>). Raise the version each time you share a change, so players can tell versions apart.</p>
+
+      <h2 id="permissions">Permissions</h2>
+      <p>A permission lets the plugin use one part of the API. The player sees each one, in words, before they turn the plugin on. Scarlett 0.2.6 opens two:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Permission</th><th>What players read</th><th>What it allows</th></tr></thead>
+        <tbody>
+          <tr><td><code>library.read</code></td><td>See which game starts, ends, is suspended or resumed, and its play time</td><td>Listening to <code>game.started</code>, <code>game.exited</code>, <code>game.suspended</code> and <code>game.resumed</code>, which carry the game (<a href="api.html#game-info">the game object</a>).</td></tr>
+          <tr><td><code>quickaccess.tab</code></td><td>Add tabs to Quick access</td><td>Calling <code>scarlett.quickAccess.addTab</code>, up to 2 tabs.</td></tr>
+        </tbody>
+      </table></div>
+      <p>These need <strong>no permission</strong>: <code>scarlett.log</code>, <code>scarlett.storage</code>, <code>scarlett.ui.toast</code>, the timers, and the events <code>library.changed</code>, <code>device.sleep</code> and <code>device.wake</code>. A plugin that asks for nothing shows "Nothing more than its own stored data, its log and messages". <code>scarlett.fetch</code> isn't a permission either: it is governed by the <code>network</code> list.</p>
+      <p>Using a part of the API without its permission throws an error in your script, such as <code>"game.started" needs the "library.read" permission in the manifest.</code></p>
+      <p>A name Scarlett doesn't know is an error ("Scarlett has no permission by this name"). A name Scarlett knows but doesn't open yet means "isn't open to plugins in this Scarlett yet": the plugin can't be imported, and the import page says "This plugin needs a newer Scarlett". Ask only for <code>library.read</code> and <code>quickaccess.tab</code>.</p>
+
+      <h2 id="network">The network list</h2>
+      <p><code>network</code> lists the sites the plugin may reach with <code>scarlett.fetch</code>. The player sees the list on the approval page under "Sites it reaches", with "Over https only" under each. Each entry is one of:</p>
+      <ul>
+        <li><strong>A host name</strong>, such as <code>"api.example.com"</code>. It covers that name only. <code>"example.com"</code> does not cover <code>www.example.com</code>.</li>
+        <li><strong><code>*.</code> and a domain</strong>, such as <code>"*.example.com"</code>. It covers every name under the domain, at any depth (<code>api.example.com</code>, <code>eu.api.example.com</code>), but not <code>example.com</code> itself. List both if you need both. Players read "Every site under this name, over https only".</li>
+      </ul>
+      <p>An entry is refused when it:</p>
+      <ul>
+        <li>is empty, or holds <code>://</code> or a <code>/</code>: list the name only, no <code>https://</code>, no path;</li>
+        <li>holds a <code>:</code>, such as a port;</li>
+        <li>has a <code>*</code> anywhere but a leading <code>*.</code>;</li>
+        <li>has an uppercase letter;</li>
+        <li>has only one part, such as <code>localhost</code> or <code>*.com</code>;</li>
+        <li>has a part that is empty, longer than 63 characters, starts or ends with a hyphen, or holds anything but <code>a</code>–<code>z</code>, <code>0</code>–<code>9</code> and hyphens (write other alphabets in their <code>xn--</code> form);</li>
+        <li>is longer than 253 characters;</li>
+        <li>ends in a part that is all digits, as an IP address does;</li>
+        <li>is <code>localhost</code>, or ends in <code>.localhost</code> or <code>.local</code>.</li>
+      </ul>
+      <p>When the plugin fetches, Scarlett checks the address, and every address a site redirects to, against the list. <a href="api.html#fetch">fetch</a> has the rest of the rules.</p>
+      <pre><code class="lang-json">"network": ["api.example.com", "*.cdn.example.com"]</code></pre>
+
+      <h2 id="versions-and-approval">Versions and approval</h2>
+      <h3 id="the-hash">The hash</h3>
+      <p>When Scarlett checks a plugin, it computes a SHA-256 hash over its files: each file's name and its bytes, in name order. The hash is over the files, not the ZIP, so the same files packed again are the same plugin. Changing any byte of any file, a comment in the script or a line in the readme included, makes a new hash.</p>
+      <h3 id="approval">Approval</h3>
+      <p>The player approves a plugin for one hash. Each time the plugin starts, Scarlett checks the installed files against it, so files changed on disk don't run under the player's approval. Such a plugin doesn't start, and its last error is "Its files changed since it was installed. Import it again."</p>
+      <h3 id="updates">Updates</h3>
+      <p>Importing a file with the same ID and other files is an update, whatever its version says. Importing the same files again shows "This version is installed already".</p>
+      <ul>
+        <li>The import page shows the new version beside the installed one. If the new one asks for a permission or a site the installed one doesn't, it says "Asks for more than the installed version:" and lists them.</li>
+        <li>A plugin that is running stops while the update installs. If it was on, it stays on but waits: "The new version needs your approval before it runs". Its status reads "Waiting for your approval" until the player approves the new version.</li>
+        <li>Scarlett keeps two versions of each plugin: the current one and the one before it. An older one is deleted.</li>
+        <li>The plugin's stored data is kept through updates.</li>
+      </ul>
+      <h3 id="going-back">Going back</h3>
+      <p><strong>Go back to version</strong> on the plugin's page makes the version before current again, with the approval it had ("It runs with the approval you gave that version"). The version it replaces is kept as the one before, so the player can switch back. Importing the file of the version before does the same.</p>
+      <h3 id="removing">Removing</h3>
+      <p><strong>Remove</strong> stops the plugin and deletes it, both versions and its stored data. Scarlett asks first: "Remove <em>name</em>? Its stored data goes with it. This can't be undone". Installing it again starts with no data and needs approval again.</p>
+
+      <h2 id="example-manifest">A complete manifest</h2>
+      <p>This is the manifest of the Play Counter example, the complete plugin at the end of <a href="api.html#complete-example">Runtime and API</a>:</p>
+      <figure class="code"><figcaption>manifest.json</figcaption><pre><code class="lang-json">{
+  "schemaVersion": 1,
+  "kind": "plugin",
+  "apiVersion": 1,
+  "id": "example.play-counter",
+  "name": "Play Counter",
+  "version": "1.0.0",
+  "author": "Example",
+  "description": "Counts how many times you start each game from Scarlett, and shows the count in a Quick access tab.",
+  "main": "main.js",
+  "permissions": ["library.read", "quickaccess.tab"],
+  "network": []
+}</code></pre></figure>
+
+      <h2 id="at-a-glance">Every key at a glance</h2>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Key</th><th>Type</th><th>Required</th><th>Rule</th><th>When left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>schemaVersion</code></td><td>whole number</td><td>yes</td><td><code>1</code></td><td>error</td></tr>
+          <tr><td><code>kind</code></td><td>text</td><td>yes</td><td><code>"plugin"</code></td><td>error</td></tr>
+          <tr><td><code>apiVersion</code></td><td>whole number</td><td>yes</td><td><code>1</code></td><td>error</td></tr>
+          <tr><td><code>id</code></td><td>text</td><td>yes</td><td>lowercase reverse-DNS, at most 64 characters, not <code>scarlett.</code>…</td><td>error</td></tr>
+          <tr><td><code>name</code></td><td>text</td><td>yes</td><td>1 to 64 characters</td><td>error</td></tr>
+          <tr><td><code>version</code></td><td>text</td><td>yes</td><td>1 to 32 characters</td><td>error</td></tr>
+          <tr><td><code>author</code></td><td>text or <code>null</code></td><td>no</td><td>at most 64 characters</td><td>not shown</td></tr>
+          <tr><td><code>description</code></td><td>text or <code>null</code></td><td>no</td><td>at most 300 characters</td><td>not shown</td></tr>
+          <tr><td><code>main</code></td><td>text</td><td>no</td><td>a <code>.js</code> path in the package</td><td><code>main.js</code></td></tr>
+          <tr><td><code>permissions</code></td><td>list of text</td><td>no</td><td><code>library.read</code>, <code>quickaccess.tab</code>, each once</td><td>no permissions</td></tr>
+          <tr><td><code>network</code></td><td>list of text, or <code>null</code></td><td>no</td><td>at most 16 site names</td><td>no network</td></tr>
+          <tr><td><code>icon</code></td><td>text or <code>null</code></td><td>no</td><td>a <code>.png</code> path in the package; not shown in 0.2.6</td><td>none</td></tr>
+          <tr><td>anything else</td><td>any</td><td>no</td><td>a warning, left alone</td><td></td></tr>
+        </tbody>
+      </table></div>
+
+    </article>
+    <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>

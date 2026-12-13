@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Node reference | Scarlett themes</title>
+<meta name="description" content="Every node type a Scarlett layout can use, with every property, its values, its default and the screens it works on.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/make/themes/nodes.html">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/make/themes/nodes.html">
+<meta property="og:title" content="Node reference | Scarlett themes">
+<meta property="og:description" content="Every node type a Scarlett layout can use, with every property, its values, its default and the screens it works on.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/make.css">
+<script src="../../assets/make.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Guide"><a href="../">Start here</a><a href="../themes/" data-part="Themes">Themes</a><a href="../plugins/" data-part="Plugins">Plugins</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<div class="doc">
+  <details class="side" id="side"><summary>All pages</summary><div class="list"><ul class="all"><li><a href="../">Every page of the guide</a></li></ul></div></details>
+
+  <main id="main" data-toc="deep">
+    <article class="prose">
+      <p class="label">Themes</p>
+      <h1>Node reference</h1>
+      <p class="lede">Every node type a layout or template can use in Scarlett 0.2.6: what it draws, every property it takes, the values allowed, what you get when you leave a property out, and the screens it works on.</p>
+      <p class="for">For Scarlett 0.2.6</p>
+
+      <p>Read <a href="layouts.html">Layouts</a> first: it explains nodes, screens, regions, feeds, actions and templates. This page assumes those words.</p>
+
+      <h2 id="kinds">Three kinds of node</h2>
+      <ul>
+        <li><strong>Plain nodes</strong>: <code>grid</code>, <code>stack</code>, <code>layer</code>, <code>scroll</code>, <code>text</code>, <code>image</code>, <code>shape</code>, <code>spacer</code>, <code>button</code>, <code>template</code>. Drawn entirely from what you write. All but <code>button</code> may also be used in templates.</li>
+        <li><strong>Smart primitives</strong>: <code>carousel</code>, <code>list</code>, <code>coverGrid</code>, <code>shelves</code>, <code>padList</code>, <code>rail</code>, <code>searchBar</code>, <code>tabStrip</code>, <code>tabPanel</code>, <code>clock</code>, <code>statusArea</code>, <code>hints</code>. Controls with their own motion and controller handling. Never in a template.</li>
+        <li><strong>Parts</strong>: <code>part</code>, a piece of one screen that Scarlett builds itself. Never in a template.</li>
+      </ul>
+      <p>Most smart primitives are, in 0.2.6, one screen's own control: you can place them only on that screen, and each property can only have the value that screen uses (or isn't available at all). This page says so for each. Using one elsewhere, or with another value, is an error that says what is allowed.</p>
+
+      <h2 id="value-kinds">Kinds of value</h2>
+      <p>The tables below give each property's kind. They mean:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Kind</th><th>What you write</th></tr></thead>
+        <tbody>
+          <tr><td>feed</td><td>A feed ID of the layout's screen, such as <code>"home.hero"</code>. The <a href="screens.html">Screen reference</a> lists each screen's feeds.</td></tr>
+          <tr><td>action</td><td>An action ID of the layout's screen, such as <code>"home.open"</code>.</td></tr>
+          <tr><td>template</td><td>A template name: one of your theme's (or a theme it builds on), or a built-in one where this page says so.</td></tr>
+          <tr><td>number</td><td>A number of zero or more, or a measure token.</td></tr>
+          <tr><td>lengths</td><td>A list of lengths, each <code>"auto"</code>, <code>"*"</code>, a share such as <code>"2*"</code> or <code>"1.5*"</code>, a number of pixels, or a measure token.</td></tr>
+          <tr><td>thickness</td><td>One number or measure token for every side, or a list of two (<code>[sides, top and bottom]</code>) or four (<code>[left, top, right, bottom]</code>).</td></tr>
+          <tr><td>color</td><td><code>"#RRGGBB"</code>, <code>"#AARRGGBB"</code> (the first pair is the opacity), or a color token.</td></tr>
+          <tr><td>type size</td><td>A size in pixels, or a type token such as <code>"title"</code>.</td></tr>
+          <tr><td>radius</td><td>A corner radius in pixels, or a radius token such as <code>"radiusMedium"</code>.</td></tr>
+          <tr><td>text</td><td>Text, shown as written.</td></tr>
+          <tr><td>field</td><td>An item field, such as <code>"title"</code> or <code>"art.cover"</code>. The fields of each kind of item are in the <a href="screens.html#item-fields">Screen reference</a>.</td></tr>
+          <tr><td>one of …</td><td>Exactly one of the words listed.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Tokens are explained in <a href="tokens.html">Design tokens</a> and <a href="layouts.html#tokens">Using a token as a value</a>.</p>
+
+      <h2 id="common">Properties every node takes</h2>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Key</th><th>Value</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>type</code></td><td>node type, required</td><td>One of the types on this page.</td></tr>
+          <tr><td><code>id</code></td><td>text</td><td>Names the node, unique within its variant or template. Needed on a region that a move or <code>focus</code> names, and on a template node a state changes.</td></tr>
+          <tr><td><code>name</code></td><td>text</td><td>Only on <code>part</code> and <code>template</code>.</td></tr>
+          <tr><td><code>children</code></td><td>list of nodes</td><td>Only on node types that hold children (see the table below).</td></tr>
+          <tr><td><code>row</code>, <code>column</code></td><td>whole number, 0 or more</td><td>The cell in a parent <code>grid</code>.</td></tr>
+          <tr><td><code>rowSpan</code>, <code>columnSpan</code></td><td>whole number, 1 or more</td><td>Cells covered in a parent <code>grid</code>.</td></tr>
+          <tr><td><code>align</code></td><td>one of <code>topLeft</code>, <code>top</code>, <code>topRight</code>, <code>left</code>, <code>center</code>, <code>right</code>, <code>bottomLeft</code>, <code>bottom</code>, <code>bottomRight</code>, <code>stretch</code></td><td>Place in the parent on both axes. Not with <code>alignX</code> or <code>alignY</code>.</td></tr>
+          <tr><td><code>alignX</code></td><td>one of <code>left</code>, <code>center</code>, <code>right</code>, <code>stretch</code></td><td>Place across.</td></tr>
+          <tr><td><code>alignY</code></td><td>one of <code>top</code>, <code>center</code>, <code>bottom</code>, <code>stretch</code></td><td>Place down.</td></tr>
+          <tr><td><code>margin</code></td><td>thickness</td><td>Room outside the node.</td></tr>
+          <tr><td><code>width</code>, <code>height</code></td><td>number</td><td>Size in pixels.</td></tr>
+          <tr><td><code>minWidth</code>, <code>maxWidth</code>, <code>minHeight</code>, <code>maxHeight</code></td><td>number</td><td>Size limits in pixels.</td></tr>
+          <tr><td><code>when</code></td><td>object</td><td>Shows the node only while a condition holds (<a href="layouts.html#when">when</a>).</td></tr>
+          <tr><td><code>up</code>, <code>down</code>, <code>left</code>, <code>right</code>, <code>back</code></td><td>target or list of targets</td><td>Named moves from this region (<a href="layouts.html#moves">Moves</a>).</td></tr>
+          <tr><td><code>focus</code></td><td>object</td><td>Only on a variant's root (<a href="layouts.html#focus">focus</a>).</td></tr>
+        </tbody>
+      </table></div>
+      <p>Left out, a node keeps its own default: it stretches to fill its place, has no margin, and is as big as its content; a part or a screen's own control keeps what Scarlett gives it.</p>
+
+      <h2 id="where">Where each node type may be used</h2>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Node</th><th>Holds children</th><th>Takes the cursor</th><th>Screens</th><th>In templates</th></tr></thead>
+        <tbody>
+          <tr><td><code>grid</code>, <code>stack</code>, <code>layer</code></td><td>yes</td><td>no</td><td>all</td><td>yes</td></tr>
+          <tr><td><code>scroll</code></td><td>one child</td><td>no</td><td>all</td><td>yes</td></tr>
+          <tr><td><code>text</code>, <code>image</code>, <code>shape</code>, <code>spacer</code>, <code>template</code></td><td>no</td><td>no</td><td>all</td><td>yes</td></tr>
+          <tr><td><code>button</code></td><td>yes</td><td>yes</td><td>all</td><td>no</td></tr>
+          <tr><td><code>list</code></td><td>no (one <code>trailing</code> node)</td><td>yes</td><td>all</td><td>no</td></tr>
+          <tr><td><code>carousel</code></td><td>no</td><td>yes</td><td>all (Home's own row: <code>home</code> only)</td><td>no</td></tr>
+          <tr><td><code>coverGrid</code>, <code>rail</code></td><td>no</td><td>yes</td><td><code>library</code></td><td>no</td></tr>
+          <tr><td><code>shelves</code></td><td>no</td><td>yes</td><td><code>store</code>, <code>game-pass</code></td><td>no</td></tr>
+          <tr><td><code>searchBar</code></td><td>no</td><td>yes</td><td><code>library</code>, <code>store</code>, <code>game-pass</code></td><td>no</td></tr>
+          <tr><td><code>padList</code></td><td>no</td><td>yes</td><td><code>panel</code></td><td>no</td></tr>
+          <tr><td><code>tabStrip</code>, <code>clock</code>, <code>statusArea</code></td><td>no</td><td>no</td><td><code>shell</code></td><td>no</td></tr>
+          <tr><td><code>tabPanel</code></td><td>yes</td><td>no</td><td><code>shell</code></td><td>no</td></tr>
+          <tr><td><code>hints</code></td><td>no</td><td>no</td><td><code>shell</code>, <code>game-page</code>, <code>media-viewer</code></td><td>no</td></tr>
+          <tr><td><code>part</code></td><td>no</td><td>depends on the part</td><td>the part's own screen</td><td>no</td></tr>
+        </tbody>
+      </table></div>
+      <p>"All" has one condition. A node that reads a feed or an item field (a <code>text</code> or <code>image</code> with <code>feed</code> or <code>field</code>, a <code>template</code> node, a <code>list</code>, a drawn <code>carousel</code>, a <code>when</code> on a feed) needs the screen to hand its layout those values, and in 0.2.6 only Home, the Library, the Store, Game Pass and Friends do. On any other screen such a node passes the file checks but is refused when the layout is drawn, and that screen falls back to Scarlett Default's layout. Containers, <code>shape</code>, <code>spacer</code>, a <code>text</code> with its own <code>text</code>, and a <code>button</code> draw on every screen. And a <code>button</code>, <code>list</code> or drawn <code>carousel</code> runs the actions it binds only on Home, the Library, the Store, Game Pass and Friends.</p>
+      <p>A region can't be inside another region, and nothing in a template may take the cursor.</p>
+
+      <h2 id="containers">Containers</h2>
+
+      <h3 id="grid">grid</h3>
+      <p>Rows and columns. Each child goes in a cell by its <code>row</code> and <code>column</code> (0 when left out) and may span several. Holds children; doesn't take the cursor.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>rows</code></td><td>lengths</td><td>One row</td></tr>
+          <tr><td><code>columns</code></td><td>lengths</td><td>One column</td></tr>
+          <tr><td><code>rowSpacing</code></td><td>number</td><td>0</td></tr>
+          <tr><td><code>columnSpacing</code></td><td>number</td><td>0</td></tr>
+          <tr><td><code>padding</code></td><td>thickness</td><td>None</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code class="lang-json">{ "type": "grid", "columns": ["*", "2*"], "rows": ["auto", "*"], "columnSpacing": 16, "rowSpacing": 8, "children": [
+  { "type": "text", "text": "Left", "column": 0 },
+  { "type": "text", "text": "Right", "column": 1 },
+  { "type": "shape", "fill": "surface", "row": 1, "columnSpan": 2 } ] }</code></pre>
+
+      <h3 id="stack">stack</h3>
+      <p>Children one after another. Holds children; doesn't take the cursor.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>orientation</code></td><td>one of <code>vertical</code>, <code>horizontal</code></td><td><code>vertical</code></td></tr>
+          <tr><td><code>spacing</code></td><td>number</td><td>0</td></tr>
+          <tr><td><code>padding</code></td><td>thickness</td><td>None</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code class="lang-json">{ "type": "stack", "orientation": "horizontal", "spacing": 14, "align": "right", "children": [
+  { "type": "text", "text": "One" },
+  { "type": "text", "text": "Two" } ] }</code></pre>
+
+      <h3 id="layer">layer</h3>
+      <p>Children on top of each other; later ones are drawn in front. Each child is placed by its own alignment and margin. Holds children; doesn't take the cursor.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>padding</code></td><td>thickness</td><td>None</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code class="lang-json">{ "type": "layer", "align": "topLeft", "margin": [40, 16, 0, 0], "width": 120, "height": 32, "children": [
+  { "type": "shape", "fill": "surfaceRaised", "radius": "radiusLarge" },
+  { "type": "text", "text": "Beta", "size": "label", "weight": "bold", "align": "center" } ] }</code></pre>
+
+      <h3 id="scroll">scroll</h3>
+      <p>Holds exactly one child and lets it scroll in one direction, with no scroll bar. More than one child is an error: put them in a <code>stack</code> inside it. Doesn't take the cursor.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>orientation</code></td><td>one of <code>vertical</code>, <code>horizontal</code></td><td><code>vertical</code></td></tr>
+        </tbody>
+      </table></div>
+      <pre><code class="lang-json">{ "type": "scroll", "maxHeight": 200, "children": [
+  { "type": "stack", "spacing": 6, "children": [
+    { "type": "text", "text": "First line" },
+    { "type": "text", "text": "Second line" } ] } ] }</code></pre>
+      <p>The snippets for <code>grid</code>, <code>stack</code>, <code>layer</code> and <code>scroll</code> use only literal text, so they can be pasted into any layout, for example as a child of the root <code>layer</code> of the frame in the <a href="layouts.html#example">bottom-header example</a>.</p>
+
+      <h2 id="content">Content</h2>
+
+      <h3 id="text">text</h3>
+      <p>A line or block of text. No children; doesn't take the cursor. It shows exactly one of: its own <code>text</code>, a <code>feed</code>'s value, or an item's <code>field</code>. Giving <code>text</code> together with <code>feed</code> or <code>field</code> is an error.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>text</code></td><td>text</td><td>Nothing</td></tr>
+          <tr><td><code>feed</code></td><td>feed</td><td>None. A feed whose value is a list or one item can't be shown as it is: add a <code>field</code>, which then reads that one item.</td></tr>
+          <tr><td><code>field</code></td><td>field (a text field)</td><td>None. Reads the template's item, or the item <code>feed</code> gives. Outside a template it needs a <code>feed</code> of one item.</td></tr>
+          <tr><td><code>size</code></td><td>type size</td><td>The <code>body</code> token</td></tr>
+          <tr><td><code>weight</code></td><td>one of <code>regular</code>, <code>medium</code>, <code>semiBold</code>, <code>bold</code>, <code>display</code> (extra bold)</td><td>Regular</td></tr>
+          <tr><td><code>color</code></td><td>color</td><td>The <code>text</code> token</td></tr>
+          <tr><td><code>opacity</code></td><td>number, 0 to 1</td><td>1</td></tr>
+          <tr><td><code>textAlign</code></td><td>one of <code>left</code>, <code>center</code>, <code>right</code></td><td><code>left</code></td></tr>
+          <tr><td><code>wrap</code></td><td>one of <code>none</code>, <code>wrap</code></td><td>Doesn't wrap. <code>wrap</code> wraps at whole words; <code>none</code> keeps one line and ends a line that doesn't fit with an ellipsis.</td></tr>
+          <tr><td><code>maxLines</code></td><td>number</td><td>No limit. With a limit, the last line ends with an ellipsis when the text doesn't fit.</td></tr>
+        </tbody>
+      </table></div>
+      <p>A <code>text</code> on a feed updates whenever the feed changes. A number is shown in the player's number format.</p>
+      <pre><code class="lang-json">{ "type": "text", "text": "Now playing", "size": "label", "weight": "bold", "color": "accent" }</code></pre>
+      <pre><code class="lang-json">{ "type": "text", "feed": "home.hero", "field": "playTime", "size": "bodySmall", "color": "textSecondary",
+  "align": "topRight", "margin": [0, 40, 48, 0] }</code></pre>
+      <p>The first snippet fits any layout. The second reads Home's feed <code>home.hero</code>, so it belongs in a Home layout, for example as a child of the root <code>layer</code> in a copy of Scarlett Default's <code>layouts/home.json</code> saved in your theme.</p>
+
+      <h3 id="image">image</h3>
+      <p>An item's art. No children; doesn't take the cursor. It shows the placeholder color until the art is in. A layout never names a file: <code>source</code> is in the list of properties only so that a layout using it is told it can't, and it is always an error.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>field</code></td><td>field (an art field: <code>art.cover</code>, <code>art.wide</code>, <code>art.square</code>, <code>art.logo</code>, <code>art.icon</code>, <code>art.avatar</code>)</td><td>Required</td></tr>
+          <tr><td><code>feed</code></td><td>feed (one item)</td><td>The template's item. Outside a template it is required.</td></tr>
+          <tr><td><code>stretch</code></td><td>one of <code>none</code>, <code>fill</code>, <code>uniform</code>, <code>uniformToFill</code></td><td><code>uniform</code> (shown whole) for <code>art.logo</code>; <code>uniformToFill</code> (fills the box, cropping) for every other field</td></tr>
+          <tr><td><code>radius</code></td><td>radius</td><td>0</td></tr>
+          <tr><td><code>opacity</code></td><td>number, 0 to 1</td><td>1</td></tr>
+          <tr><td><code>placeholder</code></td><td>color</td><td>The <code>artPlaceholder</code> token's color</td></tr>
+          <tr><td><code>source</code></td><td>(none)</td><td>Always an error</td></tr>
+        </tbody>
+      </table></div>
+      <p>The field must be one the item has: a game has <code>art.cover</code>, <code>art.wide</code>, <code>art.square</code>, <code>art.logo</code> and <code>art.icon</code>; a store game <code>art.cover</code> and <code>art.wide</code>; a friend <code>art.avatar</code>.</p>
+      <pre><code class="lang-json">{ "type": "image", "feed": "home.hero", "field": "art.logo", "width": 320, "height": 120,
+  "align": "topRight", "margin": [0, 72, 48, 0] }</code></pre>
+      <p>Fits a Home layout (a copy of Scarlett Default's <code>home.json</code>, as above).</p>
+
+      <h3 id="shape">shape</h3>
+      <p>A rectangle, filled and outlined. No children; doesn't take the cursor.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>fill</code></td><td>color</td><td>No fill</td></tr>
+          <tr><td><code>stroke</code></td><td>color</td><td>No outline</td></tr>
+          <tr><td><code>strokeWidth</code></td><td>number</td><td>0, so a <code>stroke</code> without a <code>strokeWidth</code> draws nothing</td></tr>
+          <tr><td><code>radius</code></td><td>radius</td><td>0</td></tr>
+          <tr><td><code>opacity</code></td><td>number, 0 to 1</td><td>1</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code class="lang-json">{ "type": "shape", "fill": "#66000000", "stroke": "border", "strokeWidth": 1, "radius": "radiusLarge", "height": 4, "alignY": "bottom" }</code></pre>
+
+      <h3 id="spacer">spacer</h3>
+      <p>An empty box that takes the room its place gives it, for example to push the next child of a <code>stack</code> along. No properties of its own, no children; doesn't take the cursor.</p>
+      <pre><code class="lang-json">{ "type": "spacer", "width": 24 }</code></pre>
+      <p>The <code>shape</code> and <code>spacer</code> snippets fit any layout.</p>
+
+      <h3 id="button">button</h3>
+      <p>A region you build: its children and its own <code>text</code>, with the highlight's ring around them while it has the cursor. A <code>template</code> node inside it is in its <code>focused</code> state while the button has the cursor. Holds children (none of which may take the cursor); takes the cursor; not allowed in a template.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>activate</code></td><td>action</td><td>Nothing on <kbd>A</kbd></td></tr>
+          <tr><td><code>x</code>, <code>y</code>, <code>menu</code></td><td>action</td><td>The press is left to the screen</td></tr>
+          <tr><td><code>text</code></td><td>text</td><td>No text. When given, it is centred over the children, in the <code>body</code> size and <code>text</code> color.</td></tr>
+          <tr><td><code>radius</code></td><td>radius</td><td><code>radiusMedium</code>: the ring's corners follow it</td></tr>
+        </tbody>
+      </table></div>
+      <p>On Home, the Library, the Store, Game Pass and Friends, <kbd>A</kbd>, <kbd>X</kbd>, <kbd>Y</kbd> and <kbd>≡</kbd> run the button's <code>activate</code>, <code>x</code>, <code>y</code> and <code>menu</code> while it has the cursor. On other screens a button is drawn but its actions aren't run, and the checks don't count them as reachable there. Give a button an <code>id</code> and name a move to it, or the checks warn that the cursor can't reach it.</p>
+      <pre><code class="lang-json">{ "type": "button", "id": "all-games", "text": "Full library", "activate": "home.library", "radius": "radiusLarge",
+  "width": 180, "height": 44, "align": "bottomRight", "margin": [0, 0, 48, 300], "left": "row", "back": "row", "children": [
+  { "type": "shape", "fill": "surfaceRaised", "radius": "radiusLarge" } ] }</code></pre>
+      <p>Fits a copy of Scarlett Default's <code>home.json</code>; add <code>"right": "all-games"</code> to the row of games (the carousel with <code>"id": "row"</code>) so the cursor can reach it.</p>
+
+      <h3 id="template">template</h3>
+      <p>Draws one template for one item. No children; doesn't take the cursor. The template is the node's <code>name</code>, and it must be one of your theme's templates from a file: a built-in one, or a name that doesn't exist, is an error. It is drawn again for the new item whenever <code>data</code> changes, keeping its states.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>name</code></td><td>template</td><td>Required</td></tr>
+          <tr><td><code>data</code></td><td>feed (one item)</td><td>Required in a layout. Inside a template, left out, it is the template's own item.</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code class="lang-json">{ "type": "template", "name": "game-row", "data": "home.hero", "width": 420, "align": "topRight",
+  "margin": [0, 72, 48, 0], "when": { "feed": "home.hero" } }</code></pre>
+      <p>Fits a Home layout in a theme that has the <code>game-row</code> template from <a href="layouts.html#templates">Template files</a>.</p>
+
+      <h2 id="lists">Lists and rows</h2>
+
+      <h3 id="list">list</h3>
+      <p>A feed of items drawn with a template each, in a scroll that keeps the pick in view; the cursor steps through it. No children, but it may have one <code>trailing</code> node; takes the cursor; any screen (see the condition under <a href="#where">Where each node type may be used</a>).</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>items</code></td><td>feed (a list of items)</td><td>Required</td></tr>
+          <tr><td><code>itemTemplate</code></td><td>template (from a file)</td><td>Required</td></tr>
+          <tr><td><code>selected</code></td><td>feed (a place in a list)</td><td>The list keeps its own pick</td></tr>
+          <tr><td><code>orientation</code></td><td>one of <code>vertical</code>, <code>horizontal</code></td><td><code>vertical</code></td></tr>
+          <tr><td><code>spacing</code></td><td>number</td><td>0</td></tr>
+          <tr><td><code>cursor</code></td><td>one of <code>glide</code>, <code>snap</code></td><td>The theme's <code>listCursor</code> in <code>theme.json</code>; <code>glide</code> if no theme in the chain says</td></tr>
+          <tr><td><code>previous</code>, <code>next</code></td><td>action</td><td>None</td></tr>
+          <tr><td><code>activate</code>, <code>x</code>, <code>y</code>, <code>menu</code></td><td>action</td><td>None</td></tr>
+          <tr><td><code>trailing</code></td><td>one node</td><td>None</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li>At most 30 items are drawn; the rest are left out and that is logged once.</li>
+        <li>The picked item's template is in its <code>selected</code> state, and in <code>focused</code> too while the list has the cursor.</li>
+        <li><code>glide</code>: the list also draws one ring in the highlight's color over the picked item (with <code>radiusMedium</code> corners and the <code>focusRingWidth</code> width), which slides to each new pick over <code>durationFast</code>. A template for a gliding list should leave its own ring out of <code>focused</code>. <code>snap</code>: only the template's <code>focused</code> state shows the cursor. Between regions the cursor always jumps.</li>
+        <li><code>trailing</code> is one node drawn after the items. It is the pick when the <code>selected</code> feed equals the number of items, which is how Home's "Full library" place after the last game works. It gets the ring too (its own one with <code>snap</code>).</li>
+        <li>With <code>selected</code>, the pick is the screen's: Up and Down along a vertical list (Left and Right along a horizontal one) run <code>previous</code> and <code>next</code>, and the screen moves the pick. Bind them, or the list can't step.</li>
+        <li>Without <code>selected</code>, the list keeps its own pick: it starts on the first item, steps one item at a time and stops at the ends; when the items change it stays on the same item if it is still there, otherwise at the same place. Its <code>previous</code> and <code>next</code> are then never run, and binding them is a warning. The Library, the Store and Game Pass have no place feed, so a list of their items always keeps its own pick.</li>
+        <li>At an end, across the list, and on <kbd>B</kbd> when the list names a <code>back</code> move, the cursor leaves by the layout's moves.</li>
+        <li>An action that works on what the screen has picked (<code>home.open</code>, <code>friends.play</code>) runs with nothing more. An action that takes the item it acts on (<code>library.open</code>, <code>store.open</code>, <code>gamepass.open</code>) is run with the list's pick. An action that needs anything else (text, a sort, a place), or an item of another kind, is an error on a list. <code>previous</code> and <code>next</code> must be actions that take nothing.</li>
+      </ul>
+      <pre><code class="lang-json">{ "type": "list", "id": "games", "items": "home.games", "selected": "home.selected", "itemTemplate": "game-row",
+  "spacing": 6, "previous": "home.previous", "next": "home.next", "activate": "home.open", "x": "home.close", "y": "home.suspend",
+  "trailing": { "type": "grid", "margin": [12, 14, 12, 14], "children": [
+    { "type": "text", "text": "Full library", "weight": "semiBold", "color": "textStrong" } ] } }</code></pre>
+      <p>This list is Home's place for its games. A Home layout has exactly one such place (this list or Home's own row), so it fits a Home layout of your own in place of the row of games, in a theme with the <code>game-row</code> template. In a copy of Scarlett Default's <code>home.json</code>, replace the carousel with it and change every move and <code>focus</code> entry that names <code>row</code> to name <code>games</code>.</p>
+
+      <h3 id="carousel">carousel</h3>
+      <p>A row of tiles that scrolls across, with the ring sliding to the pick. No children; takes the cursor. A carousel is one of two things, told apart by where it is and what it shows.</p>
+      <h4>Home's own row</h4>
+      <p>A carousel on Home whose <code>items</code> is <code>home.games</code> or left out. Home's own code draws it, with its motion, its growing tile and its Quick Resume group. Each property can only have the value below; any other property (<code>spacing</code>, <code>focusScale</code>, <code>menu</code>) isn't available on it.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Only value</th></tr></thead>
+        <tbody>
+          <tr><td><code>items</code></td><td>feed</td><td><code>home.games</code></td></tr>
+          <tr><td><code>selected</code></td><td>feed</td><td><code>home.selected</code></td></tr>
+          <tr><td><code>tile</code></td><td>template</td><td><code>home-tile</code> (built in)</td></tr>
+          <tr><td><code>previous</code>, <code>next</code></td><td>action</td><td><code>home.previous</code>, <code>home.next</code></td></tr>
+          <tr><td><code>activate</code></td><td>action</td><td><code>home.open</code></td></tr>
+          <tr><td><code>x</code></td><td>action</td><td><code>home.close</code></td></tr>
+          <tr><td><code>y</code></td><td>action</td><td><code>home.suspend</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Each may be left out and the row is drawn the same, but the reachability check counts only the actions a region names: leave out <code>activate</code>, say, and Home's Required <code>home.open</code> must be carried by another region the cursor reaches. The same holds for every screen's own control below.</p>
+      <pre><code class="lang-json">{ "type": "carousel", "id": "row", "height": 232, "items": "home.games", "selected": "home.selected",
+  "previous": "home.previous", "next": "home.next", "activate": "home.open", "x": "home.close", "y": "home.suspend", "tile": "home-tile" }</code></pre>
+      <p>That is the row in Scarlett Default's <code>home.json</code>, without its moves.</p>
+      <h4>A drawn carousel</h4>
+      <p>Any other carousel, on any screen that hands its layout its values: Scarlett draws it from your template on a feed of items (games, store games or friends).</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>items</code></td><td>feed (a list of items)</td><td>Required</td></tr>
+          <tr><td><code>tile</code></td><td>template (from a file) whose root has a <code>width</code></td><td>Required</td></tr>
+          <tr><td><code>selected</code></td><td>feed (a place in a list)</td><td>The carousel keeps its own pick, as a list does</td></tr>
+          <tr><td><code>spacing</code></td><td>number</td><td>0</td></tr>
+          <tr><td><code>previous</code>, <code>next</code>, <code>activate</code>, <code>x</code>, <code>y</code>, <code>menu</code></td><td>action</td><td>None</td></tr>
+          <tr><td><code>focusScale</code></td><td>number</td><td>Always an error in 0.2.6: only Home's row grows its pick. Show the pick with the template's <code>focused</code> state.</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li>Every tile is as wide as the tile template's root <code>width</code>; that is how the carousel knows which tiles are in view, and a root without <code>width</code> is an error. The root's <code>height</code>, if given, is the row's; otherwise the first tile laid out sets it.</li>
+        <li>Only the tiles in view, and one more at each side, are built. When the pick changes, the row scrolls as little as it takes to keep the pick and its ring whole in view, with the same ease as Home's row.</li>
+        <li>The picked tile is in its template's <code>selected</code> state, and <code>focused</code> too while the carousel has the cursor. The ring always slides: a carousel has no <code>cursor</code> setting and no <code>trailing</code> node.</li>
+        <li>It steps with Left and Right, and its actions run as a list's do.</li>
+      </ul>
+      <pre><code class="lang-json">{ "type": "carousel", "id": "games", "items": "store.games", "tile": "store-tile", "spacing": 14,
+  "activate": "store.open", "when": { "feed": "store.games" }, "up": "search", "down": "main" }</code></pre>
+      <figure class="code"><figcaption>templates/store-tile.json</figcaption><pre><code class="lang-json">{
+  "name": "store-tile",
+  "root": { "type": "layer", "width": 240, "height": 135, "children": [
+    { "type": "image", "field": "art.wide", "radius": "radiusMedium" },
+    { "type": "shape", "id": "shade", "fill": "#99000000", "radius": "radiusMedium", "opacity": 0.6 },
+    { "type": "stack", "alignY": "bottom", "margin": [12, 0, 12, 10], "children": [
+      { "type": "text", "id": "title", "field": "title", "size": "label", "weight": "semiBold", "color": "textSecondary", "wrap": "none" },
+      { "type": "text", "field": "price", "size": "caption", "weight": "bold", "color": "accent", "when": { "field": "price" } } ] } ] },
+  "states": {
+    "selected": { "duration": "durationFast", "set": { "shade": { "opacity": 0.25 }, "title": { "color": "text" } } },
+    "focused": { "set": { "title": { "color": "textStrong" } } }
+  }
+}</code></pre></figure>
+      <p>Fits a Store layout: a copy of Scarlett Default's <code>store.json</code> with a third row added to its root grid (<code>"rows": [44, "auto", "*"]</code>), the carousel in row 1 with <code>"row": 1</code>, the shelves moved to <code>"row": 2</code>, and the template listed in <code>theme.json</code>. Name a move to <code>games</code> from the search bar and the shelves (<code>"down": ["games", "main"]</code> and <code>"up": ["games", "search"]</code>) so the cursor can reach it.</p>
+
+      <h3 id="coverGrid">coverGrid</h3>
+      <p>The Library's grid of covers. No children; takes the cursor. <strong>Library only</strong>, as the Library's own control.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Only value</th></tr></thead>
+        <tbody>
+          <tr><td><code>items</code></td><td>feed</td><td><code>library.tiles</code></td></tr>
+          <tr><td><code>activate</code></td><td>action</td><td><code>library.open</code></td></tr>
+          <tr><td><code>x</code></td><td>action</td><td><code>library.sort.set</code></td></tr>
+          <tr><td><code>selected</code>, <code>tile</code>, <code>y</code>, <code>menu</code></td><td></td><td>Not available in 0.2.6</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code class="lang-json">{ "type": "coverGrid", "id": "main", "row": 1, "items": "library.tiles", "activate": "library.open", "x": "library.sort.set",
+  "up": "search", "left": "rail" }</code></pre>
+
+      <h3 id="shelves">shelves</h3>
+      <p>The rows of shelves with the featured block at their top. No children; takes the cursor. <strong>Store and Game Pass only</strong>, as each one's own control.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Only value on <code>store</code></th><th>Only value on <code>game-pass</code></th></tr></thead>
+        <tbody>
+          <tr><td><code>items</code></td><td>feed</td><td><code>store.sections</code></td><td><code>gamepass.shelves</code></td></tr>
+          <tr><td><code>activate</code></td><td>action</td><td><code>store.open</code></td><td><code>gamepass.open</code></td></tr>
+          <tr><td><code>x</code></td><td>action</td><td>Not available</td><td><code>gamepass.all</code></td></tr>
+          <tr><td><code>tile</code>, <code>y</code>, <code>menu</code></td><td></td><td>Not available</td><td>Not available</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code class="lang-json">{ "type": "shelves", "id": "main", "row": 1, "items": "gamepass.shelves", "activate": "gamepass.open", "x": "gamepass.all", "up": "search" }</code></pre>
+
+      <h3 id="rail">rail</h3>
+      <p>The Library's column of sections. No children; takes the cursor. <strong>Library only</strong>.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Only value</th></tr></thead>
+        <tbody>
+          <tr><td><code>items</code></td><td>feed</td><td><code>library.sections</code></td></tr>
+          <tr><td><code>selected</code></td><td>feed</td><td><code>library.section</code></td></tr>
+          <tr><td><code>previous</code></td><td>action</td><td><code>library.section.previous</code></td></tr>
+          <tr><td><code>next</code></td><td>action</td><td><code>library.section.next</code></td></tr>
+          <tr><td><code>activate</code></td><td></td><td>Not available in 0.2.6</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code class="lang-json">{ "type": "rail", "id": "rail", "items": "library.sections", "selected": "library.section",
+  "previous": "library.section.previous", "next": "library.section.next", "right": "main", "back": "main" }</code></pre>
+
+      <h3 id="padList">padList</h3>
+      <p>A side panel's list of rows. No children; takes the cursor. <strong>Side panels only</strong> (<code>panel</code>), and only placed: none of its properties (<code>items</code>, <code>selected</code>, <code>itemTemplate</code>, <code>previous</code>, <code>next</code>, <code>activate</code>, <code>x</code>, <code>y</code>, <code>menu</code>) is available in 0.2.6.</p>
+      <pre><code class="lang-json">{ "type": "padList", "id": "list", "row": 2 }</code></pre>
+      <p>The snippets for <code>coverGrid</code>, <code>shelves</code>, <code>rail</code> and <code>padList</code> are lines of Scarlett Default's own <code>library.json</code>, <code>game-pass.json</code> and <code>panel.json</code>, which are their complete context. The side panels' layout has strict rules of its own; see the <a href="screens.html#panel">Screen reference</a>.</p>
+
+      <h2 id="frame-pieces">Frame and screen controls</h2>
+
+      <h3 id="searchBar">searchBar</h3>
+      <p>The screen's search box. No children; takes the cursor. <strong>Library, Store and Game Pass only</strong>, as each one's own control.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th><code>library</code></th><th><code>store</code></th><th><code>game-pass</code></th></tr></thead>
+        <tbody>
+          <tr><td><code>typed</code></td><td>action</td><td><code>library.search</code></td><td><code>store.search.typed</code></td><td><code>gamepass.search</code></td></tr>
+          <tr><td><code>search</code></td><td>action</td><td>Not available</td><td><code>store.search</code></td><td>Not available</td></tr>
+          <tr><td><code>placeholder</code></td><td>text</td><td>Not available</td><td>Not available</td><td>Not available</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code class="lang-json">{ "type": "searchBar", "id": "search", "column": 1, "width": 360, "search": "store.search", "typed": "store.search.typed",
+  "down": "main", "back": "main" }</code></pre>
+
+      <h3 id="tabStrip">tabStrip</h3>
+      <p>The tabs: LB, the tabs' icons with a dot under the current one, and RB. No children; doesn't take the cursor (LB and RB switch tabs wherever the cursor is). <strong>Frame only</strong> (<code>shell</code>), where it must be placed exactly once.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>dot</code></td><td>one of <code>below</code>, <code>above</code></td><td><code>below</code>: the current tab's dot under the icons. <code>above</code> puts it over them, for a tab bar along the bottom of the screen.</td></tr>
+          <tr><td><code>style</code></td><td>one of <code>icons</code>, <code>blades</code></td><td><code>icons</code>: LB, the icons and RB in a row. <code>blades</code>: see below.</td></tr>
+          <tr><td><code>order</code></td><td>a list of tab IDs: <code>home</code>, <code>library</code>, <code>game-pass</code>, <code>store</code>, <code>friends</code>, each at most once</td><td>Scarlett's order. The order the frame shows the tabs in and LB and RB step through them. Tabs you leave out follow in Scarlett's order. Home stays the tab Scarlett opens on wherever you put it.</td></tr>
+          <tr><td><code>items</code></td><td>feed</td><td>Not available in 0.2.6</td></tr>
+        </tbody>
+      </table></div>
+      <h4>Blades</h4>
+      <p>With <code>"style": "blades"</code>, every tab the player shows except the open one is a tall blade, the frame's height and the <code>shell.bladeWidth</code> measure wide, at the screen's edge: the tabs before the open one stack at the left, the first outermost, and those after it at the right, the last outermost. Each blade's edge facing the open tab bows toward it by <code>shell.bladeCurve</code> at mid-height. The two blades next to the open tab show LB and RB and stroke that edge in the accent; the others stroke it in <code>border</code>. A blade's fill goes from <code>surface</code>, next to the open tab, toward <code>surfaceRaised</code>, a third of the way per blade further out. A tab the player hides has no blade. Tapping a blade opens its tab; LB and RB switch tabs as always, and the blades and the open tab slide to their new places.</p>
+      <ul>
+        <li>There is no dot: <code>dot</code> together with <code>blades</code> is a warning.</li>
+        <li>Place the tab strip over the whole frame (no <code>align</code>, or <code>stretch</code>), after everything it should cover.</li>
+        <li>Put the open tab in a <code>tabPanel</code> beside it. Without one the check warns that the blades cover the open tab's edges.</li>
+      </ul>
+      <pre><code class="lang-json">{ "type": "tabStrip", "style": "blades", "order": ["friends", "library", "home", "game-pass", "store"], "align": "stretch" }</code></pre>
+      <p>That is the line from Blades' <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.blades/layouts/shell.json"><code>shell.json</code></a>, which is its complete context. The <code>icons</code> form with <code>"dot": "above"</code> is in the <a href="layouts.html#example">bottom-header example</a>.</p>
+
+      <h3 id="tabPanel">tabPanel</h3>
+      <p>The open tab's panel. It holds children on top of each other, as a <code>layer</code> does, and doesn't take the cursor. <strong>Frame only</strong>, at most once (a second is an error). Beside a tab strip drawn as blades, it is as wide as the frame less one blade per other tab shown, starts after the blades at the left, and slides with them when the tab changes. Otherwise it fills its place as a <code>layer</code> does. Put <code>shell.content</code> in it, with whatever should move with the open tab (the header, the hints); the frame's parts and smart primitives may be inside it.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>padding</code></td><td>thickness</td><td>None</td></tr>
+        </tbody>
+      </table></div>
+      <p>See Blades' <code>shell.json</code> for a <code>tabPanel</code> in use.</p>
+
+      <h3 id="clock">clock and statusArea</h3>
+      <p>The time (<code>clock</code>) and the battery (<code>statusArea</code>). No children; don't take the cursor. <strong>Frame only</strong>, each placed exactly once, and only placed: their <code>size</code> and <code>color</code> properties aren't available in 0.2.6.</p>
+      <pre><code class="lang-json">{ "type": "clock", "alignY": "center", "margin": [0, 0, 6, 0] }</code></pre>
+
+      <h3 id="hints">hints</h3>
+      <p>The button hints along the foot of the screen. No children; doesn't take the cursor.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>On <code>shell</code></th><th>On <code>game-page</code>, <code>media-viewer</code></th></tr></thead>
+        <tbody>
+          <tr><td><code>padding</code></td><td>thickness</td><td>Available: room inside its edges</td><td>Not available</td></tr>
+          <tr><td><code>size</code>, <code>color</code></td><td>type size, color</td><td>Not available</td><td>Not available</td></tr>
+        </tbody>
+      </table></div>
+      <p>On the frame it must be placed exactly once. On the game page and the media viewer it is that screen's own hint bar, only placed.</p>
+      <pre><code class="lang-json">{ "type": "hints", "align": "topRight", "height": 48, "padding": [40, 0] }</code></pre>
+      <p>The <code>clock</code> and <code>hints</code> snippets are lines of the <a href="layouts.html#example">bottom-header example</a>.</p>
+
+      <h2 id="part">part</h2>
+      <p>A piece of one screen that Scarlett builds itself, by its <code>name</code>. No children. Whether it takes the cursor, and which actions its own buttons run, is the part's; the <a href="screens.html">Screen reference</a> lists every screen's parts.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Kind</th><th>Left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>name</code></td><td>a part of the layout's screen</td><td>Required</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li>No part has properties of its own in 0.2.6; any other key is a warning and is ignored. Place and size it with the keys every node takes.</li>
+        <li>A part can be placed once in a variant. A part of another screen is an error.</li>
+        <li>A part named for later can't be placed yet: that is an error.</li>
+        <li>A part shows and hides itself. A <code>when</code> on it hides a frame around it instead.</li>
+      </ul>
+      <pre><code class="lang-json">{ "type": "part", "name": "home.hero.friends", "when": { "feed": "home.hero" } }</code></pre>
+      <p>A line of Scarlett Default's <code>home.json</code>.</p>
+
+    </article>
+    <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>
