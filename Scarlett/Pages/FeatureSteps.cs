@@ -91,7 +91,7 @@ namespace Scarlett.Pages
             EnhancedSleepCompatId = FeatureStepIds.EnhancedSleepCompat, AchievementPopupsId = FeatureStepIds.AchievementPopups,
             ColorsId = FeatureStepIds.Colors, QuickAccessId = FeatureStepIds.QuickAccess, PanelOffId = FeatureStepIds.PanelOff,
             LegionControlId = FeatureStepIds.LegionControl, LegionPowerLevelsId = FeatureStepIds.LegionPowerLevels,
-            LegionSleepId = FeatureStepIds.LegionEnhancedSleep;
+            LegionSleepId = FeatureStepIds.LegionEnhancedSleep, LegionControllerReconnectId = FeatureStepIds.LegionControllerReconnect;
 
         internal static readonly Step[] Catalogue =
         {
@@ -147,6 +147,13 @@ namespace Scarlett.Pages
             // A, not in Apply.
             new(PanelOffId, steps => steps.SleepCanRun(steps._host.LivingRoom), steps => steps.WantsPanelOff,
                 steps => steps.RenderPanelOff(), _ => { }),
+            // 0.2.8: on the Legion Go line-up only switching the gamepad (Gamepad only, one admin prompt) brings the
+            // controller back to a game frozen through a sleep (FeatureSteps.Legion.cs). After the sleep pages, as it is
+            // about what happens after a sleep. Update screen only, where it isn't set up yet: first-run setup leaves it to
+            // Settings. The tasks' state is read in the background, so the page comes once it is known
+            // (WatchControllerReconnect). The set-up runs on A, not in Apply.
+            new(LegionControllerReconnectId, steps => steps.LegionControllerReconnectCanRun(steps._host.LivingRoom),
+                steps => steps.WantsLegionControllerReconnect, steps => steps.RenderLegionControllerReconnect(), _ => { }),
             // Achievements are new: whether pop-ups show over games, their style and position. Every device.
             new(AchievementPopupsId, _ => true, _ => true, steps => steps.RenderAchievementPopups(), steps => steps.ApplyAchievementPopups()),
             // 0.2.4: Quick access in place of Game Bar, recommended. On a handheld with buttons that open Game Bar (the
@@ -503,10 +510,14 @@ namespace Scarlett.Pages
             PanelOffSetup.Changed += _panelOffChanged;
             try { PanelOffSetup.Refresh(); }
             catch (Exception ex) { DebugLogger.Log($"{_log} couldn't read the screen-off set-up again: {ex.Message}"); }
+            // The Legion Go's gamepad set-up is also known only a moment after start; started and stopped with this
+            // watch, as the update screen opens and goes.
+            WatchControllerReconnect();
         }
 
         internal void StopWatchingPanelOff()
         {
+            StopWatchingControllerReconnect();
             if (_panelOffChanged == null) return;
             PanelOffSetup.Changed -= _panelOffChanged;
             _panelOffChanged = null;

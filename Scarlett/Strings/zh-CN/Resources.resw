@@ -7801,8 +7801,8 @@ X / Y · X / Y
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
-    <value>此设备上为实验性功能。在这里，只有「仅手柄」会关闭并重新打开控制器，且仅在增强睡眠开启时；选择「整个控制器」时控制器保持开启。</value>
-    <comment>QuickResumeSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>
+    <value>此设备上为实验性功能。在这里，只有「仅手柄」会重新连接控制器。选择「整个控制器」时不会关闭任何设备，因此睡眠期间被冻结的游戏可能无法响应控制器。</value>
+    <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>
   </data>
   <data name="EnhancedSleepNeedsApprovalHandheld" xml:space="preserve">
     <value>在这台掌机上，开启后 Windows 会请求一次管理员批准，以便 Scarlett 跟随电源键。在此之前，电源键按 Windows 的常规方式工作。</value>
@@ -9229,5 +9229,41 @@ X / Y · X / Y
   <data name="NetworkWithVpn" xml:space="preserve">
     <value>{0}，VPN</value>
     <comment>NetworkIndicator.cs: what a screen reader calls the network icon while a VPN is connected; {0} is the connection, such as "Wi-Fi"</comment>
+  </data>
+  <data name="LegionReconnectTitle" xml:space="preserve">
+    <value>睡眠后让控制器恢复</value>
+    <comment>FeatureSteps.Legion.cs: update screen page title, the Gamepad only set-up on a Legion Go</comment>
+  </data>
+  <data name="LegionReconnectBody" xml:space="preserve">
+    <value>此设备睡眠后，被冻结的游戏可能不再响应控制器。Scarlett 可以在 Windows 中关闭并重新打开手柄，让游戏看到它重新连接。</value>
+    <comment>FeatureSteps.Legion.cs: update screen page body; a frozen game is one Quick Resume holds</comment>
+  </data>
+  <data name="LegionReconnectWhat" xml:space="preserve">
+    <value>仅手柄</value>
+    <comment>FeatureSteps.Legion.cs: benefit heading</comment>
+  </data>
+  <data name="LegionReconnectWhatDescription" xml:space="preserve">
+    <value>Legion L 和 Legion R 按键、背面按键和触控板不受影响。</value>
+    <comment>FeatureSteps.Legion.cs: benefit text; Legion L and Legion R are button names, not translated</comment>
+  </data>
+  <data name="LegionReconnectExperimental" xml:space="preserve">
+    <value>此功能在此设备上为实验性功能。</value>
+    <comment>FeatureSteps.Legion.cs: muted line under the benefits</comment>
+  </data>
+  <data name="LegionReconnectApprovePrompt" xml:space="preserve">
+    <value>在管理员提示中批准，让 Scarlett 可以关闭并重新打开手柄…</value>
+    <comment>FeatureSteps.Legion.cs: hint while the admin prompt of the Gamepad only set-up is up</comment>
+  </data>
+  <data name="LegionReconnectLater" xml:space="preserve">
+    <value>您可以稍后在 {0} 中选择「{1}」进行设置。</value>
+    <comment>FeatureSteps.Legion.cs: hint; {0} is the Settings place (Settings → Sleep → Controller reconnect after sleep), {1} is the Gamepad only choice</comment>
+  </data>
+  <data name="LegionReconnectDeclined" xml:space="preserve">
+    <value>未进行任何设置。您可以稍后在 {0} 中选择「{1}」进行设置。</value>
+    <comment>FeatureSteps.Legion.cs: hint after the admin prompt was declined; {0} is the Settings place, {1} is the Gamepad only choice</comment>
+  </data>
+  <data name="LegionReconnectNoGamepad" xml:space="preserve">
+    <value>Scarlett 找不到手柄。请确认控制器已装上或已连接，且不在 FPS 模式，然后重试。</value>
+    <comment>FeatureSteps.Legion.cs: hint when the set-up found no gamepad; the Legion Go's controllers can be detached, and FPS mode hides the gamepad</comment>
   </data>
 </root>

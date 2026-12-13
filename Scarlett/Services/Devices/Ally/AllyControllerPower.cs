@@ -17,6 +17,9 @@ namespace Scarlett.Services.Devices
         public bool RestartTasksInstalled => GamepadRestart.Installed;
         public bool StartRestart() => GamepadRestart.Start();
         public IWindowsGamepad? WindowsGamepad { get; } = new AllyWindowsGamepad();
+        /// <summary>The chip's "controller disabled" switch, which Quick Resume always fell back on here.</summary>
+        public bool HasWholeSwitch => true;
+        public bool ReconnectWhole() => AllyController.Reconnect();
     }
 
     /// <summary>The Ally's gamepad as GamepadRestart always found it: <see cref="AllyController"/>'s checks, unchanged.</summary>

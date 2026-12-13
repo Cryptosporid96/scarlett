@@ -2,19 +2,19 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Scarlett.Services
 {
     /// <summary>
-    /// Steam's controller log (logs\controller.txt), read from a mark onwards. When a controller connects with a game in
-    /// front, Steam writes "Queueing activation for controller: N app: APPID" as Steam Input takes it for that game:
-    /// the sign Quick Resume waits for after reconnecting the controller to a resumed Steam game.
+    /// Steam's controller log (logs\controller.txt), read from a mark onwards; what its lines say is
+    /// <see cref="SteamInputLogLines"/>. Steam writes "Queueing activation for controller: N app: APPID" when Steam Input
+    /// takes the controller for that game: after a reconnect, the sign Quick Resume waits for. It writes the same line at
+    /// every focus change to the game too, with no device change (seen on a Legion Go 2, 2026-12-13), so on its own it
+    /// never says the controller came back; only "PollState Changed from 0 to 1" does.
     /// </summary>
     internal sealed class SteamInputLog
     {
-        private static readonly Regex Activation = new(@"Queueing activation for controller: \d+ app: (\d+)", RegexOptions.CultureInvariant);
         private readonly string _path;
         private long _mark;
 
@@ -29,20 +29,14 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Since the mark, Steam opened the controller or activated it for <paramref name="appId"/>: taken right before a
-        /// game is unfrozen, the controller came back while the game was running, which is all Steam Input needs (after a
-        /// short standby the controller returns about a second after wake, when Scarlett has already unfrozen the game).
-        /// Moves the mark.
+        /// Since the mark, Steam opened the controller: with the mark taken right before a game is unfrozen, the controller
+        /// came back while the game was running, which is all Steam Input needs (after a short standby the controller
+        /// returns about a second after wake, when Scarlett has already unfrozen the game). Activation lines don't count:
+        /// the resume itself brings the game to the front, and Steam writes one at every focus change. Steam's log can
+        /// trail the real arrival by a moment, so the caller weighs this against its own sighting
+        /// (<see cref="ControllerReturnRules"/>). Moves the mark.
         /// </summary>
-        public bool Reopened(string appId)
-        {
-            foreach (var line in ReadNew().Split('\n'))
-            {
-                if (line.Contains("PollState Changed from 0 to 1", StringComparison.Ordinal)) return true;
-                if (Activation.Match(line) is { Success: true } m && m.Groups[1].Value == appId) return true;
-            }
-            return false;
-        }
+        public bool OpenedSinceMark() => SteamInputLogLines.ShowsOpened(ReadNew());
 
         public enum Outcome
         {
@@ -74,14 +68,13 @@ namespace Scarlett.Services
             {
                 foreach (var line in ReadNew().Split('\n'))
                 {
-                    if (Activation.Match(line) is { Success: true } m)
+                    if (SteamInputLogLines.ActivationApp(line) is { } app)
                     {
-                        if (m.Groups[1].Value == appId) return new(Outcome.Took, appId);
-                        other = m.Groups[1].Value;
+                        if (app == appId) return new(Outcome.Took, appId);
+                        other = app;
                     }
-                    else if (line.Contains("PollState Changed from 0 to 1", StringComparison.Ordinal)) { open = true; changed = sw.Elapsed; }
-                    else if (line.Contains("Controller device closed", StringComparison.Ordinal)
-                          || line.Contains("PollState Changed from 1 to 0", StringComparison.Ordinal)) { open = false; changed = sw.Elapsed; }
+                    else if (SteamInputLogLines.IsOpened(line)) { open = true; changed = sw.Elapsed; }
+                    else if (SteamInputLogLines.IsClosed(line)) { open = false; changed = sw.Elapsed; }
                 }
                 if (open && sw.Elapsed - changed >= quiet) return other != null ? new(Outcome.OtherApp, other) : new(Outcome.Settled);
                 if (sw.Elapsed >= limit) return other != null ? new(Outcome.OtherApp, other) : new(Outcome.Unsettled);
