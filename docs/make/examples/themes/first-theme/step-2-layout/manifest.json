@@ -1,0 +1,12 @@
+{
+  "$schema": "https://eltarras.github.io/scarlett/theme-schema/manifest.schema.json",
+  "schemaVersion": 1,
+  "kind": "theme",
+  "apiVersion": 1,
+  "id": "example.first-theme",
+  "name": "My first theme",
+  "version": "1.1.0",
+  "theme": "theme.json",
+  "author": "Your name",
+  "description": "Deep blue screens with a light blue highlight, and the button hints at the bottom left."
+}

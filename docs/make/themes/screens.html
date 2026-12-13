@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen reference | Scarlett themes</title>
+<meta name="description" content="Every screen a Scarlett theme can lay out: its ID, parts, feeds, actions, region ids and what its layout must do.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/make/themes/screens.html">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/make/themes/screens.html">
+<meta property="og:title" content="Screen reference | Scarlett themes">
+<meta property="og:description" content="Every screen a Scarlett theme can lay out: its ID, parts, feeds, actions, region ids and what its layout must do.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/make.css">
+<script src="../../assets/make.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Guide"><a href="../">Start here</a><a href="../themes/" data-part="Themes">Themes</a><a href="../plugins/" data-part="Plugins">Plugins</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<div class="doc">
+  <details class="side" id="side"><summary>All pages</summary><div class="list"><ul class="all"><li><a href="../">Every page of the guide</a></li></ul></div></details>
+
+  <main id="main">
+    <article class="prose">
+      <p class="label">Themes</p>
+      <h1>Screen reference</h1>
+      <p class="lede">Open this page while you lay out a screen. For each screen it lists the names you can type: its parts, its feeds, its actions, the region ids Scarlett looks for, and what the screen demands of your layout before Scarlett will use it.</p>
+      <p class="for">For Scarlett 0.2.6</p>
+
+      <h2 id="all-screens">All screens</h2>
+      <p>A theme lays out a screen with one layout file, listed in <code>theme.json</code>'s <code>layouts</code> under the screen's ID. The file name is yours to choose; the table gives the one Scarlett Default uses. A screen your theme has no layout for keeps the layout of the theme it builds on, and in the end Scarlett Default's.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>ID</th><th>Usual file</th><th>What it is</th><th>Reads feeds and fields</th><th>Runs your buttons</th><th>On-screen check</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#shell"><code>shell</code></a></td><td><code>layouts/shell.json</code></td><td>The frame around every tab: header, tabs, footer hints</td><td>no feeds to read</td><td>no actions</td><td>yes</td></tr>
+          <tr><td><a href="#home"><code>home</code></a></td><td><code>layouts/home.json</code></td><td>Home: the hero and the row of recent games</td><td>yes</td><td>yes</td><td>yes</td></tr>
+          <tr><td><a href="#library"><code>library</code></a></td><td><code>layouts/library.json</code></td><td>The Library tab</td><td>yes</td><td>yes</td><td>yes</td></tr>
+          <tr><td><a href="#game-pass"><code>game-pass</code></a></td><td><code>layouts/game-pass.json</code></td><td>The Game Pass tab</td><td>yes</td><td>yes</td><td>yes</td></tr>
+          <tr><td><a href="#store"><code>store</code></a></td><td><code>layouts/store.json</code></td><td>The Store tab</td><td>yes</td><td>yes</td><td>yes</td></tr>
+          <tr><td><a href="#friends"><code>friends</code></a></td><td><code>layouts/friends.json</code></td><td>The Friends tab</td><td>yes</td><td>yes</td><td>yes</td></tr>
+          <tr><td><a href="#game-page"><code>game-page</code></a></td><td><code>layouts/game-page.json</code></td><td>A game's page</td><td>no</td><td>no</td><td>yes</td></tr>
+          <tr><td><a href="#media-viewer"><code>media-viewer</code></a></td><td><code>layouts/media-viewer.json</code></td><td>A screenshot or trailer, full screen</td><td>no</td><td>no</td><td>yes</td></tr>
+          <tr><td><a href="#launch"><code>launch</code></a></td><td><code>layouts/launch.json</code></td><td>The loading screen while a game starts</td><td>no</td><td>no</td><td>yes</td></tr>
+          <tr><td><a href="#settings"><code>settings</code></a></td><td><code>layouts/settings.json</code></td><td>Settings, below its heading</td><td>no</td><td>no</td><td>no</td></tr>
+          <tr><td><a href="#panel"><code>panel</code></a></td><td><code>layouts/panel.json</code></td><td>The inside of every side panel</td><td>no feeds to read</td><td>no actions</td><td>no</td></tr>
+          <tr><td><a href="#game-menu"><code>game-menu</code></a></td><td><code>layouts/gamemenu.json</code></td><td>The full menu over a game</td><td>no</td><td>no</td><td>no</td></tr>
+          <tr><td><a href="#quick-access"><code>quick-access</code></a></td><td><code>layouts/quickaccess.json</code></td><td>The Quick access card</td><td>no</td><td>no</td><td>no</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Reads feeds and fields</strong>: whether the screen hands its layout its feeds and its items' fields. On a screen marked "no", the check accepts a node that reads a feed or a field (a <code>text</code> or <code>image</code> with <code>feed</code> or <code>field</code>, a <code>template</code>, a <code>list</code>, a drawn <code>carousel</code>, a <code>when</code> on a feed), but the screen refuses it when it draws the layout and uses its built-in arrangement instead, which looks like Scarlett Default's. <strong>Runs your buttons</strong>: whether A, X, Y and <kbd>≡</kbd> run the actions a region you build binds (a <code>button</code>, a <code>list</code>, a drawn <code>carousel</code>). <strong>On-screen check</strong>: whether Scarlett measures your layout once it is drawn; see <a href="check-and-share.html">Check, fix and share</a>.</p>
+      <p>Every screen has the same two variants: <code>default</code>, which every layout must have, and <code>tv</code>, used on a living-room PC when the layout has one. No screen has variants of its own.</p>
+
+      <h2 id="terms">Parts, feeds, actions and regions</h2>
+      <p>A layout is a tree of nodes (see <a href="layouts.html">Layouts</a> for how a layout file works and <a href="nodes.html">Node reference</a> for every node type). Four words come up on every screen below.</p>
+      <ul>
+        <li>A <strong>part</strong> is a piece Scarlett builds itself, such as Home's Play and Options buttons. You place it with <code>{ "type": "part", "name": "home.hero.buttons" }</code> and give it a place; Scarlett draws what is inside it. A part only works on its own screen, and may be placed at most once. No part takes parameters in 0.2.6: any other key on it is ignored with a warning. Some screens must place every part; each screen's section says which.</li>
+        <li>A <strong>feed</strong> is something the screen knows that your layout can show or test: a list of games, the game picked, whether something is loading. A feed is one of four shapes, and the shape says which node can read it:
+          <ul>
+            <li>a <strong>list of items</strong>: a <code>list</code>'s or a drawn <code>carousel</code>'s <code>items</code>;</li>
+            <li><strong>one item</strong> (or none): a <code>template</code> node's <code>data</code>, or a <code>text</code> or <code>image</code> with that <code>feed</code> and a <code>field</code>;</li>
+            <li>a <strong>place</strong> in a list: a <code>list</code>'s or a drawn <code>carousel</code>'s <code>selected</code>;</li>
+            <li>a <strong>value</strong>: a <code>text</code>'s <code>feed</code>, which shows text, numbers and words as they are and nothing for anything else.</li>
+          </ul>
+          A <code>when</code> can test any feed of its screen: with no <code>is</code>, it holds while the feed has a value that isn't empty, false, zero or an empty list. The fields of each kind of item are under <a href="#item-fields">Item fields</a>.</li>
+        <li>An <strong>action</strong> is something the screen does, such as <code>home.open</code>. A region binds actions to its buttons with <code>activate</code> (<kbd>A</kbd>), <code>x</code>, <code>y</code> and <code>menu</code> (<kbd>≡</kbd>), and a list or carousel steps with <code>previous</code> and <code>next</code>. Some parts carry actions of their own: their own buttons run them, and you bind nothing. An action marked <strong>Required</strong> must be on a region the cursor can reach. The check walks your named moves from <code>focus.start</code> and reports a Required action no reachable region carries; the on-screen check then makes sure each showing region that carries one has room on the screen and lies inside it.</li>
+        <li>A <strong>region</strong> is a node the cursor can be on: a <code>button</code>, a smart primitive that takes the cursor, or a part that takes it. Moves and <code>focus</code> find regions by their <code>id</code>. On several screens Scarlett's own code looks for a region by a fixed id; those ids are listed for each screen.</li>
+      </ul>
+      <p>A <strong>smart primitive</strong> (<code>rail</code>, <code>searchBar</code>, <code>shelves</code> and others) is a control with its own motion and controller handling. In 0.2.6 most of them are one screen's own control: you place them, and each of their properties can only have the one value given for that screen below. Leaving such a property out draws the control the same, but the check only counts the actions a region names, so a Required action you leave out must then be carried by another region.</p>
+      <p>A screen whose layout breaks any of its rules isn't drawn from that layout: it uses Scarlett Default's layout for that screen instead, and your theme's other screens and tokens still apply.</p>
+
+      <h2 id="shell">Shell</h2>
+      <p>The frame around every tab: the backdrop, the header with the profile, the tabs, the battery, the clock and the Downloads, Settings and power buttons, and the button hints along the foot. ID <code>shell</code>, usual file <code>layouts/shell.json</code>. The open tab's own layout is drawn inside the part <code>shell.content</code>.</p>
+      <h4>Parts</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Part</th><th>What it shows</th><th>Takes the cursor</th><th>Placing it</th></tr></thead>
+        <tbody>
+          <tr><td><code>shell.backdrop</code></td><td>The plain backdrop, the wash of color over it and Home's hero art, which sits behind every tab</td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>shell.content</code></td><td>The open tab. A move into it lands in the tab; a move a tab doesn't name goes on from here</td><td>yes</td><td>exactly once</td></tr>
+          <tr><td><code>shell.profile</code></td><td>The player's avatar and name</td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>shell.downloads</code></td><td>The Downloads button</td><td>yes</td><td>exactly once</td></tr>
+          <tr><td><code>shell.settings</code></td><td>The Settings button</td><td>yes</td><td>exactly once</td></tr>
+          <tr><td><code>shell.power</code></td><td>The power button</td><td>yes</td><td>exactly once</td></tr>
+          <tr><td><code>shell.overlays</code>, <code>shell.toast</code></td><td>Not placed by a layout yet: Scarlett keeps them where they are</td><td></td><td>an error</td></tr>
+        </tbody>
+      </table></div>
+      <h4>The shell's own controls</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Node</th><th>What it is</th><th>Properties you can set</th><th>Placing it</th></tr></thead>
+        <tbody>
+          <tr><td><code>tabStrip</code></td><td><kbd>LB</kbd>, the tabs' icons with their dot, and <kbd>RB</kbd>; or the tabs as blades</td><td><code>dot</code>, <code>style</code>, <code>order</code></td><td>exactly once</td></tr>
+          <tr><td><code>statusArea</code></td><td>The battery</td><td>none</td><td>exactly once</td></tr>
+          <tr><td><code>clock</code></td><td>The time</td><td>none</td><td>exactly once</td></tr>
+          <tr><td><code>hints</code></td><td>The button hints along the foot</td><td><code>padding</code></td><td>exactly once</td></tr>
+          <tr><td><code>tabPanel</code></td><td>The open tab's panel, a container that moves beside a blades tab strip</td><td><code>padding</code></td><td>at most once</td></tr>
+        </tbody>
+      </table></div>
+      <p>See <a href="nodes.html">Node reference</a> for what <code>dot</code>, <code>style</code>, <code>order</code> and <code>tabPanel</code> do. Parts and these controls may sit inside the <code>tabPanel</code>.</p>
+      <h4>Feeds, actions and <code>when</code></h4>
+      <p>None. The shell has no feeds and no actions, so a <code>when</code> has nothing to test here and nothing is Required. <kbd>LB</kbd> and <kbd>RB</kbd> switch tabs wherever the cursor is.</p>
+      <h4>Region ids and own needs</h4>
+      <ul>
+        <li>Every part above (but the two not placed yet) and each of <code>tabStrip</code>, <code>statusArea</code>, <code>clock</code> and <code>hints</code> placed exactly once.</li>
+        <li>At most one <code>tabPanel</code>. A <code>tabStrip</code> with <code>"style": "blades"</code> and no <code>tabPanel</code> is a warning: the blades cover the edges of the open tab.</li>
+        <li>No region id is fixed. Give <code>shell.content</code> and the header's buttons ids so your moves can reach them; Scarlett Default starts on <code>content</code>.</li>
+      </ul>
+      <p>Worked examples: Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/shell.json">shell.json</a>, and the Blades theme's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.blades/layouts/shell.json">shell.json</a>, which draws the tabs as blades with the frame in a <code>tabPanel</code>.</p>
+
+      <h2 id="home">Home</h2>
+      <p>The first tab: the hero with the picked game's art, name and Play button, and the row of games played last, with Quick Resume in the row, in a strip above it or in a panel beside the hero. ID <code>home</code>, usual file <code>layouts/home.json</code>.</p>
+      <h4>Parts</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Part</th><th>What it shows</th><th>Takes the cursor; its own buttons run</th></tr></thead>
+        <tbody>
+          <tr><td><code>home.quickResume.dock</code></td><td>Quick Resume's panel beside the hero. It shows itself only when the player's setting puts Quick Resume there</td><td>yes: <code>home.quick-resume.previous</code>, <code>.next</code>, <code>.select</code>, <code>.open</code>, <code>.close</code>, <code>.suspend</code></td></tr>
+          <tr><td><code>home.hero.source</code></td><td>The pill naming the game's store</td><td>no</td></tr>
+          <tr><td><code>home.hero.title</code></td><td>The game's logo, or its name</td><td>no</td></tr>
+          <tr><td><code>home.hero.meta</code></td><td>The game's state line</td><td>no</td></tr>
+          <tr><td><code>home.hero.friends</code></td><td>Friends who play it</td><td>no</td></tr>
+          <tr><td><code>home.hero.buttons</code></td><td>Play (or Resume, or Return to game) and Options</td><td>yes: <code>home.open</code>, <code>home.close</code>, <code>home.suspend</code>, <code>home.library</code></td></tr>
+          <tr><td><code>home.hero.stats</code></td><td>The time played and achievements pills</td><td>no</td></tr>
+          <tr><td><code>home.quickResume.strip</code></td><td>Quick Resume's cards above the row, shown only when the setting puts them there</td><td>yes: the same actions as the panel</td></tr>
+          <tr><td><code>home.jumpLabel</code></td><td>The label over the row, "Jump back in"</td><td>no</td></tr>
+          <tr><td><code>home.empty</code></td><td>The text shown while there are no games yet</td><td>no</td></tr>
+        </tbody>
+      </table></div>
+      <p>Every part is optional on Home: one you leave out isn't on the screen. The player picks where Quick Resume goes in Settings → Quick Resume → Position (Row, Strip or Panel).</p>
+      <h4>Home's row</h4>
+      <p>A <code>carousel</code> on Home whose <code>items</code> is <code>home.games</code> (or left out) is Home's own row, drawn by Home's code with its motion and its growing tile. Each of its properties can only have this value:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Property</th><th>Only value</th></tr></thead>
+        <tbody>
+          <tr><td><code>items</code></td><td><code>home.games</code></td></tr>
+          <tr><td><code>selected</code></td><td><code>home.selected</code></td></tr>
+          <tr><td><code>tile</code></td><td><code>home-tile</code></td></tr>
+          <tr><td><code>previous</code>, <code>next</code></td><td><code>home.previous</code>, <code>home.next</code></td></tr>
+          <tr><td><code>activate</code></td><td><code>home.open</code></td></tr>
+          <tr><td><code>x</code></td><td><code>home.close</code></td></tr>
+          <tr><td><code>y</code></td><td><code>home.suspend</code></td></tr>
+        </tbody>
+      </table></div>
+      <p><code>focusScale</code>, <code>spacing</code> and <code>menu</code> aren't available on the row yet. In place of the row you can draw the games yourself with a <code>list</code> whose <code>items</code> is <code>home.games</code>; give it <code>"selected": "home.selected"</code> so the hero follows its pick.</p>
+      <h4>Feeds</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Feed</th><th>Shape</th><th>What it gives</th></tr></thead>
+        <tbody>
+          <tr><td><code>home.games</code></td><td>list of games</td><td>The row: the games in Quick Resume first when they share the row, then the games played last. The Full library tile isn't an item; it comes after them</td></tr>
+          <tr><td><code>home.selected</code></td><td>place</td><td>The tile picked. One past the last game is the Full library tile</td></tr>
+          <tr><td><code>home.hero</code></td><td>one game, or none</td><td>The game the hero shows; none on the Full library tile</td></tr>
+          <tr><td><code>home.on-game</code></td><td>value: yes or no</td><td>Whether the tile picked is a game, not Full library</td></tr>
+          <tr><td><code>home.quick-resume.in-row</code></td><td>value: yes or no</td><td>Whether Quick Resume shares the row</td></tr>
+          <tr><td><code>home.quick-resume.placement</code></td><td>value: a word</td><td>Where Quick Resume goes: <code>row</code>, <code>strip</code> or <code>dock</code></td></tr>
+          <tr><td><code>home.quick-resume</code></td><td>list of games</td><td>The games in Quick Resume, when they are in the strip or the panel</td></tr>
+          <tr><td><code>home.quick-resume.selected</code></td><td>place</td><td>The Quick Resume card picked</td></tr>
+        </tbody>
+      </table></div>
+      <h4>Actions</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Action</th><th>Takes</th><th>What it does</th><th>Required</th></tr></thead>
+        <tbody>
+          <tr><td><code>home.previous</code>, <code>home.next</code></td><td></td><td>Move along the row</td><td>yes</td></tr>
+          <tr><td><code>home.select</code></td><td>a place</td><td>Pick a tile (by pointer or touch)</td><td>no</td></tr>
+          <tr><td><code>home.open</code></td><td></td><td>Play or resume the game picked, or open the Library from Full library</td><td>yes</td></tr>
+          <tr><td><code>home.close</code></td><td></td><td>Close the game picked, after a warning about unsaved progress</td><td>yes</td></tr>
+          <tr><td><code>home.suspend</code></td><td></td><td>Suspend the game picked into Quick Resume while it runs</td><td>no</td></tr>
+          <tr><td><code>home.library</code></td><td></td><td>Open the Library</td><td>yes</td></tr>
+          <tr><td><code>home.quick-resume.previous</code>, <code>home.quick-resume.next</code></td><td></td><td>Move along the strip or panel</td><td>while <code>home.quickResume.strip</code> or <code>home.quickResume.dock</code> is in the layout</td></tr>
+          <tr><td><code>home.quick-resume.select</code></td><td>a place</td><td>Pick a card</td><td>no</td></tr>
+          <tr><td><code>home.quick-resume.open</code></td><td></td><td>Resume the card's game</td><td>with the strip or panel, as above</td></tr>
+          <tr><td><code>home.quick-resume.close</code></td><td></td><td>Close the card's game</td><td>with the strip or panel, as above</td></tr>
+          <tr><td><code>home.quick-resume.suspend</code></td><td></td><td>Suspend the card's game while it runs</td><td>no</td></tr>
+        </tbody>
+      </table></div>
+      <p>Actions marked "Takes a place" are for a pointer or a touch; a <code>list</code> or <code>carousel</code> can't bind them. <code>home.library</code> is carried by <code>home.hero.buttons</code>: a layout without that part must bind <code>home.library</code> on a region of its own, such as a <code>button</code>.</p>
+      <h4><code>when</code></h4>
+      <p>Any feed above. <code>home.quick-resume.placement</code> is compared by its word, and only <code>row</code>, <code>strip</code> and <code>dock</code> are accepted in its <code>is</code>. Scarlett Default tests <code>home.hero</code> and <code>home.on-game</code> in its moves.</p>
+      <h4>Region ids and own needs</h4>
+      <ul>
+        <li>Exactly one place for the games: Home's row (the <code>carousel</code>) or a <code>list</code> on <code>home.games</code>. It needs an <code>id</code> of your choosing; the cursor finds it by that id.</li>
+        <li>Home's code finds its other regions by what they are, not by id: <code>home.hero.buttons</code>, the two Quick Resume parts, and a <code>list</code> or drawn <code>carousel</code> on <code>home.quick-resume</code>, which Home treats as the strip.</li>
+        <li>A theme that keeps Scarlett Default's Home layout keeps its needs too: a <code>stack</code> with the id <code>hero</code> holding the hero's lines, which Home fits to the screen. Your own Home layout doesn't need one.</li>
+      </ul>
+      <p>Worked example: Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/home.json">home.json</a>.</p>
+
+      <h2 id="library">Library</h2>
+      <p>The Library tab: the rail of sections at the left, the search bar and the count above a grid of covers, and Sort and filter. ID <code>library</code>, usual file <code>layouts/library.json</code>.</p>
+      <h4>Parts</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Part</th><th>What it shows</th><th>Takes the cursor</th><th>Placing it</th></tr></thead>
+        <tbody>
+          <tr><td><code>library.count</code></td><td>The count above the grid</td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>library.sort</code></td><td>The <kbd>X</kbd> Sort and filter hint</td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>library.downloads</code></td><td>Downloads' list, shown in the grid's place while Downloads is picked; the cursor stays on the grid's region</td><td>no</td><td>exactly once</td></tr>
+        </tbody>
+      </table></div>
+      <h4>The Library's own controls</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Node</th><th>id it must have</th><th>Properties, each with its only value</th></tr></thead>
+        <tbody>
+          <tr><td><code>coverGrid</code></td><td><code>main</code></td><td><code>items</code> <code>library.tiles</code>, <code>activate</code> <code>library.open</code>, <code>x</code> <code>library.sort.set</code></td></tr>
+          <tr><td><code>rail</code></td><td><code>rail</code></td><td><code>items</code> <code>library.sections</code>, <code>selected</code> <code>library.section</code>, <code>previous</code> <code>library.section.previous</code>, <code>next</code> <code>library.section.next</code></td></tr>
+          <tr><td><code>searchBar</code></td><td><code>search</code></td><td><code>typed</code> <code>library.search</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Each is placed exactly once. Bind the values above as Scarlett Default does: the Required actions are carried only by the controls that name them.</p>
+      <h4>Feeds</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Feed</th><th>Shape</th><th>What it gives</th></tr></thead>
+        <tbody>
+          <tr><td><code>library.tiles</code></td><td>list of games</td><td>What the picked section lists, in order, with the Recent unlocks and Add tiles where they go</td></tr>
+          <tr><td><code>library.sections</code></td><td>value: a list</td><td>The rail's sections, by id</td></tr>
+          <tr><td><code>library.section</code></td><td>value: text</td><td>The id of the section picked: <code>installed</code>, <code>allGames</code>, <code>emulated</code>, <code>achievements</code>, <code>apps</code>, <code>downloads</code>, <code>hidden</code></td></tr>
+          <tr><td><code>library.counts</code></td><td>value</td><td>How many games or apps each section lists</td></tr>
+          <tr><td><code>library.sort</code></td><td>value: a word</td><td>The sort: <code>recent</code>, <code>alphabetical</code> or <code>mostPlayed</code></td></tr>
+          <tr><td><code>library.store</code></td><td>value: a word, or none</td><td>The store the list is filtered to</td></tr>
+          <tr><td><code>library.stores</code></td><td>value: a list</td><td>The stores the filter offers</td></tr>
+        </tbody>
+      </table></div>
+      <p>There is no place feed for the grid's pick, which the grid keeps itself. A <code>list</code> of <code>library.tiles</code> keeps its own pick too.</p>
+      <h4>Actions</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Action</th><th>Takes</th><th>What it does</th><th>Required</th></tr></thead>
+        <tbody>
+          <tr><td><code>library.section.previous</code>, <code>library.section.next</code></td><td></td><td>Move along the rail</td><td>yes</td></tr>
+          <tr><td><code>library.section.select</code></td><td>a place</td><td>Pick a section by its place</td><td>no</td></tr>
+          <tr><td><code>library.open</code></td><td>a game of <code>library.tiles</code></td><td>Open a tile: the game's page, its achievements, Recent unlocks, or adding a game, app or emulated game</td><td>yes</td></tr>
+          <tr><td><code>library.sort.set</code></td><td>a sort</td><td>Sort the list</td><td>yes</td></tr>
+          <tr><td><code>library.store.set</code></td><td>a store, or none</td><td>Filter the list by store</td><td>no</td></tr>
+          <tr><td><code>library.search</code></td><td>text</td><td>Search the library</td><td>no</td></tr>
+        </tbody>
+      </table></div>
+      <p>A <code>list</code> or drawn <code>carousel</code> of <code>library.tiles</code> can bind <code>library.open</code>: it runs it with its picked tile.</p>
+      <h4><code>when</code></h4>
+      <p>Any feed above. Words and text compare as they are, for example <code>{ "feed": "library.section", "is": "downloads" }</code>.</p>
+      <h4>Region ids and own needs</h4>
+      <ul>
+        <li>Every part and each of the three controls placed exactly once.</li>
+        <li><code>coverGrid</code> with the id <code>main</code>, <code>searchBar</code> <code>search</code>, <code>rail</code> <code>rail</code>.</li>
+        <li><code>"focus": { "start": "main" }</code>: the Library starts on its grid.</li>
+        <li>The search bar counts as hidden while Downloads is picked, so a move to <code>search</code> then goes on to the frame's header.</li>
+      </ul>
+      <p>Worked example: Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/library.json">library.json</a>.</p>
+
+      <h2 id="game-pass">Game Pass</h2>
+      <p>The Game Pass tab: the heading and count, <kbd>X</kbd> All games, the search bar, and the shelves with the featured block at their top. ID <code>game-pass</code>, usual file <code>layouts/game-pass.json</code>.</p>
+      <h4>Parts</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Part</th><th>What it shows</th><th>Takes the cursor</th><th>Placing it</th></tr></thead>
+        <tbody>
+          <tr><td><code>gamepass.title</code></td><td>The heading</td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>gamepass.count</code></td><td>The count beside it</td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>gamepass.allGames</code></td><td>The <kbd>X</kbd> All games hint</td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>gamepass.results</code></td><td>The search results, shown in the shelves' place while something is searched; the cursor stays on the shelves' region</td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>gamepass.loading</code></td><td>The loading spinner</td><td>no</td><td>exactly once</td></tr>
+        </tbody>
+      </table></div>
+      <h4>Game Pass's own controls</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Node</th><th>id it must have</th><th>Properties, each with its only value</th></tr></thead>
+        <tbody>
+          <tr><td><code>shelves</code></td><td><code>main</code></td><td><code>items</code> <code>gamepass.shelves</code>, <code>activate</code> <code>gamepass.open</code>, <code>x</code> <code>gamepass.all</code></td></tr>
+          <tr><td><code>searchBar</code></td><td><code>search</code></td><td><code>typed</code> <code>gamepass.search</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Each is placed exactly once.</p>
+      <h4>Feeds</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Feed</th><th>Shape</th><th>What it gives</th></tr></thead>
+        <tbody>
+          <tr><td><code>gamepass.front</code></td><td>list of store games</td><td>The featured block: the feature, then the games leaving, then those coming</td></tr>
+          <tr><td><code>gamepass.games</code></td><td>list of store games</td><td>Every game the shelves show, shelf by shelf, in one list</td></tr>
+          <tr><td><code>gamepass.search.results</code></td><td>list of store games, or none</td><td>The games matching the search; none while nothing is searched</td></tr>
+          <tr><td><code>gamepass.shelves</code></td><td>value</td><td>The shelves themselves, for the <code>shelves</code> control</td></tr>
+          <tr><td><code>gamepass.loading</code></td><td>value: yes or no</td><td>The catalog is loading</td></tr>
+        </tbody>
+      </table></div>
+      <p>There is no place feed for a pick: a <code>list</code> of these games keeps its own pick.</p>
+      <h4>Actions</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Action</th><th>Takes</th><th>What it does</th><th>Required</th></tr></thead>
+        <tbody>
+          <tr><td><code>gamepass.open</code></td><td>a store game</td><td>Open the game's page, or a shelf's View all grid</td><td>yes</td></tr>
+          <tr><td><code>gamepass.all</code></td><td></td><td>Open every game in a grid</td><td>yes</td></tr>
+          <tr><td><code>gamepass.search</code></td><td>text</td><td>Filter the catalog</td><td>no</td></tr>
+        </tbody>
+      </table></div>
+      <h4><code>when</code></h4>
+      <p>Any feed above, for example <code>{ "feed": "gamepass.loading" }</code> or <code>{ "feed": "gamepass.search.results", "not": true }</code>.</p>
+      <h4>Region ids and own needs</h4>
+      <ul>
+        <li>Every part and both controls placed exactly once.</li>
+        <li><code>shelves</code> with the id <code>main</code>, <code>searchBar</code> <code>search</code>.</li>
+        <li><code>"focus": { "start": "main" }</code>.</li>
+      </ul>
+      <p>Worked example: Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/game-pass.json">game-pass.json</a>.</p>
+
+      <h2 id="store">Store</h2>
+      <p>The Store tab: the heading and a status line, the search bar, and the shelves with the featured block at their top. ID <code>store</code>, usual file <code>layouts/store.json</code>.</p>
+      <h4>Parts</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Part</th><th>What it shows</th><th>Takes the cursor</th><th>Placing it</th></tr></thead>
+        <tbody>
+          <tr><td><code>store.title</code></td><td>The heading</td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>store.status</code></td><td>The status line beside it: what the search is doing, or what the Store is</td><td>no</td><td>exactly once</td></tr>
+        </tbody>
+      </table></div>
+      <h4>The Store's own controls</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Node</th><th>id it must have</th><th>Properties, each with its only value</th></tr></thead>
+        <tbody>
+          <tr><td><code>shelves</code></td><td><code>main</code></td><td><code>items</code> <code>store.sections</code>, <code>activate</code> <code>store.open</code></td></tr>
+          <tr><td><code>searchBar</code></td><td><code>search</code></td><td><code>search</code> <code>store.search</code> (when the player presses Enter), <code>typed</code> <code>store.search.typed</code> (once typing pauses)</td></tr>
+        </tbody>
+      </table></div>
+      <p>Each is placed exactly once.</p>
+      <h4>Feeds</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Feed</th><th>Shape</th><th>What it gives</th></tr></thead>
+        <tbody>
+          <tr><td><code>store.front</code></td><td>list of store games</td><td>The featured block: the feature, the two spots, then the deals</td></tr>
+          <tr><td><code>store.games</code></td><td>list of store games</td><td>Every game the shelves show (search results first), shelf by shelf, in one list</td></tr>
+          <tr><td><code>store.sections</code></td><td>value</td><td>The shelves themselves, for the <code>shelves</code> control</td></tr>
+          <tr><td><code>store.loading</code></td><td>value: yes or no</td><td>The shelves are loading</td></tr>
+          <tr><td><code>store.search.status</code></td><td>value</td><td>What the search last did. A <code>text</code> can't show it; a <code>when</code> can test whether there is one</td></tr>
+        </tbody>
+      </table></div>
+      <h4>Actions</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Action</th><th>Takes</th><th>What it does</th><th>Required</th></tr></thead>
+        <tbody>
+          <tr><td><code>store.open</code></td><td>a store game</td><td>Open the game's page, or a shelf's View all grid</td><td>yes</td></tr>
+          <tr><td><code>store.search</code></td><td>text</td><td>Search every store now</td><td>no</td></tr>
+          <tr><td><code>store.search.typed</code></td><td>text</td><td>Search once typing pauses</td><td>no</td></tr>
+        </tbody>
+      </table></div>
+      <h4><code>when</code></h4>
+      <p>Any feed above.</p>
+      <h4>Region ids and own needs</h4>
+      <ul>
+        <li>Both parts and both controls placed exactly once.</li>
+        <li><code>shelves</code> with the id <code>main</code>, <code>searchBar</code> <code>search</code>.</li>
+        <li><code>"focus": { "start": "main" }</code>.</li>
+      </ul>
+      <p>Worked example: Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/store.json">store.json</a>.</p>
+
+      <h2 id="friends">Friends</h2>
+      <p>The Friends tab: the service chips, the list of friends in sections, and the panel beside it with the picked friend's game. ID <code>friends</code>, usual file <code>layouts/friends.json</code>.</p>
+      <h4>Parts</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Part</th><th>What it shows</th><th>Takes the cursor; its own buttons run</th><th>Placing it</th></tr></thead>
+        <tbody>
+          <tr><td><code>friends.filters</code></td><td><kbd>LT</kbd>, a chip per service, <kbd>RT</kbd></td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>friends.list</code></td><td>The list, with its sections, rows and scrolling</td><td>yes: <code>friends.select.previous</code>, <code>.next</code>, <code>friends.select</code>, <code>friends.play</code>, <code>friends.profile</code>, <code>friends.filter.previous</code>, <code>.next</code></td><td>exactly once</td></tr>
+          <tr><td><code>friends.spotlight</code></td><td>The picked friend's game and who they are, or a message while nobody is picked</td><td>no</td><td>exactly once</td></tr>
+        </tbody>
+      </table></div>
+      <p>In the list, Up and Down step the friends, <kbd>A</kbd> opens the game, <kbd>Y</kbd> the profile, <kbd>LT</kbd> and <kbd>RT</kbd> the filter.</p>
+      <h4>Feeds</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Feed</th><th>Shape</th><th>What it gives</th></tr></thead>
+        <tbody>
+          <tr><td><code>friends.people</code></td><td>list of friends</td><td>Everyone in the list, in order: playing, online, then offline</td></tr>
+          <tr><td><code>friends.playing</code>, <code>friends.online</code>, <code>friends.offline</code></td><td>list of friends</td><td>The three groups</td></tr>
+          <tr><td><code>friends.selected</code></td><td>one friend, or none</td><td>The friend picked</td></tr>
+          <tr><td><code>friends.selected.place</code></td><td>place</td><td>The friend picked, as a place in <code>friends.people</code></td></tr>
+          <tr><td><code>friends.filters</code></td><td>value: a list</td><td>The services the filter offers</td></tr>
+          <tr><td><code>friends.filter</code></td><td>value: a word, or none</td><td>The service the list is filtered to: <code>steam</code>, <code>epic</code> or <code>xbox</code></td></tr>
+        </tbody>
+      </table></div>
+      <h4>Actions</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Action</th><th>Takes</th><th>What it does</th><th>Required</th></tr></thead>
+        <tbody>
+          <tr><td><code>friends.select.previous</code>, <code>friends.select.next</code></td><td></td><td>Move through the list</td><td>yes</td></tr>
+          <tr><td><code>friends.select</code></td><td>a place</td><td>Pick a friend</td><td>no</td></tr>
+          <tr><td><code>friends.play</code></td><td></td><td>Open the game the friend picked plays, or played last</td><td>yes</td></tr>
+          <tr><td><code>friends.profile</code></td><td></td><td>Open the friend's profile</td><td>no</td></tr>
+          <tr><td><code>friends.filter.previous</code>, <code>friends.filter.next</code></td><td></td><td>Step the filter</td><td>no</td></tr>
+          <tr><td><code>friends.filter.set</code></td><td>a service, or none</td><td>Set the filter</td><td>no</td></tr>
+        </tbody>
+      </table></div>
+      <p>A <code>list</code> of friends with <code>"selected": "friends.selected.place"</code> can step with <code>friends.select.previous</code> and <code>friends.select.next</code> and bind <code>friends.play</code>, which acts on the friend picked.</p>
+      <h4><code>when</code></h4>
+      <p>Any feed above, for example <code>{ "feed": "friends.selected" }</code> to show something only while a friend is picked.</p>
+      <h4>Region ids and own needs</h4>
+      <ul>
+        <li>Every part placed exactly once.</li>
+        <li><code>friends.list</code> with the id <code>main</code>.</li>
+        <li><code>"focus": { "start": "main" }</code>.</li>
+      </ul>
+      <p>Worked example: Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/friends.json">friends.json</a>.</p>
+
+      <h2 id="game-page">Game page</h2>
+      <p>A game's page: its art, Back, the title block, Play and the other buttons, the download while it downloads, the screenshots and trailers, and the description. ID <code>game-page</code>, usual file <code>layouts/game-page.json</code>. While it is open the page has the controller to itself.</p>
+      <h4>Parts</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Part</th><th>What it shows</th><th>Takes the cursor; its own buttons run</th><th>id it must have</th></tr></thead>
+        <tbody>
+          <tr><td><code>gamepage.art</code></td><td>The art behind everything, with its two scrims</td><td>no</td><td></td></tr>
+          <tr><td><code>gamepage.back</code></td><td>Back</td><td>no</td><td></td></tr>
+          <tr><td><code>gamepage.title</code></td><td>The chips, the logo or name, and the status line</td><td>no</td><td></td></tr>
+          <tr><td><code>gamepage.buttons</code></td><td>Play and the other buttons</td><td>yes: <code>gamepage.primary</code>, <code>.store</code>, <code>.options</code>, <code>.download.pause</code>, <code>.download.cancel</code>, <code>.activate</code>, <code>.previous</code>, <code>.next</code>, <code>.up</code>, <code>.down</code></td><td><code>buttons</code></td></tr>
+          <tr><td><code>gamepage.download</code></td><td>The download, with Pause and Cancel, in the buttons' place</td><td>no</td><td></td></tr>
+          <tr><td><code>gamepage.launch</code></td><td>Where the loading screen goes. The loading screen is a screen of its own, <a href="#launch"><code>launch</code></a></td><td>no</td><td></td></tr>
+          <tr><td><code>gamepage.media</code></td><td>The screenshots and trailers</td><td>yes: <code>gamepage.previous</code>, <code>.next</code>, <code>.up</code>, <code>.down</code>, <code>.media.select</code>, <code>.media.previous</code>, <code>.media.next</code></td><td><code>media</code></td></tr>
+          <tr><td><code>gamepage.description</code></td><td>The description</td><td>yes: <code>gamepage.up</code>, <code>gamepage.down</code></td><td><code>about</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Every part is placed exactly once, and so is the page's own <code>hints</code>, the button hints, which takes no properties here.</p>
+      <h4>Feeds</h4>
+      <p>The game page hands its layout no feeds in 0.2.6 (see <a href="#all-screens">All screens</a>). The check knows these names: <code>gamepage.title</code>, <code>gamepage.copies</code>, <code>gamepage.copy</code>, <code>gamepage.main-button</code>, <code>gamepage.actions</code>, <code>gamepage.zone</code>, <code>gamepage.action</code>, <code>gamepage.media</code>, <code>gamepage.media.selected</code>.</p>
+      <h4>Actions</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Action</th><th>Takes</th><th>What it does</th><th>Required</th></tr></thead>
+        <tbody>
+          <tr><td><code>gamepage.primary</code></td><td></td><td>The main button: launch, resume, install or buy</td><td>yes</td></tr>
+          <tr><td><code>gamepage.options</code></td><td></td><td>Open <kbd>≡</kbd> Options for the game</td><td>yes</td></tr>
+          <tr><td><code>gamepage.store</code></td><td></td><td>Choose another copy</td><td>yes</td></tr>
+          <tr><td><code>gamepage.download.pause</code>, <code>gamepage.download.cancel</code></td><td></td><td>Pause or cancel its download</td><td>yes</td></tr>
+          <tr><td><code>gamepage.activate</code></td><td></td><td>Press the button the cursor is on</td><td>yes</td></tr>
+          <tr><td><code>gamepage.previous</code>, <code>gamepage.next</code>, <code>gamepage.up</code>, <code>gamepage.down</code></td><td></td><td>Move the cursor</td><td>yes</td></tr>
+          <tr><td><code>gamepage.copy.select</code>, <code>gamepage.media.select</code></td><td>a place</td><td>Pick a copy, or a screenshot or trailer</td><td>no</td></tr>
+          <tr><td><code>gamepage.media.previous</code>, <code>gamepage.media.next</code></td><td></td><td>Step through the screenshots and trailers</td><td>yes</td></tr>
+        </tbody>
+      </table></div>
+      <p>The page doesn't run a region you build, so in practice these are carried by the parts: keep <code>gamepage.buttons</code> and <code>gamepage.media</code> where the cursor can reach them.</p>
+      <h4><code>when</code></h4>
+      <p>A <code>when</code> on a node is refused when the page is drawn, since the page hands its layout no feeds. A <code>when</code> on a move's target isn't tested here: the target counts as if it held.</p>
+      <h4>Region ids and own needs</h4>
+      <ul>
+        <li>Every part and <code>hints</code> placed exactly once.</li>
+        <li><code>gamepage.buttons</code> with the id <code>buttons</code>, <code>gamepage.media</code> <code>media</code>, <code>gamepage.description</code> <code>about</code>.</li>
+        <li><code>"focus": { "start": "buttons" }</code>: the page opens on its buttons.</li>
+        <li>Up and Down between the rows follow your named moves. A move goes to the first of its targets that is showing; the media row counts as hidden for a game without any. Nothing goes on to the frame: the page covers it.</li>
+      </ul>
+      <p>Worked example: Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/game-page.json">game-page.json</a>.</p>
+
+      <h2 id="media-viewer">Media viewer</h2>
+      <p>A screenshot or trailer from a game's page, shown full screen. Left and Right step through them, <kbd>A</kbd> plays or pauses a trailer and <kbd>B</kbd> closes it. ID <code>media-viewer</code>, usual file <code>layouts/media-viewer.json</code>. It is drawn from the game page's model, so it knows the same feeds and actions.</p>
+      <h4>Parts</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Part</th><th>What it shows</th><th>Takes the cursor; its own buttons run</th><th>id it must have</th></tr></thead>
+        <tbody>
+          <tr><td><code>mediaviewer.stage</code></td><td>The screenshot, or the trailer's player</td><td>yes: <code>gamepage.media.previous</code>, <code>gamepage.media.next</code></td><td><code>stage</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>The stage and the viewer's own <code>hints</code> (which takes no properties here) are each placed exactly once.</p>
+      <h4>Feeds and actions</h4>
+      <p>The game page's (above). The viewer hands its layout no feeds in 0.2.6. Of the actions, only <code>gamepage.media.previous</code> and <code>gamepage.media.next</code> are Required here, and the stage carries both.</p>
+      <h4><code>when</code></h4>
+      <p>A <code>when</code> on a node is refused when the viewer is drawn.</p>
+      <h4>Region ids and own needs</h4>
+      <ul>
+        <li>The stage and <code>hints</code> placed exactly once.</li>
+        <li><code>"focus": { "start": "stage" }</code>, the stage's id.</li>
+      </ul>
+      <p>Worked example: Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/media-viewer.json">media-viewer.json</a>.</p>
+
+      <h2 id="launch">Loading screen</h2>
+      <p>What a game's page shows while the game starts: the stage it is at, a progress bar, a launcher's prompt relayed with its buttons, and a hint under them. ID <code>launch</code>, usual file <code>layouts/launch.json</code>. It is drawn inside the game page's <code>gamepage.launch</code> part, so the game page's layout decides where it sits and this one arranges what is inside.</p>
+      <h4>Parts</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Part</th><th>What it shows</th><th>Takes the cursor; its own buttons run</th><th>Placing it</th></tr></thead>
+        <tbody>
+          <tr><td><code>launch.stage</code></td><td>The stage the launch is at</td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>launch.progress</code></td><td>The bar</td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>launch.prompt</code></td><td>A launcher's prompt with its buttons</td><td>yes: all six actions below. Needs the id <code>prompt</code></td><td>exactly once</td></tr>
+          <tr><td><code>launch.hint</code></td><td>The hint under them</td><td>no</td><td>exactly once</td></tr>
+        </tbody>
+      </table></div>
+      <h4>Feeds</h4>
+      <p>None handed to the layout in 0.2.6. The check knows <code>launch.stage</code>, <code>launch.progress</code>, <code>launch.prompt</code>, <code>launch.prompt.button</code> and <code>launch.window</code>.</p>
+      <h4>Actions</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Action</th><th>What it does</th><th>Required</th></tr></thead>
+        <tbody>
+          <tr><td><code>launch.cancel</code></td><td>Stop the launch (<kbd>B</kbd>)</td><td>yes</td></tr>
+          <tr><td><code>launch.prompt.previous</code>, <code>launch.prompt.next</code></td><td>Move between the prompt's buttons</td><td>yes</td></tr>
+          <tr><td><code>launch.prompt.answer</code></td><td>Press the prompt's button picked</td><td>yes</td></tr>
+          <tr><td><code>launch.window.show</code></td><td>Show the launcher's own window (<kbd>Y</kbd>)</td><td>yes</td></tr>
+          <tr><td><code>launch.window.back</code></td><td>Come back to the loading screen from that window</td><td>yes</td></tr>
+        </tbody>
+      </table></div>
+      <p>All six are carried by <code>launch.prompt</code>, the screen's one region.</p>
+      <h4><code>when</code></h4>
+      <p>A <code>when</code> on a node is refused when the loading screen is drawn.</p>
+      <h4>Region ids and own needs</h4>
+      <ul>
+        <li>Every part placed exactly once.</li>
+        <li><code>"focus": { "start": "prompt" }</code>, the prompt's id.</li>
+      </ul>
+      <p>Worked example: Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/launch.json">launch.json</a>.</p>
+
+      <h2 id="settings">Settings</h2>
+      <p>Settings below its heading: the categories, as a sidebar or as tiles, and the open category's page of rows with the preview beside them. ID <code>settings</code>, usual file <code>layouts/settings.json</code>. The heading itself stays Settings' own. The player picks the sidebar or the tiles in Settings → System → Settings layout (Sidebar or Tiles); your layout places both, and each shows only in its own layout.</p>
+      <h4>Parts</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Part</th><th>What it shows</th><th>Takes the cursor; its own buttons run</th><th>id it must have</th></tr></thead>
+        <tbody>
+          <tr><td><code>settings.rail</code></td><td>The categories in a column (Sidebar only)</td><td>yes: <code>settings.category.previous</code>, <code>.next</code>, <code>.select</code></td><td><code>rail</code></td></tr>
+          <tr><td><code>settings.page</code></td><td>The open category's rows, with the preview beside them</td><td>yes: <code>settings.category.previous</code>, <code>.next</code></td><td><code>page</code></td></tr>
+          <tr><td><code>settings.hub</code></td><td>The categories as tiles (Tiles only)</td><td>yes: <code>settings.category.select</code></td><td><code>hub</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Each part is placed exactly once.</p>
+      <h4>Feeds</h4>
+      <p>None handed to the layout in 0.2.6. The check knows <code>settings.layout</code>, <code>settings.categories</code> and <code>settings.category</code>.</p>
+      <h4>Actions</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Action</th><th>Takes</th><th>What it does</th><th>Required</th></tr></thead>
+        <tbody>
+          <tr><td><code>settings.category.previous</code>, <code>settings.category.next</code></td><td></td><td><kbd>LB</kbd> / <kbd>RB</kbd>: the category before or after</td><td>yes</td></tr>
+          <tr><td><code>settings.category.select</code></td><td>a category's id</td><td>Open a category</td><td>no</td></tr>
+        </tbody>
+      </table></div>
+      <h4><code>when</code></h4>
+      <p>A <code>when</code> on a node is refused when Settings is drawn. A <code>when</code> on a move's target isn't tested: the target counts as if it held.</p>
+      <h4>Region ids and own needs</h4>
+      <ul>
+        <li>Every part placed exactly once, with the ids <code>rail</code>, <code>page</code> and <code>hub</code>.</li>
+        <li><code>"focus": { "start": "rail" }</code>. With Tiles, the tiles take the rail's place.</li>
+        <li>Settings moves its cursor by your named moves: a move goes to the first of its targets that is showing. The rail shows only with Sidebar, the hub only with Tiles, and the page only while the open category has something the cursor can use. A move that names nothing showing leaves the cursor where it is.</li>
+      </ul>
+      <p>Worked example: Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/settings.json">settings.json</a>.</p>
+
+      <h2 id="panel">Side panels</h2>
+      <p>The inside of every side panel: Settings' categories' panels, <kbd>≡</kbd> Options, Sort and filter, confirmations and pickers. ID <code>panel</code>, usual file <code>layouts/panel.json</code>. One layout serves every panel. A panel's side, width and slide are its own, set by whatever opens it; the layout arranges what is inside.</p>
+      <h4>Parts</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Piece</th><th>What it shows</th><th>Takes the cursor</th></tr></thead>
+        <tbody>
+          <tr><td><code>panel.title</code> (part)</td><td>The small heading over the title, and the title</td><td>no</td></tr>
+          <tr><td><code>panel.extra</code> (part)</td><td>Extra content above the list, such as a text box or a code</td><td>no</td></tr>
+          <tr><td><code>padList</code> (the panel's own list)</td><td>The panel's rows. Only placed: none of its properties is available yet. Needs the id <code>list</code></td><td>yes</td></tr>
+          <tr><td><code>panel.hints</code> (part)</td><td>The button hints</td><td>no</td></tr>
+        </tbody>
+      </table></div>
+      <h4>Feeds, actions and <code>when</code></h4>
+      <p>None. The panels have no feeds and no actions, and nothing is Required.</p>
+      <h4>Region ids and own needs</h4>
+      <p>Panels open many times and stack, so for now a panel's layout has a strict shape:</p>
+      <ul>
+        <li>The root is one <code>grid</code> with no place, <code>padding</code> or <code>when</code> of its own: the panel itself.</li>
+        <li>The grid holds the four pieces directly, each placed exactly once, none with children, <code>padding</code> or a <code>when</code>. Nothing else goes in it.</li>
+        <li><code>panel.extra</code> and the <code>padList</code> each sit in a row the grid's <code>rows</code> gives, not the same one: the panel gives one of them the room when the other is hidden.</li>
+        <li>The <code>padList</code> has the id <code>list</code>, and <code>"focus": { "start": "list" }</code>.</li>
+      </ul>
+      <p>Inside those rules you can change the rows, the order and the margins. This is Scarlett Default's panel layout, exactly:</p>
+      <figure class="code"><figcaption>layouts/panel.json</figcaption><pre><code class="lang-json">{
+  "surface": "panel",
+  "variants": {
+    "default": {
+      "type": "grid",
+      "rows": ["auto", "auto", "*", "auto"],
+      "focus": { "start": "list" },
+      "children": [
+        { "type": "part", "name": "panel.title", "margin": [16, 0, 0, 20] },
+        { "type": "part", "name": "panel.extra", "row": 1 },
+        { "type": "padList", "id": "list", "row": 2 },
+        { "type": "part", "name": "panel.hints", "row": 3, "margin": [16, 12, 0, 0] }
+      ]
+    }
+  }
+}</code></pre></figure>
+      <p>Worked example: Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/panel.json">panel.json</a>.</p>
+
+      <h2 id="game-menu">In-game menu</h2>
+      <p>The full menu over a game, with its tabs across the top and the tab's page under them. ID <code>game-menu</code>, usual file <code>layouts/gamemenu.json</code>. Only the top bar arrangement comes from the layout: when the player picks Side rail in Settings → System → Menu layout, the menu's own code arranges it. What is inside the page is built per tab by Scarlett.</p>
+      <h4>Parts</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Part</th><th>What it shows</th><th>Takes the cursor</th><th>Placing it</th></tr></thead>
+        <tbody>
+          <tr><td><code>gamemenu.tabs</code></td><td>The whole top bar: the band, the pause chip, <kbd>LB</kbd>, the tabs' icons with their dot, <kbd>RB</kbd>, and the battery and time</td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>gamemenu.page</code></td><td>The tab's contents, with the hints along the foot</td><td>yes: carries every action below. Needs the id <code>page</code></td><td>exactly once</td></tr>
+          <tr><td><code>gamemenu.tileGrid</code></td><td>Not placed by a layout yet</td><td></td><td>an error</td></tr>
+        </tbody>
+      </table></div>
+      <h4>Feeds</h4>
+      <p>None handed to the layout in 0.2.6. The check knows <code>gamemenu.context</code>, <code>gamemenu.tabs</code>, <code>gamemenu.tab</code>, <code>gamemenu.cursor</code>, <code>gamemenu.actions</code>, <code>gamemenu.tiles</code>, <code>gamemenu.switch-to</code>, <code>gamemenu.power-mode</code>, <code>gamemenu.game.sections</code>, <code>gamemenu.open-now</code>, <code>gamemenu.recent</code> and <code>gamemenu.apps</code>.</p>
+      <h4>Actions</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Action</th><th>Takes</th><th>What it does</th><th>Required</th></tr></thead>
+        <tbody>
+          <tr><td><code>gamemenu.resume</code></td><td></td><td>Back to the game</td><td>yes</td></tr>
+          <tr><td><code>gamemenu.home</code></td><td></td><td>Go Home</td><td>yes</td></tr>
+          <tr><td><code>gamemenu.suspend</code></td><td></td><td>Freeze the game into Quick Resume</td><td>yes</td></tr>
+          <tr><td><code>gamemenu.close-game</code></td><td></td><td>Ask to close the game</td><td>yes</td></tr>
+          <tr><td><code>gamemenu.close</code></td><td></td><td>Close the menu</td><td>yes</td></tr>
+          <tr><td><code>gamemenu.tab.previous</code>, <code>gamemenu.tab.next</code></td><td></td><td>Move between tabs</td><td>yes</td></tr>
+          <tr><td><code>gamemenu.tab.select</code></td><td>a tab</td><td>Show a tab</td><td>no</td></tr>
+          <tr><td><code>gamemenu.select</code></td><td>a place</td><td>Move the cursor</td><td>no</td></tr>
+          <tr><td><code>gamemenu.switch-to.select</code></td><td>a game</td><td>Switch to a suspended game</td><td>no</td></tr>
+          <tr><td><code>gamemenu.power.previous</code>, <code>gamemenu.power.next</code></td><td></td><td><kbd>LT</kbd> / <kbd>RT</kbd>: step the power mode</td><td>no</td></tr>
+          <tr><td><code>gamemenu.back-to-scarlett</code></td><td></td><td>Quick access in desktop mode: back to Scarlett</td><td>no</td></tr>
+          <tr><td><code>gamemenu.open-now.running.select</code></td><td>a game or app</td><td>Bring a running game or app to the front</td><td>no</td></tr>
+          <tr><td><code>gamemenu.recent.start</code></td><td>a game or app</td><td>Start a recent game or app</td><td>no</td></tr>
+          <tr><td><code>gamemenu.full-menu</code></td><td></td><td>From Quick access, open the full menu</td><td>no</td></tr>
+        </tbody>
+      </table></div>
+      <p><code>gamemenu.page</code> carries every action, so placing it as your one region meets every Required one.</p>
+      <h4><code>when</code></h4>
+      <p>A <code>when</code> on a node is refused when the menu is drawn.</p>
+      <h4>Region ids and own needs</h4>
+      <ul>
+        <li>Both parts placed exactly once.</li>
+        <li><code>gamemenu.page</code> with the id <code>page</code>, and <code>"focus": { "start": "page" }</code>.</li>
+        <li>Nothing else in the layout may take the cursor: the menu's cursor moves among the page's own items. A <code>button</code> or any other region is an error.</li>
+      </ul>
+      <p>Worked example: Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/gamemenu.json">gamemenu.json</a>.</p>
+
+      <h2 id="quick-access">Quick access</h2>
+      <p>The Quick access card, beside a game or app and over Home: its tabs, the tab's rows, the Full menu row and the foot. ID <code>quick-access</code>, usual file <code>layouts/quickaccess.json</code>. It is drawn from the in-game menu's model, so it knows the same feeds and actions as <a href="#game-menu"><code>game-menu</code></a>, with the same Required ones. The card itself (its width, corners, slide and padding) and the dim over Home stay the card's own; the layout arranges what is inside it.</p>
+      <h4>Parts</h4>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Part</th><th>What it shows</th><th>Takes the cursor</th><th>Placing it</th></tr></thead>
+        <tbody>
+          <tr><td><code>quickaccess.tabs</code></td><td><kbd>LB</kbd>, the tabs' icons with their dot, <kbd>RB</kbd></td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>quickaccess.page</code></td><td>The tab's rows</td><td>yes: carries every action. Needs the id <code>page</code></td><td>exactly once</td></tr>
+          <tr><td><code>quickaccess.fullMenu</code></td><td>The Full menu row, beside a game or app when it is offered; an empty place over Home</td><td>no</td><td>exactly once</td></tr>
+          <tr><td><code>quickaccess.foot</code></td><td>The clock and battery beside the hints, under a hairline</td><td>no</td><td>exactly once</td></tr>
+        </tbody>
+      </table></div>
+      <p>Not placed by a layout yet (placing any is an error): <code>quickaccess.homeDim</code>, <code>quickaccess.game.header</code>, <code>quickaccess.game.actions</code>, <code>quickaccess.listHeading</code>, <code>quickaccess.openNow</code>, <code>quickaccess.recent</code>, <code>quickaccess.listRow</code>, <code>quickaccess.appsRow</code>, <code>quickaccess.appTile</code>, <code>quickaccess.rowPicture</code>, <code>quickaccess.listsEmpty</code>, <code>quickaccess.tileBoard</code>, <code>quickaccess.quickTile</code>, <code>quickaccess.sliderTile</code>, <code>quickaccess.powerSliderTile</code>, <code>quickaccess.addTile</code>, <code>quickaccess.editRow</code>.</p>
+      <h4>Feeds, actions and <code>when</code></h4>
+      <p>As the <a href="#game-menu">in-game menu</a>: no feeds handed to the layout, a <code>when</code> on a node refused when drawn, and <code>quickaccess.page</code> carrying every action.</p>
+      <h4>Region ids and own needs</h4>
+      <ul>
+        <li>The four parts placed exactly once.</li>
+        <li><code>quickaccess.page</code> with the id <code>page</code>, and <code>"focus": { "start": "page" }</code>.</li>
+        <li>Nothing else in the layout may take the cursor.</li>
+      </ul>
+      <p>Worked example: Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/quickaccess.json">quickaccess.json</a>.</p>
+
+      <h2 id="livingroom-and-tour">Living-room menus and the welcome tour</h2>
+      <p>The check also knows two more IDs, <code>livingroom</code> (the living-room PC's menus) and <code>tour</code> (the welcome tour), with feeds and actions of their own, none Required. Nothing draws a layout for either in 0.2.6: a layout for them passes the check and is never used. They follow your theme's tokens like every other screen.</p>
+
+      <h2 id="item-fields">Item fields</h2>
+      <p>Every feed that is a list of items, or one item, holds one kind of item. A template, and a <code>text</code> or <code>image</code> given one item with <code>feed</code>, reads that item's fields by name in <code>field</code>. A text field goes in a <code>text</code>, an art field in an <code>image</code>, and a text or yes-or-no field in a template's <code>when</code>; art can't be tested in a <code>when</code>. A template that reads a field the items it is drawn for don't have is an error, so one template can serve games on Home and in the Library but not games and friends. No field gives a file path, a launch target or an account id.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Kind</th><th>Feeds that hold it</th></tr></thead>
+        <tbody>
+          <tr><td>game</td><td><code>home.games</code>, <code>home.quick-resume</code>, <code>home.hero</code> (one), <code>library.tiles</code></td></tr>
+          <tr><td>store game</td><td><code>store.front</code>, <code>store.games</code>, <code>gamepass.front</code>, <code>gamepass.games</code>, <code>gamepass.search.results</code></td></tr>
+          <tr><td>friend</td><td><code>friends.people</code>, <code>friends.playing</code>, <code>friends.online</code>, <code>friends.offline</code>, <code>friends.selected</code> (one)</td></tr>
+        </tbody>
+      </table></div>
+      <p>There are no other kinds of item in 0.2.6: the shelves (<code>store.sections</code>, <code>gamepass.shelves</code>), the Library's sections and the tabs aren't items a template can draw.</p>
+
+      <h3 id="game-fields">A game's fields</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Field</th><th>Kind</th><th>What it holds</th></tr></thead>
+        <tbody>
+          <tr><td><code>title</code></td><td>text</td><td>The game's name</td></tr>
+          <tr><td><code>subtitle</code></td><td>text</td><td>The hero's state line: "Running in the background" (with " · paused" when Scarlett paused it), "Suspended · resumes right where you left off", or otherwise the <code>lastPlayed</code> line</td></tr>
+          <tr><td><code>art.cover</code></td><td>art</td><td>The cover</td></tr>
+          <tr><td><code>art.wide</code></td><td>art</td><td>The landscape art</td></tr>
+          <tr><td><code>art.square</code></td><td>art</td><td>The square art</td></tr>
+          <tr><td><code>art.logo</code></td><td>art</td><td>The logo</td></tr>
+          <tr><td><code>art.icon</code></td><td>art</td><td>An app's own icon; a game has none</td></tr>
+          <tr><td><code>badge</code></td><td>text</td><td>"Running" or "Suspended" while the game is in Quick Resume; empty otherwise</td></tr>
+          <tr><td><code>installed</code></td><td>yes or no</td><td>Yes for every game on Home. In the Library, whether the title is installed: no for one you only own in a store</td></tr>
+          <tr><td><code>store</code></td><td>text</td><td>The store's name, as Home's store pill shows it</td></tr>
+          <tr><td><code>playTime</code></td><td>text</td><td>Time played, as the hero's pill shows it; empty when nothing is recorded</td></tr>
+          <tr><td><code>lastPlayed</code></td><td>text</td><td>"Last played" and how long ago, or "Not played yet"</td></tr>
+        </tbody>
+      </table></div>
+      <p>The Library's tiles are games too. A game's or an app's tile, and an achievements tile, has the game's fields. A title you own in a store but haven't installed has its <code>title</code>, <code>installed</code> (no) and the store's <code>art.cover</code> and <code>art.wide</code>, and the other fields are empty. The extra tiles (Recent unlocks, Add a game, Add an app, Add emulated games) have their <code>title</code> and nothing else.</p>
+
+      <h3 id="store-game-fields">A store game's fields</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Field</th><th>Kind</th><th>What it holds</th></tr></thead>
+        <tbody>
+          <tr><td><code>title</code></td><td>text</td><td>The game's name</td></tr>
+          <tr><td><code>price</code></td><td>text</td><td>On the Store, the cheapest copy's price as the game's page shows it. On Game Pass, the price the catalog gives, often empty</td></tr>
+          <tr><td><code>badge</code></td><td>text</td><td>What the game's shelf tile says. On the Store: "Installed", a download's state, "Owned", or the price ("Game Pass" when that is the way to get it). On Game Pass: a download's state, "Installed", "Coming soon" or "Leaving soon". Empty when the tile shows none</td></tr>
+          <tr><td><code>installed</code></td><td>yes or no</td><td>Whether a copy is installed</td></tr>
+          <tr><td><code>art.cover</code></td><td>art</td><td>The store's cover</td></tr>
+          <tr><td><code>art.wide</code></td><td>art</td><td>The store's wide art</td></tr>
+        </tbody>
+      </table></div>
+      <p>A shelf's View all tile isn't a store game: every field is empty for it.</p>
+
+      <h3 id="friend-fields">A friend's fields</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Field</th><th>Kind</th><th>What it holds</th></tr></thead>
+        <tbody>
+          <tr><td><code>name</code></td><td>text</td><td>Their name</td></tr>
+          <tr><td><code>status</code></td><td>text</td><td>The line under their name, as the Friends tab writes it: "Playing" and the game, "Online", the game they played last and when, "Last online" and when, or "Offline"</td></tr>
+          <tr><td><code>game</code></td><td>text</td><td>The game they play now, or played last; empty when there is none</td></tr>
+          <tr><td><code>service</code></td><td>text</td><td><code>Steam</code>, <code>Epic</code> or <code>Xbox</code></td></tr>
+          <tr><td><code>online</code></td><td>yes or no</td><td>Whether they are online</td></tr>
+          <tr><td><code>art.avatar</code></td><td>art</td><td>Their picture from the service</td></tr>
+        </tbody>
+      </table></div>
+      <p>Every text a field gives is one of Scarlett's own translated strings, or a name as the store or service gives it.</p>
+
+    </article>
+    <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>
