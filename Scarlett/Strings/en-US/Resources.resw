@@ -3370,9 +3370,9 @@
     <value>Silent {0} W · Performance {1} W · Turbo {2} W · Manual</value>
     <comment>GameMenuSurface.cs — the in-game menu's power modes; {0}, {1} and {2} the watts of Silent, Performance and Turbo on this device</comment>
   </data>
-  <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
-    <value>7–35 W (changing it switches to Manual)</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+  <data name="ManualPowerLimitRange01" xml:space="preserve">
+    <value>{0}–{1} W (changing it switches to Manual)</value>
+    <comment>GameMenuSurface.cs: {0} and {1} are this model's lowest and highest manual power limit, in watts</comment>
   </data>
   <data name="PowerPluggedIn" xml:space="preserve">
     <value>Power · plugged in</value>

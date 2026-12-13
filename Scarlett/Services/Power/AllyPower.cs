@@ -53,6 +53,7 @@ namespace Scarlett.Services.Power
         public string DeviceName => _model.Name;
         public string OemSoftware => "Armoury Crate";
         public int MaxWatts => _model.MaxWatts;
+        public int MinWatts => _model.MinWatts;
         public (string Name, int Watts)[] Presets { get; } = { ("Silent", 13), ("Performance", 17), ("Turbo", 25) };
         public TimeSpan Enforce => TimeSpan.FromSeconds(5);
         public bool Busy => _switchingPlan;

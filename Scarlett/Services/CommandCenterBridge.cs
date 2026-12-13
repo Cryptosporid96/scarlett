@@ -654,6 +654,7 @@ namespace Scarlett.Services
                         // The other control apps that run (beside the one in control, or under Scarlett control).
                         ["also"] = new JsonArray(control.AlsoRunning.Select(app => (JsonNode)JsonValue.Create(app.Name)!).ToArray()),
                         ["supported"] = PowerService.Supported,
+                        ["minW"] = PowerService.MinWatts,
                         ["maxW"] = PowerService.MaxWatts,
                         ["src"] = PowerService.Source == PowerSource.Plugged ? "plugged" : "battery",
                         ["game"] = game == null ? null : new JsonObject { ["key"] = game.Key, ["name"] = game.Name },

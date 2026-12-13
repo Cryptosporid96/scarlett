@@ -138,7 +138,8 @@ namespace Scarlett.Services.Power
             }
             DebugLogger.Log($"[Power] {(enabled ? "re-enabling" : "stopping")} Legion Space services (helper for {user} at {helperPath})");
             string helper = enabled ? "" : LegionScripts.HelperScript(new LegionScripts.HelperSettings(
-                Devices.LegionHelperProtocol.PipeName, sid, LegionModel.MinWatts, model.MaxWatts, model.FanCurveFloor));
+                Devices.LegionHelperProtocol.PipeName, sid, LegionModel.MinWatts, model.MaxWatts, model.FanCurveFloor,
+                LowestWatts: model.LowestWatts));
             string change = LegionScripts.ChangeScript(enabled, user, helperPath, helper,
                 "Step 'widget'; " + ArmouryCrateServices.SlotScript(!enabled, makersWidget: null), others, fullFanOff);
             return ArmouryCrateServices.RunElevatedAsync($"Step '{(enabled ? "maker-on" : "maker-off")}'\n" + change, onStep);

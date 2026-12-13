@@ -145,6 +145,13 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void LimitsBelowSevenWattsCameWithProtocolFive()
+        {
+            Assert.Equal(5, LegionHelperProtocol.LowFloorVersion);
+            Assert.True(LegionHelperProtocol.Version >= LegionHelperProtocol.LowFloorVersion);
+        }
+
+        [Fact]
         public void ReadingsThatMakeNoSenseAreNone()
         {
             Assert.Equal(54, LegionSensorValues.Temperature(54));
