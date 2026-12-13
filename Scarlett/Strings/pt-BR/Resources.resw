@@ -8596,6 +8596,18 @@ Menu · M    Exibir · V</value>
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>O firmware não está mantendo o limite de {0} W: o dispositivo inteiro consumiu em média {1} W nos últimos 30 segundos.</value>
   </data>
+  <data name="LimitNotAppliedMode01" xml:space="preserve">
+    <value>O firmware não está aplicando o limite de {0} W. O modo {1} da Lenovo fica em uso até que ele aplique, e o Scarlett continua tentando. Reiniciar o dispositivo pode resolver.</value>
+  </data>
+  <data name="LimitNotApplied0123" xml:space="preserve">
+    <value>O firmware não está aplicando o limite de {0} W: ele lê {1}/{2}/{3} W. O Scarlett continua tentando. Reiniciar o dispositivo pode resolver.</value>
+  </data>
+  <data name="LimitNotAppliedToast01" xml:space="preserve">
+    <value>O limite de energia de {0} W não está sendo aplicado. O modo {1} da Lenovo está em uso por enquanto.</value>
+  </data>
+  <data name="LimitNotAppliedToast0" xml:space="preserve">
+    <value>O limite de energia de {0} W não está sendo aplicado.</value>
+  </data>
   <data name="PermissionLibraryRead" xml:space="preserve">
     <value>Ver seus jogos e o tempo de jogo deles, e qual jogo inicia, termina, é suspenso ou retomado</value>
     <comment>The library.read permission in words</comment>

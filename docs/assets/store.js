@@ -129,7 +129,7 @@
       $('tools').hidden = true;
       state(`No ${noun}s are listed yet.`, noun === 'plugin'
         ? ' Plugins come to the catalogue after themes. Until then, makers share them on the Scarlett Discord.'
-        : ' The catalogue has just opened. Be the first to send one.');
+        : ' Uploading opens soon.');
       return;
     }
     const tags = [...new Set(entries.flatMap(e => e.tags))].sort();
