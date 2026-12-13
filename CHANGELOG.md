@@ -5,7 +5,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-## 0.2.7 (2026-12-13)
+## 0.2.7 (2026-12-14)
 
 - **Themes can be browsed and installed from Scarlett's catalogue.** Settings → Appearance → Themes has a Browse themes
   page: the catalogue's themes as picture tiles, three across, each with its name, its maker and a mark for one that is
@@ -48,9 +48,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the game ran at 39, and nothing said so. Now, while the frame counter is on, a game that runs more than 5 % over the
   limit for 10 seconds gets a "Not limiting this game" line on the Frame rate limit tile, and the same line beside the
   Frame rate limit setting in the in-game menu. It goes once the game has stayed at the limit for 3 seconds, or the
-  limit changes. The setting's description now says it works in exclusive full screen, and that other games need
-  their own frame rate limit. With the frame counter off, or no limit on, nothing changes and nothing extra runs. Not
-  yet tried on a device.
+  limit changes, and it belongs to the game it was seen in: another game starts over. The setting's description now
+  says it works in exclusive full screen, and that other games need their own frame rate limit. With the frame counter
+  off, or no limit on, nothing changes and nothing extra runs. Not yet tried on a device.
 - **The manual power limit goes down to 5 W on the ROG Xbox Ally X and X20.** Their Z2 Extreme chip runs at 5 W, so
   the manual limit there now starts at 5 W instead of 7 W; every other Ally stays at 7 W. On a Legion Go 2 it goes down
   to 5 W as well where the firmware's own range for the power source in use goes that low. A Legion Go needs device
@@ -65,23 +65,23 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   setup, Enhanced sleep's setup, driver installs).
 - **Legion Go 2: the power limit is checked and recovered when the firmware stops taking it.** After the first resume
   from hibernate (which Scarlett's own experimental setting brings about: Enhanced sleep → Hibernate, Standard or
-  Adaptive), a Go 2's firmware kept saying it was in Custom mode but ignored every limit Scarlett wrote: on battery the
-  chip ran at 35 W sustained with 37 / 45 W boosts while Scarlett showed 7 W, until Performance control was handed to
-  Legion Space. Scarlett wrote the same limit again every 15 seconds without effect and said nothing. Now a limit that
-  reads back higher than asked is read again, written once more, and if it still isn't taken Scarlett leaves Custom mode
-  for Lenovo's mode nearest at or below the limit and enters Custom again (what clears the same fault on Linux, in
-  panel-de-control), then once starts its helper again. If none of that works Lenovo's mode stays in force (Quiet's 7 W
-  sustained with its own boosts, not 35 W), a notification and the Power card say so, and Scarlett tries again after 1
-  minute, then 5, then every 15, and at once after a wake, a charger change or a mode change. A limit that reads back
-  lower than asked twice is taken as the most the firmware allows for it, not as a fault (the firmware fits limits to
-  ranges Scarlett can't read), and where the firmware's range can't be read at all the recovery doesn't run: the limit
-  is only written again. A limit that keeps moving (as the Dynamic and Battery life ways move it) neither restarts nor
-  repeats the recovery: each step of it writes the newest limit. Meanwhile Lenovo's mode follows a moving limit down at
-  once and up only after it has stayed higher for 30 seconds, so a limit moving across a mode's edge doesn't switch
-  modes back and forth. The first check after a wake now waits 3 seconds for the firmware, and the "limit isn't holding"
-  check no longer misses this fault (a rewrite that wasn't confirmed used to restart its timer). The helper is
-  unchanged, so there is nothing to approve. Not tried on a device: the fault was found on one Go 2 running a dev build,
-  and the fix is built from its log and the code.
+  Adaptive), a Go 2's firmware kept saying it was in Custom mode but ignored every limit Scarlett wrote: on battery
+  the chip ran at 35 W sustained with 37 / 45 W boosts while Scarlett showed 7 W, until Performance control was handed
+  to Legion Space. Scarlett wrote the same limit again every 15 seconds without effect and said nothing. Now a limit
+  that reads back higher than asked is read again, written once more, and if it still isn't taken Scarlett leaves
+  Custom mode for Lenovo's mode nearest at or below the limit and enters Custom again (what clears the same fault on
+  Linux, in panel-de-control), then once starts its helper again. If none of that works Lenovo's mode stays in force
+  (Quiet's 7 W sustained with its own boosts, not 35 W), a notification and the Power card say so, and Scarlett tries
+  again after 1 minute, then 5, then every 15, and at once after a wake, a charger change or a mode change. A limit
+  that reads back lower than asked twice is taken as the most the firmware allows for it, not as a fault (the firmware
+  fits limits to ranges Scarlett can't read), and where the firmware's range can't be read at all the recovery doesn't
+  run: the limit is only written again. A limit that keeps moving neither restarts nor repeats the recovery: each step
+  of it writes the newest limit. Meanwhile Lenovo's mode follows a moving limit down at once and up only after it has
+  stayed higher for 30 seconds, so a limit moving across a mode's edge doesn't switch modes back and forth. The first
+  check after a wake now waits 3 seconds for the firmware, and the "limit isn't holding" check no longer misses this
+  fault (a rewrite that wasn't confirmed used to restart its timer). The helper is unchanged, so there is nothing to
+  approve. Not tried on a device: the fault was found on one Go 2 running a dev build, and the fix is built from its
+  log and the code.
 - **Quick access: Microphone, Keyboard and Record tiles.** Three more tiles can be added to the Command Center board
   (Menu on Command Center, then pick them under System). Microphone shows On or Muted for Windows' default recording
   device, and A mutes it or turns it back on. Keyboard closes Quick access and opens the touch keyboard for the game or
