@@ -27,6 +27,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   it does, then About. In game's note on a system button Windows keeps no longer says that setting up its driver
   from Scarlett is coming. Notes and docs that pointed at old places (Settings → Device, Settings → About, Controller →
   Stick lighting) point at the new ones.
+- **Home fills in after Scarlett restarts behind a game.** When Scarlett was restarted while a game was in front (after
+  it closed unexpectedly, or was ended in Task Manager), it started behind the game, and when the game closed Windows
+  could give Scarlett's window the screen without telling it. Home then stayed half built, with no game art, no tiles
+  and no clock, and the Library empty, until something else brought Scarlett forward. While Scarlett is behind another
+  window it now also checks once a second whether it has the screen after all, and when its window is activated. It
+  never takes the screen from a game. Reported by MontAle on Discord.
+
+- **Plugins can add more.** A plugin can now add a page of its own to Settings (opened from its entry in Settings →
+  Plugins), rows to a game's ≡ Options, a shelf of games to Home, and collections to the Library, and
+  can read the library. Scarlett draws each one itself, and Home, the Library and ≡ Options never wait on a plugin. A
+  new sample, Recently Played, shows each.
 - **A theme is no longer dropped after Scarlett restarts behind a game.** A theme that doesn't finish two starts in a
   row is put aside for the previous one, or Scarlett Default, in case it is what stops Scarlett starting. When Scarlett
   started again behind a running game (after it closed, or when ended in Task Manager) and ended again before it came

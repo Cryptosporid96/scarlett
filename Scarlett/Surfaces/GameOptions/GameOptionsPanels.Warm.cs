@@ -83,15 +83,14 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// The shell's warm-up, while Scarlett is in front and left alone: ≡ Options' panel built ahead for what it would be
         /// opened for now, unless one is kept that is drawn as it would be now. In two steps a few frames apart: the rows,
-        /// then the panel. Not while a plugin adds rows to it (its code runs only when you open it), nor for a game whose
-        /// rows would ask a store for something.
+        /// then the panel. Not for a game whose rows would ask a store for something. A plugin's rows are built from what
+        /// it gave when it added them (its code runs only when one is chosen), so they are built ahead with the rest.
         /// </summary>
         public void Warm()
         {
             if (_optionsWarming) return;
             if (_optionsPanel is { } kept && (kept.Parent != null || _host.IsPanelOpen(kept))) return; // in use: kept as it is
             if (_optionsPanel != null && _optionsKeptEpoch == Volatile.Read(ref _optionsEpoch) && _optionsLook == OptionsLook()) return;
-            if (_contributions.All(ShellContributions.GameActions).Any(c => c.Owner != ContributionRegistry.ScarlettOwner)) return;
             if (_dispatcher == null) return;
             _optionsWarming = true;
             int epoch = Volatile.Read(ref _optionsEpoch);
