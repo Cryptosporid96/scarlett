@@ -16,7 +16,8 @@ namespace Scarlett.Surfaces
     /// <summary>
     /// The themes and the plugins (docs/theme-packages.md, section 2). Settings → Appearance → Themes, the first group of
     /// Appearance (<see cref="AppearanceSettingsRows"/> has the rest): every theme (the official ones first, then the
-    /// imported ones by name, the one in use marked), Import a theme and, while another theme is in use, Reset theme. A
+    /// imported ones by name, the one in use marked), Browse themes (Scarlett's online catalogue,
+    /// ExtensionsSettingsRows.Browse.cs), Import a theme and, while another theme is in use, Reset theme. A
     /// theme's row opens its page: what it is, Preview, Apply, Go back to version and Remove (or why an official one
     /// can't be removed), and its problems. Importing goes through the add-game file browser, so it works with a
     /// controller. Every change goes through the one theme store (<see cref="ActiveTheme.Store"/>). Preview shows the
@@ -106,26 +107,52 @@ namespace Scarlett.Surfaces
                     Label = entry.Name, Glyph = GlyphTheme, OpensPage = true,
                     Value = () => entry.InUse ? L10n.Get(NotDrawn(entry) ? "ThemeSelectedNotInUse" : "InUse") : entry.Listing.Version ?? "",
                     Detail = Byline(entry),
-                    Note = () => HealthText(entry) ?? StartText(entry),
+                    Note = () => ListNoteText(entry),
                     Invoke = () => OpenThemePage(id),
                 });
             }
+            rows.Add(new PadRow
+            {
+                Label = L10n.Get("BrowseThemes"), Glyph = GlyphBrowse, OpensPage = true, Detail = L10n.Get("BrowseThemesDescription"),
+                // Looking at the catalogue during a preview changes nothing; installing from it is held back there.
+                ChangesNothing = true,
+                Invoke = () => OpenBrowse(null),
+            });
             rows.Add(new PadRow
             {
                 Label = L10n.Get("ImportATheme"), Glyph = GlyphImport, OpensPage = true, Detail = L10n.Get("ImportAThemeDescription"),
                 Invoke = Import,
             });
             if (ThemePage.ShowsReset(Store.SelectedId) && entries.FirstOrDefault(e => e.Id == ThemeLoader.DefaultId) is { } scarlettDefault)
-                rows.Add(new PadRow
-                {
-                    Label = L10n.Get("ResetTheme"), Glyph = GlyphReset, Detail = L10n.Format("ResetThemeDescription0", scarlettDefault.Name),
-                    Invoke = () =>
-                    {
-                        if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
-                        AskToApply(scarlettDefault);
-                    },
-                });
+                rows.Add(ResetRow(scarlettDefault));
             return rows.ToArray();
+        }
+
+        /// <summary>Reset theme: Scarlett Default applied, with the Keep theme prompt (the list's row, and a blocked theme's page).</summary>
+        private PadRow ResetRow(ThemeEntry scarlettDefault) => new()
+        {
+            Label = L10n.Get("ResetTheme"), Glyph = GlyphReset, Detail = L10n.Format("ResetThemeDescription0", scarlettDefault.Name),
+            Invoke = () =>
+            {
+                if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                AskToApply(scarlettDefault);
+            },
+        };
+
+        /// <summary>
+        /// The line under a theme in the list (CataloguePage.NoteOf): blocked by the catalogue, else why it can't be used or
+        /// didn't start, else an update from the catalogue.
+        /// </summary>
+        private string? ListNoteText(ThemeEntry entry)
+        {
+            string? own = HealthText(entry) ?? StartText(entry);
+            var (block, update) = CatalogueFacts(entry);
+            return CataloguePage.NoteOf(block, own != null, update) switch
+            {
+                ListNote.Blocked => L10n.Get("BlockedByCatalogue"),
+                ListNote.Update => L10n.Format("UpdateTo0Available", update!.Version),
+                _ => own,
+            };
         }
 
         /// <summary>
@@ -140,12 +167,18 @@ namespace Scarlett.Surfaces
             ActiveTheme.NotUsedAtStart is { } notUsed && notUsed.Id == entry.Id && notUsed.Why == ThemeStartNote.FellBack
                 ? L10n.Get("ThemeDidntStartTwice") : null;
 
-        /// <summary>"By Ada · Publisher not verified", or "Official".</summary>
-        private static string Byline(ThemeEntry entry)
+        /// <summary>"By Ada · Publisher not verified", "By Ada · From the Scarlett catalogue", or "Official".</summary>
+        private string Byline(ThemeEntry entry)
         {
-            string publisher = L10n.Get(entry.Listing.IsOfficial ? "OfficialTheme" : "PublisherNotVerified");
-            return entry.Author is { } author ? L10n.Format("ThemeBy0", author) + " · " + publisher : publisher;
+            string publisher = PublisherText(entry);
+            return entry.Author is { } author ? L10n.Format("ThemeBy0", author) + CataloguePage.Separator + publisher : publisher;
         }
+
+        /// <summary>Official, from the Scarlett catalogue (the installed file is one it lists or listed), or not verified.</summary>
+        private string PublisherText(ThemeEntry entry) => L10n.Get(
+            entry.Listing.IsOfficial ? "OfficialTheme"
+            : CatalogueIndexFor() is { } index && CataloguePage.FromCatalogue(index, InstalledOf(entry.Id)) ? "FromTheCatalogue"
+            : "PublisherNotVerified");
 
         /// <summary>Why a theme can't be applied, or null when it can.</summary>
         private static string? HealthText(ThemeEntry entry) => HealthText(entry.Health, entry.Errors);
@@ -200,11 +233,35 @@ namespace Scarlett.Surfaces
             };
             if (entry.Author is { } author)
                 rows.Add(new() { Label = L10n.Get("ThemeAuthor"), Glyph = "", Fact = true, Value = () => author });
-            rows.Add(new() { Label = L10n.Get("ThemePublisher"), Glyph = "", Fact = true,
-                Value = () => L10n.Get(entry.Listing.IsOfficial ? "OfficialTheme" : "PublisherNotVerified") });
+            string publisher = PublisherText(entry);
+            rows.Add(new() { Label = L10n.Get("ThemePublisher"), Glyph = "", Fact = true, Value = () => publisher });
             if (entry.InUse || HealthText(entry) != null)
                 rows.Add(new() { Label = L10n.Get("ThemeStatus"), Glyph = "", Fact = true,
                     Value = () => HealthText(entry) ?? L10n.Get("InUse") });
+
+            // What the catalogue says of it: a block (with Reset theme under it for the theme in use: Scarlett never
+            // switches the theme by itself), a withdrawal, and an update to its newer version.
+            var (block, update) = CatalogueFacts(entry);
+            switch (CataloguePage.StandingOf(block))
+            {
+                case CatalogueStanding.Blocked:
+                    rows.Add(new() { Label = L10n.Get("BlockedByCatalogue"), Glyph = GlyphWarning, Fact = true, Detail = block!.Note });
+                    if (CataloguePage.OffersReset(block, entry.InUse) && EntryOf(ThemeLoader.DefaultId) is { } scarlettDefault)
+                        rows.Add(ResetRow(scarlettDefault));
+                    break;
+                case CatalogueStanding.Withdrawn:
+                    rows.Add(new() { Label = L10n.Get("NoLongerInCatalogue"), Glyph = GlyphInfo, Fact = true });
+                    break;
+            }
+            if (update != null)
+                rows.Add(new()
+                {
+                    Label = L10n.Format("UpdateTo0", update.Version), Glyph = GlyphUpdate, PreviewDetail = update.Description,
+                    Invoke = () => UpdateFromCatalogue(update, () =>
+                    {
+                        if (EntryOf(entry.Id) is { } changed) FillThemePage(page, changed);
+                    }),
+                });
 
             if (!entry.InUse)
             {
@@ -439,7 +496,10 @@ namespace Scarlett.Surfaces
         {
             var outcome = ThemePage.OutcomeOf(plan);
             string name = PackageManifest.DisplayText(plan.Name) ?? fileName;
-            string headline = L10n.Get(outcome switch
+            // An archive the catalogue blocks as broken or malicious, by its ID or its file's hash, is refused.
+            var refused = CataloguePage.RefusedImport(ActiveCatalogue.Service.Current.Index, plan.Id, plan.Check.Files?.Hash);
+            if (refused != null) DebugLogger.Log($"[Themes] {fileName} refused: blocked by the catalogue ({refused.Reason})");
+            string headline = L10n.Get(refused != null ? "BlockedByCatalogue" : outcome switch
             {
                 ImportOutcome.CantImport => "ThemeCantBeImported",
                 ImportOutcome.NeedsNewerScarlett => "ThemeNeedsNewerScarlett",
@@ -448,12 +508,13 @@ namespace Scarlett.Surfaces
                 ImportOutcome.OtherVersion => "ThemeOtherVersion",
                 _ => "ThemeReadyToInstall",
             });
-            bool problem = outcome is ImportOutcome.CantImport or ImportOutcome.NeedsNewerScarlett;
+            bool problem = refused != null || outcome is ImportOutcome.CantImport or ImportOutcome.NeedsNewerScarlett;
 
             var page = new PadPanel(PanelSide.Full, L10n.Get("ImportATheme"), name, settingsRows: true);
             var rows = new List<PadRow>
             {
-                new() { Label = headline, Glyph = problem ? GlyphError : outcome == ImportOutcome.OlderVersion ? GlyphWarning : GlyphInfo, Fact = true },
+                new() { Label = headline, Glyph = problem ? GlyphError : outcome == ImportOutcome.OlderVersion ? GlyphWarning : GlyphInfo, Fact = true,
+                    Detail = refused?.Note },
             };
             if (plan.Version is { } version)
                 rows.Add(new() { Label = L10n.Get("ThemeVersion"), Glyph = "", Fact = true, Value = () => version });
@@ -469,7 +530,7 @@ namespace Scarlett.Surfaces
                 rows.Add(new() { Label = L10n.Get("ThemeChanges"), Glyph = "", Fact = true,
                     Value = () => L10n.Format("ThemeChanges012", screens, templates, values) });
             }
-            if (plan.CanInstall)
+            if (plan.CanInstall && refused == null)
                 rows.Add(new()
                 {
                     Label = plan.Installed is { } replaced

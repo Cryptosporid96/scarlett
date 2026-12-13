@@ -3025,4 +3025,104 @@
     <value>{0}, VPN</value>
     <comment>NetworkIndicator.cs: what a screen reader calls the network icon while a VPN is connected; {0} is the connection, such as "Wi-Fi"</comment>
   </data>
+  <data name="BrowseThemes" xml:space="preserve">
+    <value>Explorar temas</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: the row and page title of the catalogue's themes</comment>
+  </data>
+  <data name="BrowseThemesDescription" xml:space="preserve">
+    <value>Temas del catálogo de Scarlett</value>
+    <comment>ExtensionsSettingsRows.cs — the line under Browse themes</comment>
+  </data>
+  <data name="CatalogueLoading" xml:space="preserve">
+    <value>Cargando el catálogo…</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes while the catalogue is first being read, and the notification while it is asked again</comment>
+  </data>
+  <data name="CatalogueEmpty" xml:space="preserve">
+    <value>Aún no hay temas en el catálogo</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue lists no theme</comment>
+  </data>
+  <data name="CatalogueOffline" xml:space="preserve">
+    <value>No se pudo conectar con el catálogo. Pulsa Y para volver a intentarlo</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue couldn't be reached and nothing is saved; Y is the controller button</comment>
+  </data>
+  <data name="CatalogueTryAgain" xml:space="preserve">
+    <value>Volver a intentar</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes: the button hint and touch button that ask the catalogue again</comment>
+  </data>
+  <data name="ThemeMarkInstalled" xml:space="preserve">
+    <value>Instalado</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes: short mark on a theme's tile, and the row on its page, when it is installed</comment>
+  </data>
+  <data name="ThemeMarkUpdate" xml:space="preserve">
+    <value>Actualización</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes: short mark on a theme's tile when a newer version is available</comment>
+  </data>
+  <data name="ThemeMarkNeeds0" xml:space="preserve">
+    <value>Necesita {0}</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes: short mark on a tile; {0} is the Scarlett version needed, such as 0.2.8</comment>
+  </data>
+  <data name="ThemeSample" xml:space="preserve">
+    <value>Muestra</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes: a sample theme, on its tile after the author and as a fact on its page</comment>
+  </data>
+  <data name="ThemeSampleDetail" xml:space="preserve">
+    <value>Una muestra de la guía de temas de Scarlett</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes: what a sample theme is, on its page</comment>
+  </data>
+  <data name="FromTheCatalogue" xml:space="preserve">
+    <value>Del catálogo de Scarlett</value>
+    <comment>ExtensionsSettingsRows.cs — a theme's publisher when it comes from Scarlett's online catalogue</comment>
+  </data>
+  <data name="NeedsScarlett0" xml:space="preserve">
+    <value>Necesita Scarlett {0}</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — a catalogue theme's page; {0} is the Scarlett version it needs, such as 0.2.8</comment>
+  </data>
+  <data name="InstallAndPreview" xml:space="preserve">
+    <value>Instalar y ver</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — a catalogue theme's page: download, install and preview the theme</comment>
+  </data>
+  <data name="UpdateTo0" xml:space="preserve">
+    <value>Actualizar a {0}</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — a theme's page: install the newer version from the catalogue; {0} is the version</comment>
+  </data>
+  <data name="NextPicture" xml:space="preserve">
+    <value>Siguiente imagen</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — a catalogue theme's page: show the next screenshot (Y)</comment>
+  </data>
+  <data name="CatalogueUnreachable" xml:space="preserve">
+    <value>No se pudo conectar con el catálogo</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — notification when a theme couldn't be downloaded</comment>
+  </data>
+  <data name="CatalogueFileNotListed" xml:space="preserve">
+    <value>Este archivo no es el que indica el catálogo</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — notification when a downloaded theme isn't the file the catalogue lists</comment>
+  </data>
+  <data name="ThemeUpdatedTo01" xml:space="preserve">
+    <value>{0} actualizado a {1}</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — notification; {0} is the theme's name, {1} the version</comment>
+  </data>
+  <data name="UpdateTo0Available" xml:space="preserve">
+    <value>Actualización a {0} disponible</value>
+    <comment>ExtensionsSettingsRows.cs — the line under a theme in the Themes list; {0} is the version</comment>
+  </data>
+  <data name="BlockedByCatalogue" xml:space="preserve">
+    <value>Bloqueado por el catálogo de Scarlett</value>
+    <comment>ExtensionsSettingsRows.cs — a theme the Scarlett catalogue blocks as broken or harmful</comment>
+  </data>
+  <data name="NoLongerInCatalogue" xml:space="preserve">
+    <value>Ya no está en el catálogo</value>
+    <comment>ExtensionsSettingsRows.cs — a theme's page: the catalogue withdrew the theme</comment>
+  </data>
+  <data name="ThemeUpdateAvailable01" xml:space="preserve">
+    <value>{0} {1} está disponible en Ajustes → Apariencia</value>
+    <comment>CatalogueAnnouncer.cs — notification; {0} is the theme's name, {1} the new version</comment>
+  </data>
+  <data name="ThemeUpdatesAvailable0" xml:space="preserve">
+    <value>Hay {0} actualizaciones de temas en Ajustes → Apariencia</value>
+    <comment>CatalogueAnnouncer.cs — notification; {0} is how many themes have an update</comment>
+  </data>
+  <data name="ThemeBlockedNotice0" xml:space="preserve">
+    <value>El catálogo de Scarlett ha bloqueado {0}. Restablece el tema en Ajustes → Apariencia.</value>
+    <comment>CatalogueAnnouncer.cs — notification; {0} is the name of the theme in use</comment>
+  </data>
 </root>

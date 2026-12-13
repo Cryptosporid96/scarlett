@@ -101,7 +101,7 @@ namespace Scarlett.Pages
             {
                 var where = open.Where();
                 settings = new SettingsState(where.Id, where.Row, where.InCategory, new Dictionary<string, string>(where.Rows),
-                    _extensionsSettings?.ThemePageShowing);
+                    _extensionsSettings?.ThemePageShowing, _extensionsSettings?.BrowseShowing);
             }
             return new ShellState
             {
@@ -216,9 +216,10 @@ namespace Scarlett.Pages
 
             if (state.Settings is { } settings)
             {
-                // A theme's page is opened over Appearance, the themes' category, whatever was saved under it.
-                string? category = settings.ThemePage != null ? SettingsViewModel.AppearanceId : settings.Category;
+                // A theme's page and Browse themes are opened over Appearance, the themes' category, whatever was saved under it.
+                string? category = settings.ThemePage != null || settings.Browse != null ? SettingsViewModel.AppearanceId : settings.Category;
                 OpenSettingsAt(new Controls.SettingsView.Position(category, settings.Row, settings.InCategory, settings.Rows));
+                if (settings.Browse is { } browse && ActiveSettings != null) _extensionsSettings?.ShowBrowse(browse);
                 if (settings.ThemePage is { } theme && ActiveSettings != null) _extensionsSettings?.ShowThemePage(theme);
             }
             UpdateFooter();

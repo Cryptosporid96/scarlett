@@ -173,6 +173,8 @@ namespace Scarlett.Theming
             public static double IconSize { get; internal set; } = 96;
             /// <summary>An icon tile's cell: the icon with the name under it, and room around them for the focus ring.</summary>
             public static double IconTileHeight { get; internal set; } = 160;
+            /// <summary>A captioned tile's caption under its art (Settings → Browse themes): the name and a quiet line under it.</summary>
+            public static double CaptionHeight { get; internal set; } = 52;
         }
 
         public static class List

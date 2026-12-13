@@ -64,8 +64,15 @@ namespace Scarlett.Surfaces
     /// </summary>
     internal sealed record OverlayState(string Id, string? Title = null, string? Key = null, string? StoreKey = null, int? Index = null);
 
-    /// <summary>Settings by category ID, the row and rows it was on (SettingsView.Position), and the theme's page by theme ID.</summary>
-    internal sealed record SettingsState(string? Category, string? Row, bool InCategory, Dictionary<string, string> Rows, string? ThemePage = null);
+    /// <summary>
+    /// Settings by category ID, the row and rows it was on (SettingsView.Position), the theme's page by theme ID, and
+    /// Browse themes when it was open.
+    /// </summary>
+    internal sealed record SettingsState(string? Category, string? Row, bool InCategory, Dictionary<string, string> Rows, string? ThemePage = null,
+        BrowseState? Browse = null);
+
+    /// <summary>Browse themes: the theme its grid's cursor was on, and the catalogue theme's page open over it, by theme ID.</summary>
+    internal sealed record BrowseState(string? Cursor, string? Page);
 
     /// <summary>The overlays' IDs as <see cref="OverlayState.Id"/> names them.</summary>
     internal static class Overlays
