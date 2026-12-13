@@ -234,6 +234,9 @@ namespace Scarlett.Services
                 case "mute":
                     Audio.SetMute((bool?)c["on"] ?? false);
                     break;
+                case "micMute": // the default recording device, muted or not (Quick access's Microphone tile)
+                    Audio.SetMicMute((bool?)c["on"] ?? false);
+                    break;
                 case "charge":
                 {
                     if (!PowerService.Supported) break;
@@ -507,6 +510,9 @@ namespace Scarlett.Services
             return o;
         }
 
+        /// <summary>The <see cref="RunAction"/> name that starts a recording of the window in front, or stops the one running.</summary>
+        internal const string RecordingAction = "recording";
+
         /// <summary>A system action by name: the widget's buttons, the in-game menu and the Ally's hold shortcuts run these.</summary>
         internal static void RunAction(string name)
         {
@@ -516,6 +522,9 @@ namespace Scarlett.Services
                 case "taskview": Keys.Send(Keys.Win, 0x09 /* Tab */); break;
                 case "screenshot": Keys.Send(Keys.Win, Keys.Alt, Keys.PrintScreen); break;
                 case "record": Keys.Send(Keys.Win, Keys.Alt, 0x47 /* G */); break;
+                // Game Bar's start / stop recording, for the window in front (Quick access's Record tile). "record" above
+                // saves the last moments instead, which only does anything while Windows records in the background.
+                case RecordingAction: Keys.Send(Keys.Win, Keys.Alt, 0x52 /* R */); break;
                 case "taskmgr": Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); break;
                 case "keyboard": OnScreenKeyboard.Toggle(); break;
                 case "desktop": DesktopControlsService.Toggle(); break;
@@ -649,6 +658,8 @@ namespace Scarlett.Services
                         ["sys"] = new JsonObject
                         {
                             ["vol"] = (int)Math.Round((Audio.GetVolume() ?? 0) * 100), ["mute"] = Audio.GetMute() ?? false,
+                            // The default recording device is muted; null while there is none (no Microphone tile then).
+                            ["micMute"] = Audio.GetMicMute(),
                             ["charge"] = PowerService.Supported ? _chargeLimit : null, ["boost"] = PowerService.Supported ? CpuBoost.Get() : null,
                             ["fanMode"] = PowerService.Supported && Handheld.Current.Thermal is { Available: true } thermal ? thermal.Normalize(SettingsStore.Data.FanMode) : null,
                             // The device's own choices for the widget, where they aren't the Ally's it knows (a Legion Go's).
@@ -1021,12 +1032,17 @@ namespace Scarlett.Services
                 int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
             }
 
-            private static IAudioEndpointVolume? Endpoint()
+            /// <summary>
+            /// The default device's volume control: the one that plays, or with <paramref name="capture"/> the one that
+            /// records (Windows' default device, as Settings → Sound shows it; not the default communications device,
+            /// where the player has set another). Null while there is none.
+            /// </summary>
+            private static IAudioEndpointVolume? Endpoint(bool capture = false)
             {
                 try
                 {
                     var e = (IMMDeviceEnumerator)new MMDeviceEnumerator();
-                    if (e.GetDefaultAudioEndpoint(0 /* render */, 1 /* multimedia */, out var dev) != 0) return null;
+                    if (e.GetDefaultAudioEndpoint(capture ? 1 /* capture */ : 0 /* render */, 1 /* multimedia */, out var dev) != 0) return null;
                     var iid = typeof(IAudioEndpointVolume).GUID;
                     return dev.Activate(ref iid, 23 /* CLSCTX_ALL */, IntPtr.Zero, out var o) == 0 ? o as IAudioEndpointVolume : null;
                 }
@@ -1037,6 +1053,16 @@ namespace Scarlett.Services
             public static bool? GetMute() => Endpoint() is IAudioEndpointVolume v && v.GetMute(out var m) == 0 ? m : null;
             public static void SetVolume(float level) { var g = Guid.Empty; Endpoint()?.SetMasterVolumeLevelScalar(level, ref g); }
             public static void SetMute(bool mute) { var g = Guid.Empty; Endpoint()?.SetMute(mute, ref g); }
+            /// <summary>
+            /// Whether the default recording device is muted; null while there is no recording device, or it can't be read
+            /// (a headset on its way out): the state it is part of is still built.
+            /// </summary>
+            public static bool? GetMicMute()
+            {
+                try { return Endpoint(capture: true) is IAudioEndpointVolume v && v.GetMute(out var m) == 0 ? m : null; }
+                catch { return null; }
+            }
+            public static void SetMicMute(bool mute) { var g = Guid.Empty; Endpoint(capture: true)?.SetMute(mute, ref g); }
         }
     }
 }

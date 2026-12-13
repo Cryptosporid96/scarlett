@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quick access: Microphone, Keyboard and Record tiles.** Three more tiles can be added to the Command Center board
+  (Menu on Command Center, then pick them under System). Microphone shows On or Muted for Windows' default recording
+  device, and A mutes it or turns it back on. Keyboard closes Quick access and opens the touch keyboard for the game or
+  app in front (or closes a keyboard that is up). Record closes Quick access and starts recording the game or app with
+  Windows' own recorder, or stops the recording that is running: it is Game Bar's start / stop recording (Win+Alt+R),
+  so Windows shows its recording timer and saves the clip where it always does. Keyboard and Record are for what is
+  in front, so they aren't offered over Home; Record is left out while Windows' captures are turned off, and
+  Microphone while the PC has no recording device. Suggested by King26 on Discord.
 - **Indonesian, brought up to 0.2.6.** The strings 0.2.6 added now have Indonesian translations, and many earlier
   ones read better. Contributed by [trubus155-bit](https://github.com/trubus155-bit).
 - **Settings, rearranged.** A new Appearance category, second after Home, gathers how Scarlett looks:

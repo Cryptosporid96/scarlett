@@ -185,11 +185,15 @@ namespace Scarlett.Tests
                 FrameLimit: true, GamePreset: true, DesktopControls: true);
             // Every tile the card can have, the ones only added to its board last (it draws its board, PickBoard).
             // Game preset is not among them: it is the switch above the board (GameMenuEntries.ShowsPresetSwitch).
-            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "desk", "hz", "res", "sharp", "draw", "charge", "ovpos", "winset" },
+            // The touch keyboard's tile comes last: beside a game or app there is always something to type into.
+            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "desk", "hz", "res", "sharp", "draw", "charge", "ovpos", "winset", "keyboard" },
                 model.PickTiles(device, GameMenuViewModel.QuickContext));
             // With the radios: Wi-Fi, Bluetooth and airplane mode before Windows Settings.
-            Assert.Equal(new[] { "ovpos", "wifi", "bt", "plane", "winset" },
-                model.PickTiles(device with { Wifi = true, Bluetooth = true }, GameMenuViewModel.QuickContext).TakeLast(5));
+            Assert.Equal(new[] { "ovpos", "wifi", "bt", "plane", "winset", "keyboard" },
+                model.PickTiles(device with { Wifi = true, Bluetooth = true }, GameMenuViewModel.QuickContext).TakeLast(6));
+            // With a recording device and Windows' captures on: Microphone before it and Record after.
+            Assert.Equal(new[] { "winset", "mic", "keyboard", "record" },
+                model.PickTiles(device with { Microphone = true, Capture = true }, GameMenuViewModel.QuickContext).TakeLast(4));
             // The full menu's Game tab keeps its own.
             Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf" }, model.PickTiles(device));
         }
@@ -198,11 +202,11 @@ namespace Scarlett.Tests
         public void CommandCenterLeavesOutWhatDoesNotApply()
         {
             // No power control: no frame rate limit (the Performance tab's rows are in its power card).
-            Assert.Equal(new[] { "vol", "ov", "desk", "hz", "res", "ovpos", "winset" }, GameMenuViewModel.TilesFor(
+            Assert.Equal(new[] { "vol", "ov", "desk", "hz", "res", "ovpos", "winset", "keyboard" }, GameMenuViewModel.TilesFor(
                 new GameMenuDevice(Power: false, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: false, FrameGen: false,
                     FrameLimit: true, GamePreset: true, DesktopControls: true, CpuBoost: true, FanMode: true), GameMenuViewModel.QuickContext));
             // No game in front, no frame rate limit in the driver, nothing for desktop controls.
-            Assert.Equal(new[] { "power", "vol", "ov", "hz", "res", "draw", "charge", "ovpos", "winset" }, GameMenuViewModel.TilesFor(
+            Assert.Equal(new[] { "power", "vol", "ov", "hz", "res", "draw", "charge", "ovpos", "winset", "keyboard" }, GameMenuViewModel.TilesFor(
                 new GameMenuDevice(Power: true, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: false, FrameGen: false), GameMenuViewModel.QuickContext));
         }
 

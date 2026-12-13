@@ -2123,14 +2123,15 @@ namespace Scarlett.Surfaces
             var amd = DeviceProfile.IsLivingRoom ? null : AmdGraphics.Read();
             return StateTileDevice(new GameMenuDevice(PowerService.Supported, DeviceProfile.IsLivingRoom, Brightness: true,
                 amd?.Rsr.Supported == true, amd?.Fsr4.Supported == true, amd?.FrameGen.Supported == true,
-                FanMode: Services.Devices.Handheld.Current.Thermal?.Available == true, Lossless: LosslessScaling.Installed), st);
+                FanMode: Services.Devices.Handheld.Current.Thermal?.Available == true, Lossless: LosslessScaling.Installed,
+                Capture: GameCapture.Available), st);
         }
 
         /// <summary>
         /// <paramref name="device"/> with what the state says (none yet: what is likely, as the Performance tab assumes):
         /// the screen's brightness, the frame rate limit, a game whose power profile Scarlett keeps, and an app or game
-        /// desktop controls can be turned on for; the radios Connections has found (all of them until it has read them); and
-        /// another controller connected, for the built-in controls' tile.
+        /// desktop controls can be turned on for; the radios Connections has found (all of them until it has read them);
+        /// another controller connected, for the built-in controls' tile; and a recording device, for the Microphone tile.
         /// </summary>
         private GameMenuDevice StateTileDevice(GameMenuDevice device, JsonObject? st) => device with
         {
@@ -2143,6 +2144,7 @@ namespace Scarlett.Surfaces
             Wifi = Connections.MayHave(ConnectionRadio.WiFi),
             Bluetooth = Connections.MayHave(ConnectionRadio.Bluetooth),
             OtherController = ExternalControllerSwitch.Offered,
+            Microphone = st == null || MenuMicMuted(st) != null,
         };
 
         /// <summary>

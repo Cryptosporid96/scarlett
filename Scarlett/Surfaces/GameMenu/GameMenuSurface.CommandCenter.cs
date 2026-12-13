@@ -218,6 +218,7 @@ namespace Scarlett.Surfaces
                 // The built-in controls as they are now (held off for another controller or not); A turns them the other way for this connection.
                 GameMenuViewModel.BuiltInControlsTile => new("\uE7FC", L10n.Get("BuiltInControls"), _ => OnOff(!ExternalControllerSwitch.BuiltInOff), (OnOff(false), null),
                     Toggle: ExternalControllerSwitch.Toggle),
+                GameMenuViewModel.MicrophoneTile or GameMenuViewModel.KeyboardTile or GameMenuViewModel.RecordTile => ActionTileSpec(id),
                 _ => null,
             };
         }
