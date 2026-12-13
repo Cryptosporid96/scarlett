@@ -69,6 +69,8 @@ namespace Scarlett.Services
         private static bool _displayOff;
         private static long? _wakeAt;
         private static (IntPtr Window, long At) _lastBuiltInArrival;
+        // When the built-in controller last arrived, whatever was in front (Stopwatch timestamp; 0: never). UI thread.
+        private static long _lastBuiltInReturn;
         private static readonly TimeSpan WakeDeviceWindow = TimeSpan.FromSeconds(3);
 
         private static Microsoft.UI.Dispatching.DispatcherQueueTimer? _watch;
@@ -119,10 +121,26 @@ namespace Scarlett.Services
             bool builtIn = IsBuiltIn(gamepad);
             _ui?.TryEnqueue(() =>
             {
-                if (arrived && builtIn) _lastBuiltInArrival = (foreground, at);
+                if (arrived && builtIn)
+                {
+                    _lastBuiltInArrival = (foreground, at);
+                    _lastBuiltInReturn = at;
+                }
                 // External and virtual gamepads should never trigger a reset of the built-in controller.
                 MarkMissedDevices(reconnect: builtIn);
             });
+        }
+
+        /// <summary>
+        /// The device's own listener saw the built-in controller come back with its XInput gamepad (any thread). On a
+        /// Legion Go 2 Windows.Gaming.Input has gone silent after a wake while the controller's own reports still came,
+        /// so this is how a resume learns the controller arrived before the game was unfrozen (see
+        /// <see cref="ControllerReturnRules"/>). Only noted: it marks no game, as Windows' own notices do that.
+        /// </summary>
+        public static void OnBuiltInControllerBack()
+        {
+            var at = Stopwatch.GetTimestamp();
+            _ui?.TryEnqueue(() => { if (at > _lastBuiltInReturn) _lastBuiltInReturn = at; });
         }
 
         private static bool IsBuiltIn(Gamepad gamepad)
@@ -133,6 +151,13 @@ namespace Scarlett.Services
                 return raw != null && Handheld.Current.ControllerConfig?.IsBuiltInGamepad(raw.HardwareVendorId, raw.HardwareProductId) == true;
             }
             catch (Exception ex) { DebugLogger.Log($"[QuickResume] could not identify a changed gamepad: {ex.Message}"); return false; }
+        }
+
+        /// <summary>USB ids of the handheld's own gamepad (never throws): for Steam's log, where another pad's opening doesn't count.</summary>
+        private static bool IsBuiltInIds(ushort vendorId, ushort productId)
+        {
+            try { return Handheld.IsBuiltInGamepad(vendorId, productId) || Handheld.Current.ControllerConfig?.IsBuiltInGamepad(vendorId, productId) == true; }
+            catch { return true; }
         }
 
         private static void MarkMissedDevices(bool reconnect)
@@ -198,8 +223,9 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Reconnect the built-in controller once: restart only the gamepad (<see cref="GamepadRestart"/>), when that is
-        /// set up and works, else switch the whole controller off and on (which loses the chip's mapping, written again).
-        /// False when neither found the controller.
+        /// set up and works, else switch the whole controller off and on where the device can
+        /// (<see cref="IControllerPower.HasWholeSwitch"/>: the Ally's chip, which loses its mapping, written again).
+        /// False when neither found the controller, or the device has neither.
         /// </summary>
         private static async Task<bool> ReconnectOnce(SuspendedGame entry)
         {
@@ -209,12 +235,18 @@ namespace Scarlett.Services
                 DebugLogger.Log($"[QuickResume] the built-in controller is held off for another controller: not reconnecting it for {entry.Name}");
                 return false;
             }
+            var power = Handheld.Current.ControllerPower;
+            if (power == null || (!power.RestartTasksInstalled && !power.HasWholeSwitch))
+            {
+                DebugLogger.Log($"[QuickResume] nothing can reconnect the controller for {entry.Name} on this device until Gamepad only is set up (Settings, Controller reconnect after sleep)");
+                return false;
+            }
             var sw = Stopwatch.StartNew();
             var added = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             Gamepad.GamepadAdded += GamepadAdded;
             try
             {
-                if (Handheld.Current.ControllerPower is { RestartTasksInstalled: true } restart && await Task.Run(restart.StartRestart))
+                if (power.RestartTasksInstalled && await Task.Run(power.StartRestart))
                 {
                     // Only the arrival is waited for: a removed gamepad can no longer be identified as the built-in one.
                     if (await Within(added.Task, 6000))
@@ -222,10 +254,12 @@ namespace Scarlett.Services
                         DebugLogger.Log($"[QuickResume] restarted the gamepad for {entry.Name} in {sw.ElapsedMilliseconds} ms");
                         return true;
                     }
-                    DebugLogger.Log("[QuickResume] the gamepad didn't come back within 6 s of starting its restart; switching the controller off and on");
+                    DebugLogger.Log(power.HasWholeSwitch
+                        ? "[QuickResume] the gamepad didn't come back within 6 s of starting its restart; switching the controller off and on"
+                        : "[QuickResume] the gamepad didn't come back within 6 s of starting its restart");
                     added = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 }
-                if (await Task.Run(AllyController.Reconnect))
+                if (power.HasWholeSwitch && await Task.Run(power.ReconnectWhole))
                 {
                     // The firmware acknowledges enabling the controller before Windows finishes adding the gamepad.
                     await Within(added.Task, 1000);
@@ -648,6 +682,7 @@ namespace Scarlett.Services
             bool missedDevices = _missedDevices.Remove(entry.Key, out bool reconnect);
             // Marked before unfreezing: whatever Steam logs from here on, the game is running for.
             var steamLog = reconnect ? SteamInputLog.Open() : null;
+            long thawAt = Stopwatch.GetTimestamp();
             Unfreeze(entry);
             Remove(entry);
             HostApi.HostEvents.GameResumed(entry.Key, entry.Name);
@@ -722,9 +757,26 @@ namespace Scarlett.Services
                     if (!SawArrival()) await Settle("reconnecting the controller");
                     // The controller may have come back on its own meanwhile, with the game running: then no reset. After a
                     // short standby it does, about a second after wake, and the reset only made it connect two more times.
-                    if (SawArrival()) DebugLogger.Log($"[QuickResume] {entry.Name} had focus when the controller came back");
-                    else if (steamLog?.Reopened(app) == true) DebugLogger.Log($"[QuickResume] Steam found the controller again after {entry.Name} was unfrozen: no reconnect");
-                    else await ReconnectController(entry, app, hwnd, steamLog, Release);
+                    bool inFront = SawArrival();
+                    // Steam's log is only read when needed: it moves the mark ReconnectController follows Steam from.
+                    bool steamOpened = !inFront && steamLog?.OpenedSinceMark(IsBuiltInIds) == true;
+                    TimeSpan? arrivalBeforeThaw = _lastBuiltInReturn != 0 ? Stopwatch.GetElapsedTime(_lastBuiltInReturn, thawAt) : null;
+                    switch (ControllerReturnRules.Decide(inFront, steamOpened, arrivalBeforeThaw))
+                    {
+                        case ControllerReturnRules.Return.InFront:
+                            DebugLogger.Log($"[QuickResume] {entry.Name} had focus when the controller came back");
+                            break;
+                        case ControllerReturnRules.Return.SteamFound:
+                            DebugLogger.Log($"[QuickResume] Steam found the controller again after {entry.Name} was unfrozen: no reconnect");
+                            break;
+                        case ControllerReturnRules.Return.SteamLate:
+                            DebugLogger.Log($"[QuickResume] Steam's log shows the controller found after {entry.Name} was unfrozen, but it came back {arrivalBeforeThaw.GetValueOrDefault().TotalMilliseconds:0} ms before that: reconnecting");
+                            await ReconnectController(entry, app, hwnd, steamLog, Release);
+                            break;
+                        default:
+                            await ReconnectController(entry, app, hwnd, steamLog, Release);
+                            break;
+                    }
                 }
                 else if (missedDevices) NudgeDevices(entry);
 

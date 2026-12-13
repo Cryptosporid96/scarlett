@@ -13,6 +13,7 @@ namespace Scarlett.Services.Power
     ///   LENOVO_CAPABILITY_DATA_01 the range and default of each feature, per mode
     ///   LENOVO_FAN_METHOD         Fan_Get_Table / Fan_Set_Table: the fan curve (LegionFanTable)
     ///   LENOVO_LIGHTING_METHOD    Get_ / Set_Lighting_Current_Status: the power button light (LegionLight)
+    ///   LENOVO_REPORT_DIRECT_BIOS_DATA  the sizes the BIOS offers for video memory (LegionVideoMemory)
     /// The firmware only honours written power limits while the mode is Custom; any other mode puts its own back.
     /// Class and method definitions: https://docs.kernel.org/wmi/devices/lenovo-wmi-gamezone.html and
     /// https://docs.kernel.org/wmi/devices/lenovo-wmi-other.html
@@ -83,6 +84,30 @@ namespace Scarlett.Services.Power
             Invoke(Devices.LegionLight.Class, "Set_Lighting_Current_Status",
                 new (string, object)[] { ("Current_Brightness_Level", (byte)brightness), ("Current_State_Type", (byte)state), ("Lighting_ID", id) },
                 null, out _);
+
+        /// <summary>
+        /// A BIOS setting's row in LENOVO_REPORT_DIRECT_BIOS_DATA (Setup_ID = <paramref name="setupId"/>): its index range and
+        /// its option values, as Legion Space reads them (LNGetDirectBiosData). Null when there is no such row or it can't be read.
+        /// </summary>
+        internal static (uint Min, uint Max, long[] Values)? DirectBiosRow(uint setupId)
+        {
+            try
+            {
+                using var searcher = new ManagementObjectSearcher(Scope, $"SELECT * FROM {Devices.LegionVideoMemory.ListClass} WHERE Setup_ID = {setupId}");
+                using var found = searcher.Get();
+                foreach (ManagementBaseObject row in found)
+                    using (row)
+                    {
+                        if (row["Option_value"] is not Array values || values.Length == 0) return null;
+                        return (Convert.ToUInt32(row["Min_Value"]), Convert.ToUInt32(row["Max_Value"]), values.Cast<object>().Select(v => Convert.ToInt64(v)).ToArray());
+                    }
+            }
+            catch (Exception ex) when (ex is ManagementException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or InvalidCastException or FormatException or OverflowException)
+            {
+                DebugLogger.Log($"[Lenovo] direct BIOS setting {setupId} not readable: {ex.Message}");
+            }
+            return null;
+        }
 
         /// <summary>The range the firmware itself gives for a feature (its capability table), or null when it can't be read.</summary>
         internal static (uint Min, uint Max, uint Step)? Range(uint id)

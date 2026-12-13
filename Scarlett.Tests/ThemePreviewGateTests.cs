@@ -80,7 +80,7 @@ namespace Scarlett.Tests
             (PreviewGate.Power, "Scarlett/Services/CommandCenterBridge.cs", "private static void Execute(JsonObject c)"),
             (PreviewGate.Power, "Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private void Press(string id, object? argument)"),
 
-            (PreviewGate.Performance, "Scarlett/Surfaces/Settings/Rows/PerformanceSettingsRows.cs", "private void ChooseVideoMemory(Services.Devices.IGraphicsMemory memory, long megabytes)"),
+            (PreviewGate.Performance, "Scarlett/Surfaces/Settings/Rows/PerformanceSettingsRows.cs", "private async void ChooseVideoMemory(Services.Devices.IGraphicsMemory memory, long megabytes)"),
             (PreviewGate.Performance, "Scarlett/Surfaces/Settings/Rows/PerformanceSettingsRows.cs", "private IReadOnlyList<PadRow> LosslessScalingSettingsRows()"),
             (PreviewGate.Performance, "Scarlett/Services/CommandCenterBridge.cs", "private static void Execute(JsonObject c)"),
 

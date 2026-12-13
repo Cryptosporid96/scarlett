@@ -1,13 +1,15 @@
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Scarlett.Services.Devices
 {
     /// <summary>
     /// The Ally's video memory, through ASUS's ACPI interface (<see cref="AsusVideoMemory"/> decodes it): the newer
     /// setting, whose sizes the firmware lists, where it answers; otherwise the older one with its fixed sizes; neither,
-    /// and the device doesn't have it. UI thread: each read is one or two calls to the driver.
+    /// and the device doesn't have it. UI thread: each read is one or two calls to the driver, and a write finishes before
+    /// <see cref="Set"/> returns.
     /// </summary>
     internal sealed class AllyGraphicsMemory : IGraphicsMemory
     {
@@ -32,6 +34,9 @@ namespace Scarlett.Services.Devices
         public IReadOnlyList<long> ChoicesMb => Available ? _choices : Array.Empty<long>();
 
         public long? StoredMb => Available ? _stored : null;
+
+        /// <summary>Every read is done on the calling thread: nothing to say afterwards.</summary>
+        public event Action? Changed { add { } remove { } }
 
         public void Refresh()
         {
@@ -69,7 +74,9 @@ namespace Scarlett.Services.Devices
             Log($"0x{AsusVideoMemory.FixedSetting:X8}: stored 0x{code:X}" + (_stored == null ? " (not a known size)" : $" = {_stored} MB"));
         }
 
-        public bool Set(long megabytes)
+        public Task<bool> Set(long megabytes) => Task.FromResult(SetNow(megabytes));
+
+        private bool SetNow(long megabytes)
         {
             // Checked against what the firmware offers when asked again now, never against an older read.
             Refresh();

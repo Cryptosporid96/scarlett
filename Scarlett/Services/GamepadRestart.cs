@@ -38,7 +38,8 @@ namespace Scarlett.Services
                 _available = true;
                 bool found = Exists(RestartTask) && Exists(OffTask) && Exists(OnTask);
                 DebugLogger.Log(found ? "[Controller] gamepad tasks found: Scarlett switches only the gamepad"
-                                      : "[Controller] no gamepad tasks: Scarlett switches the whole controller off and on");
+                                : Handheld.Current.ControllerPower?.HasWholeSwitch == true ? "[Controller] no gamepad tasks: Scarlett switches the whole controller off and on"
+                                : "[Controller] no gamepad tasks: nothing switches the controller on this device until Gamepad only is set up");
                 return found;
             });
         }
