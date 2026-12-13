@@ -28,8 +28,8 @@ namespace Scarlett.Services.Devices
     /// The one way Scarlett talks to a Legion Go's firmware: which way that is (<see cref="Kind"/>), the requests
     /// (<see cref="Call"/>, the helper's protocol whichever way answers), the firmware's events, and one queue all firmware
     /// work runs on, in order, off the UI thread. Power limits (LegionPower), the fan and the charge limit
-    /// (<see cref="LegionFirmware"/>), the power button light (<see cref="LegionPowerLight"/>) and the readings
-    /// (<see cref="LegionSensors"/>) all go through here.
+    /// (<see cref="LegionFirmware"/>), the power button light (<see cref="LegionPowerLight"/>), video memory
+    /// (<see cref="LegionGraphicsMemory"/>) and the readings (<see cref="LegionSensors"/>) all go through here.
     /// </summary>
     internal static class LegionLink
     {

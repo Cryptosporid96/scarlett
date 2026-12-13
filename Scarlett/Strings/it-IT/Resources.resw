@@ -5997,8 +5997,44 @@ Menu · M    View · V</value>
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
-    <value>Sperimentale su questo dispositivo. Qui solo Solo gamepad spegne e riaccende il controller, e solo con la sospensione avanzata attiva; con Controller intero resta acceso.</value>
-    <comment>QuickResumeSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>
+    <value>Sperimentale su questo dispositivo. Qui solo Solo gamepad riconnette il controller. Con Controller intero non viene spento nulla, quindi un gioco congelato durante la sospensione potrebbe non rispondere al controller.</value>
+    <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>
+  </data>
+  <data name="LegionReconnectTitle" xml:space="preserve">
+    <value>Il controller torna dopo la sospensione</value>
+    <comment>FeatureSteps.Legion.cs: update screen page title, the Gamepad only set-up on a Legion Go</comment>
+  </data>
+  <data name="LegionReconnectBody" xml:space="preserve">
+    <value>Dopo la sospensione di questo dispositivo, un gioco congelato può smettere di rispondere al controller. Scarlett può spegnere e riaccendere il gamepad in Windows, così il gioco lo vede tornare.</value>
+    <comment>FeatureSteps.Legion.cs: update screen page body; a frozen game is one Quick Resume holds</comment>
+  </data>
+  <data name="LegionReconnectWhat" xml:space="preserve">
+    <value>Solo il gamepad</value>
+    <comment>FeatureSteps.Legion.cs: benefit heading</comment>
+  </data>
+  <data name="LegionReconnectWhatDescription" xml:space="preserve">
+    <value>I tasti Legion L e Legion R, i tasti posteriori e il touchpad non vengono toccati.</value>
+    <comment>FeatureSteps.Legion.cs: benefit text; Legion L and Legion R are button names, not translated</comment>
+  </data>
+  <data name="LegionReconnectExperimental" xml:space="preserve">
+    <value>Questa funzione è sperimentale su questo dispositivo.</value>
+    <comment>FeatureSteps.Legion.cs: muted line under the benefits</comment>
+  </data>
+  <data name="LegionReconnectApprovePrompt" xml:space="preserve">
+    <value>Approva la richiesta di amministratore per permettere a Scarlett di spegnere e riaccendere il gamepad...</value>
+    <comment>FeatureSteps.Legion.cs: hint while the admin prompt of the Gamepad only set-up is up</comment>
+  </data>
+  <data name="LegionReconnectLater" xml:space="preserve">
+    <value>Puoi configurarlo in seguito in {0} scegliendo {1}.</value>
+    <comment>FeatureSteps.Legion.cs: hint; {0} is the Settings place (Settings → Sleep → Controller reconnect after sleep), {1} is the Gamepad only choice</comment>
+  </data>
+  <data name="LegionReconnectDeclined" xml:space="preserve">
+    <value>Non è stato configurato nulla. Puoi configurarlo in seguito in {0} scegliendo {1}.</value>
+    <comment>FeatureSteps.Legion.cs: hint after the admin prompt was declined; {0} is the Settings place, {1} is the Gamepad only choice</comment>
+  </data>
+  <data name="LegionReconnectNoGamepad" xml:space="preserve">
+    <value>Scarlett non ha trovato il gamepad. Assicurati che i controller siano agganciati o connessi e non in modalità FPS, poi riprova.</value>
+    <comment>FeatureSteps.Legion.cs: hint when the set-up found no gamepad; the Legion Go's controllers can be detached, and FPS mode hides the gamepad</comment>
   </data>
   <data name="EnhancedSleepNeedsApprovalHandheld" xml:space="preserve">
     <value>Su questo dispositivo, attivarlo chiede una volta a Windows l'approvazione di amministratore, così Scarlett può seguire il tasto di accensione. Fino ad allora il tasto di accensione funziona nel modo normale di Windows.</value>
@@ -6895,6 +6931,10 @@ Menu · M    View · V</value>
   <data name="VideoMemoryNotChanged" xml:space="preserve">
     <value>Il dispositivo non ha accettato la nuova quantità di memoria video.</value>
     <comment>Settings → Performance — error notification when the firmware refused the size</comment>
+  </data>
+  <data name="VideoMemoryNotReadable" xml:space="preserve">
+    <value>Scarlett non è riuscito a leggere questa impostazione dal firmware.</value>
+    <comment>Settings → Performance — why the Legion Go 2's video memory row is greyed: the firmware was asked but gave no sizes</comment>
   </data>
   <data name="VideoMemoryRestartQuestion0" xml:space="preserve">
     <value>Riavviare ora per usare {0} di memoria video?</value>

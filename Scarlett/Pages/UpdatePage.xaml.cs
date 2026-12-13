@@ -418,16 +418,20 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// This version's screen is done, and every step in the catalogue counts as offered, including the ones that
-        /// don't apply to this device, so none comes up after a later update. One exception: the screen-off page, while
-        /// nothing is known yet of where its set-up stands (it is read in the background, and this screen can be done
-        /// before the answer is there). It stays unseen then, and is offered after the next update.
+        /// don't apply to this device, so none comes up after a later update. Two exceptions, each for a page whose
+        /// state is read in the background, so this screen can be done before the answer is there: the screen-off page
+        /// while nothing is known yet of where its set-up stands, and the Legion Go's Gamepad only page while its tasks
+        /// haven't been looked for yet (or the device is docked as a console, where the page never shows). Such a page
+        /// stays unseen, and is offered after the next update.
         /// </summary>
-        private static void RecordSeen(ScarlettSettingsData settings)
+        private void RecordSeen(ScarlettSettingsData settings)
         {
             settings.LastSeenVersion = UpdateFlow.Format(UpdateCheck.Installed);
-            bool panelOffKnown = true;
+            bool panelOffKnown = true, reconnectSettled = true;
             try { panelOffKnown = Services.Sleep.PanelOffSetup.Known; } catch { }
-            var seen = StepIds.Where(id => panelOffKnown || id != FeatureSteps.PanelOffId);
+            try { reconnectSettled = _features.LegionControllerReconnectSettled; } catch { }
+            var seen = StepIds.Where(id => (panelOffKnown || id != FeatureSteps.PanelOffId)
+                                        && (reconnectSettled || id != FeatureSteps.LegionControllerReconnectId));
             settings.SeenUpdateSteps = (settings.SeenUpdateSteps ?? new List<string>()).Union(seen).ToList();
         }
 

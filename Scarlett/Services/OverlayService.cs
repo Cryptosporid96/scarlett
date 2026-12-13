@@ -180,7 +180,14 @@ namespace Scarlett.Services
                         RegisterForDisplayNotices();
                         return IntPtr.Zero;
                     }
-                    if (msg == 0x0219 /*WM_DEVICECHANGE*/ && w == (IntPtr)0x0007 /*DBT_DEVNODES_CHANGED*/) { QuickResume.OnDevicesChanged(); return (IntPtr)1; }
+                    if (msg == 0x0219 /*WM_DEVICECHANGE*/ && w == (IntPtr)0x0007 /*DBT_DEVNODES_CHANGED*/)
+                    {
+                        QuickResume.OnDevicesChanged();
+                        // Through the hold, so nothing is switched on behind another controller. Returns at once.
+                        try { Devices.Handheld.Current.ControllerPower?.DevicesChanged(); }
+                        catch (Exception ex) { DebugLogger.Log($"[Controller] devices changed handler failed: {ex.Message}"); }
+                        return (IntPtr)1;
+                    }
                     if (msg == 0x0218 /*WM_POWERBROADCAST*/ && w == (IntPtr)0x0012 /*PBT_APMRESUMEAUTOMATIC*/)
                     {
                         QuickResume.OnSystemWake();

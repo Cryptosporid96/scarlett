@@ -41,6 +41,9 @@ namespace Scarlett.Services.Devices
                     "charge" when words.Length == 2 && words[1] is "0" or "1" => SetFeature("charge", LenovoFirmware.ChargeLongLife, words[1]),
                     "light" when words.Length == 1 => Light(null),
                     "light" when words.Length == 2 && words[1] is "0" or "1" => Light(words[1] == "1"),
+                    "vram" when words.Length == 1 => VideoMemory(null),
+                    "vram" when words.Length == 2 && words[1].Length is 1 or 2 && words[1].All(char.IsAsciiDigit) =>
+                        VideoMemory(int.Parse(words[1], NumberStyles.None, CultureInfo.InvariantCulture)),
                     "fanget" when words.Length == 1 => FanGet(),
                     "fantable" => FanTable(words),
                     "fanreset" when words.Length == 1 => FanReset(),
@@ -118,6 +121,22 @@ namespace Scarlett.Services.Devices
             outcome = LenovoWmi.SetLight(LegionLight.PowerButtonId, brightness, wanted ? LegionLight.StateOn : LegionLight.StateOff);
             if (outcome != LenovoWmi.Outcome.Ok) throw new InvalidOperationException($"light not written ({outcome})");
             return LegionLight.SwitchAnswer(LenovoWmi.GetLight(LegionLight.PowerButtonId, out _, out uint now) == LenovoWmi.Outcome.Ok ? (uint?)now : null, was);
+        }
+
+        /// <summary>
+        /// As the helper's 'vram': read the stored video memory index and the BIOS's sizes, or store an index of that list
+        /// (read from the firmware now, inside its Min_Value..Max_Value) and read it back. Never restarts anything.
+        /// </summary>
+        private static string VideoMemory(int? index)
+        {
+            uint id = LenovoFirmware.UmaFrameBufferSize;
+            var row = LenovoWmi.DirectBiosRow(id) ?? throw new InvalidOperationException(LegionVideoMemory.NoSetting);
+            uint? Stored() => LenovoWmi.GetFeature(id, out uint v) == LenovoWmi.Outcome.Ok ? (uint?)v : null;
+            if (index is not int asked) return LegionVideoMemory.ReadAnswer(Stored(), row.Values);
+            if (!LegionVideoMemory.ValidIndex(asked, row.Values.Length, row.Min, row.Max)) return "error bad request";
+            if (Stored() is not uint was) throw new InvalidOperationException("video memory not readable");
+            Write(id, (uint)asked);
+            return LegionVideoMemory.SetAnswer(Stored(), was, row.Values);
         }
 
         private static string FanGet()
