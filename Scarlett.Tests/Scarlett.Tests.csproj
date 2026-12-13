@@ -73,6 +73,7 @@
     <Compile Include="../Scarlett/Services/OpenNowRules.cs" Link="Services/OpenNowRules.cs" />
     <Compile Include="../Scarlett/Services/ConnectionRules.cs" Link="Services/ConnectionRules.cs" />
     <Compile Include="../Scarlett/Services/ExternalControllerRules.cs" Link="Services/ExternalControllerRules.cs" />
+    <Compile Include="../Scarlett/Services/SafeStartRules.cs" Link="Services/SafeStartRules.cs" />
     <Compile Include="../Scarlett/Services/KeyCombo.cs" Link="Services/KeyCombo.cs" />
     <Compile Include="../Scarlett/Services/HeldModifiers.cs" Link="Services/HeldModifiers.cs" />
     <Compile Include="../Scarlett/Services/SecondaryLayer.cs" Link="Services/SecondaryLayer.cs" />
@@ -218,6 +219,8 @@
     <Compile Include="../Scarlett/Plugins/PluginRows.cs" Link="Plugins/PluginRows.cs" />
     <Compile Include="../Scarlett/Plugins/PluginFetch.cs" Link="Plugins/PluginFetch.cs" />
     <Compile Include="../Scarlett/Plugins/QuickAccessTabs.cs" Link="Plugins/QuickAccessTabs.cs" />
+    <Compile Include="../Scarlett/Plugins/PluginPoints.cs" Link="Plugins/PluginPoints.cs" />
+    <Compile Include="../Scarlett/Plugins/PluginLibrary.cs" Link="Plugins/PluginLibrary.cs" />
     <Compile Include="../Scarlett/Plugins/PluginRuntime.cs" Link="Plugins/PluginRuntime.cs" />
     <EmbeddedResource Include="../Scarlett/Plugins/PluginApi.js" LogicalName="Scarlett.PluginApi.js" Link="Plugins/PluginApi.js" />
     <Compile Include="../Scarlett/Surfaces/Recovery/RecoveryHold.cs" Link="Surfaces/RecoveryHold.cs" />
@@ -243,6 +246,8 @@
     <Compile Include="../Scarlett/Layout/ListPick.cs" Link="Layout/ListPick.cs" />
     <Compile Include="../Scarlett/Layout/ThemeTokens.cs" Link="Layout/ThemeTokens.cs" />
     <Compile Include="../Scarlett/Theming/WidgetTheme.cs" Link="Theming/WidgetTheme.cs" />
+    <Compile Include="../Scarlett/Layout/TokenTable.cs" Link="Layout/TokenTable.cs" />
+    <Compile Include="../Scarlett/Theming/SharedTokens.cs" Link="Theming/SharedTokens.cs" />
     <Compile Include="../Scarlett/Layout/SurfaceLayout.cs" Link="Layout/SurfaceLayout.cs" />
     <Compile Include="../Scarlett/Layout/HomeRegions.cs" Link="Layout/HomeRegions.cs" />
     <Compile Include="../Scarlett/Layout/FocusManager.cs" Link="Layout/FocusManager.cs" />

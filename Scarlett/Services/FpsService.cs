@@ -279,7 +279,8 @@ namespace Scarlett.Services
         {
             lock (Gate)
             {
-                if (!wanted || _closed) { StopLocked(); return; }
+                // Never on a safe start (SafeStart): the graphics events aren't read at all.
+                if (!wanted || _closed || SafeStart.Active) { StopLocked(); return; }
                 var trace = Trace();
                 if (trace.Running) return;
                 var now = DateTime.UtcNow;

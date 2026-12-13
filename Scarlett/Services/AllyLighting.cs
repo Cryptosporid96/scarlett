@@ -106,7 +106,8 @@ namespace Scarlett.Services
         /// <summary>Once, at start (UI thread): follow who has the lights, and put Scarlett's on if it set them before.</summary>
         public static void Start()
         {
-            if (_started || !Supported) return;
+            // A safe start (SafeStart): the lights stay as the run before left them, and Windows' switch isn't looked at.
+            if (_started || !Supported || SafeStart.Active) return;
             _started = true;
             _mayWrite = HeldBy() == null;
             PowerService.ControlStatusChanged += OnControlStatusChanged;
@@ -223,7 +224,8 @@ namespace Scarlett.Services
         {
             try
             {
-                if (!Supported || SettingsStore.Data.StickLighting == null) return;
+                // Every write of the rings comes here, from a wake or a controller reset too: none on a safe start (SafeStart).
+                if (!Supported || SettingsStore.Data.StickLighting == null || SafeStart.Active) return;
                 if (_path == StickLightingPath.Unknown) DetectPath().GetAwaiter().GetResult();
                 var holder = HeldBy();
                 // Windows' switch first: whatever Scarlett turned off goes back once it no longer sets the lights directly.

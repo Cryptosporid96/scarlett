@@ -877,11 +877,22 @@ namespace Scarlett.Services
         /// <summary>Keep ordinary startup windows from claiming focus while the loader is active.</summary>
         public static void LockForeground(bool locked) => LockSetForegroundWindow(locked ? 1u : 2u);
 
+        /// <summary>
+        /// Restore or show <paramref name="hwnd"/> if it needs it, then give it the foreground. Another program's window
+        /// is restored or shown with ShowWindowAsync: ShowWindow waits for that window's thread to handle it, and a
+        /// game just unfrozen (or hung) may not for seconds, which held Scarlett's UI thread with it. Scarlett's own
+        /// windows keep the synchronous call, so they are shown before they take the foreground.
+        /// </summary>
         public static void BringToFront(IntPtr hwnd)
         {
             if (GetForegroundWindow() == hwnd) return;
-            if (IsIconic(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
-            else if (!IsWindowVisible(hwnd)) ShowWindow(hwnd, 4 /* SW_SHOWNOACTIVATE */);
+            int show = IsIconic(hwnd) ? 9 /* SW_RESTORE */ : !IsWindowVisible(hwnd) ? 4 /* SW_SHOWNOACTIVATE */ : 0;
+            if (show != 0)
+            {
+                GetWindowThreadProcessId(hwnd, out uint pid);
+                if (pid != 0 && pid != (uint)Environment.ProcessId) ShowWindowAsync(hwnd, show);
+                else ShowWindow(hwnd, show);
+            }
             SetForegroundWindow(hwnd);
         }
 
@@ -907,6 +918,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(uint pid);
         [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int cmd);
+        [DllImport("user32.dll")] private static extern bool ShowWindowAsync(IntPtr hwnd, int cmd);
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hwnd, int index);
         [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);

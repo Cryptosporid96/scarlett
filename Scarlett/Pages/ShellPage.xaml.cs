@@ -151,11 +151,13 @@ namespace Scarlett.Pages
             session.ShowToast = ShowToast;
             session.LoadSteamSession = LoadSteamSessionAsync;
             session.GameMenuOverGame = () => GameMenuOverGame;
+            session.CloseAllPanels = CloseAllPanels;
             Lifetime.Defer(() =>
             {
                 session.ShowToast = null;
                 session.LoadSteamSession = null;
                 session.GameMenuOverGame = null;
+                session.CloseAllPanels = null;
             }, "the session's hooks");
             // Each tab's parts and controls go where its layout puts them as soon as its model is made, before its code
             // uses any of them; a theme's own layout can bind the model's feeds and actions and its items' fields, which
@@ -186,7 +188,7 @@ namespace Scarlett.Pages
                         Dispatcher = DispatcherQueue,
                     }));
             _librarySurface = new LibrarySurface(this, _libraryFeed, _contributions, LibraryView, LibRail, LibRailIndicator, LibCountText, LibrarySearch,
-                SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList, model =>
+                SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList, session.Plugins, model =>
                     SurfaceArrangement.Arrange(LibraryLayout.Surface, layouts, LibraryLayout.Resolve, LibraryLayout.LastResort, LibraryView,
                         new SurfaceBinding
                         {
@@ -274,7 +276,7 @@ namespace Scarlett.Pages
                 QrDockInfo = QrDockInfo, QrDockScroll = QrDockScroll, QrDockList = QrDockList, QrDockFade = QrDockFade,
                 QrStripRow = QrStripRow, QrStrip = QrStrip, JumpLabel = JumpLabel, RowHost = RowHost, RowClip = RowClip,
                 RowCanvas = RowCanvas, RowLabels = RowLabels, RowRing = RowRing, EmptyText = EmptyText,
-            });
+            }, session.Plugins);
             _gameMenu = new GameMenuSurface(this, _homeFeed, _homeSurface, _livingRoom, new GameMenuParts
             {
                 Root = Root, WelcomeTour = WelcomeTour,
@@ -674,6 +676,7 @@ namespace Scarlett.Pages
             if (!foreground && _launcherForeground && HomeMenuOpen) _gameMenu.HideGameMenu();
             _launcherForeground = foreground;
             RefreshPresentation();
+            NoteStartInFront();
         }
 
         private void RefreshPresentation() => RefreshPresentation(null, null);

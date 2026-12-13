@@ -189,6 +189,7 @@ namespace Scarlett.Authoring
                 {
                     using var stream = File.OpenRead(path);
                     check = PluginPackage.Check(stream);
+                    if (check.Files is { } files) check = PluginTool.WithApiUse(check, files);
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
