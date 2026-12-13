@@ -75,6 +75,7 @@
     "heroFrost": 0.5,
     "cardGlowResting": 0.5,
     "cardGlowFocused": 1,
+    "homeRow.glow": 1,
     "homeRow.focusHeight": 210,
     "homeRow.wideTileHeight": 126,
     "homeRow.tileSquare": 150,

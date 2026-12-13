@@ -227,6 +227,7 @@ Plain numbers. Most are pixels; the speeds are per second, `motionScale` and the
 | `heroFrost` | 0.5 | the frost on Home's hero art |
 | `cardGlowResting` | 0.5 | a card's glow while it isn't focused |
 | `cardGlowFocused` | 1 | a card's glow while focused |
+| `homeRow.glow` | 1 | multiplier for the Home game's art-coloured glow; `0` disables it, `1` uses the normal card glow. Applies only to image-backed game tiles, not cartridges or the Library shortcut |
 | `homeRow.focusHeight` | 210 | Home's row: the focused tile's height |
 | `homeRow.wideTileHeight` | 126 | Home's row: a wide tile's height |
 | `homeRow.tileSquare` | 150 | Home's row: a square tile's size |

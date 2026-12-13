@@ -209,6 +209,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   rather than being left out. A new size applies after a restart, so Scarlett offers to restart the device right
   away and says which running or Quick Resume games would close. Not yet tried on a device. Requested by King26 on
   Discord.
+- **Home's game tiles glow in the colours of their art.** Each game tile in Home's row has the soft glow the
+  Library's covers have, in the colour of the art the tile shows and brighter under the tile you're on. Cartridge
+  tiles and the Library tile have none. It is on in Scarlett Default and in Blades; a theme can soften it or turn it
+  off with the new `homeRow.glow` measure (1 as it comes, 0 for none). Contributed by
+  [trubus155-bit](https://github.com/trubus155-bit). Seen in a virtual machine; not yet tried on a device.
 
 ## 0.2.6 (2026-12-13)
 

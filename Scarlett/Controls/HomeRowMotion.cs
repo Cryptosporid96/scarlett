@@ -126,6 +126,21 @@ namespace Scarlett.Controls
         }
 
         /// <summary>
+        /// The glow follows the same compositor-sized tile, extending past its bounds by its own spread. <paramref name="host"/>
+        /// holds it in the row apart from its tile (beneath all of them), so it is kept at the tile's place here.
+        /// </summary>
+        internal void DrawGlow(Part part, CardGlow glow, UIElement host)
+        {
+            ElementCompositionPreview.SetIsTranslationEnabled(host, true);
+            _place.SetReferenceParameter("me", part.Set);
+            ElementCompositionPreview.GetElementVisual(host).StartAnimation("Translation", _place);
+            string spread = (CardGlow.Spread * 2).ToString(CultureInfo.InvariantCulture);
+            var size = Expression("Vector2(" + WholeWidth + " + " + spread + ", " + WholeHeight + " + " + spread + ")");
+            size.SetReferenceParameter("me", part.Set);
+            glow.FollowSize(size);
+        }
+
+        /// <summary>
         /// A tile whose content XAML lays out and which keeps its proportions as it grows (a cartridge): XAML lays it
         /// out once, at its focused size (<see cref="Laid"/>), and the compositor scales that to the size it has. <paramref name="ring"/> fades in with the growth. <paramref name="steady"/>, if any, is a child
         /// that keeps its own size and its distance from the tile's corner (<paramref name="inset"/>).

@@ -130,6 +130,7 @@ namespace Scarlett.Theming
         public static double HeroFrost { get; internal set; } = 0.5;
         public static double CardGlowResting { get; internal set; } = 0.5;
         public static double CardGlowFocused { get; internal set; } = 1;
+        public static double HomeRowGlow { get; internal set; } = 1;
     }
 
     /// <summary>Measurements of shared components. Margins and padding elsewhere stay in place until layouts take them

@@ -282,7 +282,8 @@ Timers that aren't motion stay where they are: controller repeat, polling and ti
 ## Effects and sounds
 
 - **Effects:** `menuBlur` (blur radius 3 behind the in-game menu, 1 on a recorded frame), `heroFrost` (0.5, on the Home hero art), and `cardGlow`
-  (resting 0.5, focused 1).
+  (resting 0.5, focused 1). `homeRow.glow` is a multiplier for the Home row's art-coloured tile glow; it defaults
+  to 1 and can be set to 0 by a theme that wants it disabled.
 - **Sounds:** `UiSound` plays Windows' own control sounds (`ElementSoundKind`), so there are no sound files to
   replace today. The tokens are one per sound kind (`focus`, `invoke`, `show`, `hide`, `moveNext`,
   `movePrevious`, `goBack`), defaulting to the Windows sounds. Playing theme-supplied files needs a small

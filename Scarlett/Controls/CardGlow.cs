@@ -21,7 +21,9 @@ namespace Scarlett.Controls
     internal sealed class CardGlow
     {
         // How far the glow reaches past the card, and how far it sits below centre so more of it shows under the card.
-        private const float Spread = 40, Drop = 6;
+        internal const float Spread = 40;
+        private const float Drop = 6;
+        internal const float BottomBleed = Spread + Drop;
         // The mask picture: its square's edge is 64 pixels in from the picture's edge, and the picture is 256 wide.
         private const float MaskMargin = 64, MaskInset = 127;
         private static double Resting => Effects.CardGlowResting;
@@ -37,9 +39,12 @@ namespace Scarlett.Controls
         // properties (as this one does, and the Home row's does) can't also hand out its composition visual.
         private readonly Canvas _host = new();
         private CompositionColorBrush? _colour;
+        private SpriteVisual? _visual;
+        private ExpressionAnimation? _followSize;
         private string? _path;
         private ArtTone? _tone;
         private bool _focused;
+        private double _intensity = 1;
 
         internal CardGlow()
         {
@@ -48,6 +53,26 @@ namespace Scarlett.Controls
         }
 
         internal FrameworkElement Element => _element;
+
+        /// <summary>A theme-specific multiplier; zero hides the glow.</summary>
+        internal void SetIntensity(double intensity)
+        {
+            intensity = Math.Clamp(intensity, 0, 1);
+            if (_intensity == intensity) return;
+            _intensity = intensity;
+            Apply();
+        }
+
+        /// <summary>Lets a compositor-sized tile drive the glow instead of its XAML host's layout size.</summary>
+        internal void FollowSize(ExpressionAnimation size)
+        {
+            _followSize = size;
+            if (_visual != null)
+            {
+                _visual.RelativeSizeAdjustment = Vector2.Zero;
+                _visual.StartAnimation("Size", size);
+            }
+        }
 
         /// <summary>The local art file the colour comes from. Null hides the glow.</summary>
         internal void SetArt(string? path)
@@ -78,12 +103,12 @@ namespace Scarlett.Controls
 
         private void Apply()
         {
-            if (_tone is not ArtTone tone) { _element.Opacity = 0; return; }
+            if (_tone is not ArtTone tone || _intensity <= 0) { _element.Opacity = 0; return; }
             try
             {
                 if (_colour == null && !Attach()) return;
                 _colour!.Color = tone.Glow;
-                _element.Opacity = (_focused ? Focused : Resting) * (GreyLevel + (1 - GreyLevel) * Math.Clamp(tone.Strength, 0, 1));
+                _element.Opacity = _intensity * (_focused ? Focused : Resting) * (GreyLevel + (1 - GreyLevel) * Math.Clamp(tone.Strength, 0, 1));
             }
             catch (Exception ex) { DebugLogger.Log($"[Glow] {ex.Message}"); }
         }
@@ -110,12 +135,13 @@ namespace Scarlett.Controls
             var tinted = compositor.CreateMaskBrush();
             tinted.Source = _colour;
             tinted.Mask = _shape;
-            var visual = compositor.CreateSpriteVisual();
+            var visual = _visual = compositor.CreateSpriteVisual();
             visual.Brush = tinted;
             // The card's size plus the spread on every side, whatever size the card is given later.
-            visual.RelativeSizeAdjustment = Vector2.One;
             visual.Size = new Vector2(Spread * 2);
             visual.Offset = new Vector3(-Spread, -Spread + Drop, 0);
+            if (_followSize == null) visual.RelativeSizeAdjustment = Vector2.One;
+            else visual.StartAnimation("Size", _followSize);
             ElementCompositionPreview.SetElementChildVisual(_host, visual);
             return true;
         }

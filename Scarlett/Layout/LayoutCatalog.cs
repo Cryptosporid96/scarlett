@@ -906,7 +906,7 @@ namespace Scarlett.Layout
         private static readonly string[] MeasureTokens =
         {
             "focusRingWidth", "focusRingWidthLarge", "ringGap", "overlineSpacing", "tileSpeed", "ringSpeed", "scrollSpeed", "motionScale",
-            "menuBlur", "menuBlurRecorded", "heroFrost", "cardGlowResting", "cardGlowFocused",
+            "menuBlur", "menuBlurRecorded", "heroFrost", "cardGlowResting", "cardGlowFocused", "homeRow.glow",
             "homeRow.focusHeight", "homeRow.wideTileHeight", "homeRow.tileSquare", "homeRow.portraitTileHeight", "homeRow.tileGap",
             "homeRow.rowLeft", "homeRow.ringPad", "homeRow.cartridgeLift", "homeRow.groupGap",
             "shelf.tileWidth", "shelf.tileHeight", "shelf.coverWidth", "shelf.coverHeight", "shelf.tileGap", "shelf.bleed", "shelf.glowTop",
