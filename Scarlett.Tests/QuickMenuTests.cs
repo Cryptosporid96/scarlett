@@ -164,5 +164,31 @@ namespace Scarlett.Tests
             Assert.InRange(QuickMenu.HandBackPollMs, 1, 50);
             Assert.InRange(QuickMenu.HandBackGiveUpMs, 500, 2000);
         }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ATileThatClosedTheCardWaitsForTheWindowUnderItToBeInFront(bool needsFront)
+        {
+            // In front again: it runs, however soon.
+            Assert.Equal(QuickAfterClose.Run, QuickMenu.AfterClose(menuOpen: false, front: true, needsFront, waitedMs: 0));
+            // Not yet (a button is still down, or Windows hasn't moved the focus): it looks again.
+            Assert.Equal(QuickAfterClose.Wait, QuickMenu.AfterClose(menuOpen: false, front: false, needsFront, waitedMs: 0));
+            Assert.Equal(QuickAfterClose.Wait, QuickMenu.AfterClose(menuOpen: false, front: false, needsFront, waitedMs: QuickMenu.BackToFrontWaitMs - 1));
+            // A menu opened meanwhile: dropped, whatever is in front and however long it waited.
+            Assert.Equal(QuickAfterClose.MenuOpened, QuickMenu.AfterClose(menuOpen: true, front: false, needsFront, waitedMs: 0));
+            Assert.Equal(QuickAfterClose.MenuOpened, QuickMenu.AfterClose(menuOpen: true, front: true, needsFront, waitedMs: QuickMenu.BackToFrontWaitMs));
+        }
+
+        [Fact]
+        public void AfterTheWaitTheKeyboardStillOpensButNothingIsRecorded()
+        {
+            // The touch keyboard isn't tied to a window; Windows records the window in front, which would be the wrong one.
+            Assert.Equal(QuickAfterClose.Run, QuickMenu.AfterClose(menuOpen: false, front: false, needsFront: false, waitedMs: QuickMenu.BackToFrontWaitMs));
+            Assert.Equal(QuickAfterClose.NotInFront, QuickMenu.AfterClose(menuOpen: false, front: false, needsFront: true, waitedMs: QuickMenu.BackToFrontWaitMs));
+            // It outlasts the hand-back's own wait for a held button, and looks often enough not to feel late.
+            Assert.True(QuickMenu.BackToFrontWaitMs > QuickMenu.HandBackGiveUpMs);
+            Assert.InRange(QuickMenu.BackToFrontPollMs, 1, 50);
+        }
     }
 }

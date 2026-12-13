@@ -510,6 +510,7 @@ namespace Scarlett.Surfaces
             if (!_model.StartEditing()) return;
             SetMenuGrab(null);
             DebugLogger.Log("[GameMenu] editing the Command Center board");
+            ReadMicrophoneForBoardEdit();
             var device = _menuTileDevice ?? MenuTileDevice(_menuState);
             string? firstToAdd = _model.BoardPanel(device, _model.Context).SelectMany(g => g.Tiles).FirstOrDefault()?.Id;
             RedrawBoard(at, _boardShown.Count > 0 ? _boardShown[0].Id : null, firstToAdd, ResetRowKey);
@@ -546,6 +547,9 @@ namespace Scarlett.Surfaces
             if (!_model.EditBoard(b => CommandCenterBoard.Add(b, id))) return;
             DebugLogger.Log($"[GameMenu] Command Center: {BoardTileName(id)} added");
             RedrawBoard(next, id);
+            // Microphone works from the moment it is added: the state has it while the board is edited, unless a read
+            // from before the edit landed since; then it is read again now rather than at the next second.
+            if (id == GameMenuViewModel.MicrophoneTile && MenuMicMuted(_menuState) == null) RefreshMenuState();
         }
 
         /// <summary>A (or a tap) on a tile while editing: pick it up, or drop it if it is the one picked up.</summary>

@@ -256,6 +256,82 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheMicrophoneIsOnlyReadWhileItsTileIsOnTheCardsBoardOrOfferedInTheEdit()
+        {
+            // The board as it comes has no Microphone tile: nothing reads the microphone, wherever the menu is open.
+            var model = Model();
+            model.OpenQuick("steam:a", fullMenu: false);
+            Assert.False(model.ReadsMicrophone);
+            model.OpenOverHome(MenuTab.Performance);
+            Assert.False(model.ReadsMicrophone);
+            model.OpenOverGame("steam:a");
+            Assert.False(model.ReadsMicrophone);
+
+            // While the board is edited the panel offers the tile (with a recording device), and one added must work at once.
+            model.OpenOverHome(MenuTab.Performance);
+            Assert.True(model.StartEditing());
+            Assert.True(model.ReadsMicrophone);
+            model.StopEditing();
+            Assert.False(model.ReadsMicrophone); // nothing added: nothing read from here on
+
+            // Added: read on the card, beside a game or app and over Home, on any of its tabs; not in the full menu.
+            Assert.True(model.StartEditing());
+            Assert.True(model.EditBoard(b => CommandCenterBoard.Add(b, "mic")));
+            model.StopEditing();
+            Assert.True(model.ReadsMicrophone);
+            model.OpenQuick("steam:a", fullMenu: false);
+            Assert.True(model.ReadsMicrophone);
+            model.OpenOverGame("steam:a");
+            Assert.False(model.ReadsMicrophone);
+
+            // Removed again: not read.
+            model.OpenQuick("steam:a", fullMenu: false);
+            model.Run(GameMenuViewModel.SelectTab, MenuTab.Performance);
+            Assert.True(model.StartEditing());
+            Assert.True(model.EditBoard(b => CommandCenterBoard.Remove(b, "mic")));
+            model.StopEditing();
+            Assert.False(model.ReadsMicrophone);
+        }
+
+        [Fact]
+        public void WindowsCapturesAreOnlyAskedAboutWhereTheRecordTileCanShow()
+        {
+            // Not on the board: never, but while the board is edited beside a game or app (the panel offers the tile there).
+            var model = Model();
+            model.OpenQuick("steam:a", fullMenu: false);
+            Assert.False(model.ReadsCapture);
+            model.Run(GameMenuViewModel.SelectTab, MenuTab.Performance);
+            Assert.True(model.StartEditing());
+            Assert.True(model.ReadsCapture);
+            model.StopEditing();
+            Assert.False(model.ReadsCapture);
+
+            // On the board: beside a game or app only. Over Home and in the full menu the tile never shows.
+            model.LoadBoard(CommandCenterBoard.Add(CommandCenterBoard.Default, "record"));
+            Assert.True(model.ReadsCapture);
+            model.OpenOverHome(MenuTab.Performance);
+            Assert.False(model.ReadsCapture);
+            Assert.True(model.StartEditing()); // nor is it offered over Home
+            Assert.False(model.ReadsCapture);
+            model.OpenOverGame("steam:a");
+            Assert.False(model.ReadsCapture);
+        }
+
+        [Fact]
+        public void ARefusedCommandLeavesASwitchTilesValueAlone()
+        {
+            // Done (the command's sender says nothing): the tile shows the other value, the one that was sent.
+            bool? sent = null;
+            Assert.Equal(true, GameMenuState.Toggled(false, on => { sent = on; return null; }));
+            Assert.Equal(true, sent);
+            Assert.Equal(false, GameMenuState.Toggled(true, on => { sent = on; return null; }));
+            Assert.Equal(false, sent);
+            // Refused (a theme preview holds every change back) or failed: no value to show, so the tile keeps its own.
+            Assert.Null(GameMenuState.Toggled(false, _ => "Not while previewing a theme"));
+            Assert.Null(GameMenuState.Toggled(true, _ => "Not while previewing a theme"));
+        }
+
+        [Fact]
         public void WindowsCapturesAreOnUnlessTheUserOrThePolicyTurnedThemOff()
         {
             // Windows leaves both values out until something sets them.

@@ -565,13 +565,20 @@ namespace Scarlett.Services
         /// <summary>Change the built-in screen's display mode, as the "display" command does (0 keeps a value). Returns an error, or null.</summary>
         internal static string? SetDisplayMode(int w, int h, int hz) => Display.Set(w, h, hz);
 
-        /// <summary>The same state the widget sees (metrics, power, display, system, overlay).</summary>
-        public static JsonObject Snapshot(IntPtr displayWindow = default)
+        /// <summary>
+        /// The same state the widget sees (metrics, power, display, system, overlay). With <paramref name="microphone"/>
+        /// it also says whether the default recording device is muted (sys.micMute): only the menu asks, and only while
+        /// its Microphone tile can show (GameMenuViewModel.ReadsMicrophone), so nobody else pays for the read.
+        /// </summary>
+        public static JsonObject Snapshot(IntPtr displayWindow = default, bool microphone = false)
         {
             // Round-trip through text: values built in memory (JsonValue<int>) can't be read back as double,
             // parsed ones can be read as any number type (the widget always got parsed JSON).
-            lock (WriteGate) return (JsonObject)JsonNode.Parse(BuildState(displayWindow).ToJsonString())!;
+            lock (WriteGate) return (JsonObject)JsonNode.Parse(BuildState(displayWindow, microphone).ToJsonString())!;
         }
+
+        /// <summary>Whether the default recording device is muted, read now; null while there is none (as sys.micMute says it).</summary>
+        internal static bool? MicrophoneMuted() => Audio.GetMicMute();
 
         private static void WriteState()
         {
@@ -592,7 +599,7 @@ namespace Scarlett.Services
             }
         }
 
-        private static JsonObject BuildState(IntPtr displayWindow = default)
+        private static JsonObject BuildState(IntPtr displayWindow = default, bool microphone = false)
         {
                     var game = PowerService.ForegroundGame;
                     var watts = new JsonObject
@@ -666,8 +673,6 @@ namespace Scarlett.Services
                         ["sys"] = new JsonObject
                         {
                             ["vol"] = (int)Math.Round((Audio.GetVolume() ?? 0) * 100), ["mute"] = Audio.GetMute() ?? false,
-                            // The default recording device is muted; null while there is none (no Microphone tile then).
-                            ["micMute"] = Audio.GetMicMute(),
                             ["charge"] = PowerService.Supported ? _chargeLimit : null, ["boost"] = PowerService.Supported ? CpuBoost.Get() : null,
                             ["fanMode"] = PowerService.Supported && Handheld.Current.Thermal is { Available: true } thermal ? thermal.Normalize(SettingsStore.Data.FanMode) : null,
                             // The device's own choices for the widget, where they aren't the Ally's it knows (a Legion Go's).
@@ -696,6 +701,9 @@ namespace Scarlett.Services
                     // A theme's values, already resolved against the player's choices. Older widgets don't read it and
                     // keep following "accent" and "highlight" above.
                     if (_theme is { } theme) state["theme"] = theme.ToJson();
+                    // Only when the menu asks (Snapshot): the default recording device is muted, null while there is
+                    // none (no Microphone tile then). The widget's state never has it, so its ticks never read it.
+                    if (microphone && state["sys"] is JsonObject sys) sys["micMute"] = Audio.GetMicMute();
                     return state;
         }
 

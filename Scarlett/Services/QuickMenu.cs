@@ -169,6 +169,43 @@ namespace Scarlett.Services
         /// (<paramref name="waitedMs"/>) whatever is held.
         /// </summary>
         public static bool HandBackNow(bool buttonDown, long waitedMs) => !buttonDown || waitedMs >= HandBackGiveUpMs;
+
+        /// <summary>How often a tile that closed the card looks for what was under it to be in front again (<see cref="AfterClose"/>).</summary>
+        public const int BackToFrontPollMs = 30;
+
+        /// <summary>
+        /// How long it looks at most: the focus goes back when the controller's buttons are let go, or after
+        /// <see cref="HandBackGiveUpMs"/> with one still held, and Windows then needs a moment.
+        /// </summary>
+        public const int BackToFrontWaitMs = HandBackGiveUpMs + 500;
+
+        /// <summary>
+        /// What a tile that closed the card to act on the window under it does now (the Keyboard and Record tiles). A menu
+        /// opened meanwhile: dropped. That window is in front again (<paramref name="front"/>): it runs. Not yet: it
+        /// waits, up to <see cref="BackToFrontWaitMs"/> (<paramref name="waitedMs"/>); after that it runs all the same,
+        /// unless what it does only makes sense with that window in front (<paramref name="needsFront"/>: Windows
+        /// records the window in front), when it is left undone.
+        /// </summary>
+        public static QuickAfterClose AfterClose(bool menuOpen, bool front, bool needsFront, long waitedMs)
+        {
+            if (menuOpen) return QuickAfterClose.MenuOpened;
+            if (front) return QuickAfterClose.Run;
+            if (waitedMs < BackToFrontWaitMs) return QuickAfterClose.Wait;
+            return needsFront ? QuickAfterClose.NotInFront : QuickAfterClose.Run;
+        }
+    }
+
+    /// <summary>What a tile that closed the card does next (<see cref="QuickMenu.AfterClose"/>).</summary>
+    internal enum QuickAfterClose
+    {
+        /// <summary>Look again in a moment.</summary>
+        Wait,
+        /// <summary>Do it now.</summary>
+        Run,
+        /// <summary>Dropped: a menu opened before it could.</summary>
+        MenuOpened,
+        /// <summary>Left undone: the window it is for never came back to the front.</summary>
+        NotInFront,
     }
 
     /// <summary>What closing the quick menu does with the focus (<see cref="QuickMenu.FocusBack"/>).</summary>

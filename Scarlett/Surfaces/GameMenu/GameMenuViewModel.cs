@@ -482,6 +482,21 @@ namespace Scarlett.Surfaces
             return shown;
         }
 
+        /// <summary>
+        /// The state says whether the microphone is muted (CommandCenterBridge.Snapshot): only on the card, where the
+        /// Microphone tile shows, and only while that tile is on its board or the board is being edited (the panel offers
+        /// the tile, and one added there must work at once). Someone who never adds it has the microphone read only there.
+        /// </summary>
+        public bool ReadsMicrophone => Card && OnBoardOrOffered(MicrophoneTile);
+
+        /// <summary>
+        /// Windows is asked whether it records games (GameCapture.Available), for the Record tile: only beside a game or
+        /// app, where that tile shows, and only while it is on the board or the board is being edited.
+        /// </summary>
+        public bool ReadsCapture => Quick && OnBoardOrOffered(RecordTile);
+
+        private bool OnBoardOrOffered(string id) => Editing || Board.Any(t => t.Id == id);
+
         /// <summary>Start editing the board: only on the card's Command Center tab. Nothing is picked up.</summary>
         public bool StartEditing()
         {
@@ -933,6 +948,14 @@ namespace Scarlett.Surfaces
             if (v.TryGetValue<long>(out var l)) return l;
             return null;
         }
+
+        /// <summary>
+        /// A switch tile's press, for a tile that shows <paramref name="now"/>: <paramref name="send"/> sends the command
+        /// for the other value and says why it wasn't done (null when it was, as CommandCenterBridge.Run does). The value
+        /// the tile shows from now on, or null when the command was refused (a theme preview holds every change back) or
+        /// failed: the tile then keeps the value it has.
+        /// </summary>
+        public static bool? Toggled(bool now, Func<bool, string?> send) => send(!now) == null ? !now : null;
 
         public static JsonObject Sub(JsonObject st, string key) => st[key] as JsonObject ?? (JsonObject)(st[key] = new JsonObject());
         public static bool? Bool(JsonObject? o, string key) => o?[key] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : null;
