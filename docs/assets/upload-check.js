@@ -243,7 +243,7 @@
    */
   async function checkTheme(input, options = {}) {
     const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
-    const cap = options.cap || 8 * MiB;
+    const cap = options.cap || 1 * MiB;
     if (bytes.length > cap) return { problems: [`The theme file is larger than ${Math.floor(cap / MiB)} MiB. A theme is a few KiB of JSON; zip only the theme’s own folder.`], manifest: null };
     let zip;
     try { zip = await readZip(bytes); }
@@ -302,11 +302,11 @@
   }
 
   /** Problems with screenshot `n` (its bytes) that show before it is decoded. Gives {problems, type}. */
-  function checkShot(bytes, n, cap = 4 * MiB) {
+  function checkShot(bytes, n, cap = 2 * MiB) {
     const name = `Screenshot ${n}`;
     const type = sniffPicture(bytes);
     if (!type) return { problems: [`${name} isn’t a PNG or JPEG picture.`], type: null };
-    if (bytes.length > cap) return { problems: [`${name} is larger than ${Math.floor(cap / MiB)} MB. Send a smaller picture.`], type };
+    if (bytes.length > cap) return { problems: [`${name} is larger than ${Math.floor(cap / MiB)} MiB. Send a smaller picture, or save it as JPEG.`], type };
     const width = pictureWidth(bytes);
     if (width && width < MIN_WIDTH) return { problems: [`${name} is ${width} pixels wide; a screenshot must be at least ${MIN_WIDTH} wide.`], type };
     return { problems: [], type };

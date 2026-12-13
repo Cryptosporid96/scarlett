@@ -8,7 +8,7 @@ const site = new URL(process.argv[3] || 'http://localhost:8780').origin;
 const page = `${site}/themes/upload.html?service=${encodeURIComponent(`http://localhost:${port}`)}`;
 const mode = { config: 'open', login: 'ok', post: 'ok', list: 'all' };
 const MODES = {
-  config: ['open', 'closed', 'down', 'slow'], login: ['ok', 'denied', 'failed', 'not-allowed'],
+  config: ['open', 'closed', 'down', 'slow'], login: ['ok', 'denied', 'failed', 'not-allowed', 'too-new'],
   post: ['ok', 'limit', 'too-large', 'put-fails'], list: ['all', 'none'],
 };
 const tokens = new Set();
@@ -57,10 +57,10 @@ createServer(async (req, res) => {
   if (path === '/config') {
     if (mode.config === 'down') return fail(res, 502, 'down', 'Down for the mock.');
     if (mode.config === 'slow') return setTimeout(() => send(res, 200, {}), 8000);
-    return send(res, 200, { open: mode.config === 'open', limits: { account: 3, total: 50 }, caps: { theme: 8388608, shot: 4194304, shots: 5 } });
+    return send(res, 200, { open: mode.config === 'open', limits: { account: 3, total: 50 }, caps: { theme: 1048576, shot: 2097152, shots: 5 } });
   }
   if (path === '/login') {
-    if (mode.login !== 'ok' && mode.login !== 'not-allowed') { res.writeHead(302, { Location: `${page}#error=${mode.login}` }); return res.end(); }
+    if (mode.login !== 'ok' && mode.login !== 'not-allowed' && mode.login !== 'too-new') { res.writeHead(302, { Location: `${page}#error=${mode.login}` }); return res.end(); }
     const first = b64(JSON.stringify({ v: 1, sub: '1234', name: 'Test maker', exp: now() + 3600 }));
     const token = `${first}.${b64('mock-signature')}`;
     tokens.add(token);
@@ -69,13 +69,13 @@ createServer(async (req, res) => {
   }
   const auth = (req.headers.authorization || '').replace(/^Bearer /, '');
   if (!tokens.has(auth)) return fail(res, 401, 'signed-out', 'Sign in again.');
+  if (path === '/me' && mode.login === 'too-new') return send(res, 200, { name: 'Test maker', left: 0, allowed: false, reason: 'too-new', message: 'Your Discord account is too new to upload here. It can once it is 7 days old.' });
   if (path === '/me') return send(res, 200, { name: 'Test maker', left, allowed: mode.login !== 'not-allowed' });
   if (path === '/submissions' && req.method === 'GET') return send(res, 200, { submissions: subs });
   if (path === '/submissions' && req.method === 'POST') {
     const body = JSON.parse((await read(req)).toString() || '{}');
-    if (mode.post === 'limit' || left <= 0) return fail(res, 429, 'limit', 'You have sent three uploads today, the most for one day. Try again tomorrow.');
+    if (mode.post === 'limit') return fail(res, 429, 'limit', 'You have started as many uploads as one account can today. Try again tomorrow.');
     if (!body.check_only && !(body.confirm && body.confirm.own && body.confirm.names && body.confirm.rules)) return fail(res, 400, 'confirm', 'Tick the three boxes.');
-    left--;
     const s = status('draft', { entry: null, version: null, check_only: !!body.check_only, updated: now() });
     s.fileName = body.file && body.file.name;
     subs.unshift(s);
@@ -92,6 +92,11 @@ createServer(async (req, res) => {
     return send(res, 204);
   }
   if (m[2] === '/send') {
+    // As the service does: a theme sent for review counts against the day, a check-only one doesn't.
+    if (!s.check_only) {
+      if (left <= 0) return fail(res, 429, 'limit', 'You have sent as many themes as one account can today. You can send more tomorrow.');
+      left--;
+    }
     s.state = 'checking'; s.updated = now();
     sent.set(s.id, Date.now());
     // Twenty seconds later the checks "finish": a file named *bad* finds problems, a check-only run passes, the rest go to review.

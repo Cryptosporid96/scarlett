@@ -216,5 +216,5 @@ test('screenshots: kind, size and width', () => {
   assert.equal(C.checkShot(png(1280), 1).type, 'image/png');
   assert.match(C.checkShot(new TextEncoder().encode('RIFF....WEBP'), 2).problems[0], /Screenshot 2 isn’t a PNG or JPEG/);
   assert.match(C.checkShot(jpeg(320), 3).problems[0], /320 pixels wide/);
-  assert.match(C.checkShot(png(1280), 1, 10).problems[0], /larger than 0 MB/);
+  assert.match(C.checkShot(png(1280), 1, 10).problems[0], /larger than 0 MiB/);
 });

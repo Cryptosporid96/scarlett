@@ -126,7 +126,7 @@
     const size = (v, d) => Number.isInteger(v) && v > 0 ? v : d;
     return {
       open: !!(raw && raw.open === true),
-      caps: { theme: size(caps.theme, 8 * MiB), shot: size(caps.shot, 4 * MiB), shots: Math.min(size(caps.shots, 5), 5) },
+      caps: { theme: size(caps.theme, 1 * MiB), shot: size(caps.shot, 2 * MiB), shots: Math.min(size(caps.shots, 5), 5) },
     };
   };
 
@@ -145,13 +145,18 @@
     $('form').hidden = true;
     try {
       const answer = await api('GET', '/me');
-      me = { name: text(answer && answer.name, 64), left: Number.isInteger(answer && answer.left) ? answer.left : null, allowed: !!(answer && answer.allowed) };
+      me = {
+        name: text(answer && answer.name, 64), left: Number.isInteger(answer && answer.left) ? answer.left : null,
+        allowed: !!(answer && answer.allowed), reason: text(answer && answer.reason, 20), why: text(answer && answer.message, 200),
+      };
     } catch (failure) {
       if (!failure.handled) show('unavailable');
       return;
     }
     if (!me.allowed) {
-      note(config.open ? 'This Discord account can’t upload themes here.' : 'Uploading here isn’t open to your account yet. It opens to everyone soon.');
+      // The service says why when it is the account's age; that sentence is shown as it is.
+      note(me.reason === 'too-new' && me.why ? me.why
+        : config.open ? 'This Discord account can’t upload themes here.' : 'Uploading here isn’t open to your account yet. It opens to everyone soon.');
       sessionStorage.removeItem(KEY);
       show(config.open ? 'signed-out' : 'soon');
       return;
@@ -172,8 +177,9 @@
 
   function showLeft() {
     const left = me && me.left;
-    $('left').textContent = left == null ? '' : left > 0 ? count(left, 'upload', 'uploads') + ' left today' : 'No uploads left today. Try again tomorrow.';
-    $('go').disabled = left === 0;
+    // What is left is themes sent for review. Having one checked only doesn't use any up.
+    $('left').textContent = left == null ? '' : left > 0 ? count(left, 'theme', 'themes') + ' left to send today'
+      : 'No themes left to send today. You can still have one checked.';
   }
 
   $('retry').addEventListener('click', start);
@@ -238,7 +244,7 @@
       if (!picked.length && !checkOnly) problems.push('Pick at least one screenshot of Scarlett with your theme on.');
       for (const [i, f] of picked.entries()) {
         const n = i + 1;
-        if (f.size > caps.shot) { problems.push(`Screenshot ${n} is larger than ${Math.floor(caps.shot / MiB)} MB. Send a smaller picture.`); continue; }
+        if (f.size > caps.shot) { problems.push(`Screenshot ${n} is larger than ${Math.floor(caps.shot / MiB)} MiB. Send a smaller picture, or save it as JPEG.`); continue; }
         const bytes = new Uint8Array(await f.arrayBuffer());
         const result = C.checkShot(bytes, n, caps.shot);
         if (result.problems.length) { problems.push(...result.problems); continue; }
@@ -253,6 +259,7 @@
     if (tags.length > 4) problems.push('Pick at most four tags.');
     const source = $('source').value.trim();
     if (source && (!/^https:\/\/[^\s<>"']+$/.test(source) || source.length > 200)) problems.push('The source link must start with https:// and be at most 200 characters.');
+    if (!checkOnly && me && me.left === 0) problems.push('You have sent as many themes as one account can today. Tick Only check it to have this one checked, or send it tomorrow.');
     if (!checkOnly && !confirms.every(c => c.checked)) problems.push('Tick the three boxes under Confirm to send it, or tick Only check it to have it checked only.');
     return { problems, theme, shots, manifest, tags, source, checkOnly };
   }
@@ -292,7 +299,7 @@
       busy = false;
       progress('');
       showLeft();
-      if (me && me.left !== 0) $('go').disabled = false;
+      $('go').disabled = false;
     }
   });
 
@@ -312,7 +319,6 @@
       } });
       id = created && typeof created.id === 'string' && /^[0-9a-f]{32}$/.test(created.id) ? created.id : null;
       if (!id) throw new Failure(502, 'bad-answer', 'The upload service gave an answer this page doesn’t understand. Try again in a moment.');
-      if (me && me.left > 0) me.left -= 1;
       progress('Sending the theme…');
       await api('PUT', `/submissions/${id}/theme`, { data: theme.bytes, type: 'application/octet-stream', timeout: 180000 });
       for (const [i, shot] of shots.entries()) {
