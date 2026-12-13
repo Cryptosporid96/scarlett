@@ -1,6 +1,8 @@
 using Scarlett.Extensions;
 using System;
+using System.Buffers.Binary;
 using System.Linq;
+using System.Text;
 using System.Text.Json.Nodes;
 using Xunit;
 
@@ -287,6 +289,138 @@ namespace Scarlett.Tests
             Assert.False(CatalogueRules.IsEntrysTheme(entry, "Example.Midnight", "1.0.0"));
             Assert.False(CatalogueRules.IsEntrysTheme(entry, null, "1.0.0"));
             Assert.False(CatalogueRules.IsEntrysTheme(entry, "example.midnight", null));
+        }
+
+        // ── Pictures ─────────────────────────────────────────────────────────
+
+        [Fact]
+        public void ALossyHeaderGivesItsSize()
+        {
+            Assert.Equal<(int, int)?>((640, 400), CatalogueRules.WebPSize(WebPHeaders.Lossy(640, 400)));
+            // The top two bits of each field are the scale, not the size.
+            Assert.Equal<(int, int)?>((640, 400), CatalogueRules.WebPSize(WebPHeaders.Lossy(640 | 0xC000, 400 | 0x4000)));
+            Assert.Equal<(int, int)?>((16383, 16383), CatalogueRules.WebPSize(WebPHeaders.Lossy(16383, 16383)));
+            Assert.Null(CatalogueRules.WebPSize(WebPHeaders.Lossy(0, 400)));
+        }
+
+        [Fact]
+        public void ALosslessHeaderGivesItsSize()
+        {
+            Assert.Equal<(int, int)?>((1, 1), CatalogueRules.WebPSize(WebPHeaders.Lossless(1, 1)));
+            Assert.Equal<(int, int)?>((640, 400), CatalogueRules.WebPSize(WebPHeaders.Lossless(640, 400)));
+            Assert.Equal<(int, int)?>((16384, 16384), CatalogueRules.WebPSize(WebPHeaders.Lossless(16384, 16384)));
+        }
+
+        [Fact]
+        public void AnExtendedHeaderGivesItsCanvas()
+        {
+            Assert.Equal<(int, int)?>((4096, 2304), CatalogueRules.WebPSize(WebPHeaders.Extended(4096, 2304)));
+            Assert.Equal<(int, int)?>((16_000_000, 1), CatalogueRules.WebPSize(WebPHeaders.Extended(16_000_000, 1)));
+            Assert.Equal<(int, int)?>((1 << 24, 1 << 24), CatalogueRules.WebPSize(WebPHeaders.Extended(1 << 24, 1 << 24)));
+        }
+
+        [Fact]
+        public void APictureIsUsableUpTo4096ASide()
+        {
+            Assert.True(CatalogueRules.IsUsablePicture(WebPHeaders.Lossy(4096, 4096)));
+            Assert.True(CatalogueRules.IsUsablePicture(WebPHeaders.Lossless(4096, 1)));
+            Assert.True(CatalogueRules.IsUsablePicture(WebPHeaders.Extended(1, 4096)));
+            Assert.True(CatalogueRules.IsUsablePicture(WebPHeaders.Lossy(1, 1)));
+
+            Assert.False(CatalogueRules.IsUsablePicture(WebPHeaders.Lossy(4097, 4096)));
+            Assert.False(CatalogueRules.IsUsablePicture(WebPHeaders.Lossy(4096, 4097)));
+            Assert.False(CatalogueRules.IsUsablePicture(WebPHeaders.Lossy(16383, 16383)));
+            Assert.False(CatalogueRules.IsUsablePicture(WebPHeaders.Lossless(4097, 100)));
+            Assert.False(CatalogueRules.IsUsablePicture(WebPHeaders.Lossless(16384, 16384)));
+            Assert.False(CatalogueRules.IsUsablePicture(WebPHeaders.Extended(16_000_000, 16_000_000)));
+            Assert.False(CatalogueRules.IsUsablePicture(WebPHeaders.Extended(100, 4097)));
+        }
+
+        [Fact]
+        public void AnAnimatedPictureIsNotUsable()
+        {
+            Assert.True(CatalogueRules.IsUsablePicture(WebPHeaders.Extended(640, 400)));
+            Assert.False(CatalogueRules.IsUsablePicture(WebPHeaders.Extended(640, 400, animated: true)));
+        }
+
+        [Fact]
+        public void ATruncatedHeaderIsNoSize()
+        {
+            foreach (var whole in new[] { WebPHeaders.Lossy(640, 400), WebPHeaders.Lossless(640, 400), WebPHeaders.Extended(640, 400) })
+            {
+                Assert.NotNull(CatalogueRules.WebPSize(whole));
+                for (int length = 0; length < whole.Length; length++)
+                {
+                    Assert.Null(CatalogueRules.WebPSize(whole.AsSpan(0, length)));
+                    Assert.False(CatalogueRules.IsUsablePicture(whole.AsSpan(0, length)));
+                }
+            }
+        }
+
+        [Fact]
+        public void BytesThatArentAWebPHeaderAreNoSize()
+        {
+            byte[] png = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 0x49, 0x48, 0x44, 0x52, 0, 0, 2, 0x80, 0, 0, 1, 0x90, 8, 6, 0, 0, 0, 0 };
+            byte[] jpeg = { 0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+            Assert.Null(CatalogueRules.WebPSize(png));
+            Assert.Null(CatalogueRules.WebPSize(jpeg));
+            Assert.False(CatalogueRules.IsUsablePicture(png));
+            Assert.False(CatalogueRules.IsUsablePicture(jpeg));
+
+            byte[] wave = WebPHeaders.Lossy(640, 400);
+            wave[8] = (byte)'W'; wave[9] = (byte)'A'; wave[10] = (byte)'V'; wave[11] = (byte)'E';
+            Assert.Null(CatalogueRules.WebPSize(wave));
+
+            byte[] noStartCode = WebPHeaders.Lossy(640, 400);
+            noStartCode[23] = 0x9C;
+            Assert.Null(CatalogueRules.WebPSize(noStartCode));
+
+            byte[] noSignature = WebPHeaders.Lossless(640, 400);
+            noSignature[20] = 0x2E;
+            Assert.Null(CatalogueRules.WebPSize(noSignature));
+
+            byte[] otherChunk = WebPHeaders.Extended(640, 400);
+            otherChunk[12] = (byte)'A'; otherChunk[13] = (byte)'L'; otherChunk[14] = (byte)'P'; otherChunk[15] = (byte)'H';
+            Assert.Null(CatalogueRules.WebPSize(otherChunk));
+        }
+    }
+
+    /// <summary>WebP files as far as their headers: enough for CatalogueRules.WebPSize, nothing a decoder would show.</summary>
+    internal static class WebPHeaders
+    {
+        /// <summary>A lossy ("VP8 ") picture; the fields are written as given, so the top two (scale) bits can be set.</summary>
+        public static byte[] Lossy(int width, int height, string tail = "") =>
+            Riff("VP8 ", new byte[] { 0x10, 0x02, 0x00, 0x9D, 0x01, 0x2A, (byte)width, (byte)(width >> 8), (byte)height, (byte)(height >> 8) }, tail);
+
+        /// <summary>A lossless ("VP8L") picture, 1 to 16384 a side.</summary>
+        public static byte[] Lossless(int width, int height, string tail = "")
+        {
+            uint bits = (uint)(width - 1) | (uint)(height - 1) << 14;
+            return Riff("VP8L", new byte[] { 0x2F, (byte)bits, (byte)(bits >> 8), (byte)(bits >> 16), (byte)(bits >> 24) }, tail);
+        }
+
+        /// <summary>An extended ("VP8X") picture, 1 to 2^24 a side, animated or not.</summary>
+        public static byte[] Extended(int width, int height, bool animated = false, string tail = "")
+        {
+            int w = width - 1, h = height - 1;
+            byte flags = animated ? (byte)0x02 : (byte)0x00;
+            return Riff("VP8X", new byte[] { flags, 0, 0, 0, (byte)w, (byte)(w >> 8), (byte)(w >> 16), (byte)h, (byte)(h >> 8), (byte)(h >> 16) }, tail);
+        }
+
+        // RIFF, size, WEBP, then one chunk: its FourCC, its size, the data and a tail that makes otherwise equal pictures differ.
+        private static byte[] Riff(string fourCc, byte[] data, string tail)
+        {
+            byte[] extra = Encoding.ASCII.GetBytes(tail);
+            int chunk = data.Length + extra.Length;
+            var file = new byte[20 + chunk];
+            Encoding.ASCII.GetBytes("RIFF").CopyTo(file, 0);
+            BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(4), 12 + chunk);
+            Encoding.ASCII.GetBytes("WEBP").CopyTo(file, 8);
+            Encoding.ASCII.GetBytes(fourCc).CopyTo(file, 12);
+            BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(16), chunk);
+            data.CopyTo(file, 20);
+            extra.CopyTo(file, 20 + data.Length);
+            return file;
         }
     }
 }

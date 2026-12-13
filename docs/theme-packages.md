@@ -169,10 +169,13 @@ Theme-supplied presets for that picker (extension-design.md) wait for a theme th
 Settings (B goes back to the Themes rows) with the catalogue's themes as picture tiles, three across at the handheld size,
 drawn by the Library's grid (`CoverGrid`, its captioned tile): each a 16:10 picture (the entry's thumb, or its first
 screenshot) with the name under it, "By …" below that, and one mark at the right: Installed, Update, or the Scarlett
-version it needs ("Needs 0.2.8"); a theme this Scarlett can't use is drawn dimmed. A opens a theme's page: version, maker,
-"From the Scarlett catalogue", what it changes, and one main row: **Install and preview**, **Update to X**, **Installed**
-(the theme's own page) or, for a theme that needs a newer Scarlett, the same row blocked with that reason. Its screenshots
-show beside the rows; Y steps through them. The grid fills at once from the copy saved on the device, then asks the
+version it needs ("Needs 0.2.8"); a theme this Scarlett can't use is drawn dimmed. A opens a theme's page. Its first row,
+with the cursor on it, is the one main action: **Install and preview**, **Update to X**, **Installed** (the theme's own
+page) or, for a theme that needs a newer Scarlett, the same row blocked with that reason. The row has no line under it
+but what it is doing ("Downloading Midnight · 40%") or why it can't. The facts follow: version, maker, "From the Scarlett
+catalogue", and what it changes, in words on one line ("Colors and sizes", "Screens · Colors and sizes"; no counts,
+nothing for what it leaves alone). The description and the screenshots show in the side pane; Y steps through the
+pictures. The grid fills at once from the copy saved on the device, then asks the
 catalogue and fills again only when what it shows changed. With nothing saved and the catalogue out of reach it says so,
 and Y (or a button, by touch) asks again. The decisions are `CataloguePage` (tested); the rows are
 `ExtensionsSettingsRows.Browse.cs`; the catalogue itself is `ThemeCatalogue` under `Scarlett/Extensions/Catalogue/`.
@@ -184,26 +187,48 @@ listed; while they are, each is marked "Sample" on its tile and on its page.
 followed and no address the index gives that leaves it. A theme's file must have the size and SHA-256 the index lists
 for it; then it goes through the same check as a hand-imported file (`ThemeStore.Check`, which treats every archive as
 hostile), and its ID and version must be the entry's. Only then is it installed, as an import is, and the preview starts.
-Pictures are kept in the catalogue's cache only when their SHA-256 matches the index. Text from the index is capped in
-length and shown as plain text.
+Pictures are kept in the catalogue's cache only when their SHA-256 matches the index and their header says they are a
+still WebP no larger than 4096 pixels a side (read from the header, before anything decodes them). Text from the index
+is capped in length and shown as plain text.
+
+The origin is fixed in the build (`CatalogueRules.Origin`). Because redirects are refused, moving the catalogue's site
+to another address (a custom domain on the Pages site, which makes the old address answer with a redirect) takes Browse
+themes offline for every Scarlett already installed: the index address has to change in a Scarlett release that is out
+before any such move.
+
+**While it downloads.** The toast says the theme is downloading and how far it is, in steps of ten percent. B stops the
+download and nothing is installed. Once the unpacking has begun it finishes (it can't be half done), the theme is
+installed, and the preview starts only if the theme's page is still open. Choosing Install or Update while another is
+still going says so. Nothing in Browse reads a file, hashes or parses on the UI thread: the saved index, the pictures'
+cache and the downloads are all handled away from it (`ThemeCatalogue`).
 
 **Updates.** An update is offered only for an installed copy that came from the catalogue (its file's hash is one the
 index lists for that ID, now or earlier): an **Update to X** row on the theme's page, "Update to X available" under its
 row in the list, a notice once per version ("Midnight 2.0.0 is available in Settings → Appearance", while update messages
-are on) and the dot on Settings. Nothing updates by itself. Updating the theme in use builds the shell again in the new
-version; Go back to version still returns to the one before. A theme from the catalogue says "From the Scarlett catalogue"
+are on) and the dot on Settings. Nothing updates by itself. A theme from the catalogue says "From the Scarlett catalogue"
 in place of "Publisher not verified".
+
+Updating the theme in use is a change of what is on screen, so it goes the way Apply does: the shell is built again in
+the new version and the Keep theme prompt asks, with its countdown. The new version is installed *on trial*
+(`ThemeStore.Install` with `onTrial`, noted as `trial` in the store's index) only once the shell can be built again and
+just before it is, so when it can't be built now (a game starting, the menu over a game) nothing is installed and the
+toast says why. Keep makes it the theme's version for good. Go back, the countdown reaching 0, Reset theme, or Scarlett
+closing before an answer make the version before current again (`ThemeStore.GoBack`, `Select` and `BeginStart` roll a
+trial back), so a version the player never kept can't take over at the next start. The version not kept stays on the
+device as the theme's other version, and the update is offered again.
 
 **Blocks.** The index can block a theme by ID or by file hash, as broken, malicious or withdrawn. A broken or malicious
 one isn't listed, can't be imported by hand (the import page says "Blocked by the Scarlett catalogue" and has no Install
-row), and when installed its page says so, with **Reset theme** under it while it is in use, and its row in the list says
+row; a hand import asks the catalogue for its index first when none was fetched lately, waiting four seconds at most,
+and goes on with what the device holds when the catalogue is out of reach), and when installed its page says so, with **Reset theme** under it while it is in use, and its row in the list says
 it is blocked. A notice says it once when the theme in use is blocked, whatever the update messages. Scarlett never
 switches the theme by itself. A withdrawn theme is only said to be "No longer in the catalogue".
 
 **Privacy.** Requests carry no identifier of the device or the player (a plain "Scarlett" user agent, no cookies) and
 nothing about what is installed. The catalogue is asked when Browse themes is opened (at most every six hours unless the
-player asks again) and, in the background beside the update check, only while an imported theme is installed: a device
-with only the official themes never contacts it unless the player opens Browse themes.
+player asks again), when a theme file is imported by hand (the same public index, by the same six-hour rule; nothing
+about the file is sent), and, in the background beside the update check, only while an imported theme is installed: a
+device with only the official themes never contacts it unless the player opens Browse themes or imports a theme.
 
 **For development.** Debug builds only: a file named `dev-catalogue` in LocalState holding `offline` makes every request
 fail; holding the full path of a folder, it serves the catalogue from there (`<folder>\v1\index.json` for the index, and

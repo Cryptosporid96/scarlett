@@ -80,6 +80,39 @@ namespace Scarlett.Tests
             Assert.Equal(tryAgain, CataloguePage.OffersTryAgain(source, loading));
         }
 
+        // ── What a theme changes, in words ───────────────────────────────────
+
+        [Theory]
+        [InlineData(0, 0, 32, "Values")]                    // tokens only
+        [InlineData(2, 0, 5, "Screens,Values")]
+        [InlineData(1, 3, 0, "Screens,Templates")]
+        [InlineData(1, 1, 1, "Screens,Templates,Values")]
+        [InlineData(0, 4, 0, "Templates")]
+        [InlineData(0, 0, 0, "")]                           // nothing to say: the row isn't shown
+        public void AThemesChangesAreNamedWithoutCountsOrZeroes(int screens, int templates, int values, string expected)
+        {
+            var parts = CataloguePage.ChangedParts(new CatalogueChanges(screens, templates, values));
+            Assert.Equal(expected, string.Join(",", parts));
+        }
+
+        // ── A download's progress ────────────────────────────────────────────
+
+        [Theory]
+        [InlineData(0, 1000, 0)]
+        [InlineData(99, 1000, 0)]
+        [InlineData(100, 1000, 10)]
+        [InlineData(999, 1000, 90)]
+        [InlineData(1000, 1000, 100)]
+        [InlineData(5000, 1000, 100)] // more than listed never reads past 100
+        [InlineData(500, 0, 0)]       // a size that makes no sense
+        [InlineData(500, -1, 0)]
+        [InlineData(-5, 1000, 0)]
+        [InlineData(8L * 1024 * 1024, 8L * 1024 * 1024, 100)]
+        public void ADownloadsProgressIsSaidInStepsOfTen(long bytes, long size, int step)
+        {
+            Assert.Equal(step, CataloguePage.ProgressStep(bytes, size));
+        }
+
         // ── A catalogue theme's page ─────────────────────────────────────────
 
         [Theory]

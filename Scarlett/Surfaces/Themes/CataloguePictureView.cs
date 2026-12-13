@@ -6,6 +6,7 @@ using Scarlett.Extensions;
 using Scarlett.Services;
 using Scarlett.Theming;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces.Themes
@@ -14,14 +15,15 @@ namespace Scarlett.Surfaces.Themes
     /// A screenshot from the catalogue for Settings' preview pane (a catalogue theme's page): rounded like the other
     /// previews, collapsed until the picture is there and for good when it can't be fetched or decoded. It never blocks:
     /// the picture is fetched (or read from the cache) away from the UI thread and set on it, and a page closed meanwhile
-    /// only leaves an element nothing shows.
+    /// stops the fetch and leaves an element nothing shows.
     /// </summary>
     internal static class CataloguePictureView
     {
         /// <summary>The width a screenshot is decoded at: about the preview pane's width on a large screen.</summary>
         private const int DecodeWidth = 960;
 
-        public static FrameworkElement Of(CataloguePicture picture)
+        /// <param name="closing">Cancelled when the page the picture is for closes.</param>
+        public static FrameworkElement Of(CataloguePicture picture, CancellationToken closing)
         {
             var image = new Image { Stretch = Stretch.Uniform };
             var frame = new Border
@@ -32,15 +34,15 @@ namespace Scarlett.Surfaces.Themes
                 HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Top,
             };
-            _ = LoadAsync(frame, image, picture);
+            _ = LoadAsync(frame, image, picture, closing);
             return frame;
         }
 
-        private static async Task LoadAsync(Border frame, Image image, CataloguePicture picture)
+        private static async Task LoadAsync(Border frame, Image image, CataloguePicture picture, CancellationToken closing)
         {
             // Called on the UI thread: the await comes back to it.
-            string? path = await ActiveCatalogue.Service.PictureAsync(picture, thumb: false);
-            if (path == null || !Uri.TryCreate(path, UriKind.Absolute, out var uri)) return;
+            string? path = await ActiveCatalogue.Service.PictureAsync(picture, thumb: false, closing);
+            if (closing.IsCancellationRequested || path == null || !Uri.TryCreate(path, UriKind.Absolute, out var uri)) return;
             try
             {
                 var bitmap = new BitmapImage { DecodePixelWidth = Math.Min(DecodeWidth, Math.Max(1, picture.Width)) };

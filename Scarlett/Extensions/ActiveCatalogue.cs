@@ -75,7 +75,8 @@ namespace Scarlett.Extensions
             }
         }
 
-        public async Task<byte[]?> GetAsync(string url, long maxBytes, CancellationToken token)
+        /// <summary>The file standing in for the address, or null. Progress is reported once, with the file's whole length.</summary>
+        public async Task<byte[]?> GetAsync(string url, long maxBytes, CancellationToken token, IProgress<long>? progress = null)
         {
             if (_folder == null || !CatalogueRules.AllowedUrl(url)) return null;
             string relative = url[CatalogueRules.Origin.Length..];
@@ -91,7 +92,10 @@ namespace Scarlett.Extensions
             {
                 var info = new FileInfo(path);
                 if (!info.Exists || info.Length > maxBytes) return null;
-                return await File.ReadAllBytesAsync(path, token).ConfigureAwait(false);
+                byte[] bytes = await File.ReadAllBytesAsync(path, token).ConfigureAwait(false);
+                if (bytes.LongLength > maxBytes) return null;
+                progress?.Report(bytes.LongLength);
+                return bytes;
             }
             catch (OperationCanceledException) { return null; }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }

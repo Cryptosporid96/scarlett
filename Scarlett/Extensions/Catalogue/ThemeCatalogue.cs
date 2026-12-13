@@ -13,8 +13,12 @@ namespace Scarlett.Extensions
     /// <summary>How Scarlett reaches the catalogue. The app's is <see cref="HttpCatalogueTransport"/>; tests and the dev switch give others.</summary>
     internal interface ICatalogueTransport
     {
-        /// <summary>The body, or null for anything else: no answer in time, not 200, a redirect, more than <paramref name="maxBytes"/>.</summary>
-        Task<byte[]?> GetAsync(string url, long maxBytes, CancellationToken token);
+        /// <summary>
+        /// The body, or null for anything else: no answer in time, not 200, a redirect, more than <paramref name="maxBytes"/>.
+        /// <paramref name="progress"/>, when given, gets the number of body bytes read so far each time a block is read
+        /// (not throttled), on whatever thread read it.
+        /// </summary>
+        Task<byte[]?> GetAsync(string url, long maxBytes, CancellationToken token, IProgress<long>? progress = null);
     }
 
     /// <summary>Where a snapshot's index came from: fetched in this run, the copy saved by an earlier fetch, or nothing at all.</summary>
@@ -23,8 +27,8 @@ namespace Scarlett.Extensions
     /// <summary>The index held now, where it came from and when it was last fetched (null when it never was).</summary>
     internal sealed record CatalogueSnapshot(CatalogueIndex Index, CatalogueSource Source, DateTimeOffset? Fetched);
 
-    /// <summary>How a theme's download ended: the bytes, no answer, or bytes that aren't the file the entry lists.</summary>
-    internal enum DownloadResult { Done, Unreachable, NotAsListed }
+    /// <summary>How a theme's download ended: the bytes, no answer, bytes that aren't the file the entry lists, or stopped by the caller.</summary>
+    internal enum DownloadResult { Done, Unreachable, NotAsListed, Cancelled }
 
     /// <summary>A theme's download: how it ended and, when Done, the file's bytes (checked against the entry).</summary>
     internal sealed record CatalogueDownload(DownloadResult Result, byte[]? Bytes);
@@ -33,9 +37,11 @@ namespace Scarlett.Extensions
     /// The theme catalogue on this device. Under its folder: <c>index.json</c>, the last index taken, as the bytes were
     /// fetched; <c>fetched.txt</c>, when it was fetched, so a restart doesn't ask again within <see cref="RefreshEvery"/>;
     /// and <c>pictures\&lt;sha256&gt;.webp</c>, the pictures shown, each named by its hash and checked against it. Every
-    /// file is written to a temporary file and moved into place, so a crash never leaves half a file. No member throws
-    /// for trouble with the disk or the network: it logs one line and gives the "nothing" answer. No XAML or WinRT:
-    /// linked into the tests.
+    /// file is written to a temporary file and moved into place, so a crash never leaves half a file. Nothing here reads
+    /// a file, hashes or parses on the caller's thread: <see cref="Current"/> only gives what is held in memory, and every
+    /// asynchronous member does all its work on the thread pool, so the UI thread is never held up by the disk. No member
+    /// throws for trouble with the disk or the network: it logs one line and gives the "nothing" answer. No XAML or
+    /// WinRT: linked into the tests.
     /// </summary>
     internal sealed class ThemeCatalogue
     {
@@ -57,6 +63,8 @@ namespace Scarlett.Extensions
 
         private readonly object _gate = new();
         private CatalogueSnapshot? _current;
+        // The one read of the saved copy, started by the first LoadAsync.
+        private Task<CatalogueSnapshot>? _loading;
 
         // One fetch of the index at a time; the failure hold is read and written only while holding it.
         private readonly SemaphoreSlim _fetching = new(1, 1);
@@ -66,6 +74,8 @@ namespace Scarlett.Extensions
         private readonly ConcurrentDictionary<string, SemaphoreSlim> _pictureLocks = new(StringComparer.Ordinal);
         // Pictures whose cached file was checked against its hash in this run.
         private readonly ConcurrentDictionary<string, bool> _checked = new(StringComparer.Ordinal);
+        // Pictures whose listed bytes Scarlett won't show (CatalogueRules.IsUsablePicture), so they aren't fetched again in this run.
+        private readonly ConcurrentDictionary<string, bool> _refused = new(StringComparer.Ordinal);
 
         public ThemeCatalogue(string folder, ICatalogueTransport transport, Func<DateTimeOffset>? now = null)
         {
@@ -77,14 +87,17 @@ namespace Scarlett.Extensions
         /// <summary>A newer index was saved. Raised on the thread the fetch finished on (not the UI thread).</summary>
         public event Action? Changed;
 
-        /// <summary>What is held now: the saved copy, read from disk on first use. Never throws; with nothing saved, Empty / None.</summary>
+        /// <summary>
+        /// What is held in memory now. Never touches the disk and never throws: until the saved copy has been read
+        /// (<see cref="LoadAsync"/>, which <see cref="GetAsync"/> also does first) it is Empty / None.
+        /// </summary>
         public CatalogueSnapshot Current
         {
             get
             {
                 lock (_gate)
                 {
-                    return _current ??= ReadSaved();
+                    return _current ?? Nothing;
                 }
             }
         }
@@ -94,14 +107,50 @@ namespace Scarlett.Extensions
         // ── The index ────────────────────────────────────────────────────────
 
         /// <summary>
-        /// The index. With <paramref name="refresh"/> false the catalogue is asked only when nothing was fetched in the
-        /// last <see cref="RefreshEvery"/> and no attempt failed in the last <see cref="FailureHold"/>. A fetched index
+        /// Reads the saved copy on the thread pool, once: every call gets the same task, so calls at the same time read it
+        /// once. Once it completes, <see cref="Current"/> gives the saved copy, or Empty / None when nothing usable is
+        /// saved (missing, damaged or too large). An index fetched in the meantime is kept over the saved one. Never throws.
+        /// </summary>
+        public Task<CatalogueSnapshot> LoadAsync()
+        {
+            lock (_gate)
+            {
+                return _loading ??= Task.Run(Load);
+            }
+        }
+
+        private CatalogueSnapshot Load()
+        {
+            CatalogueSnapshot saved;
+            try
+            {
+                saved = ReadSaved();
+            }
+            catch (Exception e)
+            {
+                DebugLogger.Log($"{Tag} the saved index can't be read: {e.GetType().Name}");
+                saved = Nothing;
+            }
+            lock (_gate)
+            {
+                return _current ??= saved;
+            }
+        }
+
+        /// <summary>
+        /// The index, worked out on the thread pool once the saved copy is read (<see cref="LoadAsync"/>). With
+        /// <paramref name="refresh"/> false the catalogue is asked only when nothing was fetched in the last
+        /// <see cref="RefreshEvery"/> and no attempt failed in the last <see cref="FailureHold"/>. A fetched index
         /// replaces the saved one only when it parses and its sequence isn't lower; then pictures no entry names any more
         /// are deleted, and <see cref="Changed"/> is raised when the sequence went up. When the fetch fails, or the token
         /// is cancelled, the copy held is returned (Saved), or Empty / None. Never throws.
         /// </summary>
-        public async Task<CatalogueSnapshot> GetAsync(bool refresh, CancellationToken token = default)
+        public Task<CatalogueSnapshot> GetAsync(bool refresh, CancellationToken token = default) =>
+            Task.Run(() => GetCoreAsync(refresh, token));
+
+        private async Task<CatalogueSnapshot> GetCoreAsync(bool refresh, CancellationToken token)
         {
+            await LoadAsync().ConfigureAwait(false);
             try
             {
                 await _fetching.WaitAsync(token).ConfigureAwait(false);
@@ -261,11 +310,19 @@ namespace Scarlett.Extensions
         // ── Themes ───────────────────────────────────────────────────────────
 
         /// <summary>
-        /// The theme file, checked against the entry's size and SHA-256. Nothing is written to disk. An entry whose address
-        /// or size the rules don't allow is refused without asking the network. Never throws.
+        /// The theme file, checked against the entry's size and SHA-256, all on the thread pool. Nothing is written to
+        /// disk. An entry whose address or size the rules don't allow is refused without asking the network. A cancelled
+        /// token gives Cancelled whenever it is seen, even once the bytes are in. <paramref name="progress"/>, when given,
+        /// gets the bytes read so far as the transport reads them, on the thread that read them (a
+        /// <see cref="Progress{T}"/> made on the UI thread brings them back there). Never throws.
         /// </summary>
-        public async Task<CatalogueDownload> DownloadAsync(CatalogueEntry entry, CancellationToken token = default)
+        public Task<CatalogueDownload> DownloadAsync(CatalogueEntry entry, CancellationToken token = default, IProgress<long>? progress = null) =>
+            Task.Run(() => DownloadCoreAsync(entry, token, progress));
+
+        private async Task<CatalogueDownload> DownloadCoreAsync(CatalogueEntry entry, CancellationToken token, IProgress<long>? progress)
         {
+            var cancelled = new CatalogueDownload(DownloadResult.Cancelled, null);
+            if (token.IsCancellationRequested) return cancelled;
             if (!CatalogueRules.AllowedUrl(entry.File.Url) || entry.File.Size < 1 || entry.File.Size > CatalogueRules.MaxThemeBytes)
             {
                 DebugLogger.Log($"{Tag} {entry.Id} {entry.Version} refused: its file isn't one the catalogue may list");
@@ -274,23 +331,26 @@ namespace Scarlett.Extensions
             byte[]? bytes;
             try
             {
-                bytes = await _transport.GetAsync(entry.File.Url, entry.File.Size, token).ConfigureAwait(false);
+                bytes = await _transport.GetAsync(entry.File.Url, entry.File.Size, token, progress).ConfigureAwait(false);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
-                return new CatalogueDownload(DownloadResult.Unreachable, null);
+                return cancelled;
             }
             catch (Exception e)
             {
                 DebugLogger.Log($"{Tag} {entry.Id} {entry.Version} download failed: {e.GetType().Name}");
                 return new CatalogueDownload(DownloadResult.Unreachable, null);
             }
-            if (token.IsCancellationRequested || bytes == null)
+            if (token.IsCancellationRequested) return cancelled;
+            if (bytes == null)
             {
-                if (bytes == null && !token.IsCancellationRequested) DebugLogger.Log($"{Tag} {entry.Id} {entry.Version} couldn't be downloaded");
+                DebugLogger.Log($"{Tag} {entry.Id} {entry.Version} couldn't be downloaded");
                 return new CatalogueDownload(DownloadResult.Unreachable, null);
             }
-            if (!CatalogueRules.IsListedFile(entry, bytes))
+            bool listed = CatalogueRules.IsListedFile(entry, bytes);
+            if (token.IsCancellationRequested) return cancelled;
+            if (!listed)
             {
                 DebugLogger.Log($"{Tag} {entry.Id} {entry.Version} refused: the download isn't the file the index lists");
                 return new CatalogueDownload(DownloadResult.NotAsListed, null);
@@ -301,15 +361,23 @@ namespace Scarlett.Extensions
         // ── Pictures ─────────────────────────────────────────────────────────
 
         /// <summary>
-        /// The full path of the picture's file in the cache, fetched first when it isn't there, or null. A cached file is
-        /// checked against its hash the first time this run uses it, and fetched again when it doesn't match. A fetched
-        /// file is kept only when its SHA-256 matches. Calls for different pictures run together; calls for one picture
-        /// wait for each other, so it is fetched once. Never throws.
+        /// The full path of the picture's file in the cache, fetched first when it isn't there, or null; all of it, the
+        /// look at the cache and the hash check included, on the thread pool. A cached file is checked against its hash
+        /// and <see cref="CatalogueRules.IsUsablePicture"/> the first time this run uses it: fetched again when the hash
+        /// doesn't match, deleted and refused when the picture isn't usable. A fetched file is kept only when its SHA-256
+        /// matches and the picture is usable, so nothing too large is ever handed to a decoder; a picture refused as not
+        /// usable isn't asked for again in this run. A cancelled token gives null, at any step, and nothing is written
+        /// after it is seen. Calls for different pictures run together; calls for one picture wait for each other, so it
+        /// is fetched once. Never throws.
         /// </summary>
-        public async Task<string?> PictureAsync(CataloguePicture picture, bool thumb, CancellationToken token = default)
+        public Task<string?> PictureAsync(CataloguePicture picture, bool thumb, CancellationToken token = default) =>
+            Task.Run(() => PictureCoreAsync(picture, thumb, token));
+
+        private async Task<string?> PictureCoreAsync(CataloguePicture picture, bool thumb, CancellationToken token)
         {
             string? hash = CatalogueIndex.NormalHash(picture.Sha256);
-            if (hash == null || !CatalogueRules.AllowedUrl(picture.Url)) return null;
+            if (hash == null || !CatalogueRules.AllowedUrl(picture.Url) || token.IsCancellationRequested) return null;
+            if (_refused.ContainsKey(hash)) return null;
             long max = thumb ? CatalogueRules.MaxThumbBytes : CatalogueRules.MaxScreenshotBytes;
             string path = Path.Combine(PicturesPath, hash + PictureExtension);
 
@@ -324,7 +392,9 @@ namespace Scarlett.Extensions
             }
             try
             {
-                if (IsCached(path, hash)) return path;
+                if (token.IsCancellationRequested || _refused.ContainsKey(hash)) return null;
+                if (IsCached(path, hash)) return token.IsCancellationRequested ? null : path;
+                if (token.IsCancellationRequested || _refused.ContainsKey(hash)) return null;
 
                 byte[]? bytes;
                 try
@@ -346,6 +416,13 @@ namespace Scarlett.Extensions
                     DebugLogger.Log($"{Tag} a picture didn't match its hash; not kept");
                     return null;
                 }
+                if (!CatalogueRules.IsUsablePicture(bytes))
+                {
+                    _refused[hash] = true;
+                    DebugLogger.Log($"{Tag} a picture isn't a still WebP of at most {CatalogueRules.MaxPictureSide} px a side; not kept");
+                    return null;
+                }
+                if (token.IsCancellationRequested) return null;
                 try
                 {
                     Directory.CreateDirectory(PicturesPath);
@@ -365,7 +442,8 @@ namespace Scarlett.Extensions
             }
         }
 
-        // Whether the picture's file is in the cache and whole; a damaged one is deleted so it is fetched again.
+        // Whether the picture's file is in the cache, whole and usable. A damaged one is deleted so it is fetched again; a
+        // whole one that isn't usable is deleted and refused for the rest of the run.
         private bool IsCached(string path, string hash)
         {
             try
@@ -373,10 +451,18 @@ namespace Scarlett.Extensions
                 var info = new FileInfo(path);
                 if (!info.Exists) return false;
                 if (_checked.ContainsKey(hash)) return true;
-                if (info.Length <= CatalogueRules.MaxScreenshotBytes && CatalogueRules.Sha256Hex(File.ReadAllBytes(path)) == hash)
+                byte[]? bytes = info.Length <= CatalogueRules.MaxScreenshotBytes ? File.ReadAllBytes(path) : null;
+                if (bytes != null && CatalogueRules.Sha256Hex(bytes) == hash)
                 {
-                    _checked[hash] = true;
-                    return true;
+                    if (CatalogueRules.IsUsablePicture(bytes))
+                    {
+                        _checked[hash] = true;
+                        return true;
+                    }
+                    _refused[hash] = true;
+                    DebugLogger.Log($"{Tag} a cached picture isn't a still WebP of at most {CatalogueRules.MaxPictureSide} px a side; deleted");
+                    PackageFolders.TryDeleteFile(path, Tag);
+                    return false;
                 }
                 DebugLogger.Log($"{Tag} a cached picture didn't match its hash; fetching it again");
                 PackageFolders.TryDeleteFile(path, Tag);

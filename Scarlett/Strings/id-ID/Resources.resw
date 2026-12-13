@@ -9280,6 +9280,26 @@
     <value>{0} diperbarui ke {1}</value>
     <comment>ExtensionsSettingsRows.Browse.cs — notification; {0} is the theme's name, {1} the version</comment>
   </data>
+  <data name="Downloading01Percent" xml:space="preserve">
+    <value>Mengunduh {0} · {1}%</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — notification while a theme downloads; {0} is the theme's name, {1} how much has arrived, in percent</comment>
+  </data>
+  <data name="ThemeStillInstalling" xml:space="preserve">
+    <value>Tema lain masih dipasang</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — notification when Install or Update is chosen while another theme is still downloading or installing</comment>
+  </data>
+  <data name="ThemeChangesScreens" xml:space="preserve">
+    <value>Layar</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — a catalogue theme's page, the Changes row: it lays out screens of its own; the parts that apply are joined with " · "</comment>
+  </data>
+  <data name="ThemeChangesTemplates" xml:space="preserve">
+    <value>Templat</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — a catalogue theme's page, the Changes row: it has templates of its own; the parts that apply are joined with " · "</comment>
+  </data>
+  <data name="ThemeChangesValues" xml:space="preserve">
+    <value>Warna dan ukuran</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — a catalogue theme's page, the Changes row: it sets colors, sizes and other values; the parts that apply are joined with " · "</comment>
+  </data>
   <data name="UpdateTo0Available" xml:space="preserve">
     <value>Pembaruan ke {0} tersedia</value>
     <comment>ExtensionsSettingsRows.cs — the line under a theme in the Themes list; {0} is the version</comment>

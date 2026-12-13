@@ -9,8 +9,8 @@ namespace Scarlett.Extensions
 
     /// <summary>
     /// The catalogue's rules, free of the disk and the network: which addresses Scarlett fetches from, what Browse lists,
-    /// how an entry stands against the installed themes, which update is offered, which block covers a file, and whether
-    /// downloaded bytes and a checked archive are the entry's.
+    /// how an entry stands against the installed themes, which update is offered, which block covers a file, whether
+    /// downloaded bytes and a checked archive are the entry's, and which pictures Scarlett shows.
     /// </summary>
     internal static class CatalogueRules
     {
@@ -144,6 +144,58 @@ namespace Scarlett.Extensions
             for (int i = 0; i < 3; i++)
                 if (required[i] != have[i]) return required[i] > have[i];
             return false;
+        }
+
+        /// <summary>The longest side, in pixels, a catalogue picture may have.</summary>
+        public const int MaxPictureSide = 4096;
+
+        /// <summary>
+        /// The pixel size a WebP file's header gives, read without decoding anything, or null when the bytes don't start
+        /// with a well-formed header: a RIFF container of type WEBP whose first chunk is "VP8 " (lossy: after the 3-byte
+        /// frame tag, the start code 9D 01 2A, then 14-bit width and height), "VP8L" (lossless: the signature byte 2F, then
+        /// width - 1 and height - 1 in 14 bits each) or "VP8X" (extended: a flags byte and 3 reserved bytes, then the
+        /// canvas's width - 1 and height - 1 in 24 bits each). Every number is little-endian.
+        /// </summary>
+        public static (int Width, int Height)? WebPSize(ReadOnlySpan<byte> file)
+        {
+            const int Data = 20;   // RIFF, size, WEBP, then the first chunk's FourCC and size.
+            if (file.Length < Data + 5 || !file[..4].SequenceEqual("RIFF"u8) || !file.Slice(8, 4).SequenceEqual("WEBP"u8)) return null;
+            var chunk = file.Slice(12, 4);
+            if (chunk.SequenceEqual("VP8 "u8))
+            {
+                if (file.Length < Data + 10 || file[Data + 3] != 0x9D || file[Data + 4] != 0x01 || file[Data + 5] != 0x2A) return null;
+                int width = (file[Data + 6] | file[Data + 7] << 8) & 0x3FFF;
+                int height = (file[Data + 8] | file[Data + 9] << 8) & 0x3FFF;
+                return width == 0 || height == 0 ? null : (width, height);
+            }
+            if (chunk.SequenceEqual("VP8L"u8))
+            {
+                if (file[Data] != 0x2F) return null;
+                uint bits = (uint)(file[Data + 1] | file[Data + 2] << 8 | file[Data + 3] << 16 | file[Data + 4] << 24);
+                return ((int)(bits & 0x3FFF) + 1, (int)((bits >> 14) & 0x3FFF) + 1);
+            }
+            if (chunk.SequenceEqual("VP8X"u8))
+            {
+                if (file.Length < Data + 10) return null;
+                int width = (file[Data + 4] | file[Data + 5] << 8 | file[Data + 6] << 16) + 1;
+                int height = (file[Data + 7] | file[Data + 8] << 8 | file[Data + 9] << 16) + 1;
+                return (width, height);
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Whether Scarlett shows a catalogue picture: a WebP (<see cref="WebPSize"/>) whose width and height are each 1 to
+        /// <see cref="MaxPictureSide"/>, and, for an extended one, without the animation flag. The catalogue lists stills:
+        /// an animated picture in a grid of tiles would cost frames, and a huge one would cost memory and time to decode.
+        /// </summary>
+        public static bool IsUsablePicture(ReadOnlySpan<byte> file)
+        {
+            if (WebPSize(file) is not { } size) return false;
+            var (width, height) = size;
+            if (width is < 1 or > MaxPictureSide || height is < 1 or > MaxPictureSide) return false;
+            const byte Animated = 0x02;
+            return !file.Slice(12, 4).SequenceEqual("VP8X"u8) || (file[20] & Animated) == 0;
         }
 
         /// <summary>The SHA-256 of some bytes in lower-case hex, as the theme store writes it.</summary>

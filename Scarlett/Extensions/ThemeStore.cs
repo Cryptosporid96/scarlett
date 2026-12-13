@@ -147,6 +147,15 @@ namespace Scarlett.Extensions
             get { lock (_gate) return Resolve(_index.Pending); }
         }
 
+        /// <summary>
+        /// The imported theme whose current version is on trial, if any: an update of the theme in use, installed for the
+        /// Keep theme prompt and not kept yet. Unless it is kept, the version before it is made current again.
+        /// </summary>
+        public string? TrialId
+        {
+            get { lock (_gate) return _index.Trial is { } id && _index.Themes.ContainsKey(id) ? id : null; }
+        }
+
         /// <summary>The ID when it is a theme that can be selected (official or installed, never a development one), or null.</summary>
         private string? Resolve(string? id) =>
             id != null && (OfficialThemes.IsOfficial(id) || _index.Themes.ContainsKey(id)) ? id : null;
@@ -189,9 +198,12 @@ namespace Scarlett.Extensions
         /// <summary>
         /// Installs a checked archive: a new theme, or another version of an installed one, which becomes current with the
         /// one it replaces kept as the previous version (the version before that is deleted). The player has been asked
-        /// first when <see cref="ImportPlan.Kind"/> is <see cref="ImportKind.OtherVersion"/>.
+        /// first when <see cref="ImportPlan.Kind"/> is <see cref="ImportKind.OtherVersion"/>. With
+        /// <paramref name="onTrial"/>, another version of an installed theme (an update of the theme in use, for the Keep
+        /// theme prompt) is noted as on trial in the same write that makes it current (<see cref="TrialId"/>); a new theme
+        /// has nothing to go back to and is never on trial. Without it, a trial of this theme ends with this version kept.
         /// </summary>
-        public StoreResult Install(ImportPlan plan)
+        public StoreResult Install(ImportPlan plan, bool onTrial = false)
         {
             if (plan.Kind == ImportKind.SameArchive) return StoreResult.AlreadyInstalled;
             if (!plan.CanInstall) return StoreResult.Refused;
@@ -208,7 +220,7 @@ namespace Scarlett.Extensions
 
                 // The archive is the version kept before this one: going back to it needs nothing unpacked.
                 if (installed?.Previous is { } kept && kept.Hash == files.Hash)
-                    return Commit(_index.With(installed with { Current = kept with { Imported = now }, Previous = installed.Current }))
+                    return Commit(WithTrial(_index, id, onTrial, wasInstalled: true).With(installed with { Current = kept with { Imported = now }, Previous = installed.Current }))
                         ? StoreResult.Done : StoreResult.Failed;
 
                 string folder = PackageFolders.VersionFolder(version, files.Hash);
@@ -248,20 +260,49 @@ namespace Scarlett.Extensions
                 }
 
                 var updated = new InstalledTheme(id, name, new InstalledVersion(folder, version, files.Hash, now), installed?.Current);
-                if (!Commit(_index.With(updated)))
+                if (!Commit(WithTrial(_index, id, onTrial, installed != null).With(updated)))
                 {
                     DeleteFolder(target);
                     return StoreResult.Failed;
                 }
                 if (installed?.Previous is { } dropped) DeleteFolder(Path.Combine(themeFolder, dropped.Folder));
-                DebugLogger.Log($"[Themes] {id} {version} installed");
+                DebugLogger.Log($"[Themes] {id} {version} installed{(onTrial && installed != null ? " on trial" : "")}");
                 return StoreResult.Done;
             }
         }
 
+        /// <summary>
+        /// The index with the trial an install of <paramref name="id"/> leaves: this theme on trial when asked for and
+        /// there is a version to go back to (another theme's trial, which only a prompt that is up could hold, ends as not
+        /// kept first); otherwise a trial of this theme ends with the new version kept, and any other trial is left as it is.
+        /// </summary>
+        private static ThemeIndex WithTrial(ThemeIndex index, string id, bool onTrial, bool wasInstalled)
+        {
+            if (onTrial && wasInstalled)
+                return (index.Trial != null && index.Trial != id ? NotKept(index) : index) with { Trial = id };
+            return index.Trial == id ? index with { Trial = null } : index;
+        }
+
+        /// <summary>
+        /// The index with its trial ended as not kept: the theme on trial has the version before it made current again,
+        /// and the trial version kept as the previous one (as <see cref="RollBack"/> does). A trial that can't be rolled
+        /// back is only dropped. The index as it is when there is no trial.
+        /// </summary>
+        private static ThemeIndex NotKept(ThemeIndex index)
+        {
+            if (index.Trial is not { } id) return index;
+            var next = index with { Trial = null };
+            return next.Themes.TryGetValue(id, out var theme) && theme.Previous != null
+                ? next.With(theme with { Current = theme.Previous, Previous = theme.Current })
+                : next;
+        }
+
         // ── Roll back and remove ─────────────────────────────────────────────
 
-        /// <summary>Makes the kept previous version of a theme current again; the current one is kept as the previous.</summary>
+        /// <summary>
+        /// Makes the kept previous version of a theme current again; the current one is kept as the previous. A trial of
+        /// the theme ends with it.
+        /// </summary>
         public StoreResult RollBack(string id)
         {
             if (OfficialThemes.IsOfficial(id)) return StoreResult.Official;
@@ -269,13 +310,14 @@ namespace Scarlett.Extensions
             {
                 if (!_index.Themes.TryGetValue(id, out var theme)) return StoreResult.NotInstalled;
                 if (theme.Previous == null) return StoreResult.NothingToRollBack;
-                return Commit(_index.With(theme with { Current = theme.Previous, Previous = theme.Current })) ? StoreResult.Done : StoreResult.Failed;
+                var next = _index.Trial == id ? _index with { Trial = null } : _index;
+                return Commit(next.With(theme with { Current = theme.Previous, Previous = theme.Current })) ? StoreResult.Done : StoreResult.Failed;
             }
         }
 
         /// <summary>
         /// Removes an imported theme and its folders. When it is the theme in use, the selection goes to Scarlett Default
-        /// in the same write (the page applies Scarlett Default first).
+        /// in the same write (the page applies Scarlett Default first); a pending entry or a trial naming it goes too.
         /// </summary>
         public StoreResult Remove(string id)
         {
@@ -287,6 +329,7 @@ namespace Scarlett.Extensions
                 if (next.Selected == id) next = next with { Selected = null };
                 if (next.Previous == id) next = next with { Previous = null };
                 if (next.Pending == id) next = next with { Pending = null };
+                if (next.Trial == id) next = next with { Trial = null };
                 if (!Commit(next)) return StoreResult.Failed;
                 DeleteFolder(ThemeFolder(id));
                 DebugLogger.Log($"[Themes] {id} removed");
@@ -296,14 +339,17 @@ namespace Scarlett.Extensions
 
         // ── Selection ────────────────────────────────────────────────────────
 
-        /// <summary>Selects a theme at once (Reset theme, safe mode), the one before it kept as the previous selection.</summary>
+        /// <summary>
+        /// Selects a theme at once (Reset theme, safe mode), the one before it kept as the previous selection. A pending
+        /// entry is dropped, and a trial ends as not kept (the version before it is current again), in the same write.
+        /// </summary>
         public StoreResult Select(string id)
         {
             lock (_gate)
             {
                 if (Resolve(id) == null) return StoreResult.NotInstalled;
                 string current = Resolve(_index.Selected) ?? ThemeLoader.DefaultId;
-                var next = _index with { Selected = id, Previous = current == id ? _index.Previous : current, Pending = null };
+                var next = NotKept(_index) with { Selected = id, Previous = current == id ? _index.Previous : current, Pending = null };
                 return Commit(next) ? StoreResult.Done : StoreResult.Failed;
             }
         }
@@ -318,25 +364,28 @@ namespace Scarlett.Extensions
             }
         }
 
-        /// <summary>The player kept the pending theme: it becomes the selection.</summary>
+        /// <summary>The player kept the pending theme: it becomes the selection, and a version on trial stays current.</summary>
         public StoreResult Keep()
         {
             lock (_gate)
             {
                 if (Resolve(_index.Pending) is not { } pending) return StoreResult.NothingPending;
                 string current = Resolve(_index.Selected) ?? ThemeLoader.DefaultId;
-                var next = _index with { Selected = pending, Previous = current == pending ? _index.Previous : current, Pending = null };
+                var next = _index with { Selected = pending, Previous = current == pending ? _index.Previous : current, Pending = null, Trial = null };
                 return Commit(next) ? StoreResult.Done : StoreResult.Failed;
             }
         }
 
-        /// <summary>The player went back, or the prompt ran out: the pending theme is dropped.</summary>
+        /// <summary>
+        /// The player went back, the prompt ran out, or the trial couldn't go on: the pending theme is dropped and a trial
+        /// ends as not kept (the version before it is current again), in one write.
+        /// </summary>
         public StoreResult GoBack()
         {
             lock (_gate)
             {
-                if (_index.Pending == null) return StoreResult.NothingPending;
-                return Commit(_index with { Pending = null }) ? StoreResult.Done : StoreResult.Failed;
+                if (_index.Pending == null && _index.Trial == null) return StoreResult.NothingPending;
+                return Commit(NotKept(_index) with { Pending = null }) ? StoreResult.Done : StoreResult.Failed;
             }
         }
 
@@ -373,7 +422,8 @@ namespace Scarlett.Extensions
 
         /// <summary>
         /// Decides the theme for this start and notes it in the start marker, which <see cref="ShellInteractive"/>
-        /// clears. A pending selection the player never kept is dropped, so the start uses the committed one. When the
+        /// clears. A pending selection the player never kept is dropped, so the start uses the committed one, and a version
+        /// on trial the player never kept gives way to the version before it. When the
         /// marker shows the selected theme's last <see cref="MaxUnfinishedStarts"/> starts all ended before the shell was
         /// up, this start uses the previous selection, or Scarlett Default, and selects it; the plan names the theme it
         /// fell back from so the player can be told. The start counts against the theme until
@@ -383,7 +433,12 @@ namespace Scarlett.Extensions
         {
             lock (_gate)
             {
-                if (_index.Pending != null) Commit(_index with { Pending = null });
+                if (_index.Pending != null || _index.Trial != null)
+                {
+                    var notKept = _index.Trial is { } trial && _index.Themes.TryGetValue(trial, out var onTrial) && onTrial.Previous != null ? onTrial : null;
+                    if (Commit(NotKept(_index) with { Pending = null }) && notKept != null)
+                        DebugLogger.Log($"[Themes] {notKept.Id} was updated but never kept; back to {notKept.Previous!.Version}");
+                }
                 string selected = Resolve(_index.Selected) ?? ThemeLoader.DefaultId;
                 var (markedTheme, starts) = ReadMarker();
                 if (markedTheme == selected && starts >= MaxUnfinishedStarts && selected != ThemeLoader.DefaultId)

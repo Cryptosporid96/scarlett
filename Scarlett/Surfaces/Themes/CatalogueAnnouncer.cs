@@ -24,6 +24,9 @@ namespace Scarlett.Surfaces.Themes
         /// <param name="counted">Called once <see cref="UpdatesWaiting"/> has been counted again (the dot follows).</param>
         public static async Task AnnounceAsync(Action<string, NoticeKind> toast, Action counted)
         {
+            // The saved copy is read into memory now, away from this thread, so Browse themes and the Themes rows have it
+            // without waiting (no request is made for it).
+            _ = ActiveCatalogue.Service.LoadAsync();
             if (_running || !CatalogueNotices.ChecksInBackground(ActiveTheme.Store.Index)) return;
             _running = true;
             try

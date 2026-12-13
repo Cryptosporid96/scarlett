@@ -55,7 +55,8 @@ namespace Scarlett
                 DebugLogger.Log($"[Theme] preview held back: {gate}");
                 ShellPageControl.ShowPreviewToast(L10n.Get("NotWhilePreviewing"), NoticeKind.Info);
             };
-            ThemeChange.Proposer = ProposeTheme;
+            ThemeChange.Proposer = id => ProposeTheme(id);
+            ThemeChange.UpdateProposer = (id, install) => ProposeTheme(id, install);
             ThemeChange.ApplyPreview = ApplyPreview;
             ThemeChange.LeavePreview = () => LeavePreview(timedOut: false);
             ThemeChange.Abandon = AbandonThemeTrial;
@@ -196,7 +197,14 @@ namespace Scarlett
         /// it?". Nothing is selected until Keep, so Scarlett ending meanwhile starts with the theme selected before. Null
         /// when it began, or why it couldn't (nothing written then).
         /// </summary>
-        private string? ProposeTheme(string themeId)
+        /// <param name="beforeBuild">
+        /// An update of the theme in use (<see cref="ThemeChange.ProposeUpdate"/>): runs once the shell can be built again
+        /// and before anything is checked or written, installing the new version on trial; null, or why it couldn't (then
+        /// nothing else happens). From then on, a way out before the prompt asks (the new version can't be used, the
+        /// pending entry isn't written, the rebuild can't start) makes the version before it current again
+        /// (<see cref="ThemeStore.GoBack"/>), as Go back and the countdown do.
+        /// </param>
+        private string? ProposeTheme(string themeId, Func<string?>? beforeBuild = null)
         {
             if (!_trial.CanPropose) return ShellPage.BlockText(ShellRebuildBlock.Rebuilding);
             var block = CanRebuildShell();
@@ -205,10 +213,20 @@ namespace Scarlett
                 DebugLogger.Log($"[Theme] {themeId} not applied now: {block}");
                 return ShellPage.BlockText(block);
             }
-            var (next, why) = CheckTheme(themeId);
-            if (next == null) return why;
+            if (beforeBuild?.Invoke() is { } notInstalled) return notInstalled;
 
-            if (ActiveTheme.Store.Propose(themeId) != StoreResult.Done) return L10n.Get("ThemeNotApplied");
+            var (next, why) = CheckTheme(themeId);
+            if (next == null)
+            {
+                if (beforeBuild != null) EndThemeUpdate(themeId);
+                return why;
+            }
+
+            if (ActiveTheme.Store.Propose(themeId) != StoreResult.Done)
+            {
+                if (beforeBuild != null) EndThemeUpdate(themeId);
+                return L10n.Get("ThemeNotApplied");
+            }
             ActiveTheme.SetStartAside();
             var before = ActiveTheme.Start;
             _trial.Proposing(themeId, ActiveTheme.NameOf(themeId), before);
@@ -229,6 +247,13 @@ namespace Scarlett
             return ShellPage.BlockText(block);
         }
 
+        /// <summary>An update of the theme in use was installed on trial but the prompt won't ask: the version before it is current again.</summary>
+        private static void EndThemeUpdate(string themeId)
+        {
+            var result = ActiveTheme.Store.GoBack();
+            DebugLogger.Log($"[Theme] the update of {themeId} not applied; back to the version before it: {result}");
+        }
+
         /// <summary>The prompt up, the cursor on Keep, the countdown started.</summary>
         private void ShowKeepPrompt()
         {
@@ -236,11 +261,15 @@ namespace Scarlett
             StartThemeClock();
         }
 
-        /// <summary>Keep: the theme pending becomes the selection, and a short toast says so. A failed write goes back.</summary>
+        /// <summary>
+        /// Keep: the theme pending becomes the selection, and a short toast says so (for an update of the theme in use,
+        /// that it was updated, and to which version). A failed write goes back.
+        /// </summary>
         private void KeepTheme()
         {
             if (_trial.Stage != TrialStage.Asking) return;
             string id = _trial.AskingId!, name = _trial.AskingName;
+            string? updatedTo = ActiveTheme.Store.TrialId == id ? VersionOf(id) : null;
             var result = ActiveTheme.Store.Keep();
             DebugLogger.Log($"[Theme] {id} kept: {result}");
             if (result != StoreResult.Done)
@@ -251,9 +280,14 @@ namespace Scarlett
             }
             _trial.Kept();
             ShellPageControl.CloseKeepPrompt();
-            ShellPageControl.ShowPreviewToast(L10n.Format("ThemeKept0", name), NoticeKind.Info);
+            ShellPageControl.ShowPreviewToast(
+                updatedTo != null ? L10n.Format("ThemeUpdatedTo01", name, updatedTo) : L10n.Format("ThemeKept0", name), NoticeKind.Info);
             ShellPageControl.RefreshThemeSettings();
         }
+
+        /// <summary>The version of an imported theme that is current in the store, or null.</summary>
+        private static string? VersionOf(string themeId) =>
+            ActiveTheme.Store.Index.Themes.TryGetValue(themeId, out var theme) ? theme.Current.Version : null;
 
         /// <summary>
         /// Go back (the button, B, Esc) or the countdown at 0: the pending entry dropped, the theme drawn before built
@@ -272,8 +306,11 @@ namespace Scarlett
             string id = _trial.AskingId!;
             var exit = _trial.GoBack(timedOut)!;
             ShellPageControl.CloseKeepPrompt();
+            bool update = ActiveTheme.Store.TrialId == id;
             var result = exit.DropPending ? ActiveTheme.Store.GoBack() : StoreResult.Done;
             string previousName = ActiveTheme.NameOf(exit.Draw.ThemeId);
+            // An update not kept goes back to the same theme: the toast names the version it is at again.
+            if (update && VersionOf(exit.Draw.ThemeId) is { } version) previousName += " " + version;
             DebugLogger.Log($"[Theme] {id} not kept{(timedOut ? " (the countdown ran out)" : "")}: {result}; back to {exit.Draw.ThemeId}");
             RebuildShell(exit.Draw.ThemeId, new ThemeTrial(exit.Draw, exit.Draw, RebuildPurpose.WayBack,
                 Land: state => exit.Land ?? state,
@@ -282,9 +319,10 @@ namespace Scarlett
         }
 
         /// <summary>
-        /// The recovery panel's Reset theme selected Scarlett Default (which drops a pending entry) and builds the shell in
-        /// it: a preview or a prompt still up ends here, building nothing itself. A rebuild of a trial that failed ends it the
-        /// same way, and drops its pending entry.
+        /// The recovery panel's Reset theme selected Scarlett Default (which drops a pending entry and ends a version's
+        /// trial) and builds the shell in it: a preview or a prompt still up ends here, building nothing itself. A rebuild of
+        /// a trial that failed ends it the same way, drops its pending entry, and makes the version before one on trial
+        /// current again.
         /// </summary>
         private void AbandonThemeTrial()
         {
@@ -293,7 +331,7 @@ namespace Scarlett
             ThemePreview.End();
             try
             {
-                if (ActiveTheme.Store.PendingId != null) ActiveTheme.Store.GoBack();
+                if (ActiveTheme.Store.PendingId != null || ActiveTheme.Store.TrialId != null) ActiveTheme.Store.GoBack();
             }
             catch (Exception e)
             {

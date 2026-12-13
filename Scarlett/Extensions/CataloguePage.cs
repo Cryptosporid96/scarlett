@@ -4,6 +4,9 @@ using System.Collections.Generic;
 namespace Scarlett.Extensions
 {
     /// <summary>The one short mark at the right of a Browse tile's caption.</summary>
+    /// <summary>A part of Scarlett a theme changes: screens it lays out, templates of its own, colours and sizes it sets.</summary>
+    internal enum ChangedPart { Screens, Templates, Values }
+
     internal enum TileMark { None, Installed, Update, NeedsNewer }
 
     /// <summary>What the Browse grid says in place of tiles: nothing (there are tiles), loading, nothing listed, or the catalogue out of reach.</summary>
@@ -63,6 +66,26 @@ namespace Scarlett.Extensions
 
         /// <summary>The separator between parts of one line, as a theme's byline in the Themes list has it.</summary>
         public const string Separator = " · ";
+
+        /// <summary>
+        /// What a theme changes, as the parts its page names in words (no counts, and nothing for a part it leaves
+        /// alone), in the order screens, templates, values. Empty when the index says it changes nothing.
+        /// </summary>
+        public static IReadOnlyList<ChangedPart> ChangedParts(CatalogueChanges changes)
+        {
+            var parts = new List<ChangedPart>(3);
+            if (changes.Screens > 0) parts.Add(ChangedPart.Screens);
+            if (changes.Templates > 0) parts.Add(ChangedPart.Templates);
+            if (changes.Values > 0) parts.Add(ChangedPart.Values);
+            return parts;
+        }
+
+        /// <summary>
+        /// How far a download is, in percent rounded down to a ten (0 to 100): what the toast says, so it changes ten
+        /// times at most however many blocks arrive. A size that makes no sense gives 0.
+        /// </summary>
+        public static int ProgressStep(long bytes, long size) =>
+            size <= 0 || bytes <= 0 ? 0 : (int)Math.Min(10, bytes * 10 / size) * 10;
 
         /// <summary>Whether an entry is marked as a sample, as the website marks it: on its tile and as a fact on its page.</summary>
         public static bool ShowsSample(CatalogueEntry entry) => entry.Sample;

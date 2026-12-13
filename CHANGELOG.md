@@ -13,7 +13,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   preview, which downloads the theme, checks it against the catalogue's size and SHA-256 and then as a hand-imported
   file is checked, installs it and goes straight into its preview. A theme installed from the catalogue says "From the
   Scarlett catalogue", gets an Update row when a newer version is listed, and is mentioned once in a notice; nothing
-  updates by itself. A theme the catalogue blocks as broken or harmful isn't listed, can't be imported by hand, and
+  updates by itself. Updating the theme in use asks to keep it, as Apply does, and goes back to the version before
+  unless it is kept. B stops a download. A theme the catalogue blocks as broken or harmful isn't listed, can't be imported by hand, and
   says so on its page, with Reset theme there while it is in use. Requests carry nothing that identifies the device or
   the player, and the catalogue is asked in the background only while an imported theme is installed. Until the first
   theme is published there, the catalogue's two sample themes are listed, each marked Sample. Not yet tried on a device.

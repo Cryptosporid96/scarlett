@@ -257,7 +257,7 @@ namespace Scarlett.Surfaces
                 rows.Add(new()
                 {
                     Label = L10n.Format("UpdateTo0", update.Version), Glyph = GlyphUpdate, PreviewDetail = update.Description,
-                    Invoke = () => UpdateFromCatalogue(update, () =>
+                    Invoke = () => UpdateFromCatalogue(update, new PageLife(page), () =>
                     {
                         if (EntryOf(entry.Id) is { } changed) FillThemePage(page, changed);
                     }),
@@ -459,6 +459,8 @@ namespace Scarlett.Surfaces
             _busy = true;
             Host.ShowToast(L10n.Get("CheckingTheTheme"), NoticeKind.Working);
             ImportPlan? plan = null;
+            // Asked for while the archive is read, so the wait is one, not two.
+            var blocks = BlocksForImportAsync();
             try
             {
                 plan = await Task.Run(() =>
@@ -466,6 +468,7 @@ namespace Scarlett.Surfaces
                     using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
                     return Store.Check(stream);
                 });
+                await blocks;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -484,7 +487,30 @@ namespace Scarlett.Surfaces
             DebugLogger.Log($"[Themes] {Path.GetFileName(path)} checked: {ThemePage.OutcomeOf(plan)}, {plan.Check.Problems.Count} problems");
             // Settings closed while the file was read: nothing to show it in.
             if (Settings.Active == null) return;
-            OpenImportPage(plan, Path.GetFileName(path), browser);
+            OpenImportPage(plan, Path.GetFileName(path), browser, blocks.Result);
+        }
+
+        /// <summary>The longest a hand import waits for the catalogue's blocks.</summary>
+        private static readonly TimeSpan ImportBlocksWait = TimeSpan.FromSeconds(4);
+
+        /// <summary>
+        /// The catalogue's index for judging a hand import: what is held, after asking the catalogue when nothing was
+        /// fetched lately (ThemeCatalogue.GetAsync, not forced), so a device that never opened Browse themes still
+        /// knows the blocks. The wait is short: out of reach, or slow, the import goes on with what is held (which may
+        /// be nothing). Only the public index is asked for; nothing about the file being imported is sent. Never throws.
+        /// </summary>
+        private static async Task<CatalogueIndex> BlocksForImportAsync()
+        {
+            using var limit = new System.Threading.CancellationTokenSource(ImportBlocksWait);
+            try
+            {
+                return (await ActiveCatalogue.Service.GetAsync(refresh: false, limit.Token)).Index;
+            }
+            catch (Exception e)
+            {
+                DebugLogger.Log($"[Themes] the catalogue's blocks couldn't be asked for: {e.Message}");
+                return ActiveCatalogue.Service.Current.Index;
+            }
         }
 
         /// <summary>
@@ -492,12 +518,12 @@ namespace Scarlett.Surfaces
         /// same, another or an older version), what it changes, Install when it can be installed, and its problems (the
         /// first <see cref="ThemePage.MaxProblemsShown"/>, with a count of the rest).
         /// </summary>
-        private void OpenImportPage(ImportPlan plan, string fileName, PadPanel? browser)
+        private void OpenImportPage(ImportPlan plan, string fileName, PadPanel? browser, CatalogueIndex catalogue)
         {
             var outcome = ThemePage.OutcomeOf(plan);
             string name = PackageManifest.DisplayText(plan.Name) ?? fileName;
             // An archive the catalogue blocks as broken or malicious, by its ID or its file's hash, is refused.
-            var refused = CataloguePage.RefusedImport(ActiveCatalogue.Service.Current.Index, plan.Id, plan.Check.Files?.Hash);
+            var refused = CataloguePage.RefusedImport(catalogue, plan.Id, plan.Check.Files?.Hash);
             if (refused != null) DebugLogger.Log($"[Themes] {fileName} refused: blocked by the catalogue ({refused.Reason})");
             string headline = L10n.Get(refused != null ? "BlockedByCatalogue" : outcome switch
             {

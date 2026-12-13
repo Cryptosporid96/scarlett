@@ -21,38 +21,60 @@ namespace Scarlett.Extensions
     {
         private const string Tag = "[Catalogue]";
 
-        private static readonly TimeSpan Limit = TimeSpan.FromSeconds(60);
+        private static readonly TimeSpan DefaultLimit = TimeSpan.FromSeconds(60);
 
-        private static readonly HttpClient Client = CreateClient();
+        private static readonly HttpClient Shared = CreateClient(DefaultLimit);
 
-        public HttpCatalogueTransport()
+        private readonly HttpClient _client;
+        private readonly Func<string, bool> _allowed;
+        private readonly TimeSpan _limit;
+
+        /// <summary>The app's transport: the shared client, the catalogue's addresses only, 60 s a request.</summary>
+        public HttpCatalogueTransport() : this(Shared, url => CatalogueRules.AllowedUrl(url), DefaultLimit)
         {
         }
 
-        private static HttpClient CreateClient()
+        /// <summary>
+        /// For tests: its own client, made with the same handler settings as the app's, asking only the addresses
+        /// <paramref name="allowed"/> allows, with <paramref name="limit"/> for the whole request.
+        /// </summary>
+        internal HttpCatalogueTransport(Func<string, bool> allowed, TimeSpan limit) : this(CreateClient(limit), allowed, limit)
         {
-            var handler = new SocketsHttpHandler
-            {
-                AllowAutoRedirect = false,
-                UseCookies = false,
-                AutomaticDecompression = DecompressionMethods.All,
-                PooledConnectionLifetime = TimeSpan.FromMinutes(10),
-            };
-            var client = new HttpClient(handler) { Timeout = Limit };
+        }
+
+        private HttpCatalogueTransport(HttpClient client, Func<string, bool> allowed, TimeSpan limit)
+        {
+            _client = client;
+            _allowed = allowed;
+            _limit = limit;
+        }
+
+        // The one place the handler's settings are made, so a test client can't drift from the app's.
+        private static SocketsHttpHandler CreateHandler() => new()
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            AutomaticDecompression = DecompressionMethods.All,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(10),
+        };
+
+        private static HttpClient CreateClient(TimeSpan limit)
+        {
+            var client = new HttpClient(CreateHandler()) { Timeout = limit };
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Scarlett");
             return client;
         }
 
-        public async Task<byte[]?> GetAsync(string url, long maxBytes, CancellationToken token)
+        public async Task<byte[]?> GetAsync(string url, long maxBytes, CancellationToken token, IProgress<long>? progress = null)
         {
-            if (maxBytes <= 0 || !CatalogueRules.AllowedUrl(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
+            if (maxBytes <= 0 || !_allowed(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
-            limit.CancelAfter(Limit);
+            limit.CancelAfter(_limit);
             var stop = limit.Token;
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-                using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, stop).ConfigureAwait(false);
+                using var response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, stop).ConfigureAwait(false);
                 if (response.StatusCode != HttpStatusCode.OK)
                 {
                     DebugLogger.Log($"{Tag} {uri.AbsolutePath}: {(int)response.StatusCode}");
@@ -75,6 +97,7 @@ namespace Scarlett.Extensions
                         return null;
                     }
                     kept.Write(buffer, 0, read);
+                    progress?.Report(kept.Length);
                 }
                 return kept.ToArray();
             }
