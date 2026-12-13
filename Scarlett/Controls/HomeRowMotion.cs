@@ -125,6 +125,15 @@ namespace Scarlett.Controls
             wide.StartAnimation("Opacity", _fade);
         }
 
+        /// <summary>The glow follows the same compositor-sized tile, extending past its bounds by its own spread.</summary>
+        internal void DrawGlow(Part part, CardGlow glow)
+        {
+            string spread = (CardGlow.Spread * 2).ToString(CultureInfo.InvariantCulture);
+            var size = Expression("Vector2(" + WholeWidth + " + " + spread + ", " + WholeHeight + " + " + spread + ")");
+            size.SetReferenceParameter("me", part.Set);
+            glow.FollowSize(size);
+        }
+
         /// <summary>
         /// A tile whose content XAML lays out and which keeps its proportions as it grows (a cartridge): XAML lays it
         /// out once, at its focused size (<see cref="Laid"/>), and the compositor scales that to the size it has. <paramref name="ring"/> fades in with the growth. <paramref name="steady"/>, if any, is a child

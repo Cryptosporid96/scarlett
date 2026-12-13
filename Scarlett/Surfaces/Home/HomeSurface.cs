@@ -115,6 +115,8 @@ namespace Scarlett.Surfaces
             /// cartridge and the library tile, which XAML sizes as they grow.
             /// </summary>
             public HomeTileArt? Art;
+            /// <summary>The art-coloured glow, enabled by default and adjustable by the active theme.</summary>
+            public CardGlow? Glow;
             /// <summary>
             /// What a game's tile shows until its art is in: the placeholder colour and the game's name. XAML sizes it,
             /// and only while it shows; null once the art covers it.
@@ -140,6 +142,7 @@ namespace Scarlett.Surfaces
         private double _scrollTarget, _rowMaxScroll;
         /// <summary>Where the row has scrolled to. The compositor eases it; this follows along.</summary>
         private HomeRowGlide _scroll;
+        private readonly RectangleGeometry _rowLabelsClip = new();
         private (double Width, double Height) _compactTile, _expandedTile;
         private Rect _ringTo, _ringRest;
         private double _ringScroll;
@@ -225,6 +228,8 @@ namespace Scarlett.Surfaces
             HeroTitle.OpacityTransition = new ScalarTransition { Duration = Motion.Fast };
             HeroA.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
             HeroB.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
+            RowLabels.Clip = _rowLabelsClip;
+            UpdateRowClip(RowHost.ActualWidth, RowHost.ActualHeight);
 
             // The friends feed outlives the page (ShellSession): the subscription goes with the page's lifetime.
             Action friendsChanged = () => { if (_host.IsShowing(this)) UpdateHeroMeta(); };
@@ -242,7 +247,7 @@ namespace Scarlett.Surfaces
             QrStripRow.EffectiveViewportChanged += (_, _) => RefitIfStripMoved();
             RowHost.SizeChanged += (_, e) =>
             {
-                RowClip.Rect = new Rect(0, 0, e.NewSize.Width, e.NewSize.Height);
+                UpdateRowClip(e.NewSize.Width, e.NewSize.Height);
                 _rowSnap = true;
                 LayoutHomeRow();
             };
@@ -599,10 +604,11 @@ namespace Scarlett.Surfaces
                 };
                 var artHost = new Canvas();
                 var root = new Canvas { Children = { plain, artHost } };
-                var tile = AddTile(root, game);
+                var tile = AddTile(root, game, Effects.HomeRowGlow > 0);
                 tile.Plain = plain;
                 _ = RevealTileNameAsync(tile, name);
                 var picture = tile.Art = new HomeTileArt(artHost, Shape.RadiusMedium);
+                if (tile.Glow is CardGlow glow) RowMotion.DrawGlow(tile.Part, glow);
                 bool restingCovers = _homeTheme.RestingArt != ArtKind.Landscape;
                 if (_homeTheme.RestingArt == ArtKind.Square)
                     _ = LoadSquareLayersAsync(game, tile, picture.AddGroup(), _homeTheme.FocusedArt == ArtKind.Square ? placeholder : null, !SettingsStore.Data.HideHomeGameLogos);
@@ -656,11 +662,18 @@ namespace Scarlett.Surfaces
             LayoutHomeRow();
         }
 
-        private HomeTile AddTile(FrameworkElement root, Game? game)
+        private HomeTile AddTile(FrameworkElement root, Game? game, bool withGlow = false)
         {
             // Taps are matched against where the row drew the tile (RowHost_Tapped): XAML doesn't know where the compositor put it.
             root.IsHitTestVisible = false;
-            var tile = new HomeTile { Root = root, Part = RowMotion.Add(root, _tiles.Count > 0 ? _tiles[^1].Part : null), Game = game };
+            var previous = _tiles.Count > 0 ? _tiles[^1].Part : null;
+            var tile = new HomeTile { Root = root, Part = RowMotion.Add(root, previous), Game = game };
+            if (withGlow && root is Canvas canvas)
+            {
+                var glow = tile.Glow = new CardGlow();
+                glow.SetIntensity(Effects.HomeRowGlow);
+                canvas.Children.Insert(0, glow.Element);
+            }
             _tiles.Add(tile);
             RowCanvas.Children.Add(root);
             return tile;
@@ -683,6 +696,7 @@ namespace Scarlett.Surfaces
             tile.Closed = true;
             foreach (var lease in tile.Leases) HomeArtSurfaces.Return(lease);
             tile.Leases.Clear();
+            tile.Glow?.SetArt(null);
             tile.Art?.Close();
         }
 
@@ -717,7 +731,11 @@ namespace Scarlett.Surfaces
         {
             var path = await ArtworkService.GetAsync(g, kind);
             if (path == null && fallback != null) path = await ArtworkService.GetAsync(g, fallback.Value);
-            if (path != null) AddLayer(tile, g, path, decodeWidth, add, opened);
+            if (path != null)
+            {
+                tile.Glow?.SetArt(path);
+                AddLayer(tile, g, path, decodeWidth, add, opened);
+            }
         }
 
         private void AddLayer(HomeTile tile, Game g, string path, int decodeWidth, Action<LoadedImageSurface> add, Action? opened)
@@ -751,6 +769,7 @@ namespace Scarlett.Surfaces
                 string? background = square ?? await ArtworkService.GetAsync(g, ArtKind.Hero) ?? await ArtworkService.GetAsync(g, ArtKind.Landscape);
                 string? logo = square == null && !fit && showLogo ? await ArtworkService.GetAsync(g, ArtKind.Logo) : null;
                 if (background == null || tile.Art is not HomeTileArt picture) return;
+                tile.Glow?.SetArt(background);
                 var placeholder = Palette.ArtPlaceholder;
                 bool whole = fit && g.Source != GameSource.Xbox;
                 // The background and its logo are decoded apart: the group stays hidden until both are in, so the art
@@ -1204,6 +1223,7 @@ namespace Scarlett.Surfaces
 
         private void LayoutHomeRow()
         {
+            UpdateRowClip(RowHost.ActualWidth, RowHost.ActualHeight);
             double viewport = RowViewport;
             if (!_homePresenting || _tiles.Count == 0 || viewport <= 0) return;
             _compactTile = TileSize(focused: false, viewport);
@@ -1218,6 +1238,11 @@ namespace Scarlett.Surfaces
                 var tile = _tiles[i];
                 tile.Compact = TileSize(tile, focused: false);
                 tile.Expanded = TileSize(tile, focused: true);
+                if (tile.Glow != null)
+                {
+                    tile.Glow.Element.Width = tile.Expanded.Width;
+                    tile.Glow.Element.Height = tile.Expanded.Height;
+                }
                 right += GapBefore(i);
                 double width = i == _model.Index && rowHasCursor ? tile.Expanded.Width : tile.Compact.Width;
                 if (i == _model.Index) { focusLeft = right; focusWidth = width; }
@@ -1230,6 +1255,13 @@ namespace Scarlett.Surfaces
             _scrollTarget = ScrollStop(_scrollTarget);
 
             MoveHomeRow(rowHasCursor);
+        }
+
+        private void UpdateRowClip(double width, double height)
+        {
+            var bounds = new Rect(0, 0, width, height);
+            _rowLabelsClip.Rect = bounds;
+            RowClip.Rect = new Rect(0, 0, width, height + (Effects.HomeRowGlow > 0 ? CardGlow.BottomBleed : 0));
         }
 
         private HomeRowMotion RowMotion => _rowMotion ??= new HomeRowMotion(RowCanvas);
@@ -1266,6 +1298,7 @@ namespace Scarlett.Surfaces
                     i == 0 ? 0 : TileGap + GapBefore(i),
                     tile.Cartridge?.Overhang(1) ?? 0, tile.Cartridge == null ? 0 : CartridgeLift);
                 double to = i == index && rowHasCursor ? 1 : 0;
+                tile.Glow?.SetFocused(to > 0);
                 if (tile.Cartridge != null) LayCartridge(tile);
                 if (snap)
                 {

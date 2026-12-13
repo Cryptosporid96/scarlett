@@ -356,6 +356,7 @@ namespace Scarlett.Tests
             Assert.Equal(TokenKind.Color, LayoutCatalog.Tokens["accent"]);
             Assert.Equal(TokenKind.Radius, LayoutCatalog.Tokens["radiusXXL"]);
             Assert.Equal(TokenKind.Duration, LayoutCatalog.Tokens["durationSlow"]);
+            Assert.Equal(TokenKind.Measure, LayoutCatalog.Tokens["homeRow.glow"]);
             Assert.Equal(TokenKind.Measure, LayoutCatalog.Tokens["homeRow.focusHeight"]);
             Assert.All(LayoutCatalog.TokenSections.Values, kind => Assert.Contains(kind, LayoutCatalog.Tokens.Values));
         }
