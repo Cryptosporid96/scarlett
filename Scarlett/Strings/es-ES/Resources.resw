@@ -2571,7 +2571,7 @@
     <value>{0} no se inició bien dos veces seguidas, así que ahora se usa {1}.</value>
   </data>
   <data name="SafeStartNotice" xml:space="preserve">
-    <value>Scarlett se reinició dos veces mientras {0} estaba en marcha, así que algunas funciones del juego están en pausa hasta que lo cierres.</value>
+    <value>Scarlett se reinició dos veces mientras {0} estaba en marcha, así que algunas funciones del juego están en pausa hasta que cierres {0}.</value>
   </data>
   <data name="ThemeCantBeUsedToast" xml:space="preserve">
     <value>{0} no se puede usar, así que por ahora se usa Scarlett Default.</value>
