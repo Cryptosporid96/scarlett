@@ -63,6 +63,8 @@ namespace Scarlett.Services.Power
         private static bool _frames;
         // The limit change the rest-of-device figure last heard of (PowerService.LimitSince).
         private static DateTime _restMoved;
+        // The way held because the chip was not at the limit asked for; cleared by the first sample after (UI thread).
+        private static bool _limitWasOff;
         // Said once each: how often the battery's draw reading changes, and that the target can't be reached.
         private static bool _drawPaceSaid, _reachSaid;
         // Since when the game has run above the target although the driver holds the cap (the rule's clock; NaN: it
@@ -323,7 +325,7 @@ namespace Scarlett.Services.Power
             // A game that has not been in front since the way came into force for it has no limit of the way's to hold:
             // Off until it has run once (the profile's own limit and plan stay), Hold afterwards.
             var (state, why) = PowerWays.Status(way, true, game != null, frozen, inFront, !Sleep.SleepCoordinator.Active, frames,
-                Run.RanFor(profile), shell);
+                Run.RanFor(profile), shell, !LimitUncertain);
             Note(game, source, profile, way, state, why);
             if (state == PowerWayState.Off)
             {
@@ -334,6 +336,13 @@ namespace Scarlett.Services.Power
             // Another game or power source starts over from the profile's limit; another way keeps the limit; a short
             // hold keeps what the rule learned (WayRun.Step).
             int chosen = Run.Step(profile, way, state, frames, profileWatts, PowerService.MinWatts, PowerService.MaxWatts, DateTime.UtcNow);
+            // The chip was not at the limit asked for: whatever the rule was judging, and what it learned from the last
+            // readings, may be about another limit. It starts over when the limit is in force again.
+            if (why == WayReason.LimitNotApplied)
+            {
+                Run.Rule.Reset();
+                _limitWasOff = true;
+            }
             _game = game;
             _source = source;
             // The trace only while a way runs and uses frame times (Battery life without them needs none: its limit is
@@ -378,6 +387,17 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
+        /// Whether the chip is not at the limit asked for right now (a Legion Go's firmware that drops limit writes after
+        /// a resume from hibernate, or the recovery from that under way). While true the ways hold, with the reason in
+        /// the log, and read nothing.
+        ///
+        /// SEAM FOR PR #250 (legion-limit-recovery), which adds PowerService.LimitUncertain: until that is in main this
+        /// is always false. When both are in one tree, the body becomes <c>PowerService.LimitUncertain</c> and nothing
+        /// else changes: everything that holds the way is already built on this.
+        /// </summary>
+        private static bool LimitUncertain => false;
+
+        /// <summary>
         /// The timer's tick (UI thread): start one sample, unless the last is still being read, the way no longer runs,
         /// or the game has just left the front (the next tick of PowerService then holds the way).
         /// </summary>
@@ -386,6 +406,12 @@ namespace Scarlett.Services.Power
             if (!Run.Active || Run.State != PowerWayState.Run)
             {
                 StopSampling();
+                return;
+            }
+            if (LimitUncertain)
+            {
+                // Found between two of PowerService's ticks: have it look now, which puts the way on hold (LimitNow).
+                PowerService.DynamicMoved();
                 return;
             }
             int front = GameSession.ForegroundProcessId;
@@ -490,11 +516,21 @@ namespace Scarlett.Services.Power
         private static void HandleSample(int generation, Reading r)
         {
             if (generation != Run.Generation || !Run.Active || Run.State != PowerWayState.Run || Run.Profile is not string profile) return;
+            // A sample read while the chip was not at the limit asked for: neither the rule nor the rest-of-device figure
+            // takes it. The next tick holds the way.
+            if (LimitUncertain) return;
             int floor = PowerService.MinWatts, max = PowerService.MaxWatts;
             bool batteryLife = Run.Way == PowerWay.BatteryLife;
             // The whole device's draw exists only on battery, where Battery life runs.
             if (_source == PowerSource.Battery)
             {
+                // The limit is in force again after a stretch where it was not: the battery's reading still has that
+                // stretch in it, so the pairs wait as they do after a write.
+                if (_limitWasOff)
+                {
+                    _limitWasOff = false;
+                    Rest.LimitMoved(r.At);
+                }
                 // A limit written or confirmed since the last sample: the pairs wait for the battery's reading to follow it.
                 if (PowerService.LimitSince is var since && since != _restMoved)
                 {

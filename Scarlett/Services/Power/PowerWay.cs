@@ -33,6 +33,11 @@ namespace Scarlett.Services.Power
         Sleep,
         ScarlettInFront,
         OtherInFront,
+        /// <summary>
+        /// The chip is not at the limit the way asked for (a Legion Go's firmware didn't take it, or a recovery is under
+        /// way): frame rates and draw read meanwhile say nothing about that limit.
+        /// </summary>
+        LimitNotApplied,
         /// <summary>The way's part of the tick failed: off until Scarlett is started again.</summary>
         Fault,
     }
@@ -107,16 +112,19 @@ namespace Scarlett.Services.Power
         /// the game (<paramref name="ran"/>: it was in front with the way in force), a game that is not in front is Off,
         /// not Hold. There is no limit of the way's to hold yet, so the profile's own limit and plan stay; once it has
         /// run, Hold keeps the limit it last chose. <paramref name="shellInFront"/> only names who is in front.
+        /// A way that would run holds while the limit it asked for is not in force (<paramref name="limitApplied"/>
+        /// false): it keeps asking for the limit it last chose and judges nothing until the chip is at it again.
         /// </summary>
         internal static (PowerWayState State, WayReason Why) Status(PowerWay way, bool control, bool gameRunning, bool frozen,
-            bool gameInFront, bool awake, bool frames, bool ran, bool shellInFront)
+            bool gameInFront, bool awake, bool frames, bool ran, bool shellInFront, bool limitApplied = true)
         {
             if (way == PowerWay.Manual) return (PowerWayState.Off, WayReason.Manual);
             if (!control) return (PowerWayState.Off, WayReason.NoControl);
             if (!gameRunning) return (PowerWayState.Off, WayReason.NoGame);
             if (frozen) return (PowerWayState.Off, WayReason.Frozen);
             if (way == PowerWay.Dynamic && !frames) return (PowerWayState.Off, WayReason.NoFrameTimes);
-            if (gameInFront && awake) return (PowerWayState.Run, WayReason.Running);
+            if (gameInFront && awake)
+                return limitApplied ? (PowerWayState.Run, WayReason.Running) : (PowerWayState.Hold, WayReason.LimitNotApplied);
             if (!ran) return (PowerWayState.Off, WayReason.NotYetInFront);
             if (!awake) return (PowerWayState.Hold, WayReason.Sleep);
             return (PowerWayState.Hold, shellInFront ? WayReason.ScarlettInFront : WayReason.OtherInFront);
@@ -146,6 +154,7 @@ namespace Scarlett.Services.Power
                 WayReason.Sleep => "going to sleep",
                 WayReason.ScarlettInFront => "Scarlett in front",
                 WayReason.OtherInFront => "another program in front",
+                WayReason.LimitNotApplied => "the limit is not applied",
                 WayReason.Fault => "it failed; off until Scarlett is started again",
                 _ => "",
             };

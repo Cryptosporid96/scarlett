@@ -213,8 +213,25 @@ namespace Scarlett.Tests
         // ── The state with its reason ───────────────────────────────────
 
         private static (PowerWayState, WayReason) Status(PowerWay way = PowerWay.Dynamic, bool control = true, bool game = true, bool frozen = false,
-            bool inFront = true, bool awake = true, bool frames = true, bool ran = true, bool shell = false) =>
-            PowerWays.Status(way, control, game, frozen, inFront, awake, frames, ran, shell);
+            bool inFront = true, bool awake = true, bool frames = true, bool ran = true, bool shell = false, bool applied = true) =>
+            PowerWays.Status(way, control, game, frozen, inFront, awake, frames, ran, shell, applied);
+
+        [Fact]
+        public void AWayHoldsWhileItsLimitIsNotApplied()
+        {
+            // The chip is not at the limit asked for: a way that would run holds, with that reason.
+            Assert.Equal((PowerWayState.Hold, WayReason.LimitNotApplied), Status(applied: false));
+            Assert.Equal((PowerWayState.Hold, WayReason.LimitNotApplied), Status(way: PowerWay.BatteryLife, frames: false, applied: false));
+            // Also for a game that has only just come to the front: the limit it starts from is asked for and held.
+            Assert.Equal((PowerWayState.Hold, WayReason.LimitNotApplied), Status(ran: false, applied: false));
+            // Every other reason for not running comes first.
+            Assert.Equal((PowerWayState.Off, WayReason.Frozen), Status(frozen: true, applied: false));
+            Assert.Equal((PowerWayState.Off, WayReason.NoFrameTimes), Status(frames: false, applied: false));
+            Assert.Equal((PowerWayState.Hold, WayReason.ScarlettInFront), Status(inFront: false, shell: true, applied: false));
+            Assert.Equal((PowerWayState.Hold, WayReason.Sleep), Status(awake: false, applied: false));
+            Assert.Equal((PowerWayState.Off, WayReason.NotYetInFront), Status(inFront: false, ran: false, applied: false));
+            Assert.Equal("hold (the limit is not applied)", PowerWays.Say(PowerWayState.Hold, WayReason.LimitNotApplied));
+        }
 
         [Fact]
         public void EveryStateHasItsReason()
