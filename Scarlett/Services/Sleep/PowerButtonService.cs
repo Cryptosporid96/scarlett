@@ -43,6 +43,8 @@ namespace Scarlett.Services.Sleep
         private static volatile int _launchedPid;
         private static int _generation;
         private static bool _running, _gaveUp;
+        // Scarlett is closing (Close): the daemon is not started again, whatever asks.
+        private static volatile bool _closed;
         private static string? _aumid, _stateFolder;
 
         /// <summary>
@@ -87,7 +89,7 @@ namespace Scarlett.Services.Sleep
         /// <summary>Start or stop to match the setting (and the device profile). Cheap when nothing changed.</summary>
         public static void Apply()
         {
-            if (_stateFolder == null) return;
+            if (_stateFolder == null || _closed) return;
             bool want = Enabled;
             if (want == _running) return;
             if (want) StartSupervisor();
@@ -122,7 +124,7 @@ namespace Scarlett.Services.Sleep
         /// </summary>
         public static bool RetryTrace(string why)
         {
-            if (_stateFolder == null || _ui == null || !_running) return false;
+            if (_stateFolder == null || _ui == null || !_running || _closed) return false;
             if (DaemonState is not (PowerButtonDaemonState.NoAccess or PowerButtonDaemonState.Failed)) return false;
             var ui = _ui;
             string folder = _stateFolder;
@@ -139,6 +141,17 @@ namespace Scarlett.Services.Sleep
                 catch (Exception ex) { PowerButtonLog.Log($"restarting the daemon failed: {ex.Message}"); }
             }) { IsBackground = true, Name = "Power button restart" }.Start();
             return true;
+        }
+
+        /// <summary>
+        /// Scarlett is closing: stop for good. Closing saves settings (Windows' left edge swipe goes back), and the
+        /// settings-changed handler from Start then asked Apply to match the setting again, which, with Enhanced sleep
+        /// on, started a new daemon half a second after this one was told to stop. Nothing starts one after this.
+        /// </summary>
+        public static void Close(string why)
+        {
+            _closed = true;
+            Stop(why);
         }
 
         /// <summary>Scarlett is closing or the feature was switched off: say bye, and put the button back if the daemon didn't.</summary>
@@ -228,6 +241,7 @@ namespace Scarlett.Services.Sleep
             int generation;
             lock (Gate)
             {
+                if (_closed) return;
                 _running = true;
                 generation = ++_generation;
             }

@@ -37,11 +37,17 @@ namespace Scarlett.Services.Power
                 double now = Clock.Elapsed.TotalSeconds;
                 if (now - _lastLook < 1) return;
                 _lastLook = now;
+                if (PowerService.ForegroundGame is not { } game) { Reset(); return; }
                 int front = GameSession.ForegroundProcessId;
                 // Scarlett in front is the in-game menu over the game (it takes the focus over a running game): what was
-                // seen holds while the player reads the tile.
-                if (front == Environment.ProcessId) return;
-                if (PowerService.ForegroundGame is not { } game) { Reset(); return; }
+                // seen holds while the player reads the tile. Of this game only: one that closed behind the menu takes
+                // its state with it (the watch starts over on another key, with no reading too).
+                if (front == Environment.ProcessId)
+                {
+                    Watch.Look(now, limit, null, game.Key);
+                    _notLimiting = Watch.NotLimiting;
+                    return;
+                }
                 if (front != _pid)
                 {
                     _pid = front;
@@ -52,7 +58,7 @@ namespace Scarlett.Services.Power
                 // Current() falls back to the busiest presenter: only the front process's own frames are the game's.
                 var f = FpsService.Current();
                 int? fps = f is { } r && string.Equals(r.App, _pidName, StringComparison.OrdinalIgnoreCase) ? r.Fps : null;
-                bool started = Watch.Look(now, limit, fps);
+                bool started = Watch.Look(now, limit, fps, game.Key);
                 _notLimiting = Watch.NotLimiting;
                 if (started && Logged.Add(game.Key + "|" + limit))
                     DebugLogger.Log($"[FrameLimit] {game.Name} presents {fps} fps under a limit of {limit}: the driver's limit does not act on it");

@@ -148,6 +148,9 @@ namespace Scarlett.Pages
 
         internal bool HomeMenuOpen => _gameMenu.HomeMenuOpen;
 
+        /// <summary>The window of the game or app Scarlett's menu is open over; none with no menu open, or over Home.</summary>
+        internal IntPtr GameMenuWindow => _gameMenu.IsOpen && !_gameMenu.HomeMenuOpen ? _gameMenu.GameWindow : IntPtr.Zero;
+
         /// <summary>The menu is open over a game (not over Home): the game's controller setup and Lossless Scaling wait.</summary>
         internal bool GameMenuOverGame => _gameMenu.OverGame;
 
