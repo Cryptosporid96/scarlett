@@ -32,7 +32,7 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// The first time the shell comes to the front: the start marker's ten seconds begin, the player hears why the
-        /// picked theme isn't drawn, and safe mode shows its page.
+        /// picked theme isn't drawn or that this is a safe start, and safe mode shows its page.
         /// </summary>
         private void OnShellStarted()
         {
@@ -47,6 +47,10 @@ namespace Scarlett.Pages
             _startFinished.Tick += (_, _) => ActiveTheme.ShellInteractive();
             _startFinished.Start();
 
+            // A safe start (Services.SafeStart) is said once, over the game it started behind, in safe mode too.
+            if (SafeStart.Active)
+                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => ShowToast(SafeStart.NoticeText()));
+
             if (ActiveTheme.SafeMode)
             {
                 ShowSafeModePage();
@@ -56,6 +60,20 @@ namespace Scarlett.Pages
             _session.Plugins.StartSoon();
             if (ActiveTheme.NotUsedAtStart is { } notUsed)
                 DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => ShowToast(NotUsedText(notUsed.Id, notUsed.Why), NoticeKind.Error));
+        }
+
+        /// <summary>
+        /// Each time the shell reads whether it is in front: the start marker hears it, so a start that began behind a
+        /// game (Scarlett started again after a crash, or by Xbox mode, while the game kept the screen) doesn't count
+        /// against the theme until Scarlett comes to the front. Only once the shell is shown (<see cref="Activate"/>):
+        /// before that the window shows nothing of the theme. No window in front at all is no answer either way: Windows
+        /// reports that for a moment while it hands Scarlett the foreground, and a start in front must keep counting.
+        /// </summary>
+        private void NoteStartInFront()
+        {
+            if (!_shellActive) return;
+            if (LauncherIsActive) ActiveTheme.ShellInFront(true);
+            else if (LaunchMonitor.Foreground != IntPtr.Zero) ActiveTheme.ShellInFront(false);
         }
 
         /// <summary>What the toast says about a picked theme this start doesn't draw.</summary>

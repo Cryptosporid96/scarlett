@@ -3,6 +3,8 @@ using Scarlett.Models;
 using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
 using System;
+using System.Diagnostics;
+using System.Threading.Tasks;
 
 namespace Scarlett.Services
 {
@@ -19,7 +21,13 @@ namespace Scarlett.Services
     /// game's own values for them. The other settings are each one for the whole device, so this writes them at the
     /// change of game, through the same calls the menus use, and keeps the normal ones in the settings until they are put
     /// back (also after Scarlett closed in between). What this device can't read or set is skipped and logged; a game
-    /// switch is never held up by it. The rules are GamePresetRules'. UI thread throughout.
+    /// switch is never held up by it. The rules are GamePresetRules'.
+    ///
+    /// Which preset should be in force is decided on the UI thread; reading what the device has and writing the switch
+    /// happen on one worker of their own (<see cref="Work"/>), one switch after another, the newest asked for winning
+    /// (PresetWriteQueue). The writes go through the display driver, the graphics driver and Windows' power plans, and
+    /// any of them can take seconds: on the UI thread they held up the game being brought forward at a resume, and the
+    /// buttons with it. Everything else here is on the UI thread.
     /// </summary>
     internal static class GamePresets
     {
@@ -27,6 +35,8 @@ namespace Scarlett.Services
         public static event Action? Changed;
 
         private static DispatcherQueue? _ui;
+        // What PowerService.Start passed on a safe start, for the start once the hold is lifted (StartHeld).
+        private static DispatcherQueue? _heldUi;
         // Until Scarlett has had time to find the games that run, a preset left in force when it last closed stays: the
         // game may still be running, and putting the normal display mode back only to change it again would flicker.
         private static bool _ready;
@@ -37,6 +47,9 @@ namespace Scarlett.Services
         public static void Start(DispatcherQueue ui)
         {
             if (_ui != null) return;
+            // A safe start (SafeStart): presets aren't followed until the hold is lifted; the device keeps the settings it has.
+            if (SafeStart.Active) { _heldUi = ui; return; }
+            _heldUi = null;
             _ui = ui;
             Migrate();
             PowerService.Changed += Soon;
@@ -46,6 +59,16 @@ namespace Scarlett.Services
             _settle.IsRepeating = false;
             _settle.Tick += (_, _) => { _ready = true; Update(); };
             _settle.Start();
+        }
+
+        /// <summary>
+        /// A safe start was lifted (SafeStart; UI thread): the start it held runs now, as PowerService.Start would have run
+        /// it. Nothing when it wasn't held (PowerService hadn't started yet, or it already runs). As at start, a preset left
+        /// in force stays until the settle has passed; no game is in front by then (SafeStart lifts only then).
+        /// </summary>
+        public static void StartHeld()
+        {
+            if (_heldUi is { } ui) Start(ui);
         }
 
         // ── What a game has ─────────────────────────────────────────────
@@ -95,7 +118,7 @@ namespace Scarlett.Services
         /// </summary>
         public static string? SetOn(Game g, bool on)
         {
-            if (!PowerService.Supported) return null;
+            if (!PowerService.Supported || SafeStart.Active) return null;
             if (on == IsOn(g)) return null;
             _ready = true; // the player is acting on what runs now
             if (on) TurnOn(g);
@@ -140,7 +163,8 @@ namespace Scarlett.Services
         public static void Keep(PresetPart parts, bool forGame = true)
         {
             var d = SettingsStore.Data;
-            if (parts == PresetPart.None || d.GamePresetApplied is not string key) return;
+            if (parts == PresetPart.None || d.GamePresetApplied is not string key || SafeStart.Active) return;
+            // Read here, on the UI thread: this follows a change the player just made in a menu, never a resume.
             var live = ReadLive();
             if (forGame)
             {
@@ -150,7 +174,8 @@ namespace Scarlett.Services
             }
             else
             {
-                d.GamePresetNormal = GamePresetRules.With(d.GamePresetNormal ?? live, parts, live);
+                // The worker keeps the normal settings too, as a switch starts and ends.
+                lock (StateGate) d.GamePresetNormal = GamePresetRules.With(d.GamePresetNormal ?? live, parts, live);
                 DebugLogger.Log($"[GamePreset] normal settings: kept {parts}");
             }
             SettingsStore.Save();
@@ -159,48 +184,160 @@ namespace Scarlett.Services
 
         // ── Putting presets in force ────────────────────────────────────
 
+        // A part, the read or a whole switch taking longer than this is logged with its time.
+        private const long SlowMs = 250;
+        // How long Scarlett's closing waits for a switch under way, and the worker for the UI thread to write the fan mode.
+        private static readonly TimeSpan ShutDownWait = TimeSpan.FromSeconds(2);
+        private static readonly TimeSpan UiWait = TimeSpan.FromSeconds(2);
+
+        /// <summary>A switch as it was asked for: the preset's values then (null for the normal settings), and the game's name for the log.</summary>
+        private sealed record Job(PresetValues? Values, string? Name);
+
+        // Gate: the queue, the worker and _stopping. StateGate: GamePresetApplied, GamePresetNormal and
+        // GamePresetUnfinished as the worker and Keep change them.
+        private static readonly object Gate = new();
+        private static readonly object StateGate = new();
+        private static PresetWriteQueue<Job>? _queue; // made at the first switch asked for, from what the settings say
+        private static Task _worker = Task.CompletedTask;
+        private static volatile bool _stopping;
+
         private static void Soon()
         {
-            if (_ui == null || _updateQueued) return;
+            if (_ui == null || _updateQueued || _stopping) return;
             _updateQueued = true;
             if (!_ui.TryEnqueue(() => { _updateQueued = false; Update(); })) _updateQueued = false;
         }
 
         /// <summary>
         /// The preset that should be in force now, put in force if it isn't: the running game's while its preset is on and
-        /// Scarlett controls performance, or none (the normal settings). Only what differs from what the device has is written.
+        /// Scarlett controls performance, or none (the normal settings). Decided here, on the UI thread, and handed to the
+        /// worker, which reads what the device has and writes only what differs (<see cref="Switch"/>). Asking for what
+        /// is already in force, or on its way, does nothing.
         /// </summary>
         private static void Update()
         {
+            if (_stopping) return;
             var d = SettingsStore.Data;
             var game = PowerService.ForegroundGame;
             string? want = GamePresetRules.Wanted(PowerService.Supported && PowerService.ScarlettControl, game?.Key, game == null ? null : PresetOf(game));
-            string? applied = d.GamePresetApplied;
-            if (want == applied) return;
             if (want == null && !_ready) return;
+            // The preset's values as they are now: the worker doesn't read the presets, which the UI thread changes.
+            var values = want != null && d.GamePresets.TryGetValue(want, out var p) ? p.Values.Copy() : null;
+            var job = new Job(values, game?.Name ?? want);
+            lock (Gate)
+            {
+                if (_stopping || !Queue().Request(want, job)) return;
+                _worker = Task.Run(Work);
+            }
+        }
+
+        /// <summary>The queue, made the first time from the settings: under <see cref="Gate"/>.</summary>
+        private static PresetWriteQueue<Job> Queue()
+        {
+            if (_queue != null) return _queue;
+            var d = SettingsStore.Data;
+            if (d.GamePresetUnfinished)
+                DebugLogger.Log($"[GamePreset] the last switch ({(d.GamePresetApplied != null ? d.GamePresetApplied + "'s preset" : "normal settings back")}) didn't finish before Scarlett closed: it is written once more");
+            return _queue = new PresetWriteQueue<Job>(d.GamePresetApplied, known: !d.GamePresetUnfinished);
+        }
+
+        /// <summary>
+        /// The worker: the newest switch asked for, one after another, until none waits. Menus showing what applies hear
+        /// of each one finished on the UI thread (<see cref="Changed"/>).
+        /// </summary>
+        private static void Work()
+        {
+            while (true)
+            {
+                string? want;
+                Job job;
+                lock (Gate)
+                {
+                    if (_stopping) _queue!.Drop();
+                    if (!_queue!.TakeNext(out want, out var next)) return;
+                    job = next!; // every request carries one
+                }
+                var run = Stopwatch.StartNew();
+                try { Switch(want, job); }
+                catch (Exception ex) { DebugLogger.Log($"[GamePreset] switching settings failed: {ex.Message}"); }
+                if (run.ElapsedMilliseconds > SlowMs)
+                    DebugLogger.Log($"[GamePreset] switching to {(want != null ? (job.Name ?? want) + "'s preset" : "the normal settings")} took {run.ElapsedMilliseconds} ms");
+                if (!_stopping) _ui?.TryEnqueue(() => Changed?.Invoke());
+            }
+        }
+
+        /// <summary>
+        /// One switch, on the worker: <paramref name="want"/>'s preset (<paramref name="job"/>'s values) in force, or the
+        /// normal settings back (null).
+        ///
+        /// What the settings say is in force stays honest if Scarlett is closed or ended in the middle: before the first
+        /// write, the target and the normal settings are saved with <see cref="ScarlettSettingsData.GamePresetUnfinished"/>
+        /// set, and only after the last one is it cleared (and, back to normal, the kept normal settings dropped). The next
+        /// start that finds it set doesn't take the target as done: it writes it once more (PresetWriteQueue, not known),
+        /// from the normal settings kept, which survive either way. If that one is cut short too, the start after tries
+        /// once again; within one run a switch is never retried.
+        /// </summary>
+        private static void Switch(string? want, Job job)
+        {
+            var d = SettingsStore.Data;
+            var read = Stopwatch.StartNew();
+            var live = ReadLive();
+            if (read.ElapsedMilliseconds > SlowMs) DebugLogger.Log($"[GamePreset] reading the settings in use took {read.ElapsedMilliseconds} ms");
+            PresetValues target;
+            lock (StateGate)
+            {
+                var normal = GamePresetRules.Normal(d.GamePresetApplied, d.GamePresetNormal, live, d.GamePresetUnfinished);
+                target = GamePresetRules.Target(job.Values, normal);
+                d.GamePresetApplied = want;
+                d.GamePresetNormal = normal.Copy(); // kept while the normal settings are written back too, until they are
+                d.GamePresetUnfinished = true;
+            }
+            SettingsStore.Save();
+            DebugLogger.Log(want != null
+                ? $"[GamePreset] {job.Name ?? want}'s preset in force ({GamePresetRules.Describe(target)})"
+                : $"[GamePreset] normal settings back ({GamePresetRules.Describe(target)})");
+            Write(GamePresetRules.Changes(target, live));
+            lock (StateGate)
+            {
+                d.GamePresetUnfinished = false;
+                if (want == null) d.GamePresetNormal = null;
+            }
+            SettingsStore.Save();
+        }
+
+        /// <summary>
+        /// Scarlett is closing (MainWindow.ShutDown, UI thread). Nothing is put back here: the normal settings stay saved
+        /// while a preset is in force, and the next start puts them back once no game of it is running (after the settle).
+        /// So no new switch starts, one waiting is dropped, and one under way is waited for up to
+        /// <see cref="ShutDownWait"/>, so it isn't cut short by the exit; if it still is, the next start writes it again.
+        /// </summary>
+        internal static void ShutDown()
+        {
+            Task running;
+            bool dropped;
+            lock (Gate)
+            {
+                if (_stopping) return;
+                _stopping = true;
+                dropped = _queue?.Drop() == true;
+                running = _worker;
+            }
+            _settle?.Stop();
+            if (dropped) DebugLogger.Log("[GamePreset] Scarlett is closing: a switch of settings not started yet is dropped");
+            if (running.IsCompleted) return;
             try
             {
-                var live = ReadLive();
-                var normal = GamePresetRules.Normal(applied, d.GamePresetNormal, live);
-                var preset = want != null && d.GamePresets.TryGetValue(want, out var p) ? p.Values : null;
-                var target = GamePresetRules.Target(preset, normal);
-                d.GamePresetApplied = want;
-                d.GamePresetNormal = want != null ? normal.Copy() : null;
-                SettingsStore.Save();
-                DebugLogger.Log(want != null
-                    ? $"[GamePreset] {game?.Name ?? want}'s preset in force ({GamePresetRules.Describe(target)})"
-                    : $"[GamePreset] normal settings back ({GamePresetRules.Describe(target)})");
-                Write(GamePresetRules.Changes(target, live));
+                if (!running.Wait(ShutDownWait))
+                    DebugLogger.Log("[GamePreset] a switch of settings is still being written as Scarlett closes; the next start writes it again");
             }
-            catch (Exception ex) { DebugLogger.Log($"[GamePreset] switching settings failed: {ex.Message}"); }
-            Changed?.Invoke();
+            catch (Exception ex) { DebugLogger.Log($"[GamePreset] closing: {ex.Message}"); }
         }
 
         /// <summary>The normal settings: those kept while a preset is in force, otherwise what the device has.</summary>
         private static PresetValues NormalNow()
         {
             var d = SettingsStore.Data;
-            return d.GamePresetApplied != null && d.GamePresetNormal != null ? d.GamePresetNormal.Copy() : ReadLive();
+            return (d.GamePresetApplied != null || d.GamePresetUnfinished) && d.GamePresetNormal is { } kept ? kept.Copy() : ReadLive();
         }
 
         /// <summary>
@@ -239,19 +376,22 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Writes <paramref name="changes"/> (GamePresetRules.Changes: only what differs) the way the menus do. Each part on
-        /// its own: one the device refuses is logged and the rest still go.
+        /// Writes <paramref name="changes"/> (GamePresetRules.Changes: only what differs) the way the menus do, on the
+        /// worker. Each part on its own: one the device refuses is logged and the rest still go; one that takes long is
+        /// logged with its time. The fan mode is the UI thread's (<see cref="OnUi"/>).
         /// </summary>
         private static void Write(PresetValues changes)
         {
             if (GamePresetRules.IsEmpty(changes)) return;
             void Part(string what, Func<string?> write)
             {
+                var sw = Stopwatch.StartNew();
                 try
                 {
                     if (write() is { } error) DebugLogger.Log($"[GamePreset] {what} not changed: {error}");
                 }
                 catch (Exception ex) { DebugLogger.Log($"[GamePreset] {what} not changed: {ex.Message}"); }
+                if (sw.ElapsedMilliseconds > SlowMs) DebugLogger.Log($"[GamePreset] {what} took {sw.ElapsedMilliseconds} ms");
             }
             if ((changes.Width != null && changes.Height != null) || changes.RefreshRate != null)
                 Part("display mode", () => DeviceProfile.IsLivingRoom ? "living-room PC" : CommandCenterBridge.SetDisplayMode(changes.Width ?? 0, changes.Height ?? 0, changes.RefreshRate ?? 0));
@@ -261,7 +401,35 @@ namespace Scarlett.Services
             if (changes.CpuBoost is bool boost)
                 Part("CPU boost", () => PowerService.ScarlettControl ? CpuBoost.Set(boost) : "Scarlett doesn't control performance");
             if (changes.FanMode is string fans)
-                Part("fan mode", () => Handheld.Current.Thermal is { Available: true } thermal ? thermal.Set(fans) : "no fan modes here");
+                Part("fan mode", () => OnUi(() => Handheld.Current.Thermal is { Available: true } thermal ? thermal.Set(fans) : "no fan modes here"));
+        }
+
+        /// <summary>
+        /// Runs <paramref name="write"/> on the UI thread and waits for it up to <see cref="UiWait"/>. The fan mode is
+        /// saved there and, on an Ally, written with the power limits (PowerService.Reapply), which are the UI thread's;
+        /// both are quick. Waited for so the next switch reads the mode it left; if the UI thread is late, it still runs,
+        /// in order, after any earlier one. Not once Scarlett is closing.
+        /// </summary>
+        private static string? OnUi(Func<string?> write)
+        {
+            var ui = _ui;
+            if (ui == null || ui.HasThreadAccess) return write();
+            // Closing waits on this worker from the UI thread: asking that thread for anything now would only wait out UiWait.
+            if (_stopping) return "Scarlett is closing";
+            var done = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (!ui.TryEnqueue(() =>
+                {
+                    if (_stopping) { done.TrySetResult("Scarlett is closing"); return; }
+                    try { done.TrySetResult(write()); }
+                    catch (Exception ex) { done.TrySetException(ex); }
+                }))
+                return "Scarlett is closing";
+            if (Task.WhenAny(done.Task, Task.Delay(UiWait)).GetAwaiter().GetResult() != done.Task)
+            {
+                DebugLogger.Log($"[GamePreset] fan mode: the UI thread didn't take it within {UiWait.TotalSeconds:0} s; it is written when it does");
+                return null;
+            }
+            return done.Task.GetAwaiter().GetResult();
         }
 
         // ── Earlier versions ────────────────────────────────────────────

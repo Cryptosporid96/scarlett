@@ -53,6 +53,10 @@ namespace Scarlett
                 Environment.Exit(0);
             }
 
+            // The run marker, and whether the runs before ended uncleanly behind the same game: before anything else
+            // starts, so the services below already know whether this is a safe start (Services.SafeStart).
+            SafeStart.Begin();
+
             primary.Activated += (_, redirected) =>
             {
                 var r = Request.From(redirected);
@@ -75,6 +79,7 @@ namespace Scarlett
                 new App(openedFromLink: request.FromLink || arguments.SafeMode);
             });
 
+            SafeStart.EndRun("the app ended");
             Environment.Exit(0);
             return 0;
         }
