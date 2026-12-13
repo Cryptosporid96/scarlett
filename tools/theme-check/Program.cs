@@ -11,7 +11,8 @@ namespace Scarlett.Authoring
     /// <summary>
     /// theme-check: checks a Scarlett theme's folder or <c>.scarlett-theme</c> with the app's own loader, validator and
     /// import checks, packs a theme folder into a <c>.scarlett-theme</c>, and writes the JSON Schemas for a theme's files (docs/theme-packages.md, "The authoring
-    /// kit"). It checks and packs plugins the same way, with Scarlett's plugin import checks (docs/plugins.md). Exits 0
+    /// kit"). It checks and packs plugins the same way, with Scarlett's plugin import checks (docs/plugins.md). describe
+    /// prints a packed theme's or plugin's facts as one JSON object, for a store or a script (<see cref="Describe"/>). Exits 0
     /// when there are no errors (warnings are allowed), 1 when the theme or plugin has errors, and 2 when it couldn't do
     /// what was asked.
     /// </summary>
@@ -34,8 +35,14 @@ namespace Scarlett.Authoring
                                                         Checks the plugin, then writes it as a .scarlett-plugin
                                                         (by default <id>-<version>.scarlett-plugin in the current folder).
 
+              theme-check describe <file.scarlett-theme|file.scarlett-plugin>
+                                                        Checks a packed theme or plugin as an import does and prints
+                                                        its facts as one JSON object: whether it passes, its SHA-256 and
+                                                        size, its manifest, its files and every problem.
+
             Each problem is one line: file: $.path: error|warning: what is wrong. The exit code is 0 when there are no
-            errors, 1 when the theme or plugin has errors, and 2 when theme-check couldn't do what was asked.
+            errors, 1 when the theme or plugin has errors, and 2 when theme-check couldn't do what was asked. describe
+            prints its JSON with the exit code 0 or 1, and nothing on 2.
             """;
 
         /// <summary>
@@ -75,6 +82,9 @@ namespace Scarlett.Authoring
                 case "pack-plugin":
                     if (args.Length == 2) return PackPlugin(args[1], null);
                     if (args.Length == 4 && args[2] == "--out") return PackPlugin(args[1], args[3]);
+                    break;
+                case "describe":
+                    if (args.Length == 2) return DescribePackage(args[1]);
                     break;
                 default:
                     if (args.Length == 1 && !args[0].StartsWith('-')) return Check(args[0]);
@@ -242,6 +252,20 @@ namespace Scarlett.Authoring
             }
             Console.WriteLine($"Packed {contents.Files.Count} files into {Path.GetFullPath(output)}, which passes an import's checks (payload {reopened.Hash![..8]}).");
             return Passed;
+        }
+
+        private static int DescribePackage(string path)
+        {
+            var (described, failure) = Describe.Package(path, Official);
+            if (described == null)
+            {
+                Console.Error.WriteLine(failure);
+                return Failed;
+            }
+            // Written as bytes, so the JSON is UTF-8 without a byte-order mark whatever the console's encoding.
+            using (var stdout = Console.OpenStandardOutput())
+                stdout.Write(new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(described.Json + "\n"));
+            return described.ExitCode == Describe.Passed ? Passed : ThemeErrors;
         }
 
         private static void Report(PluginCheck check)

@@ -1,0 +1,97 @@
+/* The galleries (docs/themes/, docs/plugins/): themes and plugins from the Scarlett catalogue.
+   Loaded after make.css, whose bar, buttons, type, boxes and footer these pages use as they are. This file adds only
+   what a gallery needs: the head of a page, the row of filters, the grid of cards and one entry's page. */
+
+.store{max-width:88rem;margin-inline:auto;padding:2.6rem var(--pad) 4.5rem}
+.store .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1.4rem 2.4rem}
+.store h1{margin:.5rem 0 0;font-size:clamp(2rem,4.4vw,3rem);line-height:1.1;letter-spacing:-.02em}
+.store h1 em{font-style:normal;color:var(--accent)}
+.store .lede{max-width:40rem;margin:.9rem 0 0;color:var(--body);font-size:1.1rem}
+.store .acts{display:flex;flex-wrap:wrap;gap:.7rem}
+
+/* ---------- Search, tags, order ---------- */
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1rem;margin-top:2.2rem;padding-bottom:1.2rem;border-bottom:1px solid var(--line)}
+.tools input,.tools select{min-height:2.6rem;padding:.4rem .9rem;background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:var(--r-btn);font:inherit;font-size:.96rem}
+.tools input{flex:1 1 14rem;max-width:22rem}
+.tools input::placeholder{color:var(--dim)}
+.tools select{margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem;margin:0;padding:0;list-style:none}
+.chip{display:inline-flex;align-items:center;min-height:2rem;padding:.15rem .8rem;border-radius:99rem;border:1px solid var(--line2);background:none;color:var(--body);font:inherit;font-size:.88rem;cursor:pointer}
+.chip:hover{border-color:#ffffff70;color:#fff}
+.chip[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg);font-weight:650}
+.count{margin:1.2rem 0 0;color:var(--dim);font-size:.92rem}
+
+/* ---------- The grid ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(17.5rem,1fr));gap:1.2rem;margin:1.2rem 0 0;padding:0;list-style:none}
+.tile{display:flex;flex-direction:column;height:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;text-decoration:none}
+.tile:hover{background:var(--raised);border-color:var(--line2)}
+.tile .pic{position:relative;aspect-ratio:16/10;background:#101010;border-bottom:1px solid var(--line)}
+.tile .pic img{display:block;width:100%;height:100%;object-fit:cover}
+.tile .body{display:flex;flex-direction:column;gap:.3rem;padding:1rem 1.1rem 1.1rem;flex:1}
+.tile h2{margin:0;font-size:1.1rem;font-weight:700;line-height:1.3}
+.tile .by{margin:0;color:var(--dim);font-size:.92rem}
+.tile .what{margin:.25rem 0 0;color:var(--body);font-size:.94rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .marks{display:flex;flex-wrap:wrap;gap:.35rem;margin:auto 0 0;padding-top:.8rem}
+.mark{display:inline-block;padding:.08rem .55rem;border-radius:.35rem;background:#ffffff10;color:var(--dim);font-size:.78rem;line-height:1.5}
+.mark.sample{background:none;border:1px solid var(--warn);color:var(--warn)}
+
+/* A theme with no picture: a small drawing of a screen in its own four colours. */
+.swatch-pic{--b:#0a0a0a;--s:#1c1c1c;--a:#fff;--t:#fff;position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:9% 8% 10%;background:var(--b);overflow:hidden}
+.swatch-pic .top{display:flex;gap:4%;height:9%}
+.swatch-pic .top i{flex:0 0 13%;border-radius:.25rem;background:var(--s)}
+.swatch-pic .top i:first-child{background:var(--t)}
+.swatch-pic .row{display:flex;gap:4%;height:46%}
+.swatch-pic .row i{flex:0 0 24%;border-radius:.4rem;background:var(--s)}
+.swatch-pic .row i:first-child{outline:3px solid var(--a);outline-offset:3px}
+
+.state{margin:2.4rem 0 0;padding:2.2rem 1.4rem;border:1px dashed var(--line2);border-radius:var(--r-card);color:var(--body);text-align:center}
+.state strong{display:block;color:var(--text);font-size:1.1rem}
+.state a{color:var(--text)}
+
+/* ---------- One entry ---------- */
+.crumb{margin:0;color:var(--dim);font-size:.92rem}
+.crumb a{color:var(--dim);text-decoration:none}.crumb a:hover{color:#fff}
+.entry{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(17rem,1fr);gap:clamp(1.6rem,3.5vw,3.2rem);align-items:start;margin-top:1.4rem}
+.shots .big{position:relative;aspect-ratio:16/10;background:#101010;border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+.shots .big img{display:block;width:100%;height:100%;object-fit:contain}
+.shots .strip{display:flex;gap:.6rem;margin:.7rem 0 0;padding:0;list-style:none;overflow-x:auto;scrollbar-width:thin}
+.shots .strip button{display:block;width:6.4rem;aspect-ratio:16/10;padding:0;border:2px solid transparent;border-radius:.45rem;background:#101010;overflow:hidden;cursor:pointer;opacity:.65}
+.shots .strip button:hover{opacity:1}
+.shots .strip button[aria-current="true"]{border-color:var(--text);opacity:1}
+.shots .strip img{display:block;width:100%;height:100%;object-fit:cover}
+.about h1{font-size:clamp(1.8rem,3.4vw,2.5rem)}
+.about .by{margin:.35rem 0 0;color:var(--dim)}
+.about .what{margin:1rem 0 0;color:var(--body)}
+.about .acts{margin-top:1.4rem}
+.about .marks{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:1rem}
+.facts{margin:1.6rem 0 0;border-top:1px solid var(--line)}
+.facts div{display:flex;justify-content:space-between;gap:1.2rem;padding:.6rem 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.facts dt{color:var(--dim);flex:none}
+.facts dd{margin:0;color:var(--text);text-align:right;overflow-wrap:anywhere}
+.facts a{color:var(--text)}
+.how{max-width:46rem;margin-top:3rem;color:var(--body)}
+.how h2{margin:0 0 .6rem;font-size:1.3rem;color:var(--text)}
+.how ol{margin:.6rem 0 0;padding-left:1.3rem}
+.how li{margin:.35rem 0}
+.how li::marker{color:var(--dim)}
+.how strong{color:var(--text)}
+.small-link{margin-top:1.4rem;color:var(--dim);font-size:.9rem}
+.small-link a{color:var(--dim)}.small-link a:hover{color:#fff}
+
+/* The upload page is a guide page without the side columns. */
+.store .prose{margin-top:.2rem}
+.store .prose h1{font-size:clamp(2rem,4.4vw,3rem)}
+.store .prose .acts{margin-top:1.6rem}
+.store .prose .after{color:var(--dim);font-size:.94rem}
+
+@media(max-width:54rem){
+  .store{padding-top:1.6rem}
+  .entry{grid-template-columns:1fr}
+  .tools select{margin-left:0}
+}
+@media(max-width:40rem){
+  .grid{grid-template-columns:1fr}
+  .tools input{max-width:none}
+  .store .head .acts,.store .head .acts .btn{width:100%}
+  .about .acts .btn{flex:1 1 100%}
+}
