@@ -9067,4 +9067,8 @@
     <value>{0} diubah melalui AMD Software.</value>
     <comment>ShellPage.xaml.cs: toast when the change took on the second try, with AMD Software running; {0} is the setting, such as "frame generation"</comment>
   </data>
+  <data name="NetworkWithVpn" xml:space="preserve">
+    <value>{0}, VPN</value>
+    <comment>NetworkIndicator.cs: what a screen reader calls the network icon while a VPN is connected; {0} is the connection, such as "Wi-Fi"</comment>
+  </data>
 </root>

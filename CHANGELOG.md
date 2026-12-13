@@ -27,6 +27,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   it does, then About. In game's note on a system button Windows keeps no longer says that setting up its driver
   from Scarlett is coming. Notes and docs that pointed at old places (Settings → Device, Settings → About, Controller →
   Stick lighting) point at the new ones.
+- **The network icon is right with a VPN on.** While a VPN carried the connection, Home's top bar and Quick access's
+  status corner showed a globe in place of the Wi-Fi icon: Windows names the VPN as its internet connection, and
+  Scarlett took anything that was neither Wi-Fi nor a cable for "online another way". Scarlett now looks for the
+  connection the VPN rides on and shows that one, the Wi-Fi with its real signal bars or the cable, with a small
+  "VPN" beside it, as a phone's status bar has it. A screen reader says it too ("Wi-Fi, VPN"). The globe stays for a
+  connection that really is another way, such as mobile data, with the mark when a VPN is on over it. A VPN that
+  only carries some addresses, leaving the rest to the Wi-Fi or cable, isn't marked. Suggested by Zpectre on Discord.
 
 ## 0.2.6 (2026-12-13)
 

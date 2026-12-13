@@ -24,6 +24,53 @@ namespace Scarlett.Tests
         }
 
         [Theory]
+        [InlineData(131u)] // Windows' own IKEv2
+        [InlineData(53u)]  // WireGuard, Wintun (Tailscale), OpenVPN's TAP adapter
+        [InlineData(23u)]  // L2TP, SSTP, PPTP
+        public void AnOnlineTunnelIsAVpn(uint adapterType)
+        {
+            Assert.True(QuickStatus.IsTunnel(adapterType));
+            Assert.True(QuickStatus.IsVpn(internet: true, adapterType));
+            Assert.False(QuickStatus.IsVpn(internet: false, adapterType));
+        }
+
+        [Theory]
+        [InlineData(QuickStatus.EthernetType)]
+        [InlineData(71u)]  // Wi-Fi
+        [InlineData(243u)] // mobile data
+        [InlineData(null)]
+        public void AnyOtherAdapterIsNoVpn(uint? adapterType)
+        {
+            Assert.False(QuickStatus.IsTunnel(adapterType));
+            Assert.False(QuickStatus.IsVpn(internet: true, adapterType));
+        }
+
+        [Fact]
+        public void UnderAVpnTheLinkIsTheOneItRidesOn()
+        {
+            Assert.Equal(NetworkLink.WiFi, QuickStatus.LinkUnderVpn(wifi: NetworkReach.Internet, ethernet: NetworkReach.None));
+            Assert.Equal(NetworkLink.Ethernet, QuickStatus.LinkUnderVpn(wifi: NetworkReach.None, ethernet: NetworkReach.Internet));
+            // A VPN app may hold back everything outside the tunnel: Windows then sees only the local network there.
+            Assert.Equal(NetworkLink.WiFi, QuickStatus.LinkUnderVpn(wifi: NetworkReach.Local, ethernet: NetworkReach.None));
+            Assert.Equal(NetworkLink.Ethernet, QuickStatus.LinkUnderVpn(wifi: NetworkReach.None, ethernet: NetworkReach.Local));
+        }
+
+        [Fact]
+        public void UnderAVpnTheLinkThatReachesFurtherWinsAndEthernetOfTwoAlike()
+        {
+            // Docked with a cable, the Wi-Fi still joined.
+            Assert.Equal(NetworkLink.Ethernet, QuickStatus.LinkUnderVpn(wifi: NetworkReach.Internet, ethernet: NetworkReach.Internet));
+            Assert.Equal(NetworkLink.Ethernet, QuickStatus.LinkUnderVpn(wifi: NetworkReach.Local, ethernet: NetworkReach.Local));
+            // A virtual switch with nothing behind it beside the Wi-Fi.
+            Assert.Equal(NetworkLink.WiFi, QuickStatus.LinkUnderVpn(wifi: NetworkReach.Internet, ethernet: NetworkReach.Local));
+            Assert.Equal(NetworkLink.Ethernet, QuickStatus.LinkUnderVpn(wifi: NetworkReach.Local, ethernet: NetworkReach.Internet));
+        }
+
+        [Fact]
+        public void AVpnOverNeitherWiFiNorEthernetIsOnlineAnotherWay() =>
+            Assert.Equal(NetworkLink.Other, QuickStatus.LinkUnderVpn(wifi: NetworkReach.None, ethernet: NetworkReach.None));
+
+        [Theory]
         [InlineData(0, QuickStatus.WiFi1Glyph)]
         [InlineData(1, QuickStatus.WiFi1Glyph)]
         [InlineData(2, QuickStatus.WiFi2Glyph)]
