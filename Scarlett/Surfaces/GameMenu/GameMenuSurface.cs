@@ -2141,7 +2141,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private GameMenuDevice MenuTileDevice(JsonObject? st)
         {
-            var amd = DeviceProfile.IsLivingRoom ? null : AmdGraphics.Read();
+            var amd = DeviceProfile.IsLivingRoom ? null : AmdGraphics.Shown();
             return StateTileDevice(new GameMenuDevice(PowerService.Supported, DeviceProfile.IsLivingRoom, Brightness: true,
                 amd?.Rsr.Supported == true, amd?.Fsr4.Supported == true, amd?.FrameGen.Supported == true,
                 FanMode: Services.Devices.Handheld.Current.Thermal?.Available == true, Lossless: LosslessScaling.Installed), st);
@@ -4440,20 +4440,20 @@ namespace Scarlett.Surfaces
                     {
                         // The driver's upscaling and frame generation, as Settings → Graphics and the Command Center widget set
                         // them (AmdGraphics). What the driver doesn't offer is left out; with neither, so is the card.
-                        var amd = AmdGraphics.Read();
+                        var amd = AmdGraphics.Shown();
                         if (amd.Fsr4.Supported)
-                            Row(body, RowKind.Switch, L10n.Get("Fsr4Upscaling"), _ => OnOff(AmdGraphics.Read().Fsr4.On), null,
-                                _ => MenuToggleFsr4(), L10n.Get("Fsr4UpscalingDescription"), on: _ => AmdGraphics.Read().Fsr4.On);
+                            Row(body, RowKind.Switch, L10n.Get("Fsr4Upscaling"), _ => OnOff(AmdGraphics.Shown().Fsr4.On), null,
+                                _ => MenuToggleFsr4(), L10n.Get("Fsr4UpscalingDescription"), on: _ => AmdGraphics.Shown().Fsr4.On);
                         if (amd.Rsr.Supported)
                         {
-                            Row(body, RowKind.Switch, L10n.Get("RSRRadeonSuperResolution"), _ => OnOff(AmdGraphics.Read().Rsr.On), null,
-                                _ => MenuToggleRsr(), L10n.Get("RSRRadeonSuperResolutionDescription"), on: _ => AmdGraphics.Read().Rsr.On);
+                            Row(body, RowKind.Switch, L10n.Get("RSRRadeonSuperResolution"), _ => OnOff(AmdGraphics.Shown().Rsr.On), null,
+                                _ => MenuToggleRsr(), L10n.Get("RSRRadeonSuperResolutionDescription"), on: _ => AmdGraphics.Shown().Rsr.On);
                             Row(body, RowKind.Slider, L10n.Get("RSRSharpness"), _ => MenuRsrSharpnessLabel(), null, MenuStepRsrSharpness,
-                                enabled: _ => AmdGraphics.Read().Rsr.On, fraction: _ => MenuRsrSharpness() ?? 0);
+                                enabled: _ => AmdGraphics.Shown().Rsr.On, fraction: _ => MenuRsrSharpness() ?? 0);
                         }
                         if (amd.FrameGen.Supported)
-                            Row(body, RowKind.Switch, L10n.Get("FrameGenerationAFMF"), _ => OnOff(AmdGraphics.Read().FrameGen.On), null,
-                                _ => MenuToggleFrameGen(), L10n.Get("FrameGenerationAFMFDescription"), on: _ => AmdGraphics.Read().FrameGen.On);
+                            Row(body, RowKind.Switch, L10n.Get("FrameGenerationAFMF"), _ => OnOff(AmdGraphics.Shown().FrameGen.On), null,
+                                _ => MenuToggleFrameGen(), L10n.Get("FrameGenerationAFMFDescription"), on: _ => AmdGraphics.Shown().FrameGen.On);
                     });
                 // The player's own Lossless Scaling, where it's installed (ShellPage.LosslessScaling.cs): its on / off row
                 // a switch, frame generation held and applied as A lets go, the rest action buttons.

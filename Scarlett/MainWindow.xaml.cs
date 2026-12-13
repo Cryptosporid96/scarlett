@@ -83,6 +83,9 @@ namespace Scarlett
             // Before any service below starts: a safe start names what it holds back on this device (Services.SafeStart).
             SafeStart.LogHeld();
             InitializeComponent();
+            // Before the shell and its services: settings saved by a worker are announced on this thread (their listeners
+            // include pages and menus).
+            SettingsStore.UseDispatcher(DispatcherQueue);
             // The launcher, made here rather than in the XAML so a live rebuild can put a new one in its place.
             ShellPageControl = CreateShell();
             _session.CanRebuild = CanRebuildShell;
@@ -860,6 +863,9 @@ namespace Scarlett
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             _behindRecheck?.Stop();
             ForegroundMonitor.Stop();
+            // No game preset switch starts from here on; one being written gets a moment to finish (the next start puts
+            // back what applies then, as before).
+            GamePresets.ShutDown();
             Services.Sleep.SleepCoordinator.ShutDown();
             Services.Sleep.Hibernation.ShutDown();
             Services.Sleep.PowerButtonService.Stop("Scarlett is closing");
