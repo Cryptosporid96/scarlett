@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Holding Command Center on the ROG Xbox Ally X20 runs its own hold.** Holding the button ran whatever the Library
+  button's press was set to, and its own hold was never run: the X20 appears to report that hold with the code the
+  older Allys use for their Armoury Crate button, which Scarlett counts as the Library button. On the X20 that code is
+  now the Command Center button's hold, in whichever map applies, with Scarlett in control like the button's press.
+  This rests on the report, not on a measurement: nobody on the team has an X20. The Library button's hold on the X20
+  is still not fixed (what the device sends for it isn't known), and Scarlett's log now marks any button code it has
+  no meaning for, with the report that carried it. Reported by KingMonke90 on Discord.
 - **Resuming a game with a Game preset no longer holds Scarlett up.** A preset's settings (the display mode, the AMD
   graphics features, CPU boost and the fan mode) were written on the same thread that brings the game forward and
   answers the buttons, so a write that took long left Scarlett not responding, the Command Center button with it, and
