@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Scarlett.Models;
@@ -23,41 +24,69 @@ namespace Scarlett.Services.Power
             _started = true;
             PowerService.Changed += ApplySoon;
             PowerService.ControlChanged += _ => ApplySoon();
-            PutBackAfterOldCap();
+            if (SettingsStore.Data.FrameLimitOnBeforeCap != null)
+            {
+                Volatile.Write(ref _capOwed, true);
+                // A write the driver turned down is tried again once AMD Software's service runs: look again then.
+                AmdGraphics.Changed += ApplySoon;
+            }
             ApplySoon(); // a limit left in the driver by a game that was running when Scarlett last closed
         }
 
+        // An earlier build's cap may still be in the driver (PutBackAfterOldCap): looked at with every check until settled.
+        private static bool _capOwed;
+        private static bool _capSaid;
+
         /// <summary>
-        /// One time, for a device that ran a development build of 0.2.6 in which Dynamic put its frame rate target over
-        /// the driver's limit: that build saved what the driver had before, and may have been closed with its target
-        /// still in the driver. The player's own limit goes back (the limit chosen in Scarlett, else exactly what the
-        /// driver had) and the saved value is dropped; nothing writes it any more. Off the calling thread.
+        /// For a device that ran a development build of 0.2.6 in which Dynamic put its frame rate target over the
+        /// driver's limit: that build saved what the driver had before, and may have been closed with its target still
+        /// in the driver. The player's own limit goes back (the limit chosen in Scarlett, else exactly what the driver
+        /// had). The saved value is dropped only once the driver reads as the player's limit, or as something that
+        /// build can't have written (the player changed it since): a write the driver turns down, as the Legion Go 2's
+        /// does until AMD Software's service runs, is tried again at every check. Nothing sets the saved value any
+        /// more. Under <see cref="Gate"/>, off the UI thread.
         /// </summary>
         private static void PutBackAfterOldCap()
         {
-            if (SettingsStore.Data.FrameLimitOnBeforeCap is not bool on) return;
-            var before = new FrameRateLimits.Before(on, SettingsStore.Data.FrameLimitFpsBeforeCap);
-            Task.Run(() =>
+            var d = SettingsStore.Data;
+            if (d.FrameLimitOnBeforeCap is not bool on)
             {
-                try
+                Volatile.Write(ref _capOwed, false);
+                return;
+            }
+            try
+            {
+                var before = new FrameRateLimits.Before(on, d.FrameLimitFpsBeforeCap);
+                var caps = new System.Collections.Generic.List<int> { d.DefaultDynamicFpsBattery, d.DefaultDynamicFpsPlugged };
+                foreach (var preset in d.GamePresets.Values.ToArray())
                 {
-                    lock (Gate)
-                    {
-                        var driver = AmdGraphics.Read().FrameLimit;
-                        var back = FrameRateLimits.AfterCap(Target(), before);
-                        if (driver.Supported && (driver.On != back.On || (back.Fps > 0 && driver.Fps != back.Fps)))
-                        {
-                            DebugLogger.Log($"[FrameLimit] {(back.On ? back.Fps + " FPS" : "off")} again: an earlier build left Dynamic's target in the driver ({(driver.On ? driver.Fps + " FPS" : "off")})");
-                            AmdGraphics.SetFrameLimit(back.On, back.Fps > 0 ? back.Fps : null);
-                        }
-                        var d = SettingsStore.Data;
-                        d.FrameLimitOnBeforeCap = null;
-                        d.FrameLimitFpsBeforeCap = 0;
-                        SettingsStore.Save();
-                    }
+                    caps.Add(preset.DynamicFpsBattery);
+                    caps.Add(preset.DynamicFpsPlugged);
                 }
-                catch (System.Exception ex) { DebugLogger.Log($"[FrameLimit] putting the limit back after an earlier build's cap failed: {ex.Message}"); }
-            });
+                int? chosen = Target();
+                var driver = AmdGraphics.Read().FrameLimit;
+                var (what, back) = FrameRateLimits.AfterOldCap(driver.Supported, driver.On, driver.Fps, chosen, before, caps);
+                if (what == FrameRateLimits.OldCap.Write)
+                {
+                    if (!_capSaid) DebugLogger.Log($"[FrameLimit] {(back.On ? back.Fps + " FPS" : "off")} again: an earlier build left Dynamic's target in the driver ({driver.Fps} FPS)");
+                    AmdGraphics.SetFrameLimit(back.On, back.Fps > 0 ? back.Fps : null);
+                    driver = AmdGraphics.Read().FrameLimit;
+                    what = FrameRateLimits.AfterOldCap(driver.Supported, driver.On, driver.Fps, chosen, before, caps).What;
+                    if (what == FrameRateLimits.OldCap.Write && !_capSaid)
+                        DebugLogger.Log("[FrameLimit] the driver did not take it; it is tried again at the next check");
+                    _capSaid = true;
+                }
+                if (what is FrameRateLimits.OldCap.Wait or FrameRateLimits.OldCap.Write) return;
+                DebugLogger.Log(what == FrameRateLimits.OldCap.Back
+                    ? $"[FrameLimit] the driver has your limit again ({(driver.On ? driver.Fps + " FPS" : "off")}); the earlier build's saved value is dropped"
+                    : $"[FrameLimit] the driver's limit was changed since an earlier build's cap ({(driver.On ? driver.Fps + " FPS" : "off")}): left as it is");
+                d.FrameLimitOnBeforeCap = null;
+                d.FrameLimitFpsBeforeCap = 0;
+                SettingsStore.Save();
+                Volatile.Write(ref _capOwed, false);
+                AmdGraphics.Changed -= ApplySoon;
+            }
+            catch (System.Exception ex) { DebugLogger.Log($"[FrameLimit] putting the limit back after an earlier build's cap failed: {ex.Message}"); }
         }
 
         /// <summary>The running game whose preset the limit belongs to, or null: the default applies.</summary>
@@ -96,15 +125,28 @@ namespace Scarlett.Services.Power
         {
             if (Target() is not int target) return null;
             Volatile.Write(ref _wanted, target);
-            lock (Gate) return Write(target);
+            lock (Gate)
+            {
+                if (Volatile.Read(ref _capOwed)) PutBackAfterOldCap();
+                return Write(target);
+            }
         }
 
         /// <summary>The same off the calling thread, for a change of game: the last limit asked for is the one left in the driver.</summary>
         private static void ApplySoon()
         {
-            if (Target() is not int target) return;
-            Volatile.Write(ref _wanted, target);
-            Task.Run(() => { lock (Gate) Write(Volatile.Read(ref _wanted)); });
+            bool owed = Volatile.Read(ref _capOwed);
+            bool write = Target() is int;
+            if (Target() is int target) Volatile.Write(ref _wanted, target);
+            else if (!owed) return;
+            Task.Run(() =>
+            {
+                lock (Gate)
+                {
+                    if (owed) PutBackAfterOldCap();
+                    if (write) Write(Volatile.Read(ref _wanted));
+                }
+            });
         }
 
         private static string? Write(int target)

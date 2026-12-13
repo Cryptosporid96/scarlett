@@ -380,7 +380,6 @@ namespace Scarlett.Services
         {
             var g = AmdGraphics.Read();
             static JsonObject F(AmdGraphics.Feature f) => new() { ["sup"] = f.Supported, ["on"] = f.On, ["sharp"] = f.Sharpness, ["min"] = f.Min, ["max"] = f.Max };
-            // The player's own limit: while Dynamic's target is over the driver's limit as a cap, not that cap.
             var l = g.FrameLimit;
             return new JsonObject
             {

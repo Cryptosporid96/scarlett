@@ -188,5 +188,27 @@ namespace Scarlett.Tests
             Assert.Equal(new FrameRateLimits.Before(true, 45), FrameRateLimits.AfterCap(45, new FrameRateLimits.Before(true, 60)));
             Assert.Equal(new FrameRateLimits.Before(false, 60), FrameRateLimits.AfterCap(0, new FrameRateLimits.Before(true, 60)));
         }
+
+        [Fact]
+        public void AnEarlierBuildsCapIsWrittenOverOnlyWhileTheDriverStillHasIt()
+        {
+            var before = new FrameRateLimits.Before(false, 60);
+            int[] caps = { 30, 0 }; // a target of 30, and one never chosen (60)
+            // The cap is still there: write the player's limit (off, with its old rate).
+            Assert.Equal((FrameRateLimits.OldCap.Write, before), FrameRateLimits.AfterOldCap(true, true, 30, null, before, caps));
+            // Read again after a write the driver turned down: still to write, so the saved value is kept.
+            Assert.Equal(FrameRateLimits.OldCap.Write, FrameRateLimits.AfterOldCap(true, true, 30, null, before, caps).What);
+            // The driver can't be read: wait, keep the saved value.
+            Assert.Equal(FrameRateLimits.OldCap.Wait, FrameRateLimits.AfterOldCap(false, false, 0, null, before, caps).What);
+            // The driver has the player's limit (off; whatever rate it keeps): done.
+            Assert.Equal(FrameRateLimits.OldCap.Back, FrameRateLimits.AfterOldCap(true, false, 30, null, before, caps).What);
+            // The player set another limit in AMD's software since: not the cap, left alone.
+            Assert.Equal(FrameRateLimits.OldCap.Changed, FrameRateLimits.AfterOldCap(true, true, 45, null, before, caps).What);
+            // A target never chosen was 60.
+            Assert.Equal(FrameRateLimits.OldCap.Write, FrameRateLimits.AfterOldCap(true, true, 60, null, new FrameRateLimits.Before(true, 40), caps).What);
+            // A limit chosen in Scarlett is what goes back, and counts as back once the driver has it.
+            Assert.Equal((FrameRateLimits.OldCap.Write, new FrameRateLimits.Before(true, 45)), FrameRateLimits.AfterOldCap(true, true, 30, 45, before, caps));
+            Assert.Equal(FrameRateLimits.OldCap.Back, FrameRateLimits.AfterOldCap(true, true, 45, 45, before, caps).What);
+        }
     }
 }
