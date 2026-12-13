@@ -21,6 +21,12 @@ namespace Scarlett.Services
     internal readonly record struct RunMarker(int Pid, DateTime Started, string Version);
 
     /// <summary>
+    /// A running process as the close check sees it: its name as Windows lists it (Process.ProcessName: the file name
+    /// without ".exe") and its full path, null when it can't be read (a protected process).
+    /// </summary>
+    internal readonly record struct RunningProcess(string Name, string? Path);
+
+    /// <summary>
     /// The decisions of SafeStart, free of Windows calls so they are tested: which program in front counts as a game,
     /// the list of unclean starts as it is kept, and whether this start holds back the optional in-game work. A start is
     /// a safe start when the runs before it ended uncleanly at least <see cref="Needed"/> times within
@@ -83,6 +89,37 @@ namespace Scarlett.Services
         /// </summary>
         public static bool EndedForUpdate(RunMarker? left, string version) =>
             left is { } marker && marker.Version.Length > 0 && version.Length > 0 && !string.Equals(marker.Version, version, StringComparison.Ordinal);
+
+        // ── Lifting it ────────────────────────────────────────────────
+
+        /// <summary>
+        /// Whether the game a safe start began behind (<paramref name="game"/>: its full path) has closed: the process that
+        /// was in front has exited (<paramref name="processAlive"/> false; one frozen by Quick Resume hasn't), and nothing
+        /// in <paramref name="running"/> is the same program (<see cref="IsSameProgram"/>), as when the game restarted
+        /// itself or a launcher handed over to it under another process.
+        /// </summary>
+        public static bool GameClosed(bool processAlive, string game, IEnumerable<RunningProcess> running) =>
+            !processAlive && !running.Any(p => IsSameProgram(p, game));
+
+        /// <summary>
+        /// A running process is the program <paramref name="game"/> (its full path): the same path, or the same name where
+        /// the path can't be read. That one is taken for the game, so the hold isn't lifted under a game that runs on.
+        /// </summary>
+        public static bool IsSameProgram(RunningProcess process, string game)
+        {
+            string file = Path.GetFileName(game.Trim());
+            if (!string.Equals(process.Name, Path.GetFileNameWithoutExtension(file), StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(process.Name, file, StringComparison.OrdinalIgnoreCase)) return false;
+            return process.Path == null || string.Equals(process.Path.Trim(), game.Trim(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// No game is in front, so a safe start whose game has closed may be lifted: no window in front (<paramref name="pid"/>
+        /// 0), or a program <see cref="GameKey"/> doesn't count (Scarlett, the Windows folder). A window whose program
+        /// can't be read (<paramref name="program"/> null with a process) is taken for a game.
+        /// </summary>
+        public static bool NoGameInFront(string? program, int pid, string ownProgram, string windowsFolder) =>
+            program == null ? pid == 0 : GameKey(program, ownProgram, windowsFolder).Length == 0;
 
         // ── The files ─────────────────────────────────────────────────
 

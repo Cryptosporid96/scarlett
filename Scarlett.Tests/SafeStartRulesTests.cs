@@ -93,6 +93,34 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheGameHasClosedOnlyOnceNoProcessIsItsProgram()
+        {
+            const string path = @"C:\XboxGames\Hollow Knight Silksong\Content\Silksong.exe";
+            var none = Array.Empty<RunningProcess>();
+            Assert.True(SafeStartRules.GameClosed(false, path, none));
+            // Still running (frozen by Quick Resume included): not closed.
+            Assert.False(SafeStartRules.GameClosed(true, path, none));
+            // The same program under another process (a restart, a launcher handing over): not closed, whatever the case.
+            Assert.False(SafeStartRules.GameClosed(false, path, new[] { new RunningProcess("silksong", path.ToLowerInvariant()) }));
+            // The same name where the path can't be read is taken for it.
+            Assert.False(SafeStartRules.GameClosed(false, path, new[] { new RunningProcess("Silksong", null) }));
+            // The same name in another folder is another program.
+            Assert.True(SafeStartRules.GameClosed(false, path, new[] { new RunningProcess("Silksong", @"D:\Mods\Silksong.exe") }));
+        }
+
+        [Fact]
+        public void OnlyScarlettNothingOrWindowsInFrontLetsTheHoldLift()
+        {
+            const string own = @"C:\Program Files\WindowsApps\Scarlett_0.2.6.0_x64__abc\Scarlett.exe";
+            const string windows = @"C:\WINDOWS";
+            Assert.True(SafeStartRules.NoGameInFront(own, 1200, own, windows));
+            Assert.True(SafeStartRules.NoGameInFront(null, 0, own, windows)); // no window in front
+            Assert.True(SafeStartRules.NoGameInFront(@"C:\Windows\explorer.exe", 900, own, windows));
+            Assert.False(SafeStartRules.NoGameInFront(@"C:\games\hades\hades.exe", 3100, own, windows));
+            Assert.False(SafeStartRules.NoGameInFront(null, 3100, own, windows)); // a window whose program can't be read
+        }
+
+        [Fact]
         public void AMarkerFromAnotherVersionIsAnUpdate()
         {
             Assert.True(SafeStartRules.EndedForUpdate(new RunMarker(1, Now, "0.2.6.54"), "0.2.6.55"));

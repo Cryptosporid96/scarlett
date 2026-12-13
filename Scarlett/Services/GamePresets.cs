@@ -27,6 +27,8 @@ namespace Scarlett.Services
         public static event Action? Changed;
 
         private static DispatcherQueue? _ui;
+        // What PowerService.Start passed on a safe start, for the start once the hold is lifted (StartHeld).
+        private static DispatcherQueue? _heldUi;
         // Until Scarlett has had time to find the games that run, a preset left in force when it last closed stays: the
         // game may still be running, and putting the normal display mode back only to change it again would flicker.
         private static bool _ready;
@@ -36,8 +38,10 @@ namespace Scarlett.Services
         /// <summary>Earlier versions' power profiles become presets, then presets follow the running game. From PowerService.Start.</summary>
         public static void Start(DispatcherQueue ui)
         {
-            // A safe start (SafeStart): presets aren't followed this run; the device keeps the settings it has.
-            if (_ui != null || SafeStart.Active) return;
+            if (_ui != null) return;
+            // A safe start (SafeStart): presets aren't followed until the hold is lifted; the device keeps the settings it has.
+            if (SafeStart.Active) { _heldUi = ui; return; }
+            _heldUi = null;
             _ui = ui;
             Migrate();
             PowerService.Changed += Soon;
@@ -47,6 +51,16 @@ namespace Scarlett.Services
             _settle.IsRepeating = false;
             _settle.Tick += (_, _) => { _ready = true; Update(); };
             _settle.Start();
+        }
+
+        /// <summary>
+        /// A safe start was lifted (SafeStart; UI thread): the start it held runs now, as PowerService.Start would have run
+        /// it. Nothing when it wasn't held (PowerService hadn't started yet, or it already runs). As at start, a preset left
+        /// in force stays until the settle has passed; no game is in front by then (SafeStart lifts only then).
+        /// </summary>
+        public static void StartHeld()
+        {
+            if (_heldUi is { } ui) Start(ui);
         }
 
         // ── What a game has ─────────────────────────────────────────────

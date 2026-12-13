@@ -162,6 +162,12 @@ namespace Scarlett.Services
             AllyLighting.Reapply("controller reset");
         }
 
+        /// <summary>
+        /// A safe start was lifted (SafeStart; UI thread): the chip is written for the window in front now, as at start,
+        /// rather than at the next change of context or the next upkeep.
+        /// </summary>
+        internal static void WriteAfterSafeStart() => _instance?.RefreshContext(force: true);
+
         private Game? _chipGame;
         private bool _chipInGame;
         /// <summary>The chip was last written with the back paddles typing for desktop controls (see <see cref="DesktopPaddle"/>).</summary>

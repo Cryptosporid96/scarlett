@@ -6692,7 +6692,7 @@ Menu · M    View · V</value>
     <value>{0} non si è avviato correttamente due volte di fila, quindi ora è in uso {1}.</value>
   </data>
   <data name="SafeStartNotice" xml:space="preserve">
-    <value>Scarlett si è riavviato due volte mentre {0} era in esecuzione, quindi alcune funzioni di gioco sono in pausa finché Scarlett non viene riavviato.</value>
+    <value>Scarlett si è riavviato due volte mentre {0} era in esecuzione, quindi alcune funzioni di gioco sono in pausa finché non lo chiudi.</value>
   </data>
   <data name="ThemeCantBeUsedToast" xml:space="preserve">
     <value>{0} non può essere usato, quindi per ora è in uso Scarlett Default.</value>

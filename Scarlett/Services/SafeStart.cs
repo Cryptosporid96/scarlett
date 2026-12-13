@@ -1,8 +1,12 @@
+using Microsoft.UI.Dispatching;
+using Microsoft.Win32.SafeHandles;
 using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -20,14 +24,25 @@ namespace Scarlett.Services
     /// controller switch, the live achievement checks, the controller's mapping and lighting writes) is held back, each at
     /// its own entry point, which reads <see cref="Active"/>. The player keeps the game, Scarlett stays up, and one
     /// notice says so. Decided once in Program.Main, before anything else starts, and never saved to the settings: the next
-    /// start decides afresh. A clean exit also empties the list, as the loop is over then.
+    /// start decides afresh. The hold ends in place, without a restart, once that game has closed and no game is in front
+    /// (<see cref="WatchForClose"/>): what was held starts then (<see cref="Lifted"/>). The list stays, so another unclean
+    /// exit behind that game within the window is a safe start again. A clean exit empties the list, as the loop is over then.
     /// </summary>
     internal static class SafeStart
     {
         private const string MarkerName = "run-marker", ListName = "unclean-starts.json";
 
-        /// <summary>This run holds back the optional in-game work. Set once in Program.Main; read anywhere.</summary>
-        public static bool Active { get; private set; }
+        /// <summary>
+        /// This run holds back the optional in-game work. Set in Program.Main, before anything reads it; turned off once,
+        /// on the UI thread, when the game has closed (<see cref="Lift"/>); read anywhere, on any thread.
+        /// </summary>
+        public static bool Active => _active;
+
+        // Volatile: it changes while the guards run, on the UI thread, the overlay's thread and the workers, so each read
+        // sees the latest value rather than one kept in a register. It only ever goes from on to off after the start. A
+        // guard that still reads it on once, as it turns off, holds back that one tick or write, and the next one does it;
+        // what wouldn't come again by itself is started or written once at the lift (MainWindow.StartWhatSafeStartHeld).
+        private static volatile bool _active;
 
         /// <summary>The program in front when this run started, as counted (SafeStartRules.GameKey): "" for no game.</summary>
         public static string Game { get; private set; } = "";
@@ -36,6 +51,22 @@ namespace Scarlett.Services
         private static int _frontPid;
         private static SafeStartDecision _decision;
         private static int _ended;
+
+        // The watch for the game closing (a safe start only). The handle on the process that was in front is opened in
+        // Begin, so a process id Windows hands out again later isn't taken for the game. Under WatchGate.
+        private static readonly object WatchGate = new();
+        private static readonly TimeSpan PollEvery = TimeSpan.FromSeconds(5);
+        private static IntPtr _process;
+        private static int _followed;
+        private static ProcessWait? _processWait;
+        private static RegisteredWaitHandle? _wait;
+        private static Timer? _poll;
+        private static DispatcherQueue? _ui;
+        private static int _closed, _lifted;
+        private static bool _waitSaid; // UI thread
+
+        /// <summary>The hold was lifted (<see cref="Lift"/>): once, on the UI thread, with <see cref="Active"/> already off.</summary>
+        public static event Action? Lifted;
 
         private static string Folder => Windows.Storage.ApplicationData.Current.LocalFolder.Path;
 
@@ -69,7 +100,9 @@ namespace Scarlett.Services
                 var starts = SafeStartRules.Add(SafeStartRules.ReadList(ReadText(list)), new UncleanStart(now, Game));
                 File.WriteAllText(list, SafeStartRules.WriteList(starts));
                 _decision = SafeStartRules.Decide(starts, now, Game);
-                Active = _decision.On;
+                _active = _decision.On;
+                // Waited on for the lift (WatchForClose). Null where Windows won't give one: looked for every PollEvery then.
+                if (_active) _process = OpenProcess(Synchronize | QueryLimited, false, (uint)pid);
                 // A safe start says what it holds once the device is known (LogHeld); anything less is said here.
                 if (!Active)
                     DebugLogger.Log($"[SafeStart] last run ended uncleanly (game in front: {(Game.Length > 0 ? Game : "none")}); "
@@ -121,6 +154,140 @@ namespace Scarlett.Services
             return L10n.Format("SafeStartNotice", name);
         }
 
+        /// <summary>
+        /// MainWindow, once its services have started (UI thread): on a safe start, wait for the game it began behind to
+        /// close, then lift the hold as soon as no game is in front (<see cref="TryLift"/>). Nothing otherwise.
+        /// </summary>
+        public static void WatchForClose(DispatcherQueue ui)
+        {
+            if (!_active || _ui != null || _program == null) return;
+            _ui = ui;
+            // The game may close while another program is in front: the lift waits for Scarlett, or nothing, in front.
+            ForegroundMonitor.Changed += OnForegroundChanged;
+            lock (WatchGate)
+            {
+                var process = _process;
+                _process = IntPtr.Zero; // the wait owns it now
+                Follow(process, _frontPid);
+            }
+        }
+
+        /// <summary>
+        /// Wait for this process to end: on its handle (a process frozen by Quick Resume hasn't ended, so this doesn't
+        /// fire for it), or, without one, by looking again after <see cref="PollEvery"/>. Under WatchGate.
+        /// </summary>
+        private static void Follow(IntPtr process, int pid)
+        {
+            _followed = pid;
+            if (process != IntPtr.Zero)
+            {
+                _processWait = new ProcessWait(process);
+                _wait = ThreadPool.RegisterWaitForSingleObject(_processWait, (_, _) => Look(exited: true), null, Timeout.Infinite, executeOnlyOnce: true);
+            }
+            else _poll = new Timer(_ => Look(exited: false), null, PollEvery, Timeout.InfiniteTimeSpan);
+        }
+
+        private static void StopFollowing()
+        {
+            _wait?.Unregister(null);
+            _wait = null;
+            _processWait?.Dispose(); // closes the process handle
+            _processWait = null;
+            _poll?.Dispose();
+            _poll = null;
+        }
+
+        /// <summary>
+        /// The process followed ended (<paramref name="exited"/>), or the look without a handle is due (a pool thread). Only
+        /// now are the running processes listed: the game has closed unless one of them is the same program, which is
+        /// followed in its place.
+        /// </summary>
+        private static void Look(bool exited)
+        {
+            try
+            {
+                lock (WatchGate)
+                {
+                    if (_closed != 0 || _program is not { } game) return;
+                    StopFollowing();
+                    var running = SameName(game);
+                    bool alive = !exited && running.Any(r => r.Pid == _followed && SafeStartRules.IsSameProgram(r.Process, game));
+                    if (!SafeStartRules.GameClosed(alive, game, running.Select(r => r.Process)))
+                    {
+                        var next = running.First(r => SafeStartRules.IsSameProgram(r.Process, game));
+                        Follow(OpenProcess(Synchronize, false, (uint)next.Pid), next.Pid);
+                        return;
+                    }
+                    _closed = 1;
+                }
+                _ui?.TryEnqueue(TryLift);
+            }
+            catch (Exception ex)
+            {
+                // Looked for again later rather than given up on: the hold stays meanwhile.
+                DebugLogger.Log($"[SafeStart] looking for {Exe} failed: {ex.Message}");
+                lock (WatchGate) if (_closed == 0 && _poll == null && _wait == null) Follow(IntPtr.Zero, _followed);
+            }
+        }
+
+        /// <summary>The processes Windows lists under the game's file name, with their paths where they can be read.</summary>
+        private static List<(int Pid, RunningProcess Process)> SameName(string game)
+        {
+            string file = Path.GetFileName(game), bare = Path.GetFileNameWithoutExtension(game);
+            var found = new List<(int, RunningProcess)>();
+            foreach (var p in Process.GetProcesses())
+            {
+                using (p)
+                {
+                    string name;
+                    try { name = p.ProcessName; }
+                    catch (InvalidOperationException) { continue; } // ended meanwhile
+                    if (!string.Equals(name, bare, StringComparison.OrdinalIgnoreCase) && !string.Equals(name, file, StringComparison.OrdinalIgnoreCase)) continue;
+                    found.Add((p.Id, new RunningProcess(name, PathOf((uint)p.Id))));
+                }
+            }
+            return found;
+        }
+
+        private static void OnForegroundChanged()
+        {
+            if (Volatile.Read(ref _closed) != 0) TryLift();
+        }
+
+        /// <summary>
+        /// The game has closed (UI thread: from the look, and from each change of the window in front after it): lift the
+        /// hold if no game is in front. With one in front, once Scarlett or nothing is.
+        /// </summary>
+        private static void TryLift()
+        {
+            if (Volatile.Read(ref _closed) == 0 || Volatile.Read(ref _lifted) != 0) return;
+            var (program, pid) = ProgramInFront();
+            if (!SafeStartRules.NoGameInFront(program, pid, Environment.ProcessPath ?? "", Environment.GetFolderPath(Environment.SpecialFolder.Windows)))
+            {
+                if (!_waitSaid) DebugLogger.Log($"[SafeStart] {Exe} closed; lifting once Scarlett is in front");
+                _waitSaid = true;
+                return;
+            }
+            Lift();
+        }
+
+        /// <summary>
+        /// The hold ends, once (UI thread): <see cref="Active"/> goes off and <see cref="Lifted"/> starts what was held. The
+        /// list of unclean starts is kept: another unclean exit behind this game within the window is a safe start again.
+        /// </summary>
+        private static void Lift()
+        {
+            if (Interlocked.Exchange(ref _lifted, 1) != 0) return;
+            ForegroundMonitor.Changed -= OnForegroundChanged;
+            _active = false;
+            DebugLogger.Log($"[SafeStart] off: {Exe} closed; starting what was held");
+            try { Lifted?.Invoke(); }
+            catch (Exception ex) { DebugLogger.Log($"[SafeStart] starting what was held failed: {ex.Message}"); }
+        }
+
+        /// <summary>The game's program file, for the log.</summary>
+        private static string Exe => Path.GetFileName(_program ?? Game);
+
         private static string? ReadText(string path)
         {
             try { return File.Exists(path) ? File.ReadAllText(path) : null; }
@@ -169,16 +336,31 @@ namespace Scarlett.Services
                 if (core != IntPtr.Zero && GetWindowThreadProcessId(core, out uint hosted) != 0 && hosted != 0) pid = hosted;
             }
             if (pid <= 4) return (null, 0);
-            var h = OpenProcess(0x1000 /*PROCESS_QUERY_LIMITED_INFORMATION*/, false, pid);
-            if (h == IntPtr.Zero) return (null, (int)pid);
+            return (PathOf(pid), (int)pid);
+        }
+
+        /// <summary>A process's program file, or null when it can't be read.</summary>
+        private static string? PathOf(uint pid)
+        {
+            var h = OpenProcess(QueryLimited, false, pid);
+            if (h == IntPtr.Zero) return null;
             try
             {
                 var path = new StringBuilder(1024);
                 int length = path.Capacity;
-                return (QueryFullProcessImageName(h, 0, path, ref length) ? path.ToString() : null, (int)pid);
+                return QueryFullProcessImageName(h, 0, path, ref length) ? path.ToString() : null;
             }
             finally { CloseHandle(h); }
         }
+
+        /// <summary>A process handle to wait on (it is signalled when the process ends).</summary>
+        private sealed class ProcessWait : WaitHandle
+        {
+            public ProcessWait(IntPtr process) => SafeWaitHandle = new SafeWaitHandle(process, ownsHandle: true);
+        }
+
+        private const uint QueryLimited = 0x1000; // PROCESS_QUERY_LIMITED_INFORMATION
+        private const uint Synchronize = 0x00100000; // SYNCHRONIZE
 
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern IntPtr HungWindowFromGhostWindow(IntPtr ghost);

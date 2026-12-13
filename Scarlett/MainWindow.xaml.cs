@@ -204,6 +204,35 @@ namespace Scarlett
                 systemButton.Changed += () => DispatcherQueue.TryEnqueue(UpdateXboxButton);
                 systemButton.Start();
             }
+            // A safe start ends once the game it began behind has closed and no game is in front: what it held starts then.
+            if (SafeStart.Active)
+            {
+                SafeStart.Lifted += StartWhatSafeStartHeld;
+                SafeStart.WatchForClose(DispatcherQueue);
+            }
+        }
+
+        /// <summary>
+        /// A safe start was lifted (Services.SafeStart; UI thread, once): what it held back starts, in the order the start
+        /// runs it: game presets (PowerService.Start, from the first ShellPage), the controller's chip, the lighting, the
+        /// back buttons and the external controller switch. The overlay and frame counter, the AMD driver features and the
+        /// live achievement checks need nothing: they read SafeStart.Active each time (the next tick, the next read, the
+        /// next game).
+        /// </summary>
+        private void StartWhatSafeStartHeld()
+        {
+            if (_shuttingDown) return;
+            static void Run(string what, Action start)
+            {
+                try { start(); }
+                catch (Exception ex) { DebugLogger.Log($"[SafeStart] {what} didn't start: {ex.Message}"); }
+            }
+            Run("game presets", GamePresets.StartHeld);
+            Run("the controller's mapping", GameControllerMapping.WriteAfterSafeStart);
+            // Writes the rings and the Xbox button light ("start") once it has looked for the control apps.
+            Run("the lighting", AllyLighting.Start);
+            Run("the back buttons", () => BackButtonRemapApplier.Start(DispatcherQueue, DeviceButtonContext));
+            Run("the external controller switch", ExternalControllerSwitch.StartHeld);
         }
 
         /// <summary>Safe mode's page over the launcher (a second launch asked for safe mode while Scarlett is in it).</summary>

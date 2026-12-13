@@ -12,9 +12,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the driver's frame rate limit), the switch that turns the built-in controls off for another controller (they're
   switched back on if they were off), live achievement pop-ups, and the controller's button mapping and lighting
   updates. Power limits, Quick Resume, the in-game menu and the device buttons work as usual, and a notice says
-  what happened. Everything comes back the next time Scarlett starts normally, for example once the game is closed
-  and Scarlett is restarted. This is a safeguard that keeps you in the game; it doesn't fix whatever made Scarlett
-  close. Reported by MontAle on Discord.
+  what happened. Everything comes back once you close the game, without restarting Scarlett; if Scarlett closes
+  behind that game again within those five minutes, they're paused again. This is a safeguard that keeps you in the
+  game; it doesn't fix whatever made Scarlett close. Reported by MontAle on Discord.
 
 ## 0.2.6 (2026-12-13)
 
