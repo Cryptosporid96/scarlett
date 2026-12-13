@@ -592,7 +592,7 @@ of two things, told apart by where it is and what it draws.
 
 **Home's own row**: a carousel on Home whose `items` is `home.games` or left out. It is drawn by Home's own code, with
 its motion, its growing tile and its Quick Resume group, and each property can only have the value below; the others
-(`focusScale`, `spacing`, `x`, `menu`) aren't available on it yet.
+(`focusScale`, `spacing`, `menu`) aren't available on it yet.
 
 | Property | Kind | Only value |
 | --- | --- | --- |
@@ -601,10 +601,11 @@ its motion, its growing tile and its Quick Resume group, and each property can o
 | `tile` | template | `home-tile` |
 | `previous`, `next` | action | `home.previous`, `home.next` |
 | `activate` | action | `home.open` |
-| `y` | action | `home.close` |
+| `x` | action | `home.close` |
+| `y` | action | `home.suspend` |
 
 Each property may be left out and the row is drawn the same, but the reachability check (section 7) counts only the
-actions a region names: leave out `previous`, `next`, `activate` or `y` and Home's Required actions must be carried by
+actions a region names: leave out `previous`, `next`, `activate` or `x` and Home's Required actions must be carried by
 another region the cursor reaches. The same holds for the other smart primitives below.
 
 **A drawn carousel**: any other carousel, on any surface. Scarlett draws it from your template on a feed of items.
@@ -633,7 +634,7 @@ The development theme draws Quick Resume's games this way in the strip's place:
 ```json
 { "type": "carousel", "id": "strip", "spacing": 12, "items": "home.quick-resume", "selected": "home.quick-resume.selected",
   "tile": "game-carousel-tile", "previous": "home.quick-resume.previous", "next": "home.quick-resume.next",
-  "activate": "home.quick-resume.open", "x": "home.quick-resume.close", "y": "home.quick-resume.close",
+  "activate": "home.quick-resume.open", "x": "home.quick-resume.close", "y": "home.quick-resume.suspend",
   "when": { "feed": "home.quick-resume" }, "up": "buttons", "left": "games", "back": "games" }
 ```
 
@@ -835,7 +836,7 @@ cover the open tab's edges. Parts and smart primitives may be inside the `tabPan
 | `home.hero.title` | the logo, or the name | no | |
 | `home.hero.meta` | the state line | no | |
 | `home.hero.friends` | friends who play it | no | |
-| `home.hero.buttons` | Play (or Resume) and Options | yes | `home.open`, `home.close`, `home.library` |
+| `home.hero.buttons` | Play (or Resume) and Options | yes | `home.open`, `home.close`, `home.suspend`, `home.library` |
 | `home.hero.stats` | time played and achievements | no | |
 | `home.quickResume.strip` | Quick Resume's cards above the row (shows only when the setting puts it there) | yes | as the panel |
 | `home.jumpLabel` | the label over the row | no | |
@@ -860,9 +861,11 @@ Smart primitives: `carousel` (Home's row). `list` can stand in for it.
 | `home.select` | place | no |
 | `home.open` | | yes |
 | `home.close` | | yes |
+| `home.suspend` | | no |
 | `home.library` | | yes |
 | `home.quick-resume.previous`, `.next`, `.open`, `.close` | | with the strip or panel |
 | `home.quick-resume.select` | place | no |
+| `home.quick-resume.suspend` | | no |
 
 What Home's code needs:
 

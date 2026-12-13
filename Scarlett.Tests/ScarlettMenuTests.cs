@@ -69,10 +69,11 @@ namespace Scarlett.Tests
             Assert.Equal(MenuRequestStep.OpenHomeMenu, ScarlettMenu.Decide(false, false, inGameMenu, gameInFront: false, scarlettInFront: true, fromButton));
 
         [Fact]
-        public void WhileAGameStartsTheButtonWaitsAsBefore()
+        public void WhileAGameStartsTheButtonOpensQuickAccessOverTheLoadingScreen()
         {
-            // The launch screen is Scarlett's own, but a press then is for the game that is starting, not Home.
-            Assert.Equal(MenuRequestStep.Ignore, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: true, gameInFront: false, scarlettInFront: true, quickMenuOutside: true));
+            // The launch screen is Scarlett's own, but a press then is for the game that is starting, not Home: the
+            // device's button opens Quick access over it, whatever the in-game menu setting; other presses wait as before.
+            Assert.Equal(MenuRequestStep.OpenQuickMenu, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: true, gameInFront: false, scarlettInFront: true, quickMenuOutside: true));
             Assert.Equal(MenuRequestStep.Ignore, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: true, gameInFront: false, scarlettInFront: true, quickMenuOutside: false));
             Assert.Equal(MenuRequestStep.OpenQuickMenu, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: false, gameInFront: false, scarlettInFront: true, quickMenuOutside: true));
             Assert.Equal(MenuRequestStep.ReturnHome, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: true, gameInFront: false, scarlettInFront: false, quickMenuOutside: false));

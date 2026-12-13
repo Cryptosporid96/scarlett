@@ -25,7 +25,7 @@ namespace Scarlett.Tests
         /// <summary>The row and the hero's buttons, linked both ways: every always-Required Home action is reachable.</summary>
         private const string Row = """
             { "type": "carousel", "id": "row", "row": 1, "items": "home.games", "previous": "home.previous", "next": "home.next",
-              "activate": "home.open", "y": "home.close", "tile": "home-tile", "up": "hero" }
+              "activate": "home.open", "x": "home.close", "y": "home.suspend", "tile": "home-tile", "up": "hero" }
             """;
 
         private const string Hero = """{ "type": "part", "name": "home.hero.buttons", "id": "hero", "down": "row" }""";
@@ -74,7 +74,7 @@ namespace Scarlett.Tests
         [Fact]
         public void AnUnknownActionIsAnError()
         {
-            AssertOnly(Home(Grid(Hero, Row.Replace("\"y\": \"home.close\"", "\"y\": \"home.close\", \"x\": \"library.open\""))),
+            AssertOnly(Home(Grid(Hero, Row.Replace("\"x\": \"home.close\"", "\"x\": \"library.open\""))),
                 "$.variants.default.children[1].x");
         }
 
@@ -188,7 +188,7 @@ namespace Scarlett.Tests
             Assert.Empty(Home(Grid(Hero, Row)));
 
             // Another action or template, or a property not available on the row yet, is an error at that property.
-            AssertOnly(Home(Grid(Hero, Row.Replace("\"y\": \"home.close\"", "\"y\": \"home.quick-resume.close\""))), "$.variants.default.children[1].y");
+            AssertOnly(Home(Grid(Hero, Row.Replace("\"y\": \"home.suspend\"", "\"y\": \"home.quick-resume.close\""))), "$.variants.default.children[1].y");
             AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\"", "\"focusScale\": 1.1, \"tile\""))), "$.variants.default.children[1].focusScale");
             AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\"", "\"spacing\": 8, \"tile\""))), "$.variants.default.children[1].spacing");
             AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\": \"home-tile\"", "\"tile\": \"game-card\""))), "$.variants.default.children[1].tile");

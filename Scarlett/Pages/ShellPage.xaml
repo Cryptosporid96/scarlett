@@ -63,8 +63,14 @@
                 <!-- ── Backdrops ───────────────────────────────────────────── -->
                 <Grid x:Name="HomeBackdrop">
                     <Grid x:Name="HeroHost" VerticalAlignment="Top">
-                        <Image x:Name="HeroA" Stretch="UniformToFill" VerticalAlignment="Top" Opacity="0"/>
-                        <Image x:Name="HeroB" Stretch="UniformToFill" VerticalAlignment="Top" Opacity="0"/>
+                        <!-- The art is painted by a brush, not an Image: an Image cut to fill keeps its left edge and
+                             drops the right, where a brush crops the overflow evenly from both sides. -->
+                        <Border x:Name="HeroA" Opacity="0">
+                            <Border.Background><ImageBrush Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Top"/></Border.Background>
+                        </Border>
+                        <Border x:Name="HeroB" Opacity="0">
+                            <Border.Background><ImageBrush Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Top"/></Border.Background>
+                        </Border>
                         <Rectangle Fill="{x:Bind s:BannerFit.Fade()}"/>
                     </Grid>
                     <Rectangle x:Name="HeroLegibility">

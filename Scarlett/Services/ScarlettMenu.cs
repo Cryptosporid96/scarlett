@@ -169,8 +169,9 @@ namespace Scarlett.Services
 
         /// <summary>
         /// What a menu button press does, in this order: an open menu closes; while a game starts, a press from the
-        /// device's button waits (the launch screen is up) and other presses do what they did before the menu came to
-        /// Home; a recognized game in front gets the menu when the in-game menu is on; Scarlett in front gets the menu
+        /// device's button opens Quick access over the loading screen (the full menu waits for the game's window), and
+        /// other presses do what they did before the menu came to Home; a recognized game in front gets the menu when the
+        /// in-game menu is on; Scarlett in front gets the menu
         /// over Home, whatever the setting and the device; anything else (another game, an app, the desktop) gets the
         /// quick menu or, on a living-room PC, goes Home.
         /// </summary>
@@ -181,7 +182,7 @@ namespace Scarlett.Services
             if (menuOpen) return MenuRequestStep.CloseMenu;
             if (gameStarting)
             {
-                if (quickMenuOutside) return inGameMenu ? MenuRequestStep.Ignore : MenuRequestStep.OpenQuickMenu;
+                if (quickMenuOutside) return MenuRequestStep.OpenQuickMenu;
                 return scarlettInFront ? MenuRequestStep.Ignore : MenuRequestStep.ReturnHome;
             }
             if (inGameMenu && gameInFront) return MenuRequestStep.OpenGameMenu;

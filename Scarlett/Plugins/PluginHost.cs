@@ -80,8 +80,12 @@ namespace Scarlett.Plugins
         public PluginStrikes? Account(string id) =>
             _running.TryGetValue(id, out var runtime) ? runtime.Account : _accounts.GetValueOrDefault(id);
 
-        /// <summary>The plugin tabs that show here, in order.</summary>
-        public IReadOnlyList<QuickAccessTab> Tabs(Surfaces.GameMenuWhere where) => QuickAccessTabs.In(_registry, where);
+        /// <summary>The plugin tabs that show here, in order, without those <paramref name="hidden"/> says the player hid.</summary>
+        public IReadOnlyList<QuickAccessTab> Tabs(Surfaces.GameMenuWhere where, Func<string, bool>? hidden = null) =>
+            QuickAccessTabs.In(_registry, where, hidden);
+
+        /// <summary>Every plugin tab registered now, in order (QuickAccessTabs.All).</summary>
+        public IReadOnlyList<QuickAccessTab> AllTabs() => QuickAccessTabs.All(_registry);
 
         /// <summary>The plugin's Settings page while it runs, or null.</summary>
         public QuickAccessTab? Page(string id) => PluginPoints.Page(_registry, id);

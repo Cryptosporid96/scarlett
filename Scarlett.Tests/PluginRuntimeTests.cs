@@ -383,5 +383,18 @@ namespace Scarlett.Tests
             for (int i = 0; i < 9; i++) Add(Tab("example.many", "t" + i), 30);
             Assert.Equal(QuickAccessTabs.MaxShown, QuickAccessTabs.In(registry, where).Count);
         }
+
+        [Fact]
+        public void HiddenPluginTabsDontCountAgainstTheCap()
+        {
+            var registry = new ContributionRegistry();
+            var where = new GameMenuWhere(GameMenuViewModel.QuickContext, true);
+            for (int i = 0; i < 8; i++) registry.Add(QuickAccessTabs.Point, "example.many/t" + i, Tab("example.many", "t" + i), 10, owner: "example.many");
+            var hidden = new HashSet<string> { "example.many/t0", "example.many/t2" };
+            Assert.Equal(new[] { "example.many/t1", "example.many/t3", "example.many/t4", "example.many/t5", "example.many/t6", "example.many/t7" },
+                QuickAccessTabs.In(registry, where, hidden.Contains).Select(t => t.Key));
+            // Every tab registered, hidden or not, for Settings' Arrange tabs page.
+            Assert.Equal(8, QuickAccessTabs.All(registry).Count);
+        }
     }
 }

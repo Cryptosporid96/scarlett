@@ -59,6 +59,21 @@ namespace Scarlett.Services
         /// </summary>
         private static bool _refused;
 
+        /// <summary>AMD Software is being started for changes the driver turned down (<see cref="RetryWithAmdSoftware"/>).</summary>
+        public static event Action<string>? AmdSoftwareStarting;
+
+        /// <summary>A change retried once AMD Software was started: its name, and the error if it still didn't take.</summary>
+        public static event Action<string, string?>? Retried;
+
+        /// <summary>The driver's values may have changed outside a Set call (a retry): menus showing them read again.</summary>
+        public static event Action? Changed;
+
+        // Changes waiting for AMD Software to start, by name: the newest of each is tried again.
+        private static readonly System.Collections.Generic.Dictionary<string, (Func<bool> Apply, bool Report)> Waiting = new();
+        private static bool _starting;
+        private static DateTime _startFailedAt = DateTime.MinValue;
+        private static readonly TimeSpan StartBackoff = TimeSpan.FromMinutes(10);
+
         private static string? Change(Func<bool> apply, string name, bool reportRefused = true)
         {
             lock (Gate)
@@ -67,8 +82,64 @@ namespace Scarlett.Services
                 bool supported = apply();
                 _cached = null;
                 if (!supported) return $"This device's graphics driver doesn't support {name}";
-                return reportRefused && _refused ? $"The graphics driver didn't change {name}. Try it in AMD Software." : null;
+                if (!_refused) return null;
+                // Some drivers only take the change through AMD Software's service (the Legion Go 2's): started without a
+                // window, the change is tried once more in the background, and Retried says how it went.
+                if (RetryWithAmdSoftware(apply, name, reportRefused)) return null;
+                return reportRefused ? Refused(name) : null;
             }
+        }
+
+        private static string Refused(string name) => $"The graphics driver didn't change {name}. Try it in AMD Software.";
+
+        /// <summary>Under <see cref="Gate"/>. True when the change will be tried again once AMD Software runs.</summary>
+        private static bool RetryWithAmdSoftware(Func<bool> apply, string name, bool report)
+        {
+            if (_starting) { Waiting[name] = (apply, report); return true; }
+            if (AmdSoftware.ServiceRunning)
+            {
+                DebugLogger.Log($"[AMD] {name} turned down with AMD Software's service running");
+                return false;
+            }
+            if (DateTime.UtcNow - _startFailedAt < StartBackoff) return false; // it didn't start a moment ago: not again yet
+            if (AmdSoftware.Installed(out _) == AmdSoftware.Install.None)
+            {
+                DebugLogger.Log($"[AMD] {name} turned down; AMD Software isn't installed to start");
+                return false;
+            }
+            DebugLogger.Log($"[AMD] {name} turned down without AMD Software's service: starting it");
+            Waiting[name] = (apply, report);
+            _starting = true;
+            if (report) AmdSoftwareStarting?.Invoke(name);
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                bool up = false;
+                try { up = AmdSoftware.StartQuietly(); }
+                catch (Exception ex) { DebugLogger.Log($"[AMD] starting AMD Software: {ex.Message}"); }
+                var results = new System.Collections.Generic.List<(string Name, string? Error)>();
+                lock (Gate)
+                {
+                    if (!up) _startFailedAt = DateTime.UtcNow;
+                    foreach (var (what, (again, shown)) in Waiting)
+                    {
+                        string? error = Refused(what);
+                        if (up)
+                        {
+                            _refused = false;
+                            bool supported = again();
+                            error = !supported ? $"This device's graphics driver doesn't support {what}" : _refused ? Refused(what) : null;
+                            DebugLogger.Log($"[AMD] {what} again with AMD Software running: {(error == null ? "taken" : "turned down")}");
+                        }
+                        if (shown) results.Add((what, error));
+                    }
+                    Waiting.Clear();
+                    _starting = false;
+                    _cached = null;
+                }
+                foreach (var (what, error) in results) Retried?.Invoke(what, error);
+                Changed?.Invoke();
+            });
+            return true;
         }
 
         // ── ADLX ────────────────────────────────────────────────────────

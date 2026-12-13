@@ -368,6 +368,20 @@ namespace Scarlett.Pages
             Action graphicsInstalling = () => DispatcherQueue.TryEnqueue(() => ShowToast(L10n.Get("DriverGraphicsInstalling")));
             Services.Drivers.DriverUpdates.GraphicsInstalling += graphicsInstalling;
             Lifetime.Defer(() => Services.Drivers.DriverUpdates.GraphicsInstalling -= graphicsInstalling, "the graphics driver notice");
+            // A graphics change the driver turned down is tried again once AMD Software runs (AmdGraphics, AmdSoftware).
+            Action<string> amdStarting = name => DispatcherQueue.TryEnqueue(() => ShowToast(L10n.Format("AmdSoftwareStarting0", name)));
+            Action<string, string?> amdRetried = (name, error) => DispatcherQueue.TryEnqueue(() =>
+                ShowToast(error ?? L10n.Format("AmdSoftwareChanged0", name), error == null ? NoticeKind.Info : NoticeKind.Error));
+            Action amdChanged = () => DispatcherQueue.TryEnqueue(() => ActiveSettings?.Refresh());
+            AmdGraphics.AmdSoftwareStarting += amdStarting;
+            AmdGraphics.Retried += amdRetried;
+            AmdGraphics.Changed += amdChanged;
+            Lifetime.Defer(() =>
+            {
+                AmdGraphics.AmdSoftwareStarting -= amdStarting;
+                AmdGraphics.Retried -= amdRetried;
+                AmdGraphics.Changed -= amdChanged;
+            }, "the AMD Software notices");
 
             _clock.Tick += (_, _) => { UpdateStatus(); _gameOptions.OfferArtworkRefresh(); };
             Lifetime.Defer(_clock.Stop, "the clock");

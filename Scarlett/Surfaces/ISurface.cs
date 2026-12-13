@@ -233,6 +233,12 @@ namespace Scarlett.Surfaces
         /// <summary>A press while the game page is the loading screen (B cancels; Y and A answer what a launcher shows).</summary>
         void LoadingScreenInput(PadButton button);
 
+        /// <summary>
+        /// Quick access open over the loading screen stays above it each time the launch raises the loading screen again
+        /// (LaunchSurface keeps it over launchers); nothing while Quick access is closed.
+        /// </summary>
+        void KeepQuickMenuOnTop();
+
         /// <summary>Closes the panel on top.</summary>
         void ClosePanel();
 
@@ -294,6 +300,9 @@ namespace Scarlett.Surfaces
         void CloseScarlett();
 
         void OpenSettings();
+
+        /// <summary>Settings opened at In game with its Arrange tabs page on top (Quick access's System tab): B goes back to In game.</summary>
+        void OpenQuickTabsSettings();
 
         /// <summary>
         /// The controller map for a game or app, as a panel; game null: the In games map (<paramref name="inGames"/>)

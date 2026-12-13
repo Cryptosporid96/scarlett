@@ -277,7 +277,15 @@ contribution owned by the plugin's ID, carrying its head (title, icon) and its c
 the menu's built-in entries (`GameMenuEntries.Tabs`); plugin tabs follow them in the strip, by plugin ID and then in
 the order each plugin added them, six at most. They show wherever the menu does: over a game (top bar and side
 rail), and on the card beside a game and over Home. The card shows four tabs at a time: with more, the strip moves
-along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way. `MenuTab.Plugin` is the menu's tab while one of them shows, and
+along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way.
+
+That is the order until the player arranges it: **Settings → In game → Arrange tabs** (also at the foot of the
+menu's System tab) puts every tab, built-in and plugin, in any order, and hides any but Game and System, with at least
+four shown. The order is saved by key (a built-in tab's entry ID, a plugin tab's `pluginid/tabid`) and is the same
+everywhere the tabs show; `QuickTabOrder.Arrange` works it out as the menu opens (`GameMenuViewModel.Strip`). A plugin
+tab the saved order doesn't have yet goes at the end, shown. A hidden plugin tab doesn't count against the six. A
+plugin turned off or removed keeps its tabs' places in the saved order, so they come back where they were. A plugin
+can't choose or read its tab's place. `MenuTab.Plugin` is the menu's tab while one of them shows, and
 `GameMenuViewModel.PluginTab` says which, so a built-in tab added to the enum later (an Achievements tab) needs no
 change here. A plugin turned off takes its tabs with it (`RemoveOwner`).
 
