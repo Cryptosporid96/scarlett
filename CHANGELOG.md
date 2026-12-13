@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Scarlett no longer crashes as Windows closes it.** When Windows closed Scarlett (an update installing over it,
+  signing out, restarting or shutting down), Scarlett stopped its services and then went on running for a moment
+  with its window already gone. Timers and queued work that ran in that moment could fail, and Windows recorded a
+  crash (`CoreMessagingXP.dll`, `0xc000027b`); in Xbox mode Scarlett was then started again as after any crash.
+  Scarlett now cleans up and ends there and then, so nothing runs after the clean-up. Enhanced sleep's power button
+  helper could also be started again half a second after it was told to stop while closing; it now stays stopped.
+  Checked in a virtual machine; not yet tried on a device.
+
 ## 0.2.7 (2026-12-13)
 
 - **The frame rate limit says when it isn't limiting a game.** The limit is the graphics driver's, and AMD's driver

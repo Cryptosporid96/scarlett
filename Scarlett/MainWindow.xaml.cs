@@ -174,7 +174,7 @@ namespace Scarlett
             DesktopMode.Init(DispatcherQueue, this);
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
-            AppWindow.Closing += (_, _) => ShutDown();
+            AppWindow.Closing += (_, _) => CloseWithWindows("Windows is closing the window");
 
             AllyButtons.Pressed += OnAllyButtonPressed;
             AllyButtons.Held += OnAllyButtonHeld;
@@ -623,8 +623,13 @@ namespace Scarlett
         /// </summary>
         private IntPtr WatchForFrame(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
         {
-            // Windows is signing out, restarting or shutting down and ends Scarlett without a close: still a clean exit.
-            if (message == 0x0016 /* WM_ENDSESSION */ && wParam != IntPtr.Zero) SafeStart.EndRun("Windows is ending the session");
+            // Windows is signing out, restarting, shutting down or installing an update over Scarlett, and ends it without
+            // a close, or with one a moment later: still a clean exit, and the last thing this thread does.
+            if (message == 0x0016 /* WM_ENDSESSION */ && wParam != IntPtr.Zero)
+            {
+                SafeStart.EndRun("Windows is ending the session");
+                CloseWithWindows("Windows is ending the session");
+            }
             if (message == 0x007D /* WM_STYLECHANGED */)
             {
                 try
@@ -813,7 +818,11 @@ namespace Scarlett
             ShowShell(tab);
         }
 
-        /// <summary>Stop everything that polls or owns windows; called before the process exits.</summary>
+        /// <summary>
+        /// Stop everything that polls or owns windows; called before the process exits. Every caller ends the process
+        /// when this returns (Quit, App.ExitApp, App.RestartApp, CloseWithWindows): nothing may go back to the message
+        /// loop after it, as what is stopped here is no longer there for a callback to use.
+        /// </summary>
         public void ShutDown()
         {
             if (_shuttingDown) return;
@@ -868,8 +877,26 @@ namespace Scarlett
             GamePresets.ShutDown();
             Services.Sleep.SleepCoordinator.ShutDown();
             Services.Sleep.Hibernation.ShutDown();
-            Services.Sleep.PowerButtonService.Stop("Scarlett is closing");
+            Services.Sleep.PowerButtonService.Close("Scarlett is closing");
             FpsService.Shutdown();
+        }
+
+        /// <summary>
+        /// Windows closes Scarlett (the window's close, or the session ending: sign-out, restart, shutdown, an install
+        /// over the running app): clean up, then end the process here, on this thread, before it dispatches anything
+        /// else. ShutDown() alone left the message loop running with the services stopped and the window going: timers
+        /// and callbacks already queued then ran against that, and the first to throw inside the dispatcher's own
+        /// callback ended Scarlett as a crash (CoreMessagingXP.dll, 0xc000027b), which Application.UnhandledException
+        /// never sees. A clean-up already under way (Quit, ExitApp, RestartApp, or this) ends the process itself when
+        /// it is done, so a second message arriving meanwhile changes nothing.
+        /// </summary>
+        private void CloseWithWindows(string why)
+        {
+            if (_shuttingDown) return;
+            DebugLogger.Log($"[App] closing: {why}");
+            try { ShutDown(); }
+            catch (Exception ex) { DebugLogger.Log($"[App] clean-up while closing failed: {ex.Message}"); }
+            App.ExitApp();
         }
 
         /// <summary>
