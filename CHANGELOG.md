@@ -16,6 +16,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   limit being written as Scarlett closes is waited for briefly, so download mode's low limit isn't left behind, and when
   Windows is signing out or shutting down the clean-up is cut short after 3 seconds.
   Checked in a virtual machine; not yet tried on a device.
+- **A button set to Record what happened records the game, not Scarlett's menu.** A device button (a hold, a press, a
+  secondary function or a Desktop map button) set to Record what happened, pressed with Scarlett's menu or Quick
+  access open, closed the menu and asked Windows to record in the same moment, while the menu was still in front, so
+  Windows recorded the wrong window or nothing. It now waits until the game is back in front, as the Record tile in
+  Quick access already did, for at most 1.5 seconds. Only the game's own window counts: if it isn't back by then, if
+  another window came to the front instead, or if a menu was opened again meanwhile, nothing is sent. With Home in
+  front and no game, nothing is sent. Not yet tried on a device.
 - **The frame rate limit says when it isn't limiting a game.** The limit is the graphics driver's, and AMD's driver
   only applies it to games running in exclusive full screen: in a borderless or windowed game it stayed "30 FPS" while
   the game ran at 39, and nothing said so. Now, while the frame counter is on, a game that runs more than 5 % over the
