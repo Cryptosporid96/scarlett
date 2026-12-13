@@ -125,9 +125,15 @@ namespace Scarlett.Controls
             wide.StartAnimation("Opacity", _fade);
         }
 
-        /// <summary>The glow follows the same compositor-sized tile, extending past its bounds by its own spread.</summary>
-        internal void DrawGlow(Part part, CardGlow glow)
+        /// <summary>
+        /// The glow follows the same compositor-sized tile, extending past its bounds by its own spread. <paramref name="host"/>
+        /// holds it in the row apart from its tile (beneath all of them), so it is kept at the tile's place here.
+        /// </summary>
+        internal void DrawGlow(Part part, CardGlow glow, UIElement host)
         {
+            ElementCompositionPreview.SetIsTranslationEnabled(host, true);
+            _place.SetReferenceParameter("me", part.Set);
+            ElementCompositionPreview.GetElementVisual(host).StartAnimation("Translation", _place);
             string spread = (CardGlow.Spread * 2).ToString(CultureInfo.InvariantCulture);
             var size = Expression("Vector2(" + WholeWidth + " + " + spread + ", " + WholeHeight + " + " + spread + ")");
             size.SetReferenceParameter("me", part.Set);

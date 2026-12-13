@@ -117,6 +117,8 @@ namespace Scarlett.Surfaces
             public HomeTileArt? Art;
             /// <summary>The art-coloured glow, enabled by default and adjustable by the active theme.</summary>
             public CardGlow? Glow;
+            /// <summary>What holds the glow in the row, beneath every tile, so it never draws over the tile beside it.</summary>
+            public Canvas? GlowHost;
             /// <summary>
             /// What a game's tile shows until its art is in: the placeholder colour and the game's name. XAML sizes it,
             /// and only while it shows; null once the art covers it.
@@ -560,6 +562,7 @@ namespace Scarlett.Surfaces
             foreach (var t in _tiles)
             {
                 RowCanvas.Children.Remove(t.Root);
+                if (t.GlowHost != null) RowCanvas.Children.Remove(t.GlowHost);
                 CloseTile(t);
             }
             _tiles.Clear();
@@ -608,7 +611,7 @@ namespace Scarlett.Surfaces
                 tile.Plain = plain;
                 _ = RevealTileNameAsync(tile, name);
                 var picture = tile.Art = new HomeTileArt(artHost, Shape.RadiusMedium);
-                if (tile.Glow is CardGlow glow) RowMotion.DrawGlow(tile.Part, glow);
+                if (tile.Glow is CardGlow glow && tile.GlowHost is Canvas glowHost) RowMotion.DrawGlow(tile.Part, glow, glowHost);
                 bool restingCovers = _homeTheme.RestingArt != ArtKind.Landscape;
                 if (_homeTheme.RestingArt == ArtKind.Square)
                     _ = LoadSquareLayersAsync(game, tile, picture.AddGroup(), _homeTheme.FocusedArt == ArtKind.Square ? placeholder : null, !SettingsStore.Data.HideHomeGameLogos);
@@ -668,11 +671,15 @@ namespace Scarlett.Surfaces
             root.IsHitTestVisible = false;
             var previous = _tiles.Count > 0 ? _tiles[^1].Part : null;
             var tile = new HomeTile { Root = root, Part = RowMotion.Add(root, previous), Game = game };
-            if (withGlow && root is Canvas canvas)
+            if (withGlow)
             {
                 var glow = tile.Glow = new CardGlow();
                 glow.SetIntensity(Effects.HomeRowGlow);
-                canvas.Children.Insert(0, glow.Element);
+                // A layer of its own under all the tiles, as the Library's glows are: inside its tile, a glow drew over the
+                // edge of the tile before it. The compositor keeps it at its tile's place (HomeRowMotion.DrawGlow).
+                var host = tile.GlowHost = new Canvas { IsHitTestVisible = false, Children = { glow.Element } };
+                Canvas.SetZIndex(host, -1);
+                RowCanvas.Children.Add(host);
             }
             _tiles.Add(tile);
             RowCanvas.Children.Add(root);
@@ -2165,6 +2172,7 @@ namespace Scarlett.Surfaces
             foreach (var t in _tiles)
             {
                 RowCanvas.Children.Remove(t.Root);
+                if (t.GlowHost != null) RowCanvas.Children.Remove(t.GlowHost);
                 CloseTile(t);
             }
             _tiles.Clear();
