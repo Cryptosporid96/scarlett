@@ -1313,11 +1313,15 @@ namespace Scarlett
             // Home the menu just closes (ResumeFromMenu has no game to resume there), and the quick menu hands the game
             // its focus back.
             bool menuClosed = ShellPageControl.GameMenuOpen;
+            // Record what happened: Game Bar records the window in front, so the window to record is noted now, before
+            // the menu closes (the one the menu is over; with no menu, the one in front unless it is Scarlett's own).
+            IntPtr recordWindow = action != HoldShortcuts.Record ? IntPtr.Zero
+                : menuClosed ? ShellPageControl.GameMenuWindow
+                : GameSession.ActualForegroundProcessId == Environment.ProcessId ? IntPtr.Zero : GameSession.ActualForegroundWindow;
             if (menuClosed) ShellPageControl.ResumeFromMenu(unpause: false);
-            // Record what happened: Game Bar records the window in front, so the keys wait for the game to be back there.
             if (action == HoldShortcuts.Record)
             {
-                RecordOnceGameInFront(menuClosed);
+                RecordOnceGameInFront(recordWindow);
                 return;
             }
             // The touch keyboard from a shortcut pressed with a back paddle held (a secondary function, or the paddle's
@@ -1331,25 +1335,27 @@ namespace Scarlett
             CommandCenterBridge.RunAction(action);
         }
 
-        // A Record press waiting for the game to be in front (RecordOnceGameInFront): whether it closed a menu and since
-        // when; and the timer that looks. Null: nothing waits.
-        private (bool MenuClosed, long Since)? _recordWait;
+        // A Record press waiting for the game's window to be in front (RecordOnceGameInFront): the window noted at the
+        // press and since when; and the timer that looks. Null: nothing waits.
+        private (IntPtr Window, long Since)? _recordWait;
         private DispatcherQueueTimer? _recordWaitTimer;
 
         /// <summary>
-        /// Ask Windows to record what happened once a game or app is in front (RecordWhenInFront.Next): at once when one
-        /// already is; after a menu closed, when the focus is back with the game, at most RecordWhenInFront.WaitMs; with
-        /// Home in front, never. One press waits at a time: another meanwhile is dropped, so two never land together.
+        /// Ask Windows to record what happened once <paramref name="window"/>, the game's or app's window noted at the
+        /// press, is in front (RecordWhenInFront.Next): at once when it already is; after a menu closed, when the focus
+        /// is back with it, at most RecordWhenInFront.WaitMs; never to another window, and not at all when none was
+        /// noted (Home in front) or a menu opens again meanwhile. One press waits at a time: another meanwhile is
+        /// dropped, so two never land together.
         /// </summary>
-        private void RecordOnceGameInFront(bool menuClosed)
+        private void RecordOnceGameInFront(IntPtr window)
         {
             if (_recordWait != null)
             {
                 DebugLogger.Log("[Record] not sent: an earlier Record press is still waiting for the game");
                 return;
             }
-            if (RecordStepNow(menuClosed, waitedMs: 0) != RecordStep.Wait) return;
-            _recordWait = (menuClosed, Environment.TickCount64);
+            if (RecordStepNow(window, waitedMs: 0) != RecordStep.Wait) return;
+            _recordWait = (window, Environment.TickCount64);
             if (_recordWaitTimer == null)
             {
                 var timer = DispatcherQueue.CreateTimer();
@@ -1369,25 +1375,23 @@ namespace Scarlett
                 _recordWaitTimer?.Stop();
                 return;
             }
-            if (RecordStepNow(wait.MenuClosed, Environment.TickCount64 - wait.Since) == RecordStep.Wait) return;
+            if (RecordStepNow(wait.Window, Environment.TickCount64 - wait.Since) == RecordStep.Wait) return;
             _recordWait = null;
             _recordWaitTimer?.Stop();
         }
 
         /// <summary>
-        /// Look at what is in front and do what RecordWhenInFront.Next says, but wait: send, or log why nothing was sent.
-        /// What is in front is the window really in front, the quick menu's own included (Scarlett's menus and overlays
-        /// are windows of its own process); a process ID of 0 is no window at all.
+        /// Do what RecordWhenInFront.Next says for the window noted at the press, but wait: send, or log why nothing was
+        /// sent. In front means that very window has the focus (GameSession.IsForeground), as for the Quick access Record
+        /// tile; while Quick access still holds the focus for a button that is down, it isn't.
         /// </summary>
-        private static RecordStep RecordStepNow(bool menuClosed, long waitedMs)
+        private RecordStep RecordStepNow(IntPtr window, long waitedMs)
         {
-            int pid = GameSession.ActualForegroundProcessId;
-            var front = pid == 0 ? FrontWindow.None : pid == Environment.ProcessId ? FrontWindow.Scarlett : FrontWindow.Other;
-            var step = RecordWhenInFront.Next(front, menuClosed, waitedMs);
+            var step = RecordWhenInFront.Next(window != IntPtr.Zero, GameSession.IsForeground(window), ShellPageControl.GameMenuOpen, waitedMs);
             if (step == RecordStep.Wait) return step;
             if (step != RecordStep.Send)
             {
-                DebugLogger.Log(RecordWhenInFront.Reason(step, front, waitedMs) ?? $"[Record] not sent: {step}");
+                DebugLogger.Log(RecordWhenInFront.Reason(step, waitedMs) ?? $"[Record] not sent: {step}");
                 return step;
             }
             if (waitedMs > 0) DebugLogger.Log($"[Record] sent: the game was back in front after {waitedMs} ms");

@@ -6,46 +6,50 @@ namespace Scarlett.Tests
     public class RecordWhenInFrontTests
     {
         [Theory]
+        [InlineData(0)]
+        [InlineData(30)]
+        [InlineData(100000)]
+        public void TheGamesWindowInFrontSends(long waitedMs) =>
+            Assert.Equal(RecordStep.Send, RecordWhenInFront.Next(hasTarget: true, targetInFront: true, menuOpen: false, waitedMs));
+
+        [Theory]
+        [InlineData(false, false, 0)]
+        [InlineData(true, false, 0)]
+        [InlineData(false, true, 0)]
+        [InlineData(false, false, 100000)]
+        public void WithNoWindowNotedThereIsNothingToRecordAndNothingWaits(bool targetInFront, bool menuOpen, long waitedMs) =>
+            Assert.Equal(RecordStep.NothingToRecord, RecordWhenInFront.Next(hasTarget: false, targetInFront, menuOpen, waitedMs));
+
+        [Fact]
+        public void AfterAMenuClosedItWaitsUntilTheGamesWindowIsInFront()
+        {
+            Assert.Equal(RecordStep.Wait, RecordWhenInFront.Next(true, targetInFront: false, menuOpen: false, waitedMs: 0));
+            Assert.Equal(RecordStep.Wait, RecordWhenInFront.Next(true, targetInFront: false, menuOpen: false, waitedMs: RecordWhenInFront.WaitMs - 1));
+            Assert.Equal(RecordStep.Send, RecordWhenInFront.Next(true, targetInFront: true, menuOpen: false, waitedMs: RecordWhenInFront.PollMs));
+        }
+
+        // The desktop, a browser or any other window in front in the game's place is "not the game's window": the rule
+        // is only ever told whether the window noted at the press is in front, so nothing else can be sent to.
+        [Theory]
+        [InlineData(0)]
+        [InlineData(30)]
+        [InlineData(1499)]
+        public void AnotherWindowInFrontIsNeverSentTo(long waitedMs) =>
+            Assert.NotEqual(RecordStep.Send, RecordWhenInFront.Next(true, targetInFront: false, menuOpen: false, waitedMs));
+
+        [Theory]
         [InlineData(false, 0)]
-        [InlineData(true, 0)]
+        [InlineData(false, 300)]
+        [InlineData(true, 300)]
         [InlineData(true, 100000)]
-        public void AGameInFrontSendsAtOnce(bool menuClosed, long waitedMs) =>
-            Assert.Equal(RecordStep.Send, RecordWhenInFront.Next(FrontWindow.Other, menuClosed, waitedMs));
+        public void AMenuOpenedAgainDropsThePress(bool targetInFront, long waitedMs) =>
+            Assert.Equal(RecordStep.MenuOpened, RecordWhenInFront.Next(true, targetInFront, menuOpen: true, waitedMs));
 
         [Fact]
-        public void HomeInFrontWithNoMenuClosedIsNothingToRecordAndNeverWaits()
+        public void AtTheBoundItGivesUpAndNeverSends()
         {
-            Assert.Equal(RecordStep.NothingToRecord, RecordWhenInFront.Next(FrontWindow.Scarlett, menuClosed: false, waitedMs: 0));
-            Assert.Equal(RecordStep.NothingToRecord, RecordWhenInFront.Next(FrontWindow.Scarlett, menuClosed: false, waitedMs: RecordWhenInFront.WaitMs));
-        }
-
-        [Fact]
-        public void AfterAMenuClosedItWaitsWhileScarlettIsInFrontThenSendsOnceTheGameIs()
-        {
-            Assert.Equal(RecordStep.Wait, RecordWhenInFront.Next(FrontWindow.Scarlett, menuClosed: true, waitedMs: 0));
-            Assert.Equal(RecordStep.Wait, RecordWhenInFront.Next(FrontWindow.Scarlett, menuClosed: true, waitedMs: RecordWhenInFront.WaitMs - 1));
-            Assert.Equal(RecordStep.Send, RecordWhenInFront.Next(FrontWindow.Other, menuClosed: true, waitedMs: RecordWhenInFront.PollMs));
-        }
-
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void NoWindowInFrontWaits(bool menuClosed)
-        {
-            Assert.Equal(RecordStep.Wait, RecordWhenInFront.Next(FrontWindow.None, menuClosed, waitedMs: 0));
-            Assert.Equal(RecordStep.Wait, RecordWhenInFront.Next(FrontWindow.None, menuClosed, waitedMs: RecordWhenInFront.WaitMs - 1));
-        }
-
-        [Theory]
-        [InlineData(false, true)]
-        [InlineData(true, true)]
-        [InlineData(true, false)]
-        public void AtTheBoundItGivesUpAndNeverSends(bool noWindow, bool menuClosed)
-        {
-            // The enum is internal, so the theory takes a bool (a public test can't take an internal type).
-            var front = noWindow ? FrontWindow.None : FrontWindow.Scarlett;
-            Assert.Equal(RecordStep.GaveUp, RecordWhenInFront.Next(front, menuClosed, RecordWhenInFront.WaitMs));
-            Assert.Equal(RecordStep.GaveUp, RecordWhenInFront.Next(front, menuClosed, RecordWhenInFront.WaitMs * 10L));
+            Assert.Equal(RecordStep.GaveUp, RecordWhenInFront.Next(true, targetInFront: false, menuOpen: false, RecordWhenInFront.WaitMs));
+            Assert.Equal(RecordStep.GaveUp, RecordWhenInFront.Next(true, targetInFront: false, menuOpen: false, RecordWhenInFront.WaitMs * 10L));
         }
 
         [Fact]
@@ -60,14 +64,12 @@ namespace Scarlett.Tests
         [Fact]
         public void TheReasonNamesTheCause()
         {
-            Assert.Equal("[Record] not sent: Scarlett is in front and there is no game to record",
-                RecordWhenInFront.Reason(RecordStep.NothingToRecord, FrontWindow.Scarlett, 0));
-            Assert.Equal("[Record] not sent: the game wasn't back in front after 1500 ms (Scarlett's own window still in front)",
-                RecordWhenInFront.Reason(RecordStep.GaveUp, FrontWindow.Scarlett, 1500));
-            Assert.Equal("[Record] not sent: the game wasn't back in front after 1510 ms (no window in front)",
-                RecordWhenInFront.Reason(RecordStep.GaveUp, FrontWindow.None, 1510));
-            Assert.Null(RecordWhenInFront.Reason(RecordStep.Send, FrontWindow.Other, 0));
-            Assert.Null(RecordWhenInFront.Reason(RecordStep.Wait, FrontWindow.Scarlett, 0));
+            Assert.Equal("[Record] not sent: there is no game in front to record", RecordWhenInFront.Reason(RecordStep.NothingToRecord, 0));
+            Assert.Equal("[Record] not sent: a menu opened 240 ms after the press, before the game was back in front",
+                RecordWhenInFront.Reason(RecordStep.MenuOpened, 240));
+            Assert.Equal("[Record] not sent: the game's window wasn't back in front after 1500 ms", RecordWhenInFront.Reason(RecordStep.GaveUp, 1500));
+            Assert.Null(RecordWhenInFront.Reason(RecordStep.Send, 0));
+            Assert.Null(RecordWhenInFront.Reason(RecordStep.Wait, 0));
         }
     }
 }

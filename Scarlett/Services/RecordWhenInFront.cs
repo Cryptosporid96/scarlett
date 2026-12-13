@@ -1,66 +1,58 @@
 namespace Scarlett.Services
 {
-    /// <summary>What is in front when a button asks Windows to record what happened (<see cref="RecordWhenInFront.Next"/>).</summary>
-    internal enum FrontWindow
-    {
-        /// <summary>A window of another process: the game or app to record.</summary>
-        Other,
-        /// <summary>One of Scarlett's own windows: Home, or a menu over a game.</summary>
-        Scarlett,
-        /// <summary>No window: Windows reports none for a moment while the focus changes hands.</summary>
-        None,
-    }
-
     /// <summary>What a button set to Record what happened does now (<see cref="RecordWhenInFront.Next"/>).</summary>
     internal enum RecordStep
     {
-        /// <summary>The game is in front: the keys go now.</summary>
+        /// <summary>The game's window is in front: the keys go now.</summary>
         Send,
-        /// <summary>The game isn't in front yet: look again after <see cref="RecordWhenInFront.PollMs"/>.</summary>
+        /// <summary>The game's window isn't in front yet: look again after <see cref="RecordWhenInFront.PollMs"/>.</summary>
         Wait,
-        /// <summary>Scarlett is in front and no menu was closed for the press: there is no game to record.</summary>
+        /// <summary>There was no game's window to record at the press (Home in front, or a menu over Home): nothing is sent.</summary>
         NothingToRecord,
-        /// <summary>The game wasn't back in front within <see cref="RecordWhenInFront.WaitMs"/>: nothing is sent.</summary>
+        /// <summary>Dropped: a menu opened again before the game's window was back in front.</summary>
+        MenuOpened,
+        /// <summary>The game's window wasn't back in front within <see cref="RecordWhenInFront.WaitMs"/>: nothing is sent.</summary>
         GaveUp,
     }
 
     /// <summary>
     /// A device button set to Record what happened (a hold, a press, a secondary function, a Desktop map button). Game
     /// Bar records the window in front, and a press that closes Scarlett's menu only starts handing the focus back to
-    /// the game (Quick access waits until the controller's buttons are let go), so the keys wait until the game is in
-    /// front again, as the Quick access Record tile does (QuickMenu.AfterClose). Free of Windows calls so it can be
-    /// tested; MainWindow looks at what is in front and sends.
+    /// the game (Quick access waits until the controller's buttons are let go). So the window to record is noted at the
+    /// press, before the menu closes (the window the menu is over, or with no menu the window in front if it isn't
+    /// Scarlett's), and the keys go only once that very window is in front, as the Quick access Record tile does
+    /// (QuickMenu.AfterClose): never to whatever else came to the front meanwhile. Free of Windows calls so it can be
+    /// tested; MainWindow notes the window, looks at what is in front and sends.
     /// </summary>
     internal static class RecordWhenInFront
     {
-        /// <summary>How often it looks for the game in front again: as the Record tile.</summary>
+        /// <summary>How often it looks for the game's window in front again: as the Record tile.</summary>
         public const int PollMs = QuickMenu.BackToFrontPollMs;
 
         /// <summary>How long it looks at most: as the Record tile, which outlasts the hand-back's own wait for a held button.</summary>
         public const int WaitMs = QuickMenu.BackToFrontWaitMs;
 
         /// <summary>
-        /// Another window in front: send, at once. Scarlett in front with no menu closed for this press: Home is in front
-        /// and there is nothing to record, so nothing waits. Otherwise (a menu was just closed and the focus is on its way
-        /// back, or no window is in front for a moment) wait, up to <see cref="WaitMs"/>
-        /// (<paramref name="waitedMs"/>); after that give up rather than record the wrong window.
+        /// No window was noted at the press (<paramref name="hasTarget"/> false): nothing to record, nothing waits. A menu
+        /// is open (<paramref name="menuOpen"/>; the press closed the one that was, so this one opened since): dropped.
+        /// The noted window is in front (<paramref name="targetInFront"/>): send. Otherwise wait, up to
+        /// <see cref="WaitMs"/> (<paramref name="waitedMs"/>), then give up: another window in front is never recorded
+        /// in its place.
         /// </summary>
-        public static RecordStep Next(FrontWindow front, bool menuClosed, long waitedMs)
+        public static RecordStep Next(bool hasTarget, bool targetInFront, bool menuOpen, long waitedMs)
         {
-            if (front == FrontWindow.Other) return RecordStep.Send;
-            if (front == FrontWindow.Scarlett && !menuClosed) return RecordStep.NothingToRecord;
+            if (!hasTarget) return RecordStep.NothingToRecord;
+            if (menuOpen) return RecordStep.MenuOpened;
+            if (targetInFront) return RecordStep.Send;
             return waitedMs < WaitMs ? RecordStep.Wait : RecordStep.GaveUp;
         }
 
-        /// <summary>
-        /// The log line for a press that sent nothing (<see cref="RecordStep.NothingToRecord"/>,
-        /// <see cref="RecordStep.GaveUp"/>, which names what was still in front); null for the others.
-        /// </summary>
-        public static string? Reason(RecordStep step, FrontWindow front, long waitedMs) => step switch
+        /// <summary>The log line for a press that sent nothing; null for <see cref="RecordStep.Send"/> and <see cref="RecordStep.Wait"/>.</summary>
+        public static string? Reason(RecordStep step, long waitedMs) => step switch
         {
-            RecordStep.NothingToRecord => "[Record] not sent: Scarlett is in front and there is no game to record",
-            RecordStep.GaveUp => $"[Record] not sent: the game wasn't back in front after {waitedMs} ms ("
-                + (front == FrontWindow.None ? "no window in front" : "Scarlett's own window still in front") + ")",
+            RecordStep.NothingToRecord => "[Record] not sent: there is no game in front to record",
+            RecordStep.MenuOpened => $"[Record] not sent: a menu opened {waitedMs} ms after the press, before the game was back in front",
+            RecordStep.GaveUp => $"[Record] not sent: the game's window wasn't back in front after {waitedMs} ms",
             _ => null,
         };
     }
