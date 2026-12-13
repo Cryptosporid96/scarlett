@@ -224,14 +224,19 @@ namespace Scarlett.Services.Power
             var way = Way(game, source);
             if (way == PowerWay.Manual)
             {
-                Halt();
                 // Said once, and only after a way was at work or was said to wait: a profile that is always on Manual
                 // pays one null check here.
                 if (_noted is { } before)
                 {
                     _noted = null;
-                    DebugLogger.Log($"[Power] {PowerWays.Id(before.Way)}: {PowerWays.Say(PowerWayState.Off, WayReason.Manual)}");
+                    // The profile in use is another one now. Why: the game the way worked for was frozen or closed (a
+                    // frozen game is no longer the running game, so Home's profile is the one in use), or the profile
+                    // itself was put on Manual.
+                    var was = _game;
+                    var left = PowerWays.WhyLeft(was != null, was != null && QuickResume.IsSuspended(was.Key), was != null && game?.Key == was.Key);
+                    DebugLogger.Log($"[Power] {PowerWays.Id(before.Way)}: {PowerWays.Say(PowerWayState.Off, left)}");
                 }
+                Halt();
                 return null;
             }
             // Read only for a game that runs: over Home every way is Off whatever they say.

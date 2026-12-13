@@ -121,6 +121,15 @@ namespace Scarlett.Services.Power
             return (PowerWayState.Hold, shellInFront ? WayReason.ScarlettInFront : WayReason.OtherInFront);
         }
 
+        /// <summary>
+        /// Why a way stopped when the profile in use is on Manual now: the game it worked for (<paramref name="hadGame"/>)
+        /// was frozen (a frozen game is no longer the running game, so another profile is in use), or simply that: the
+        /// profile in use is on Manual (the game closed, another game took over, or its own profile was put on Manual,
+        /// <paramref name="sameGame"/>).
+        /// </summary>
+        internal static WayReason WhyLeft(bool hadGame, bool frozen, bool sameGame) =>
+            hadGame && !sameGame && frozen ? WayReason.Frozen : WayReason.Manual;
+
         /// <summary>A state and its reason as the log has them: "running", "hold (Scarlett in front)", "off (game frozen)".</summary>
         internal static string Say(PowerWayState state, WayReason why)
         {
@@ -211,12 +220,14 @@ namespace Scarlett.Services.Power
             frameLimit > 0 ? frameLimit : refreshHz > 0 ? refreshHz : 60;
 
         /// <summary>
-        /// Where a target never chosen starts: the frame rate limit in force when one is set; without one 60 fps, or the
-        /// screen's refresh rate where that is lower. Not the refresh rate of a fast screen: a game that can't reach 120
-        /// would be given every watt.
+        /// Where a target never chosen starts: the frame rate limit in force when one is set below the screen's refresh
+        /// rate; otherwise 60 fps, or the refresh rate where that is lower. Not the refresh rate of a fast screen, and not
+        /// a limit at or above it either (the driver's limit left at 120 on a 120 Hz screen holds the game to nothing the
+        /// screen doesn't): a game that can't reach 120 would be given every watt. Such a limit is still the highest
+        /// target that can be chosen (<see cref="Highest"/>).
         /// </summary>
         internal static int Start(int frameLimit, int refreshHz) =>
-            frameLimit > 0 ? frameLimit : Math.Min(Default, Highest(0, refreshHz));
+            frameLimit > 0 && (refreshHz <= 0 || frameLimit < refreshHz) ? frameLimit : Math.Min(Default, Highest(frameLimit, refreshHz));
 
         /// <summary>
         /// The target in use: the saved one (0 = never chosen: Start) kept inside Lowest..Highest, so one saved below

@@ -120,6 +120,12 @@ namespace Scarlett.Tests
         [InlineData(0, 0, 0, 60)]      // nothing known
         [InlineData(0, 40, 120, 40)]   // never chosen, with a frame limit: the limit
         [InlineData(0, 90, 120, 90)]
+        [InlineData(0, 120, 120, 60)]  // a limit at the screen's rate limits nothing the screen doesn't: 60 fps (the Ally, driver limit left at 120)
+        [InlineData(0, 144, 120, 60)]  // or above it
+        [InlineData(0, 60, 60, 60)]
+        [InlineData(0, 48, 48, 48)]    // a 48 Hz screen with a limit at 48: its rate
+        [InlineData(0, 120, 0, 120)]   // the screen's rate not known: the limit counts
+        [InlineData(100, 120, 120, 100)] // a chosen target under such a limit is kept, up to the limit
         [InlineData(45, 0, 120, 45)]   // a target the player chose is kept
         [InlineData(100, 0, 120, 100)] // also above 60
         [InlineData(90, 60, 120, 60)]  // above the frame limit: the limit
@@ -251,6 +257,18 @@ namespace Scarlett.Tests
                     Assert.Equal(PowerWays.State(way, control, game, frozen, inFront, awake, frames),
                         PowerWays.Status(way, control, game, frozen, inFront, awake, frames, ran: true, shell).State);
                 }
+        }
+
+        [Fact]
+        public void WhyAWayLeftWhenTheProfileInUseIsManual()
+        {
+            // The game was frozen: it is no longer the running game, so Home's profile (Manual) is the one in use.
+            Assert.Equal(WayReason.Frozen, PowerWays.WhyLeft(hadGame: true, frozen: true, sameGame: false));
+            // Closed, or another game took over: the profile in use now is simply on Manual.
+            Assert.Equal(WayReason.Manual, PowerWays.WhyLeft(hadGame: true, frozen: false, sameGame: false));
+            // Still the same game: its profile was put on Manual (a limit chosen by hand, X on the tile).
+            Assert.Equal(WayReason.Manual, PowerWays.WhyLeft(hadGame: true, frozen: false, sameGame: true));
+            Assert.Equal(WayReason.Manual, PowerWays.WhyLeft(hadGame: false, frozen: false, sameGame: false));
         }
 
         [Fact]

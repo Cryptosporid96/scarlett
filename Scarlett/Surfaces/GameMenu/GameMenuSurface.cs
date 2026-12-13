@@ -3863,17 +3863,21 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The line under the way on the Power tile, in the mode marks' row (PowerWayLine's text: "now 11 W"), hidden in
-        /// Manual. Tight line bounds keep the Normal tile's height.
+        /// Manual. It takes no room of its own: the marks' row is only as tall as a mark and the tile has none to spare
+        /// (a line with a height of its own was cut off at the tile's bottom), so the margins take its whole height back
+        /// and it is drawn centred on the marks' line, a little into the row gap above and the tile's padding below.
         /// </summary>
         private static TextBlock PowerWayLine() => new()
         {
             FontSize = TypeRamp.BodySmall, Foreground = Paint(Palette.TextSecondary), HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -TypeRamp.BodySmall / 2, 0, -TypeRamp.BodySmall / 2),
             TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, TextLineBounds = TextLineBounds.Tight, Visibility = Visibility.Collapsed,
         };
 
         /// <summary>
         /// Shows the mode marks in Manual and the way's line in Dynamic or Battery life, touching them only when the way
-        /// changes, so a refresh in Manual does nothing more here.
+        /// changes, so a refresh in Manual does nothing more here. Under a way the marks are see-through, not collapsed:
+        /// they keep their row, so the tile is laid out exactly as in Manual.
         /// </summary>
         private static Action<string> PowerWayShown(FrameworkElement marks, FrameworkElement wayLine)
         {
@@ -3883,7 +3887,7 @@ namespace Scarlett.Surfaces
                 bool manual = way == PowerWays.ManualId;
                 if (manual == manualShown) return;
                 manualShown = manual;
-                marks.Visibility = manual ? Visibility.Visible : Visibility.Collapsed;
+                marks.Opacity = manual ? 1 : 0;
                 wayLine.Visibility = manual ? Visibility.Collapsed : Visibility.Visible;
             };
         }
