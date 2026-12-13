@@ -180,11 +180,12 @@ namespace Scarlett.Surfaces
         /// What a quick tile shows and does, by its ID: its icon and name, its value (and a sample for the tour), a fraction
         /// for a value with a range, when it is dimmed, and either what Left / Right do while A holds it (a slider) or what A
         /// does, and what A does as it lets go of a held tile (a choice applied once picked: Lossless Scaling's frame
-        /// generation). Each does what its settings row does.
+        /// generation). Each does what its settings row does. A Normal tile may carry a short note under its value while
+        /// there is one (Note: null hides it).
         /// </summary>
         private sealed record QuickTileSpec(string Glyph, string Label, Func<JsonObject, string> Value, (string Value, double? Fraction) Sample,
             Func<JsonObject, double?>? Fraction = null, Func<JsonObject, bool>? Enabled = null, Action<int>? Grab = null, Action? Toggle = null,
-            Action? Commit = null);
+            Action? Commit = null, Func<JsonObject, string?>? Note = null);
 
         /// <summary>The tile <paramref name="id"/>'s spec (the Power tile has its own parts: PowerTile, PowerSliderTile).</summary>
         private QuickTileSpec? QuickTileSpecFor(string id)
@@ -200,7 +201,8 @@ namespace Scarlett.Surfaces
                 GameMenuViewModel.RsrTile => new("", "RSR", _ => OnOff(AmdGraphics.Shown().Rsr.On), (OnOff(false), null), Toggle: MenuToggleRsr),
                 GameMenuViewModel.Fsr4Tile => new("", "FSR 4.1", _ => OnOff(AmdGraphics.Shown().Fsr4.On), (OnOff(false), null), Toggle: MenuToggleFsr4),
                 GameMenuViewModel.FrameGenTile => new("", "AFMF", _ => OnOff(AmdGraphics.Shown().FrameGen.On), (OnOff(false), null), Toggle: MenuToggleFrameGen),
-                GameMenuViewModel.FrameLimitTile => new("", L10n.Get("FrameRateLimit"), st => MenuFrameLimitLabel(MenuFrameLimit(st)), ("60 FPS", null), Toggle: MenuPickFrameLimit),
+                GameMenuViewModel.FrameLimitTile => new("", L10n.Get("FrameRateLimit"), st => MenuFrameLimitLabel(MenuFrameLimit(st)), ("60 FPS", null), Toggle: MenuPickFrameLimit,
+                    Note: MenuFrameLimitNote),
                 GameMenuViewModel.DesktopControlsTile => new("", L10n.Get("DesktopControls"), st => OnOff(Bool(Obj(st, "desk"), "on") == true), (OnOff(false), null), Toggle: MenuToggleDesktopControls),
                 GameMenuViewModel.RefreshRateTile => new("", L10n.Get("RefreshRate"), st => Num(Obj(st, "disp"), "hz") is double hz ? $"{hz:0} Hz" : "—", ("120 Hz", null), Toggle: MenuPickRefreshRate),
                 GameMenuViewModel.ResolutionTile => new("", L10n.Get("Resolution"), MenuResolutionLabel, ("1920 × 1080", null), Toggle: MenuPickResolution),
@@ -234,7 +236,7 @@ namespace Scarlett.Surfaces
         private MenuItem AddQuickTile(QuickTileSpec spec, bool wide, Action<FrameworkElement, int> place)
         {
             bool slider = wide && spec.Fraction != null && spec.Grab != null;
-            var view = slider ? NewWideSliderTile(spec.Label, spec.Glyph) : NewMenuTile(spec.Label, spec.Glyph, bar: spec.Fraction != null);
+            var view = slider ? NewWideSliderTile(spec.Label, spec.Glyph) : NewMenuTile(spec.Label, spec.Glyph, bar: spec.Fraction != null, note: spec.Note != null && spec.Fraction == null);
             view.Holdable = spec.Grab != null;
             place(view.El, wide ? CommandCenterBoard.Columns : 1);
             // Knock against the end when the value can't go further, as the settings sliders do.
@@ -250,6 +252,7 @@ namespace Scarlett.Surfaces
                 view.Value.Text = spec.Value(st);
                 view.El.Opacity = spec.Enabled?.Invoke(st) ?? true ? 1 : 0.45;
                 if (spec.Fraction != null) view.SetFraction(spec.Fraction(st));
+                if (spec.Note != null) view.ShowNote(spec.Note(st));
             });
             item.Tile = true;
             item.Grab = spec.Grab != null;

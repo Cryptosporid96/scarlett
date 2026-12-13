@@ -3115,8 +3115,11 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
-    <value>Jika Preset game aktif, game ini memakai batasnya sendiri. Jika nonaktif, batas biasa Anda yang dipakai. Batas yang lebih rendah lebih hemat daya dan lebih dingin.</value>
+    <value>Jika Preset game aktif, game ini memakai batasnya sendiri. Jika nonaktif, batas biasa Anda yang dipakai. Batas yang lebih rendah lebih hemat daya dan lebih dingin. Berfungsi pada game yang berjalan dalam layar penuh eksklusif. Untuk game lain, gunakan batas frame rate dari game itu sendiri.</value>
     <comment>GameMenuSurface.cs</comment>
+  </data>
+  <data name="FrameLimitNotLimiting" xml:space="preserve">
+    <value>Tidak membatasi game ini</value>
   </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
     <value>Skalakan Game Ini</value>

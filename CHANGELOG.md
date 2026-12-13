@@ -5,6 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.7 (2026-12-13)
+
+- **The frame rate limit says when it isn't limiting a game.** The limit is the graphics driver's, and AMD's driver
+  only applies it to games running in exclusive full screen: in a borderless or windowed game it stayed "30 FPS" while
+  the game ran at 39, and nothing said so. Now, while the frame counter is on, a game that runs more than 5 % over the
+  limit for 10 seconds gets a "Not limiting this game" line on the Frame rate limit tile, and the same line beside the
+  Frame rate limit setting in the in-game menu. It goes once the game has stayed at the limit for 3 seconds, or the
+  limit changes. The setting's description now says it works in exclusive full screen, and that other games need
+  their own frame rate limit. With the frame counter off, or no limit on, nothing changes and nothing extra runs. Not
+  yet tried on a device.
 - **The manual power limit goes down to 5 W on the ROG Xbox Ally X and X20.** Their Z2 Extreme chip runs at 5 W, so
   the manual limit there now starts at 5 W instead of 7 W; every other Ally stays at 7 W. On a Legion Go 2 it goes down
   to 5 W as well where the firmware's own range for the power source in use goes that low. A Legion Go needs device
@@ -105,6 +115,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **The theme check finds a Required action no region carries.** In a layout that names no moves, or doesn't say where
   the cursor starts, a Required action (one the player must be able to reach) that no region carried at all passed
   both the theme check and the on-screen check. It is now an error.
+- **`theme-check describe` for authors.** `theme-check describe <file>` gives a packed theme's or plugin's facts as
+  one JSON object, for a store or a script to read: whether it passes an import's checks (the same answer as
+  `theme-check` and `theme-check plugin`), the file's SHA-256 and size, what its manifest says, its files and every
+  problem.
 - **Indonesian, brought up to 0.2.6.** The strings 0.2.6 added now have Indonesian translations, and many earlier
   ones read better. Contributed by [trubus155-bit](https://github.com/trubus155-bit).
 - **Settings, rearranged.** A new Appearance category, second after Home, gathers how Scarlett looks:

@@ -868,7 +868,10 @@
   <data name="CpuBoostNotChanged" xml:space="preserve"><value>Windows no aceptó el cambio del turbo de CPU.</value></data>
   <data name="FanModeDescription" xml:space="preserve"><value>Automático sigue el límite de potencia. Silencioso, Rendimiento o Turbo mantienen los ventiladores en ese perfil con cualquier límite.</value></data>
   <data name="FanModeAutomatic" xml:space="preserve"><value>Automático</value></data>
-  <data name="FrameRateLimitDescription" xml:space="preserve"><value>Con el preajuste del juego activado, este juego conserva su propio límite. Desactivado, usa el normal. Un límite más bajo ahorra batería y calor.</value></data>
+  <data name="FrameRateLimitDescription" xml:space="preserve"><value>Con el preajuste del juego activado, este juego conserva su propio límite. Desactivado, usa el normal. Un límite más bajo ahorra batería y calor. Funciona en juegos en pantalla completa exclusiva. En otros juegos, usa el límite de fotogramas del propio juego.</value></data>
+  <data name="FrameLimitNotLimiting" xml:space="preserve">
+    <value>No limita este juego</value>
+  </data>
   <data name="LosslessScaleThisGame" xml:space="preserve"><value>Escalar este juego</value></data>
   <data name="LosslessScaleThisGameDescription0" xml:space="preserve"><value>Inicia Lossless Scaling si no se está ejecutando, vuelve al juego y pulsa su atajo ({0}). Elige de nuevo para detenerlo.</value></data>
   <data name="LosslessShortcutUnsupported0" xml:space="preserve"><value>Scarlett no puede pulsar el atajo de Lossless Scaling ({0}). Define una letra, un número o una tecla F para él en Lossless Scaling.</value></data>

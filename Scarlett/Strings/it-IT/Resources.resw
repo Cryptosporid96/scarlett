@@ -2870,8 +2870,11 @@ Menu · M    View · V</value>
     <value>Automatico</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>  <data name="FrameRateLimitDescription" xml:space="preserve">
-    <value>Con il preset del gioco attivo, questo gioco mantiene il proprio limite. Disattivato, usa quello normale. Un limite più basso fa risparmiare batteria e riduce il calore.</value>
+    <value>Con il preset del gioco attivo, questo gioco mantiene il proprio limite. Disattivato, usa quello normale. Un limite più basso fa risparmiare batteria e riduce il calore. Funziona nei giochi a schermo intero esclusivo. Per gli altri giochi usa il limite di frame rate del gioco stesso.</value>
     <comment>GameMenuSurface.cs</comment>
+  </data>
+  <data name="FrameLimitNotLimiting" xml:space="preserve">
+    <value>Non limita questo gioco</value>
   </data>  <data name="Screen" xml:space="preserve">
     <value>Schermo</value>
     <comment>ShellPage.GameMenu.cs</comment>

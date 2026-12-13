@@ -9,7 +9,7 @@
   xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"
   IgnorableNamespaces="uap uap3 uap4 desktop rescap virtualization">
 
-  <Identity Name="Scarlett" Publisher="CN=ScarlettDev" Version="0.2.6.0" />
+  <Identity Name="Scarlett" Publisher="CN=ScarlettDev" Version="0.2.7.0" />
 
   <Properties>
     <DisplayName>Scarlett</DisplayName>

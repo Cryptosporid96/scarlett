@@ -3600,6 +3600,16 @@ namespace Scarlett.Surfaces
             public Border? Fill;
             public UIElement Less = null!, More = null!;
             public bool Holdable;    // keeps room for ‹ › while held
+            /// <summary>A Normal tile's note under its value, and its name (one line while the note shows, to fit).</summary>
+            public TextBlock? Note, Name;
+
+            public void ShowNote(string? text)
+            {
+                if (Note == null) return;
+                Note.Text = text ?? "";
+                Note.Visibility = text != null ? Visibility.Visible : Visibility.Collapsed;
+                if (Name != null) Name.MaxLines = text != null ? 1 : 2;
+            }
             /// <summary>A Wide slider tile's track, and the thumb that slides along it (none on the other tiles).</summary>
             public FrameworkElement? Track;
             public Border? Knob;
@@ -3637,9 +3647,10 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// A tile, as the Game tab's quick tiles draw it: its name small at the top (with an
         /// icon before it, and a short line such as "17 W" at its end), its value large under it, and a thin bar under
-        /// that for a value with a range. ‹ › show beside the value while A holds the tile.
+        /// that for a value with a range. ‹ › show beside the value while A holds the tile. With <paramref name="note"/>,
+        /// a small line in the bar's place for a note under the value, hidden until there is one (MenuTileView.ShowNote).
         /// </summary>
-        private MenuTileView NewMenuTile(string label, string? headGlyph = null, bool bar = false)
+        private MenuTileView NewMenuTile(string label, string? headGlyph = null, bool bar = false, bool note = false)
         {
             var view = new MenuTileView();
             var head = new Grid { ColumnSpacing = 8 };
@@ -3675,6 +3686,17 @@ namespace Scarlett.Surfaces
             content.Children.Add(head);
             Grid.SetRow(valueRow, 2);
             content.Children.Add(valueRow);
+            if (note && !bar)
+            {
+                view.Name = name;
+                view.Note = new TextBlock
+                {
+                    FontSize = TypeRamp.Caption, Foreground = Paint(MenuMuted), MaxLines = 1, TextTrimming = TextTrimming.CharacterEllipsis,
+                    Visibility = Visibility.Collapsed,
+                };
+                Grid.SetRow(view.Note, 3);
+                content.Children.Add(view.Note);
+            }
             if (bar)
             {
                 // It grows on the compositor.
@@ -4633,7 +4655,7 @@ namespace Scarlett.Surfaces
                                 int cur = MenuFrameLimit(st);
                                 int next = Step(MenuFrameLimitSteps(st, cur), cur, dir);
                                 if (next != cur) MenuSetFrameLimit(next);
-                            }, L10n.Get("FrameRateLimitDescription"), MenuFrameLimitSupported);
+                            }, L10n.Get("FrameRateLimitDescription"), MenuFrameLimitSupported, extra: () => MenuFrameLimitNote(St()));
                     }
                     AddCard(_menuHome ? L10n.Get("PowerCard") : L10n.Get(PowerService.Source == PowerSource.Plugged ? "PowerPluggedIn" : "PowerOnBattery"), body =>
                     {
