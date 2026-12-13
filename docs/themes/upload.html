@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload a theme | Scarlett themes</title>
+<meta name="description" content="Send your Scarlett theme to the catalogue: what you need, what happens to it, and the rules it has to meet.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/themes/upload.html">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/themes/upload.html">
+<meta property="og:title" content="Upload a theme | Scarlett themes">
+<meta property="og:description" content="Send your Scarlett theme to the catalogue: what you need, what happens to it, and the rules it has to meet.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/make.css">
+<link rel="stylesheet" href="../assets/store.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Themes and plugins"><a href="../themes/" class="cur" aria-current="true">Themes</a><a href="../plugins/">Plugins</a><a href="../make/">Make your own</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<main id="main" class="store">
+  <p class="crumb"><a href="./">Themes</a> / Upload</p>
+  <article class="prose">
+    <h1>Upload <em>your theme.</em></h1>
+    <p class="lede">Send your theme to the Scarlett catalogue. It is checked the way Scarlett checks it, a person looks at it, and then it is listed here for every player.</p>
+
+    <h2 id="need">What you need</h2>
+    <ul>
+      <li><strong>Your theme.</strong> The <code>.scarlett-theme</code> file. If you never packed it, a ZIP of the theme’s folder works too: the catalogue packs it for you.</li>
+      <li><strong>One to five screenshots</strong> of the theme in Scarlett. PNG, JPEG or WebP, at least 640 pixels wide. The first one becomes the picture in the gallery.</li>
+      <li><strong>A GitHub account.</strong> The upload is a form on GitHub, and your account is what lets you send updates to your own theme later. An account is free.</li>
+    </ul>
+    <p>The name, the maker and the description shown in the gallery come from your theme’s <code>manifest.json</code>, so get them right there first. <a href="../make/themes/package.html">Package and manifest</a> has every key.</p>
+
+    <h2 id="steps">How it goes</h2>
+    <ol class="steps">
+      <li><h3>Open the form and drop your files in</h3><p>Drag the theme file into the first box and the screenshots into the second. Pick up to four tags, and tick the boxes at the end.</p></li>
+      <li><h3>The checks run</h3><p>A few minutes later a comment on your submission says what the checker found, in the same words Scarlett uses. If something is wrong, fix the theme and edit your submission with the new file: the checks run again.</p></li>
+      <li><h3>A person looks at it</h3><p>Once the checks pass, someone from Scarlett looks at the screenshots and the text. Most themes need nothing more. If something has to change, you’ll hear about it in the same place.</p></li>
+      <li><h3>It is listed</h3><p>Your theme appears in the gallery with its own page and download button.</p></li>
+    </ol>
+    <div class="acts"><a class="btn primary" href="https://github.com/Eltarras/scarlett-catalogue/issues/new?template=submit-theme.yml">Open the upload form</a><a class="btn" href="https://github.com/Eltarras/scarlett-catalogue/blob/main/RULES.md">Read the rules</a></div>
+    <p class="after">Not ready to send it? Tick <strong>Only check it</strong> on the form and you get the checker’s report without submitting anything.</p>
+
+    <h2 id="rules">The rules in short</h2>
+    <ul>
+      <li><strong>Your own work.</strong> You made the theme, or you have the right to share everything in it.</li>
+      <li><strong>No one else’s name or artwork.</strong> A theme’s name can’t use the name of another company or product, and a theme can’t carry anyone’s logo or artwork. The description may say once what a theme is inspired by.</li>
+      <li><strong>An ID of your own.</strong> Not one that starts with <code>scarlett.</code> or <code>example.</code>. The ID is what ties updates to your theme, so choose one you’ll keep.</li>
+      <li><strong>Shared under CC BY 4.0.</strong> Every theme in the catalogue has the same licence: others may use and change it as long as they credit you.</li>
+      <li><strong>Screenshots may show game covers.</strong> That is how Scarlett looks in use.</li>
+    </ul>
+    <p>The <a href="https://github.com/Eltarras/scarlett-catalogue/blob/main/RULES.md">catalogue’s rules</a> are the full text, and they are what you agree to on the form.</p>
+
+    <h2 id="updates">Updates and taking a theme down</h2>
+    <p>To release an update, keep the theme’s <code>id</code>, raise its <code>version</code> and upload it the same way, from the same GitHub account. The new version replaces the old one in the gallery once it has been checked.</p>
+    <p>To take your theme down, <a href="https://github.com/Eltarras/scarlett-catalogue/issues/new?template=withdraw.yml">ask for it to be withdrawn</a>. It leaves the gallery; copies players already installed keep working.</p>
+
+    <h2 id="help">Stuck?</h2>
+    <p><a href="../make/themes/check-and-share.html">Check, fix and share</a> explains each thing the checker can say. For anything else, ask in the <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a>.</p>
+  </article>
+</main>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>
