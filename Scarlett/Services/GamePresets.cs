@@ -27,6 +27,8 @@ namespace Scarlett.Services
         public static event Action? Changed;
 
         private static DispatcherQueue? _ui;
+        // What PowerService.Start passed on a safe start, for the start once the hold is lifted (StartHeld).
+        private static DispatcherQueue? _heldUi;
         // Until Scarlett has had time to find the games that run, a preset left in force when it last closed stays: the
         // game may still be running, and putting the normal display mode back only to change it again would flicker.
         private static bool _ready;
@@ -37,6 +39,9 @@ namespace Scarlett.Services
         public static void Start(DispatcherQueue ui)
         {
             if (_ui != null) return;
+            // A safe start (SafeStart): presets aren't followed until the hold is lifted; the device keeps the settings it has.
+            if (SafeStart.Active) { _heldUi = ui; return; }
+            _heldUi = null;
             _ui = ui;
             Migrate();
             PowerService.Changed += Soon;
@@ -46,6 +51,16 @@ namespace Scarlett.Services
             _settle.IsRepeating = false;
             _settle.Tick += (_, _) => { _ready = true; Update(); };
             _settle.Start();
+        }
+
+        /// <summary>
+        /// A safe start was lifted (SafeStart; UI thread): the start it held runs now, as PowerService.Start would have run
+        /// it. Nothing when it wasn't held (PowerService hadn't started yet, or it already runs). As at start, a preset left
+        /// in force stays until the settle has passed; no game is in front by then (SafeStart lifts only then).
+        /// </summary>
+        public static void StartHeld()
+        {
+            if (_heldUi is { } ui) Start(ui);
         }
 
         // ── What a game has ─────────────────────────────────────────────
@@ -95,7 +110,7 @@ namespace Scarlett.Services
         /// </summary>
         public static string? SetOn(Game g, bool on)
         {
-            if (!PowerService.Supported) return null;
+            if (!PowerService.Supported || SafeStart.Active) return null;
             if (on == IsOn(g)) return null;
             _ready = true; // the player is acting on what runs now
             if (on) TurnOn(g);
@@ -140,7 +155,7 @@ namespace Scarlett.Services
         public static void Keep(PresetPart parts, bool forGame = true)
         {
             var d = SettingsStore.Data;
-            if (parts == PresetPart.None || d.GamePresetApplied is not string key) return;
+            if (parts == PresetPart.None || d.GamePresetApplied is not string key || SafeStart.Active) return;
             var live = ReadLive();
             if (forGame)
             {

@@ -246,7 +246,9 @@ namespace Scarlett.Services.Library
         /// <summary>A game session started: watch it for unlocks until it ends. Nothing is checked while no game runs.</summary>
         private static void BeginWatch(Game g, bool viaLegendary)
         {
-            if (g.IsApp || AchievementKey(g) is not string key) return;
+            // A safe start (SafeStart): no live checks or pop-ups this run; play time is still counted, and the record
+            // picks the unlocks up from the stores later.
+            if (SafeStart.Active || g.IsApp || AchievementKey(g) is not string key) return;
             // Steam shortcuts are Steam's (AchievementKey gives them Steam's key).
             var store = g.Source switch { GameSource.Epic => WatchedStore.Epic, GameSource.Xbox => WatchedStore.Xbox, _ => WatchedStore.Steam };
             // Signed out of Xbox: nothing to ask, so no watch.

@@ -35,11 +35,33 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   it does, then About. In game's note on a system button Windows keeps no longer says that setting up its driver
   from Scarlett is coming. Notes and docs that pointed at old places (Settings → Device, Settings → About, Controller →
   Stick lighting) point at the new ones.
+- **Home fills in after Scarlett restarts behind a game.** When Scarlett was restarted while a game was in front (after
+  it closed unexpectedly, or was ended in Task Manager), it started behind the game, and when the game closed Windows
+  could give Scarlett's window the screen without telling it. Home then stayed half built, with no game art, no tiles
+  and no clock, and the Library empty, until something else brought Scarlett forward. While Scarlett is behind another
+  window it now also checks once a second whether it has the screen after all, and when its window is activated. It
+  never takes the screen from a game. Reported by MontAle on Discord.
 
 - **Plugins can add more.** A plugin can now add a page of its own to Settings (opened from its entry in Settings →
   Plugins), rows to a game's ≡ Options, a shelf of games to Home, and collections to the Library, and
   can read the library. Scarlett draws each one itself, and Home, the Library and ≡ Options never wait on a plugin. A
   new sample, Recently Played, shows each.
+- **A theme is no longer dropped after Scarlett restarts behind a game.** A theme that doesn't finish two starts in a
+  row is put aside for the previous one, or Scarlett Default, in case it is what stops Scarlett starting. When Scarlett
+  started again behind a running game (after it closed, or when ended in Task Manager) and ended again before it came
+  to the front, those starts counted too, so a theme that worked could be put aside. A start now only counts once
+  Scarlett has been in front during it. A theme that keeps Scarlett from starting while it is on screen is still put
+  aside after two starts. Reported by MontAle on Discord.
+- **Scarlett pauses optional in-game features after restarting twice behind the same game.** When Scarlett closes
+  without meaning to, Enhanced sleep or Xbox mode starts it again behind the game you're playing. If that happens
+  twice within five minutes with the same game in front, Scarlett now starts with the extras it runs for that game
+  paused: the frame counter and performance overlay, game presets, the AMD graphics settings (RSR, FSR 4.1, AFMF and
+  the driver's frame rate limit), the switch that turns the built-in controls off for another controller (they're
+  switched back on if they were off), live achievement pop-ups, and the controller's button mapping and lighting
+  updates. Power limits, Quick Resume, the in-game menu and the device buttons work as usual, and a notice says
+  what happened. Everything comes back once you close the game, without restarting Scarlett; if Scarlett closes
+  behind that game again within those five minutes, they're paused again. This is a safeguard that keeps you in the
+  game; it doesn't fix whatever made Scarlett close. Reported by MontAle on Discord.
 
 ## 0.2.6 (2026-12-13)
 

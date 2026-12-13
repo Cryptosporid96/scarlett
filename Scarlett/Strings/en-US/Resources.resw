@@ -8499,6 +8499,10 @@
     <value>{0} didn’t start properly twice in a row, so {1} is in use now.</value>
     <comment>ShellPage.Recovery.cs — toast at start: {0} is the picked theme, {1} the one in use now</comment>
   </data>
+  <data name="SafeStartNotice" xml:space="preserve">
+    <value>Scarlett restarted twice while {0} was running, so some in-game features are paused until you close {0}.</value>
+    <comment>ShellPage.Recovery.cs — notice at start after Scarlett ended uncleanly twice behind the same game (Services.SafeStart): {0} is the game</comment>
+  </data>
   <data name="ThemeCantBeUsedToast" xml:space="preserve">
     <value>{0} can’t be used, so Scarlett Default is in use for now.</value>
     <comment>ShellPage.Recovery.cs — toast at start: {0} is the picked theme</comment>
