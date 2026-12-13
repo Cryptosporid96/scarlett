@@ -206,7 +206,9 @@ namespace Scarlett.Tests
             Install(store, Theme(id: "example.aardvark"));
             Assert.Equal(new[] { ThemeLoader.DefaultId, OfficialThemes.BladesId, "example.aardvark" }, store.List().Select(t => t.Id));
             Assert.NotNull(store.Open(ThemeLoader.DefaultId));
-            Assert.Empty(store.Load(ThemeLoader.DefaultId).Problems);
+            var scarlett = store.Load(ThemeLoader.DefaultId);
+            Assert.Empty(scarlett.Problems);
+            Assert.Equal(1, scarlett.Theme!.Tokens["measures"]["homeRow.glow"].Number);
             // Blades builds on Scarlett Default and loads clean; selecting it is kept, as an imported theme's is.
             Assert.NotNull(store.Open(OfficialThemes.BladesId));
             Assert.Empty(store.Load(OfficialThemes.BladesId).Problems);

@@ -515,6 +515,10 @@
           "type": "number",
           "minimum": 0
         },
+        "homeRow.glow": {
+          "type": "number",
+          "minimum": 0
+        },
         "homeRow.focusHeight": {
           "type": "number",
           "minimum": 0

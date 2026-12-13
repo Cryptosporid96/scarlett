@@ -185,6 +185,7 @@ namespace Scarlett.Layout.Rendering
             ["heroFrost"] = (() => Effects.HeroFrost, v => Effects.HeroFrost = v),
             ["cardGlowResting"] = (() => Effects.CardGlowResting, v => Effects.CardGlowResting = v),
             ["cardGlowFocused"] = (() => Effects.CardGlowFocused, v => Effects.CardGlowFocused = v),
+            ["homeRow.glow"] = (() => Effects.HomeRowGlow, v => Effects.HomeRowGlow = v),
             ["homeRow.focusHeight"] = (() => Metrics.HomeRow.FocusHeight, v => Metrics.HomeRow.FocusHeight = v),
             ["homeRow.wideTileHeight"] = (() => Metrics.HomeRow.WideTileHeight, v => Metrics.HomeRow.WideTileHeight = v),
             ["homeRow.tileSquare"] = (() => Metrics.HomeRow.TileSquare, v => Metrics.HomeRow.TileSquare = v),

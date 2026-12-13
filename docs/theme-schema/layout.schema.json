@@ -2220,6 +2220,7 @@
             "heroFrost",
             "cardGlowResting",
             "cardGlowFocused",
+            "homeRow.glow",
             "homeRow.focusHeight",
             "homeRow.wideTileHeight",
             "homeRow.tileSquare",

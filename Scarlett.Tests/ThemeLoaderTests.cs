@@ -86,6 +86,21 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AThirdPartyThemeCanOverrideTheHomeGlow()
+        {
+            var glowTheme = new MemoryPackageFiles(new Dictionary<string, string>
+            {
+                ["manifest.json"] = Manifest("example.glow", "Glow Theme"),
+                ["theme.json"] = """{ "apiVersion": 1, "base": "scarlett.default", "measures": { "homeRow.glow": 0.7 } }""",
+            });
+
+            var result = ThemeLoader.LoadAndValidate(glowTheme, PackageArchiveTests.Official);
+
+            Assert.Empty(result.Problems);
+            Assert.Equal(0.7, result.Theme!.Tokens["measures"]["homeRow.glow"].Number);
+        }
+
+        [Fact]
         public void ALayoutOfItsOwnReplacesTheBases()
         {
             var midnight = new MemoryPackageFiles(new Dictionary<string, string>
