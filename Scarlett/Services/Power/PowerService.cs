@@ -881,6 +881,26 @@ namespace Scarlett.Services.Power
             Reapply();
         }
 
+        /// <summary>
+        /// Scarlett is closing (MainWindow.ShutDown, UI thread, after sleep's way out of download mode has cleared its
+        /// override): the limit asked for last is written on the backend's own thread, and the exit would otherwise cut
+        /// it, leaving download mode's dark limit in the firmware until the next start. Waits for it up to
+        /// <paramref name="limit"/>; a write still under way then is left to the next start, which writes the limit anyway.
+        /// </summary>
+        internal static void WaitForWrite(TimeSpan limit)
+        {
+            if (Backend is not { } backend) return;
+            try
+            {
+                var pending = backend.PendingWrite;
+                if (pending.IsCompleted) return;
+                var waited = System.Diagnostics.Stopwatch.StartNew();
+                if (pending.Wait(limit)) DebugLogger.Log($"[Power] Scarlett is closing: the limit's write finished after {waited.ElapsedMilliseconds} ms");
+                else DebugLogger.Log($"[Power] Scarlett is closing: the limit is still being written after {limit.TotalSeconds:0.#} s; the next start writes it again");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Power] closing: {ex.Message}"); }
+        }
+
         private static void Tick()
         {
             if (Backend is not { Busy: false } backend) return;

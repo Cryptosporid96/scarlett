@@ -7,6 +7,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## 0.2.7 (2026-12-13)
 
+- **Scarlett no longer crashes as Windows closes it.** When Windows closed Scarlett (an update installing over it,
+  signing out, restarting or shutting down), Scarlett stopped its services and then went on running for a moment
+  with its window already gone. Timers and queued work that ran in that moment could fail, and Windows recorded a
+  crash (`CoreMessagingXP.dll`, `0xc000027b`); in Xbox mode Scarlett was then started again as after any crash.
+  Scarlett now cleans up and ends there and then, so nothing runs after the clean-up. Enhanced sleep's power button
+  helper could also be started again half a second after it was told to stop while closing; it now stays stopped. A power
+  limit being written as Scarlett closes is waited for briefly, so download mode's low limit isn't left behind, and when
+  Windows is signing out or shutting down the clean-up is cut short after 3 seconds.
+  Checked in a virtual machine; not yet tried on a device.
 - **A button set to Record what happened records the game, not Scarlett's menu.** A device button (a hold, a press, a
   secondary function or a Desktop map button) set to Record what happened, pressed with Scarlett's menu or Quick
   access open, closed the menu and asked Windows to record in the same moment, while the menu was still in front, so
