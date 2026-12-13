@@ -38,6 +38,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Plugins), rows to a game's ≡ Options, a shelf of games to Home, and collections to the Library, and
   can read the library. Scarlett draws each one itself, and Home, the Library and ≡ Options never wait on a plugin. A
   new sample, Recently Played, shows each.
+- **A theme is no longer dropped after Scarlett restarts behind a game.** A theme that doesn't finish two starts in a
+  row is put aside for the previous one, or Scarlett Default, in case it is what stops Scarlett starting. When Scarlett
+  started again behind a running game (after it closed, or when ended in Task Manager) and ended again before it came
+  to the front, those starts counted too, so a theme that worked could be put aside. A start now only counts once
+  Scarlett has been in front during it. A theme that keeps Scarlett from starting while it is on screen is still put
+  aside after two starts. Reported by MontAle on Discord.
 
 ## 0.2.6 (2026-12-13)
 

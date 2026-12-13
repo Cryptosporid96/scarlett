@@ -420,6 +420,86 @@ namespace Scarlett.Tests
             Assert.False(File.Exists(Path.Combine(_root, ThemeStore.MarkerFile)));
         }
 
+        /// <summary>
+        /// A start that doesn't finish: Scarlett ends with the shell read in front, behind another window, or (null)
+        /// before the shell is shown.
+        /// </summary>
+        private StartPlan UnfinishedStart(bool? inFront)
+        {
+            var start = Store();
+            var plan = start.BeginStart();
+            if (inFront is { } front) start.ShellInFront(front);
+            return plan;
+        }
+
+        [Fact]
+        public void StartsBehindAGameDontFallBack()
+        {
+            var store = Store();
+            Install(store, Theme());
+            store.Select("example.midnight");
+            for (int i = 0; i < 5; i++)
+                Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: false));
+            Assert.Equal("example.midnight", Store().SelectedId);
+        }
+
+        [Fact]
+        public void TwoUnfinishedStartsInFrontStillFallBack()
+        {
+            var store = Store();
+            Install(store, Theme());
+            store.Select("example.midnight");
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: true));
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: true));
+            Assert.Equal(new StartPlan(ThemeLoader.DefaultId, "example.midnight"), UnfinishedStart(inFront: true));
+        }
+
+        [Fact]
+        public void AStartThatComesToTheFrontCountsAgain()
+        {
+            var store = Store();
+            Install(store, Theme());
+            store.Select("example.midnight");
+            for (int i = 0; i < 2; i++)
+            {
+                var start = Store();
+                Assert.Equal(new StartPlan("example.midnight", null), start.BeginStart());
+                start.ShellInFront(false);
+                start.ShellInFront(true);
+                // In front once: going behind a game again doesn't take the start back out.
+                start.ShellInFront(false);
+            }
+            Assert.Equal(new StartPlan(ThemeLoader.DefaultId, "example.midnight"), Store().BeginStart());
+        }
+
+        [Fact]
+        public void StartsBehindAGameBetweenFailedStartsInFrontDontResetTheCount()
+        {
+            var store = Store();
+            Install(store, Theme());
+            store.Select("example.midnight");
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: true));
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: false));
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: false));
+            // Ending before the shell is shown counts.
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: null));
+            Assert.Equal(new StartPlan(ThemeLoader.DefaultId, "example.midnight"), UnfinishedStart(inFront: false));
+        }
+
+        [Fact]
+        public void AFinishedStartIsntWrittenBackByALateReading()
+        {
+            var store = Store();
+            Install(store, Theme());
+            store.Select("example.midnight");
+            var start = Store();
+            start.BeginStart();
+            start.ShellInFront(false);
+            start.ShellInteractive();
+            start.ShellInFront(true);
+            Assert.False(File.Exists(Path.Combine(_root, ThemeStore.MarkerFile)));
+        }
+
         [Fact]
         public void ScarlettDefaultNeverFallsBack()
         {
