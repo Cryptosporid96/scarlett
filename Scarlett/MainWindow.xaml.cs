@@ -254,9 +254,55 @@ namespace Scarlett
             return timer;
         }
 
+        /// <summary>
+        /// While Scarlett reads itself as behind another window, a look once a second at whether its window has the
+        /// foreground after all. Windows can hand the window the foreground with no event Scarlett hears: a Scarlett
+        /// restarted behind a running game was never activated, and when that game closed the foreground event came
+        /// while nothing was in front, then the window got the foreground silently, so Home stayed half built (no art,
+        /// no tiles, no clock) until something else brought Scarlett forward. It only reads who is in front: it never
+        /// takes the foreground. Stopped while Scarlett is in front.
+        /// </summary>
+        private DispatcherQueueTimer? _behindRecheck;
+
+        /// <summary>What <see cref="UpdateLauncherForeground"/> last told the shell.</summary>
+        private bool _launcherInFront;
+
+        private void WatchWhileBehind(bool inFront)
+        {
+            if (inFront || _shuttingDown) { _behindRecheck?.Stop(); return; }
+            if (_behindRecheck == null)
+            {
+                _behindRecheck = DispatcherQueue.CreateTimer();
+                _behindRecheck.Interval = TimeSpan.FromSeconds(1);
+                _behindRecheck.IsRepeating = true;
+                _behindRecheck.Tick += (timer, _) =>
+                {
+                    if (_shuttingDown) { timer.Stop(); return; }
+                    // Only a change is passed on: telling the shell "behind" again would lay its presentation out for nothing.
+                    if (_launcherInFront || !GameSession.IsForeground(_hwnd)) return;
+                    DebugLogger.Log("[Shell] in front: found by the re-check (no foreground event came)");
+                    UpdateLauncherForeground();
+                };
+            }
+            if (!_behindRecheck.IsRunning) _behindRecheck.Start();
+        }
+
+        /// <summary>
+        /// The window was activated (WM_ACTIVATE, WM_ACTIVATEAPP): look at who is in front, in case WinUI's Activated
+        /// and the foreground event both stay quiet. Only while Scarlett reads itself as behind; queued, so the look
+        /// comes after the activation has finished.
+        /// </summary>
+        private void OnWindowActivated()
+        {
+            if (_launcherInFront || _shuttingDown) return;
+            DispatcherQueue.TryEnqueue(() => { if (!_shuttingDown && !_launcherInFront) UpdateLauncherForeground(); });
+        }
+
         private void UpdateLauncherForeground()
         {
             bool inFront = GameSession.IsForeground(_hwnd);
+            _launcherInFront = inFront;
+            WatchWhileBehind(inFront);
             ShellPageControl.SetLauncherForeground(inFront);
             // An app run beside Scarlett may have taken the controller (G-Helper's mouse mode): take it back.
             PowerService.LauncherInFront(inFront);
@@ -554,6 +600,9 @@ namespace Scarlett
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Display] style change check failed: {ex.Message}"); }
             }
+            else if ((message == 0x0006 /* WM_ACTIVATE */ && (wParam.ToInt64() & 0xFFFF) != 0 /* not WA_INACTIVE */)
+                || (message == 0x001C /* WM_ACTIVATEAPP */ && wParam != IntPtr.Zero))
+                OnWindowActivated();
             return DefSubclassProc(hwnd, message, wParam, lParam);
         }
 
@@ -772,6 +821,7 @@ namespace Scarlett
             _desktopControls.Dispose();
             PointerHider.Stop();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
+            _behindRecheck?.Stop();
             ForegroundMonitor.Stop();
             Services.Sleep.SleepCoordinator.ShutDown();
             Services.Sleep.Hibernation.ShutDown();
