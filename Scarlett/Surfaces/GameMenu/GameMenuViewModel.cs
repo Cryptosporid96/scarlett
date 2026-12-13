@@ -85,6 +85,15 @@ namespace Scarlett.Surfaces
         /// connection: ExternalControllerSwitch). Offered to add, and shown, only while one is connected.
         /// </summary>
         public const string BuiltInControlsTile = "builtin";
+        /// <summary>
+        /// Three tiles the board offers to add (none is on it as it comes). Microphone: the default recording device, On
+        /// or Muted, and A mutes it or turns it back on; shown while the PC has a recording device. Keyboard: A closes the
+        /// card and opens the touch keyboard for the game or app it was beside (or closes a keyboard that is up). Record:
+        /// A closes the card and starts recording that game or app with Windows' own recorder (Game Bar's start / stop
+        /// recording), or stops the recording that runs; shown while Windows' captures aren't turned off. The last two
+        /// act on what is in front, so they aren't offered over Home.
+        /// </summary>
+        public const string MicrophoneTile = "mic", KeyboardTile = "keyboard", RecordTile = "record";
 
         private readonly Func<IEnumerable<SuspendedGame>> _suspended;
         private readonly Func<JsonObject?> _state;
@@ -473,6 +482,21 @@ namespace Scarlett.Surfaces
             return shown;
         }
 
+        /// <summary>
+        /// The state says whether the microphone is muted (CommandCenterBridge.Snapshot): only on the card, where the
+        /// Microphone tile shows, and only while that tile is on its board or the board is being edited (the panel offers
+        /// the tile, and one added there must work at once). Someone who never adds it has the microphone read only there.
+        /// </summary>
+        public bool ReadsMicrophone => Card && OnBoardOrOffered(MicrophoneTile);
+
+        /// <summary>
+        /// Windows is asked whether it records games (GameCapture.Available), for the Record tile: only beside a game or
+        /// app, where that tile shows, and only while it is on the board or the board is being edited.
+        /// </summary>
+        public bool ReadsCapture => Quick && OnBoardOrOffered(RecordTile);
+
+        private bool OnBoardOrOffered(string id) => Editing || Board.Any(t => t.Id == id);
+
         /// <summary>Start editing the board: only on the card's Command Center tab. Nothing is picked up.</summary>
         public bool StartEditing()
         {
@@ -710,9 +734,12 @@ namespace Scarlett.Surfaces
     /// <param name="Wifi">The device has a Wi-Fi radio (or its radios haven't been read yet).</param>
     /// <param name="Bluetooth">The device has a Bluetooth radio (or its radios haven't been read yet).</param>
     /// <param name="OtherController">Another controller is connected, and the device has built-in controls Scarlett can switch off for it.</param>
+    /// <param name="Microphone">Windows has a default recording device (or Command Center hasn't reported yet).</param>
+    /// <param name="Capture">Windows' own recorder can be used: its captures aren't turned off (GameCapture.Available).</param>
     internal sealed record GameMenuDevice(bool Power, bool LivingRoom, bool Brightness, bool Rsr, bool Fsr4, bool FrameGen,
         bool FrameLimit = false, bool GamePreset = false, bool DesktopControls = false, bool CpuBoost = false, bool FanMode = false,
-        bool Lossless = false, bool LibraryGame = false, bool Wifi = false, bool Bluetooth = false, bool OtherController = false);
+        bool Lossless = false, bool LibraryGame = false, bool Wifi = false, bool Bluetooth = false, bool OtherController = false,
+        bool Microphone = false, bool Capture = false);
 
     /// <summary>
     /// Where the menu is open (<see cref="GameMenuViewModel.Context"/>), whether over a library game, whether over a
@@ -861,6 +888,12 @@ namespace Scarlett.Surfaces
             Tile(GameMenuViewModel.WindowsSettingsTile, TileCategory.Connections, 2100, c => c.Card),
             // On the card only, while another controller is connected and the device has built-in controls to switch.
             Tile(GameMenuViewModel.BuiltInControlsTile, TileCategory.System, 2200, c => c.Card && c.Device.OtherController),
+            // On the card only, when added. The microphone is the device's, so over Home too, while there is one to mute.
+            Tile(GameMenuViewModel.MicrophoneTile, TileCategory.System, 2300, c => c.Card && c.Device.Microphone),
+            // The touch keyboard and Windows' recorder are for the game or app in front: not over Home. The recorder only
+            // where Windows' captures are on.
+            Tile(GameMenuViewModel.KeyboardTile, TileCategory.System, 2400, c => c.Beside),
+            Tile(GameMenuViewModel.RecordTile, TileCategory.System, 2500, c => c.Beside && c.Device.Capture),
         };
 
         private static GameMenuEntry<GameMenuTile, GameMenuTileContext> Tile(string id, TileCategory category, int order, Func<GameMenuTileContext, bool>? visible = null,
@@ -915,6 +948,14 @@ namespace Scarlett.Surfaces
             if (v.TryGetValue<long>(out var l)) return l;
             return null;
         }
+
+        /// <summary>
+        /// A switch tile's press, for a tile that shows <paramref name="now"/>: <paramref name="send"/> sends the command
+        /// for the other value and says why it wasn't done (null when it was, as CommandCenterBridge.Run does). The value
+        /// the tile shows from now on, or null when the command was refused (a theme preview holds every change back) or
+        /// failed: the tile then keeps the value it has.
+        /// </summary>
+        public static bool? Toggled(bool now, Func<bool, string?> send) => send(!now) == null ? !now : null;
 
         public static JsonObject Sub(JsonObject st, string key) => st[key] as JsonObject ?? (JsonObject)(st[key] = new JsonObject());
         public static bool? Bool(JsonObject? o, string key) => o?[key] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : null;

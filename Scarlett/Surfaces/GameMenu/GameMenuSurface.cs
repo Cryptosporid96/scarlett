@@ -1894,10 +1894,12 @@ namespace Scarlett.Surfaces
             var visuals = _menuVisuals;
             var displayWindow = MenuDisplayWindow;
             bool home = _menuHome;
+            // The microphone is only read while its tile can show (on the card's board, or offered while it is edited).
+            bool microphone = _model.ReadsMicrophone;
             _ = Task.Run(() =>
             {
                 JsonObject st;
-                try { st = CommandCenterBridge.Snapshot(displayWindow); }
+                try { st = CommandCenterBridge.Snapshot(displayWindow, microphone); }
                 catch (Exception ex) { DebugLogger.Log("[GameMenu] state failed: " + ex.Message); return; }
                 // Over Home the menu changes the defaults, never a game's own settings: the state names the game
                 // Scarlett last saw in front, which may still be running (or suspended) behind Home.
@@ -1911,6 +1913,10 @@ namespace Scarlett.Surfaces
                 {
                     if (!_menuOpen || _menuVisuals != visuals) return;
                     if (started < _menuLocalAt.AddMilliseconds(300)) return; // older than a change just made here
+                    // Read before the microphone was asked for (the board's edit began meanwhile): what the menu has of
+                    // it stays, so the panel doesn't lose its Microphone tile until the next read.
+                    if (!microphone && _model.ReadsMicrophone && Obj(_menuState, "sys") is { } had && had.ContainsKey("micMute"))
+                        Sub(st, "sys")["micMute"] = had["micMute"]?.DeepClone();
                     _menuState = st;
                     // The tiles were built before the state said which of them apply (brightness, and on the card the
                     // frame rate limit and desktop controls, and the Game preset switch above them), or that has changed
@@ -2139,21 +2145,24 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// What the device and the state say about the quick tiles (GameMenuViewModel.TilesFor). The graphics driver is only
-        /// asked where its tiles can show: a living-room PC may have any graphics card.
+        /// asked where its tiles can show: a living-room PC may have any graphics card. Windows' game captures likewise
+        /// (two registry reads): only where the Record tile can show (GameMenuViewModel.ReadsCapture), so not for the
+        /// full menu's Game tab, the card over Home, or a board the tile isn't on.
         /// </summary>
         private GameMenuDevice MenuTileDevice(JsonObject? st)
         {
             var amd = DeviceProfile.IsLivingRoom ? null : AmdGraphics.Shown();
             return StateTileDevice(new GameMenuDevice(PowerService.Supported, DeviceProfile.IsLivingRoom, Brightness: true,
                 amd?.Rsr.Supported == true, amd?.Fsr4.Supported == true, amd?.FrameGen.Supported == true,
-                FanMode: Services.Devices.Handheld.Current.Thermal?.Available == true, Lossless: LosslessScaling.Installed), st);
+                FanMode: Services.Devices.Handheld.Current.Thermal?.Available == true, Lossless: LosslessScaling.Installed,
+                Capture: _model.ReadsCapture && GameCapture.Available), st);
         }
 
         /// <summary>
         /// <paramref name="device"/> with what the state says (none yet: what is likely, as the Performance tab assumes):
         /// the screen's brightness, the frame rate limit, a game whose power profile Scarlett keeps, and an app or game
-        /// desktop controls can be turned on for; the radios Connections has found (all of them until it has read them); and
-        /// another controller connected, for the built-in controls' tile.
+        /// desktop controls can be turned on for; the radios Connections has found (all of them until it has read them);
+        /// another controller connected, for the built-in controls' tile; and a recording device, for the Microphone tile.
         /// </summary>
         private GameMenuDevice StateTileDevice(GameMenuDevice device, JsonObject? st) => device with
         {
@@ -2166,6 +2175,7 @@ namespace Scarlett.Surfaces
             Wifi = Connections.MayHave(ConnectionRadio.WiFi),
             Bluetooth = Connections.MayHave(ConnectionRadio.Bluetooth),
             OtherController = ExternalControllerSwitch.Offered,
+            Microphone = st == null || MenuMicMuted(st) != null,
         };
 
         /// <summary>
