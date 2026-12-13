@@ -24,6 +24,14 @@ namespace Scarlett.Services
         private static bool _tried;
         private static Snapshot? _cached;
         private static DateTime _cachedAt;
+        private static int _frameLimitSeen;
+
+        /// <summary>
+        /// The frame rate limit as last read from or written to the driver (0: off), without asking the driver again:
+        /// for a check that runs often (FrameLimitCheck). 0 until something read it this run (a game change or a change
+        /// in Scarlett writes it, the menu reads it).
+        /// </summary>
+        public static int FrameLimitSeen => System.Threading.Volatile.Read(ref _frameLimitSeen);
 
         [StructLayout(LayoutKind.Sequential)] private struct IntRange { public int Min, Max, Step; }
 
@@ -335,6 +343,7 @@ namespace Scarlett.Services
                 int current = 0;
                 ((delegate* unmanaged<IntPtr, byte*, int>)v[4])(frtc, &enabled);
                 ((delegate* unmanaged<IntPtr, int*, int>)v[6])(frtc, &current);
+                System.Threading.Volatile.Write(ref _frameLimitSeen, enabled != 0 ? current : 0);
                 return new FrameRate(true, enabled != 0, current, range.Min, range.Max);
             }
             catch (Exception ex) { DebugLogger.Log($"[AMD] frame rate limit: {ex.Message}"); return NoLimit; }
