@@ -166,6 +166,7 @@ button.btn.small{font-size:.9rem}
 .tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tiles.two li{display:flex;flex-direction:column;align-items:flex-start}
 .tiles.two .btn{margin-top:auto}
+.tiles.two .acts{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:auto}
 .tiles.two p{margin-bottom:1.1rem}
 kbd{font:600 .82em/1 var(--font);border:1px solid #ffffff55;border-radius:.35rem;padding:.12em .4em;color:var(--text);white-space:nowrap}
 /* Device matrix */
@@ -400,8 +401,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
   <h2 id="make-title">Make Scarlett <em>your own.</em></h2>
   <p class="lead">A theme changes Scarlett’s colors and rearranges its screens. A plugin adds a tab of its own to Quick access. Import them in Settings → Extensions, or make one yourself: the guide starts from an empty folder.</p>
   <ul class="tiles two">
-    <li><h3>Themes</h3><p>Colors, sizes and corners, and where the tabs, the game art and the buttons sit on every screen. A theme is a few JSON files and runs no code. Scarlett Default and Blades are built in.</p><a class="btn small" href="make/themes/">Make a theme</a></li>
-    <li><h3>Plugins</h3><p>A small JavaScript program in a sandbox. It can show its own tab in Quick access, react when a game starts or the device sleeps, and reach only the sites it names. Nothing runs until you approve it.</p><a class="btn small" href="make/plugins/">Make a plugin</a></li>
+    <li><h3>Themes</h3><p>Colors, sizes and corners, and where the tabs, the game art and the buttons sit on every screen. A theme is a few JSON files and runs no code. Scarlett Default and Blades are built in.</p><div class="acts"><a class="btn primary small" href="themes/">Browse themes</a><a class="btn small" href="make/themes/">Make a theme</a></div></li>
+    <li><h3>Plugins</h3><p>A small JavaScript program in a sandbox. It can show its own tab in Quick access, react when a game starts or the device sleeps, and reach only the sites it names. Nothing runs until you approve it.</p><div class="acts"><a class="btn primary small" href="plugins/">Browse plugins</a><a class="btn small" href="make/plugins/">Make a plugin</a></div></li>
   </ul>
 </div></section>
 
