@@ -45,6 +45,11 @@ namespace Scarlett.Tests
         internal double Noise { get; init; }
         internal bool Relative { get; init; }
         internal bool Cap { get; init; }
+        /// <summary>
+        /// The game caps itself (the Ally's Forza at 60): the rule is not told of it. Any other cap is the player's frame
+        /// limit at the target, and Run passes it to the rule unless told not to.
+        /// </summary>
+        internal bool OwnCap { get; init; }
         internal double CapNoise { get; init; } = 0.3;
         internal int Lo { get; init; } = 5;
         internal int Hi { get; init; } = 35;
@@ -193,6 +198,7 @@ namespace Scarlett.Tests
             Gpu = (t, w, fps, free, noise) => GpuPercent[AllyIndex(t)],
             Noise = 0,
             Cap = capped,
+            OwnCap = true,
             CapNoise = capped ? 0.3 : 0.0,
         };
 
@@ -267,6 +273,30 @@ namespace Scarlett.Tests
                 },
                 Noise = GameNoise,
                 Cap = capped,
+                CapNoise = 0.3,
+            };
+        }
+
+        /// <summary>
+        /// The flat game: within 1 fps of flat from 15 W up (0.05 fps a watt), 6 fps a watt steeper below, × the game
+        /// plant's load, ± 0.6 fps. 15 W is the lowest limit that gives the flat rate. No frame cap: the GPU reads
+        /// 98.5 ± 1.5. Here a raise gains nothing past 15 W, and any rule judging raises on readings low by selection
+        /// would climb.
+        /// </summary>
+        internal static double FlatAt(int w, double flat) => w >= 15 ? flat + 0.05 * (w - 15) : Math.Max(1.0, flat - 6.0 * (15 - w));
+
+        internal static DynamicReplayPlant FlatPlant(ulong seed, double seconds, double flat = 40)
+        {
+            double[] load = GameLoad(seed, seconds);
+            return new DynamicReplayPlant
+            {
+                Free = (t, w) =>
+                {
+                    int i = Math.Clamp((int)Math.Floor(t / 0.5), 0, load.Length - 1);
+                    return FlatAt(w, flat) * load[i];
+                },
+                Gpu = (t, w, fps, free, noise) => 98.5 + noise.Between(1.5),
+                Noise = GameNoise,
                 CapNoise = 0.3,
             };
         }
@@ -395,12 +425,16 @@ namespace Scarlett.Tests
     /// <summary>
     /// The harness. Time moves in 0.5 s slots; a slot's rate is the plant's at the slot's start, at the limit in force,
     /// plus noise. A call reads the mean of the last two slots (one second). After a move, no call until the settle time
-    /// has passed; otherwise a call every slot. Figures use the plant's rate without noise.
+    /// has passed; otherwise a call every slot. Figures use the plant's rate without noise. The rule is a DynamicPower,
+    /// or the rule before (DynamicPowerBefore) when one is given, to compare the two on the same plant and seed. A capped
+    /// plant that does not cap itself is a player's frame limit at the target: it is passed to the rule (capKnown),
+    /// unless frameLimit says otherwise.
     /// </summary>
     internal static class DynamicReplay
     {
         internal static DynamicReplayRun Run(DynamicReplayPlant plant, Func<double, int> targetAt, int start, double seconds, double settle,
-            ulong seed, int floor = 5, int ceiling = 35, double startTime = 0, DynamicPower? rule = null, double delay = 0)
+            ulong seed, int floor = 5, int ceiling = 35, double startTime = 0, DynamicPower? rule = null, double delay = 0,
+            Func<double, int>? frameLimit = null, bool capKnown = true, DynamicPowerBefore? before = null)
         {
             rule ??= new DynamicPower();
             var noise = new DynamicReplayNoise(seed);
@@ -444,8 +478,22 @@ namespace Scarlett.Tests
                     double fps = (prev + rate) / 2.0;
                     int callTarget = targetAt(t);
                     double? gpu = plant.Gpu(ts, limit, fps, plant.Free(ts, limit), noise);
-                    int next = rule.Next(t, chosen, callTarget, new DynamicSample(fps, gpu), floor, ceiling);
-                    run.Readings.Add((t, fps, limit, rule.Reachable));
+                    var sample = new DynamicSample(fps, gpu);
+                    int next;
+                    int? reachable;
+                    if (before != null)
+                    {
+                        // The rule before has no frame limit parameter.
+                        next = before.Next(t, chosen, callTarget, sample, floor, ceiling);
+                        reachable = before.Reachable;
+                    }
+                    else
+                    {
+                        int known = frameLimit?.Invoke(t) ?? (capKnown && plant.Cap && !plant.OwnCap ? callTarget : 0);
+                        next = rule.Next(t, chosen, callTarget, sample, floor, ceiling, known);
+                        reachable = rule.Reachable;
+                    }
+                    run.Readings.Add((t, fps, limit, reachable));
                     if (next != limit)
                     {
                         if (next > limit && lowered) run.Backs.Add((t, plant.Rate(ts, limit)));

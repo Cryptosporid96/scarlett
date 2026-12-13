@@ -96,6 +96,8 @@ namespace Scarlett.Services.Power
                     // Behind the shell or on the way to sleep: what the rule learned waits for the game to come back.
                     _heldAt = now;
                     _heldLimit = Chosen;
+                    // Readings from before and after the hold are never compared: the move being judged and the window go.
+                    Rule.Paused();
                 }
                 else if (!(sameWay && State == PowerWayState.Hold && state == PowerWayState.Run && KeepsWhatWasLearned(now - _heldAt, Chosen == _heldLimit)))
                     Rule.Reset();

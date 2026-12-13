@@ -554,7 +554,9 @@ namespace Scarlett.Services.Power
                 next = batteryLife && Run.Ceiling <= 0 ? Run.Chosen : Math.Clamp(ceiling, floor, Math.Max(floor, max));
             }
             else if (PowerService.DynamicLimitStands(Run.Chosen, r.At) && r.At - Run.RunSince >= AfterHold)
-                next = Run.Rule.Next(r.Seconds, Run.Chosen, target, new DynamicSample(r.Fps, r.Gpu), floor, ceiling);
+                // The player's frame rate limit in force (Scarlett's, else the driver's as last read): at the target it may
+                // be what holds the rate, which the rule can't see from the readings.
+                next = Run.Rule.Next(r.Seconds, Run.Chosen, target, new DynamicSample(r.Fps, r.Gpu), floor, ceiling, FrameLimitNow(_game));
             else
             {
                 // The limit last chosen is not in force yet (a helper's write on its way), or has not stood for a full
