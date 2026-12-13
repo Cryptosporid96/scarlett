@@ -71,12 +71,35 @@ namespace Scarlett.Services.Power
             if (!gameInFront || !awake) return PowerWayState.Hold;
             return PowerWayState.Run;
         }
+
+        /// <summary>
+        /// Whether the ways may use frame times: this account may trace as last observed (null: nobody has asked yet),
+        /// and this is not a safe start, on which the frame trace never runs. False means Dynamic is not offered and
+        /// does not run, and Battery life works from its ceiling alone.
+        /// </summary>
+        internal static bool FramesUsable(bool? mayTrace, bool safeStart) => mayTrace == true && !safeStart;
+
+        /// <summary>
+        /// Whether the frame trace is wanted by the power limit: only while a way runs and uses frame times. Off and Hold
+        /// (no game, frozen, behind the shell, going to sleep) never ask for it.
+        /// </summary>
+        internal static bool TraceWanted(PowerWayState state, bool frames) => state == PowerWayState.Run && frames;
+
+        /// <summary>
+        /// Whether Dynamic's rule may decide on a sample: only when the limit it last chose is the one applied, and was
+        /// written at least <paramref name="settle"/> before the sample, so the frame rate read is the one that limit
+        /// gives. Until then the rule waits (one decision per write): a backend that writes late would otherwise let the
+        /// chosen limit run ahead of the hardware.
+        /// </summary>
+        internal static bool MayDecide(int chosen, int applied, TimeSpan sinceWrite, TimeSpan settle) =>
+            chosen == applied && sinceWrite >= settle;
     }
 
     /// <summary>Dynamic's frame rate target.</summary>
     internal static class DynamicTarget
     {
-        internal const int Lowest = 20, Step = 5;
+        /// <summary>The lowest target offered, the steps Left / Right take, and where a target never chosen starts without a frame rate limit.</summary>
+        internal const int Lowest = 30, Step = 5, Default = 60;
 
         /// <summary>
         /// The highest target that makes sense: the frame rate limit in force when one is set (above 0), else the
@@ -87,14 +110,22 @@ namespace Scarlett.Services.Power
             frameLimit > 0 ? frameLimit : refreshHz > 0 ? refreshHz : 60;
 
         /// <summary>
-        /// The target in use: the saved one (0 = never chosen: Highest) kept inside Lowest..Highest (when Highest is below
-        /// Lowest, Highest).
+        /// Where a target never chosen starts: the frame rate limit in force when one is set; without one 60 fps, or the
+        /// screen's refresh rate where that is lower. Not the refresh rate of a fast screen: a game that can't reach 120
+        /// would be given every watt.
+        /// </summary>
+        internal static int Start(int frameLimit, int refreshHz) =>
+            frameLimit > 0 ? frameLimit : Math.Min(Default, Highest(0, refreshHz));
+
+        /// <summary>
+        /// The target in use: the saved one (0 = never chosen: Start) kept inside Lowest..Highest, so one saved below
+        /// Lowest is Lowest. When Highest is below Lowest (a frame rate limit under 30), Highest, and it can't go lower.
         /// </summary>
         internal static int Effective(int saved, int frameLimit, int refreshHz)
         {
             int highest = Highest(frameLimit, refreshHz);
-            if (highest < Lowest || saved <= 0) return highest;
-            return Math.Clamp(saved, Lowest, highest);
+            if (highest < Lowest) return highest;
+            return Math.Clamp(saved <= 0 ? Start(frameLimit, refreshHz) : saved, Lowest, highest);
         }
 
         /// <summary>

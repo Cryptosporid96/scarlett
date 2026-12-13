@@ -803,6 +803,33 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static void DynamicMoved() => Tick();
 
+        /// <summary>
+        /// How long a way's limit must have been applied before Dynamic's rule judges it: a sample and a half, and twice
+        /// that where writes go through a helper with a read-back (a backend with a gap between such writes).
+        /// </summary>
+        private static TimeSpan DynamicSettle =>
+            TimeSpan.FromSeconds(Backend is { } b && b.DynamicWriteGap > TimeSpan.Zero ? 3 : 1.5);
+
+        /// <summary>
+        /// Whether <paramref name="chosen"/>, the limit a way last chose, is applied and has stood long enough at
+        /// <paramref name="at"/> for the frame rate read then to be its own (PowerWays.MayDecide). UI thread.
+        /// </summary>
+        internal static bool DynamicLimitStands(int chosen, DateTime at) =>
+            PowerWays.MayDecide(chosen, _applied, at - _limitSince, DynamicSettle);
+
+        /// <summary>Whether process <paramref name="pid"/> is one of <paramref name="game"/>'s, as the running-games watch has it. UI thread.</summary>
+        internal static bool IsProcessOf(Game game, int pid) =>
+            Running.TryGetValue(pid, out var entry) && Array.Exists(entry.Games, g => g.Key == game.Key);
+
+        /// <summary>The processes of <paramref name="game"/> the running-games watch has now. UI thread.</summary>
+        internal static HashSet<int> ProcessIdsOf(Game game)
+        {
+            var pids = new HashSet<int>();
+            foreach (var (pid, entry) in Running)
+                if (Array.Exists(entry.Games, g => g.Key == game.Key)) pids.Add(pid);
+            return pids;
+        }
+
         /// <summary>Run <paramref name="action"/> on the UI thread (DynamicPowerControl's samples come back this way). False once there is none.</summary>
         internal static bool OnUi(Action action) => _gameDispatcher is { } ui && ui.TryEnqueue(() => action());
 
@@ -950,16 +977,17 @@ namespace Scarlett.Services.Power
             // only where the backend can).
             int floor = MinWatts;
             if (_overrideWatts is int forced) { target = forced; floor = Math.Min(forced, MinWatts); level = null; }
-            bool changed = target != _applied || source != _appliedSource || level != _appliedLevel || dynamic != _appliedDynamic;
-            // A move inside a way: the same source, only the watts differ.
-            bool move = changed && dynamic && _appliedDynamic && source == _appliedSource;
-            // A backend that wants a gap between such writes gets it; _applied stays, so a later tick tries again.
-            if (move && DateTime.UtcNow - _lastDynamicWrite < backend.DynamicWriteGap) return;
-            if (!changed && (target <= 0 || DateTime.UtcNow - _lastApply < backend.Enforce)) return;
+            // Whether to write, and how (PowerApply.Decide): a move inside a way waits for the backend's gap between such
+            // writes (_applied stays, so a later tick tries again), and leaving a way goes the full way.
+            var at = DateTime.UtcNow;
+            var step = PowerApply.Decide(target, source == _appliedSource, level == _appliedLevel, dynamic, _applied, _appliedDynamic,
+                at - _lastApply, at - _lastDynamicWrite, backend.Enforce, backend.DynamicWriteGap);
+            if (!step.Write) return;
+            bool changed = step.Changed, move = step.Move;
 
             if (target > 0)
             {
-                if (dynamic) backend.ApplyDynamic(target, source, entering: !_appliedDynamic || source != _appliedSource, changed, floor);
+                if (dynamic) backend.ApplyDynamic(target, source, step.Entering, changed, floor);
                 else backend.Apply(target, source, changed, floor, level);
             }
             else if (_applied > 0)

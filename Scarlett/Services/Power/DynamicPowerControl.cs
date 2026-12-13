@@ -94,7 +94,7 @@ namespace Scarlett.Services.Power
             {
                 if (!PowerService.Supported || !PowerService.ScarlettControl) return "ArmouryCrateControlSwitchScarlettPerformance2";
                 if (way == PowerWay.BatteryLife && source != PowerSource.Battery) return "PowerWayBatteryOnly";
-                if (way == PowerWay.Dynamic && FpsService.Status != "ok") return "PowerWayNeedsFrameCounter";
+                if (way == PowerWay.Dynamic && !FramesReadable(ask: true)) return "PowerWayNeedsFrameCounter";
             }
             var d = SettingsStore.Data;
             // Manual is saved as nothing, as settings from before the ways have it.
@@ -114,12 +114,14 @@ namespace Scarlett.Services.Power
                 // No end time ahead: what the battery gives at the limit in force now, so switching it on changes little.
                 if (EnergyWh() is double energy)
                 {
-                    double rest = RestWatts;
+                    // What the rest of the device draws now, not the default: the first ceiling then stands when the
+                    // samples start, rather than jumping a few watts ten seconds later.
+                    double rest = SeedRest(now);
                     var range = BatteryLifePlan.Range(energy, rest, PowerService.MinWatts, PowerService.MaxWatts);
                     int watts = PowerService.AppliedWatts > 0 ? PowerService.AppliedWatts : StartWatts;
                     var left = BatteryLifePlan.Start(energy, rest, watts, range);
                     d.BatteryLifeUntilUtc = now + left;
-                    end = $", to last {Hours(left)} ({energy:0.0} Wh at {watts} W)";
+                    end = $", to last {Hours(left)} ({energy:0.0} Wh at {watts} W, rest {rest:0.0} W)";
                 }
                 else end = ", no battery reading: no end time set";
             }
@@ -220,8 +222,13 @@ namespace Scarlett.Services.Power
             }
             // Read only for a game that runs: over Home every way is Off whatever they say.
             bool frozen = game != null && QuickResume.IsSuspended(game.Key);
-            bool frames = game != null && FpsService.Status == "ok";
-            bool inFront = game != null && !GameSession.IsForeground(App.MainHwnd);
+            bool frames = game != null && FramesReadable(ask: false);
+            // In front: the window the player is playing is one of the game's processes. That sees through Quick access
+            // (the sidebar or card in its own window beside a live game: GameSession.PlayerForeground), so the limit keeps
+            // moving while the player watches it there. Home or the full menu in front (Scarlett's own window), or
+            // anything else (a browser, a launcher), holds.
+            int front = game != null ? GameSession.ForegroundProcessId : 0;
+            bool inFront = game != null && PowerService.IsProcessOf(game, front);
             var state = PowerWays.State(way, true, game != null, frozen, inFront, !Sleep.SleepCoordinator.Active, frames);
             if (state == PowerWayState.Off)
             {
@@ -242,6 +249,9 @@ namespace Scarlett.Services.Power
                 // Another way (Battery life whose end time passed is Dynamic from then on): the ceiling is worked out
                 // afresh, the limit chosen so far is kept. A sample under way belongs to the old one.
                 if (way != _way) _ceiling = 0;
+                // The rule starts over too: a raise it was still judging, or a frame rate it had found to be the most the
+                // game gives, says nothing after a spell behind the shell or under another way.
+                Rule.Reset();
                 _generation++;
                 _way = way;
                 _runState = state;
@@ -256,21 +266,20 @@ namespace Scarlett.Services.Power
                 _chosen = Math.Clamp(profileWatts > 0 ? profileWatts : StartWatts, floor, Math.Max(floor, ceiling));
             }
 
+            // The trace only while a way runs and uses frame times (Battery life without them needs none: its limit is
+            // the ceiling).
+            FpsService.WantedByPower = PowerWays.TraceWanted(state, frames);
             if (state == PowerWayState.Hold)
             {
-                FpsService.WantedByPower = false;
                 Show(profile, way, state, null);
                 return _chosen;
             }
-
-            // Run. Battery life without frame times needs no trace: its limit is the ceiling.
-            FpsService.WantedByPower = frames;
             if (_shown is not { } shown || shown.Profile != profile || shown.Way != way || shown.State != state) Show(profile, way, state, null);
             var now = DateTime.UtcNow;
             if (now - _lastSample >= SampleGap && Interlocked.CompareExchange(ref _sampling, 1, 0) == 0)
             {
                 _lastSample = now;
-                StartSample(_generation, game, frames, way == PowerWay.BatteryLife);
+                StartSample(_generation, game, frames, way == PowerWay.BatteryLife, front);
             }
             return _chosen;
         }
@@ -294,8 +303,7 @@ namespace Scarlett.Services.Power
             _ceiling = 0;
             _generation++;
             Rule.Reset();
-            Rest.Reset();
-            Volatile.Write(ref _restWatts, BatteryLifePlan.DefaultRestWatts);
+            // The rest-of-device readings stay: they are the device's, not a profile's, and old ones leave by their age.
             _shown = null;
         }
 
@@ -308,20 +316,22 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
-        /// One look, on a pool thread: the game's frame rate (when frame times are wanted), the GPU, APU and whole-device
+        /// One look, on a pool thread: the game's own frame rate (when frame times are wanted; never another program's), the GPU, APU and whole-device
         /// draw from the metrics the overlay and the widget share (at most 0.8 s old), and for Battery life the battery's
         /// energy; every <see cref="ContextMs"/> also the refresh rate and the driver's own frame rate limit. Handled back
         /// on the UI thread (<see cref="OnSample"/>).
         /// </summary>
-        private static void StartSample(int generation, Game? game, bool frames, bool battery)
+        private static void StartSample(int generation, Game? game, bool frames, bool battery, int front)
         {
             // Only when Scarlett has never chosen a frame rate limit does the driver's own one count.
             bool driverLimit = ScarlettFrameLimit(game) == null;
+            // The game's processes as the running-games watch has them now: only their frames count as the game's.
+            var pids = frames && game != null ? PowerService.ProcessIdsOf(game) : null;
             _ = Task.Run(() =>
             {
                 try
                 {
-                    double? fps = frames && FpsService.Current() is { } f ? (double?)f.Fps : null;
+                    double? fps = pids != null ? FpsService.RateOf(pids, front) : null;
                     var m = CommandCenterBridge.Metrics.Latest();
                     double? energy = battery ? EnergyWh() : null;
                     RefreshHz();
@@ -365,16 +375,28 @@ namespace Scarlett.Services.Power
                 // Frame times were read for this sample: Dynamic's rule decides under the ceiling; otherwise the limit is the ceiling.
                 bool frames = r.Frames;
                 int target = FpsTarget(_game, _source);
-                // Battery life with neither frame times nor a ceiling yet (no battery reading): the limit stays where it is.
-                int next = frames ? Rule.Next(_chosen, target, new DynamicSample(r.Fps, r.Gpu), floor, ceiling)
-                    : batteryLife && _ceiling <= 0 ? _chosen
-                    : Math.Clamp(ceiling, floor, Math.Max(floor, max));
+                int next;
+                if (!frames)
+                {
+                    // Battery life with neither frame times nor a ceiling yet (no battery reading): the limit stays where it is.
+                    next = batteryLife && _ceiling <= 0 ? _chosen : Math.Clamp(ceiling, floor, Math.Max(floor, max));
+                }
+                else if (PowerService.DynamicLimitStands(_chosen, r.At))
+                    next = Rule.Next(_chosen, target, new DynamicSample(r.Fps, r.Gpu), floor, ceiling);
+                else
+                {
+                    // The limit last chosen is not written yet (a Legion's gap between writes), or only just: the frame
+                    // rate read is not its own, so the rule waits. One decision per write; the ceiling still counts at once.
+                    Rule.Skip();
+                    next = Math.Clamp(_chosen, floor, Math.Max(floor, ceiling));
+                }
                 Show(_profile, _way, _runState, r.Fps is double now ? (int?)(int)Math.Round(now) : null);
                 bool moved = next != _chosen;
                 if (moved || (batteryLife && _ceiling != ceilingBefore))
                 {
                     string fpsPart = frames
-                        ? $"{target} fps target, {(r.Fps is double f ? $"{f:0} fps" : "nothing presenting")}, GPU {(r.Gpu is double g ? $"{g:0} %" : "?")}"
+                        ? $"{target} fps target, {(r.Fps is double f ? $"{f:0} fps" : "the game is not presenting")}, GPU {(r.Gpu is double g ? $"{g:0} %" : "?")}"
+                            + (Rule.Reachable is int reach ? $", more watts did not raise it: working to {reach} fps" : "")
                         : "";
                     DebugLogger.Log(batteryLife
                         ? $"[Power] battery life: {Hours(left)} left, {(r.EnergyWh is double e ? $"{e:0.0} Wh" : "no battery reading")}, rest {Rest.Watts:0.0} W"
@@ -431,6 +453,43 @@ namespace Scarlett.Services.Power
         }
 
         // ── Readings ────────────────────────────────────────────────────
+
+        private static int _askedFrames;
+
+        /// <summary>
+        /// Whether the ways may use frame times (PowerWays.FramesUsable): the frame counter's setup as FpsService last
+        /// found it, read without its lock (the overlay's thread holds that while a trace starts, and this is asked on the
+        /// UI thread every 2 s), and never on a safe start, where the trace doesn't run. While nobody has asked FpsService
+        /// yet: <paramref name="ask"/> asks it here (a press, which may wait a moment); otherwise it is asked once on a
+        /// pool thread and the answer counts from the next tick.
+        /// </summary>
+        private static bool FramesReadable(bool ask)
+        {
+            if (SafeStart.Active) return false;
+            var seen = FpsService.MayTraceSeen;
+            if (seen == null)
+            {
+                if (ask) seen = FpsService.Status == "ok";
+                else if (Interlocked.Exchange(ref _askedFrames, 1) == 0) _ = Task.Run(() => FpsService.Status);
+            }
+            return PowerWays.FramesUsable(seen, SafeStart.Active);
+        }
+
+        /// <summary>
+        /// Battery life is being switched on (UI thread): take what the rest of the device draws from the last readings
+        /// the menu or the overlay took (whole-device draw − APU draw, a few seconds old at most), so the first end time
+        /// and ceiling come from a real figure. Without one, what the samples last worked out, else the default.
+        /// </summary>
+        private static double SeedRest(DateTime now)
+        {
+            var last = CommandCenterBridge.Metrics.LastDraw;
+            bool fresh = last != null && now - last.At <= RestOfDevice.Window;
+            // A missing reading still moves time on, so readings older than the window leave.
+            Rest.Add(now, fresh ? last!.Device : null, fresh ? last!.Apu : null);
+            double rest = Rest.Watts;
+            Volatile.Write(ref _restWatts, rest);
+            return rest;
+        }
 
         /// <summary>What the rest of the device draws, as last worked out (the default until there is a pair of readings). Any thread.</summary>
         private static double RestWatts => Volatile.Read(ref _restWatts);

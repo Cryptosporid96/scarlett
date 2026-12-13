@@ -643,6 +643,9 @@ namespace Scarlett.Services
                         ["default"] = new JsonObject { ["battery"] = PowerService.IsManual(null, PowerSource.Battery), ["plugged"] = PowerService.IsManual(null, PowerSource.Plugged) },
                         ["game"] = game == null ? null : new JsonObject { ["battery"] = PowerService.IsManual(game, PowerSource.Battery), ["plugged"] = PowerService.IsManual(game, PowerSource.Plugged) },
                     };
+                    // Whether the ways may use frame times (Dynamic is offered only then): the frame counter is set up and
+                    // this is not a safe start.
+                    watts["frames"] = PowerWays.FramesUsable(FpsService.Status == "ok", SafeStart.Active);
                     // The way of control of each profile, resolved (PowerWays ids); settings reads only.
                     watts["way"] = new JsonObject
                     {
@@ -771,12 +774,24 @@ namespace Scarlett.Services
                 {
                     if (_last == null || DateTime.UtcNow - _lastAt > TimeSpan.FromMilliseconds(800))
                     {
-                        _last = Read().ToJsonString();
+                        var read = Read();
+                        _last = read.ToJsonString();
                         _lastAt = DateTime.UtcNow;
+                        _lastDraw = new Draw(_lastAt, (double?)read["draw"], (double?)read["apu"]);
                     }
                     return (JsonObject)JsonNode.Parse(_last)!;
                 }
             }
+
+            /// <summary>What the whole device and the APU drew at a reading, and when.</summary>
+            internal sealed record Draw(DateTime At, double? Device, double? Apu);
+            private static volatile Draw? _lastDraw;
+
+            /// <summary>
+            /// The draw figures of the last readings taken (null: none yet), without reading anything or waiting for a
+            /// reading under way: for the UI thread. While the menu or the overlay is open they are about a second old.
+            /// </summary>
+            internal static Draw? LastDraw => _lastDraw;
 
             private static long _idle, _kernel, _user;
             private static PerformanceCounter? _apu;

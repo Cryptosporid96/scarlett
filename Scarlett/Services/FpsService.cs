@@ -26,6 +26,8 @@ namespace Scarlett.Services
         private static bool _closed;
         // Whether this account may trace now, as last observed; null until first asked.
         private static bool? _mayTrace;
+        // What MayTrace last answered, for readers that must not wait on Gate (0 not asked yet, 1 yes, 2 no).
+        private static int _mayTraceSeen;
         private static readonly Dictionary<int, string> Names = new();
 
         /// <summary>Why there is no frame rate (null when it works or hasn't been tried).</summary>
@@ -74,10 +76,18 @@ namespace Scarlett.Services
         {
             lock (Gate)
             {
-                if (_trace?.Running == true) return true;
-                return _mayTrace ?? ProbeLocked();
+                bool may = _trace?.Running == true || (_mayTrace ?? ProbeLocked());
+                Volatile.Write(ref _mayTraceSeen, may ? 1 : 2);
+                return may;
             }
         }
+
+        /// <summary>
+        /// Whether this account may trace, as <see cref="Status"/> last found it ("ok"), or null while nobody has asked
+        /// yet. Reads one field and never waits on <see cref="Gate"/>, which the overlay's thread holds while a trace
+        /// starts: for the UI thread (the power limit's ways of control ask every 2 s).
+        /// </summary>
+        internal static bool? MayTraceSeen => Volatile.Read(ref _mayTraceSeen) switch { 1 => true, 2 => false, _ => null };
 
         private static FrameTrace Trace()
         {
@@ -305,12 +315,14 @@ namespace Scarlett.Services
                 {
                     case FrameTraceOutcome.Running:
                         _mayTrace = true;
+                        Volatile.Write(ref _mayTraceSeen, 1);
                         Problem = null;
                         _lastFailure = 0;
                         DebugLogger.Log("[FPS] reading the graphics events");
                         break;
                     case FrameTraceOutcome.NoAccess:
                         _mayTrace = false;
+                        Volatile.Write(ref _mayTraceSeen, 2);
                         Problem = "no access to the graphics events";
                         _retryAt = now.AddSeconds(10);
                         if (_lastFailure != error) DebugLogger.Log("[FPS] Windows didn't let this account read the graphics events (5); the one-time setup is needed");
@@ -394,6 +406,30 @@ namespace Scarlett.Services
             if (frames == null || frames.Count < 5) return null;
             var last = frames.Skip(Math.Max(0, frames.Count - 120)).ToList();
             return (int)Math.Round(1000 / last.Average());
+        }
+
+        /// <summary>
+        /// The frame rate of a game known by its processes (<paramref name="pids"/>), over its frames of the last two
+        /// seconds (the last 60 at most, so a change of the power limit shows at the next look): the process that owns the
+        /// window in front (<paramref name="front"/>) when it presents, else the busiest of them. Null when none of them
+        /// presents: whatever else is on screen (a browser, a launcher) is never taken for the game. For the power
+        /// limit's ways of control (Power.DynamicPowerControl).
+        /// </summary>
+        internal static double? RateOf(IReadOnlyCollection<int> pids, int front)
+        {
+            if (pids.Count == 0) return null;
+            IReadOnlyList<double>? best = null;
+            foreach (var e in Presenters())
+            {
+                if (e.Recent.Count < 5 || !pids.Contains(e.Pid)) continue;
+                if (e.Pid == front) { best = e.Recent; break; }
+                if (best == null || e.Recent.Count > best.Count) best = e.Recent;
+            }
+            if (best == null) return null;
+            double sum = 0;
+            int from = Math.Max(0, best.Count - 60);
+            for (int i = from; i < best.Count; i++) sum += best[i];
+            return sum > 0 ? 1000 * (best.Count - from) / sum : null;
         }
 
         /// <summary>

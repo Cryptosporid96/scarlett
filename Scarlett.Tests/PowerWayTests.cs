@@ -101,13 +101,34 @@ namespace Scarlett.Tests
         public void HighestTarget(int frameLimit, int refreshHz, int expected) =>
             Assert.Equal(expected, DynamicTarget.Highest(frameLimit, refreshHz));
 
+        [Fact]
+        public void TheTargetStartsAt60ButStepsUpToTheScreensRate()
+        {
+            // No frame limit on a 120 Hz screen: starts at 60, and Right goes on to 120.
+            int target = DynamicTarget.Effective(0, 0, 120);
+            Assert.Equal(60, target);
+            for (int i = 0; i < 20; i++) target = DynamicTarget.Stepped(target, 1, DynamicTarget.Highest(0, 120));
+            Assert.Equal(120, target);
+            for (int i = 0; i < 30; i++) target = DynamicTarget.Stepped(target, -1, DynamicTarget.Highest(0, 120));
+            Assert.Equal(30, target);
+        }
+
         [Theory]
-        [InlineData(0, 0, 120, 120)]   // never chosen: the highest
-        [InlineData(45, 0, 120, 45)]
+        [InlineData(0, 0, 120, 60)]    // never chosen, no frame limit: 60 fps, not the screen's 120
+        [InlineData(0, 0, 144, 60)]
+        [InlineData(0, 0, 48, 48)]     // a screen below 60 Hz: its refresh rate
+        [InlineData(0, 0, 0, 60)]      // nothing known
+        [InlineData(0, 40, 120, 40)]   // never chosen, with a frame limit: the limit
+        [InlineData(0, 90, 120, 90)]
+        [InlineData(45, 0, 120, 45)]   // a target the player chose is kept
+        [InlineData(100, 0, 120, 100)] // also above 60
         [InlineData(90, 60, 120, 60)]  // above the frame limit: the limit
-        [InlineData(10, 0, 120, 20)]   // below the lowest
+        [InlineData(10, 0, 120, 30)]   // saved below the lowest: the lowest
+        [InlineData(25, 0, 120, 30)]
         [InlineData(45, 0, 15, 15)]    // a refresh rate below the lowest: that rate
         [InlineData(0, 15, 0, 15)]
+        [InlineData(0, 24, 120, 24)]   // a frame limit below the lowest: the limit, and no lower
+        [InlineData(20, 24, 120, 24)]
         public void EffectiveTarget(int saved, int frameLimit, int refreshHz, int expected) =>
             Assert.Equal(expected, DynamicTarget.Effective(saved, frameLimit, refreshHz));
 
@@ -116,8 +137,11 @@ namespace Scarlett.Tests
         [InlineData(57, -1, 120, 55)]   // and down
         [InlineData(60, 1, 120, 65)]
         [InlineData(60, -1, 120, 55)]
-        [InlineData(20, -1, 120, 20)]   // stops at the lowest
-        [InlineData(22, -1, 120, 20)]
+        [InlineData(30, -1, 120, 30)]   // stops at the lowest
+        [InlineData(32, -1, 120, 30)]
+        [InlineData(35, -1, 120, 30)]
+        [InlineData(24, -1, 24, 24)]    // a frame limit below the lowest: it stays there
+        [InlineData(24, 1, 24, 24)]
         [InlineData(120, 1, 120, 120)]  // stops at the highest
         [InlineData(140, 1, 144, 144)]  // a highest that is not a multiple of 5 is a stop
         [InlineData(144, -1, 144, 140)]
@@ -127,5 +151,57 @@ namespace Scarlett.Tests
         [InlineData(30, 1, 15, 15)]     // highest below the lowest: highest
         public void SteppedTarget(int current, int dir, int highest, int expected) =>
             Assert.Equal(expected, DynamicTarget.Stepped(current, dir, highest));
+
+        // ── The control paths around the rule ───────────────────────────
+
+        [Fact]
+        public void AFrozenGameGivesTheLimitBackAndSleepHoldsIt()
+        {
+            // Frozen by Quick Resume: Off, so the profile's own limit applies again (7 W over Home with frozen games, as before).
+            Assert.Equal(PowerWayState.Off, PowerWays.State(PowerWay.Dynamic, true, true, frozen: true, true, true, true));
+            Assert.Equal(PowerWayState.Off, PowerWays.State(PowerWay.BatteryLife, true, true, frozen: true, true, true, true));
+            // On the way to sleep, and with the shell or another program in front: the last limit stays.
+            Assert.Equal(PowerWayState.Hold, PowerWays.State(PowerWay.Dynamic, true, true, false, true, awake: false, true));
+            Assert.Equal(PowerWayState.Hold, PowerWays.State(PowerWay.BatteryLife, true, true, false, true, awake: false, true));
+            Assert.Equal(PowerWayState.Hold, PowerWays.State(PowerWay.Dynamic, true, true, false, gameInFront: false, true, true));
+        }
+
+        [Theory]
+        [InlineData(true, false, true)]
+        [InlineData(true, true, false)]    // a safe start: the trace never runs, whatever the setup says
+        [InlineData(false, false, false)]
+        [InlineData(null, false, false)]   // nobody has asked yet
+        [InlineData(null, true, false)]
+        public void FramesAreUsableOnlyWithAccessAndNotOnASafeStart(bool? mayTrace, bool safeStart, bool expected) =>
+            Assert.Equal(expected, PowerWays.FramesUsable(mayTrace, safeStart));
+
+        [Fact]
+        public void OnASafeStartDynamicIsOffAndNotOfferedAndBatteryLifeStillRuns()
+        {
+            bool frames = PowerWays.FramesUsable(mayTrace: true, safeStart: true);
+            Assert.Equal(PowerWayState.Off, PowerWays.State(PowerWay.Dynamic, true, true, false, true, true, frames));
+            Assert.Equal(PowerWayState.Run, PowerWays.State(PowerWay.BatteryLife, true, true, false, true, true, frames));
+            Assert.Equal(PowerWay.BatteryLife, PowerWays.Next(PowerWay.Manual, onBattery: true, frames));
+            Assert.Equal(PowerWay.Manual, PowerWays.Next(PowerWay.Manual, onBattery: false, frames));
+            // And no trace is asked for, though Battery life runs.
+            Assert.False(PowerWays.TraceWanted(PowerWayState.Run, frames));
+        }
+
+        [Theory]
+        [InlineData(PowerWayState.Run, true, true)]
+        [InlineData(PowerWayState.Run, false, false)]   // Battery life from its ceiling alone
+        [InlineData(PowerWayState.Hold, true, false)]   // behind the shell, going to sleep
+        [InlineData(PowerWayState.Off, true, false)]    // stopped: Manual, no game, frozen, not in control
+        public void TheTraceIsWantedOnlyWhileAWayRunsOnFrameTimes(PowerWayState state, bool frames, bool expected) =>
+            Assert.Equal(expected, PowerWays.TraceWanted(state, frames));
+
+        [Theory]
+        [InlineData(12, 12, 2.0, 1.5, true)]
+        [InlineData(12, 12, 1.0, 1.5, false)]   // written, but the frame rate read is still the old limit's
+        [InlineData(16, 12, 9.0, 1.5, false)]   // chosen, not written yet (a Legion's gap): the rule waits
+        [InlineData(12, 12, 2.0, 3.0, false)]   // a helper's write needs longer
+        [InlineData(12, 12, 3.0, 3.0, true)]
+        public void TheRuleDecidesOncePerWrite(int chosen, int applied, double sinceWrite, double settle, bool expected) =>
+            Assert.Equal(expected, PowerWays.MayDecide(chosen, applied, TimeSpan.FromSeconds(sinceWrite), TimeSpan.FromSeconds(settle)));
     }
 }

@@ -14,14 +14,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Quick access's Command Center) switches the profile in use between Manual (the levels and watts as before), Dynamic
   and Battery life, for each power source and for a game with its Game preset on. Dynamic holds a frame rate target
   with the fewest watts while a game is in front, moving the limit between the device's lowest and highest; held,
-  Left / Right set the target. Battery life, on battery only, makes the battery last for a time you set (held, Left /
-  Right in 15 minute steps): it sets the chip's limit from the energy left, that time and what the rest of the device
-  draws now, and moves it as that changes (brightness, downloads); with the frame counter set up it also saves power
-  as Dynamic does, under that limit. When the time can't be reached even at the lowest limit the tile says so. The
-  tile shows the way, its target or time left and the limit in force now. Both need Scarlett's power control, and
-  Dynamic needs the frame counter's one-time setup (Settings → Overlay); Battery life does not. Choosing a level or
-  watts (LT / RT, the slider, the Performance tab) goes back to Manual. The Game Bar widget shows Dynamic or Battery
-  life and the limit in force but doesn't switch them. Not yet tried on a device.
+  Left / Right set the target, which starts at the frame rate limit in force (60 fps without one) and goes from 30 fps
+  up to that limit or the screen's refresh rate. Where more watts don't raise the frame rate (a game that can't reach
+  the target), it stops raising and settles at the lowest limit that gives the same rate, trying again now and then.
+  Battery life, on battery only, makes the battery last for a time you set (held, Left / Right in 15 minute steps): it
+  sets the chip's limit from the energy left, that time and what the rest of the device draws now, and moves it as
+  that changes (brightness, downloads); with the frame counter set up it also saves power as Dynamic does, under that
+  limit. When the time can't be reached even at the lowest limit the tile says so. The tile shows the way, its target
+  or time left and the limit in force now, which keeps moving while Quick access is open beside the game. Both need
+  Scarlett's power control, and Dynamic needs the frame counter's one-time setup (Settings → Overlay); Battery life
+  does not. Choosing a level or watts (LT / RT, the slider, the Performance tab) goes back to Manual. The Game Bar
+  widget shows Dynamic or Battery life and the limit in force but doesn't switch them. Not yet tried on a device.
 - **Quick access: Microphone, Keyboard and Record tiles.** Three more tiles can be added to the Command Center board
   (Menu on Command Center, then pick them under System). Microphone shows On or Muted for Windows' default recording
   device, and A mutes it or turns it back on. Keyboard closes Quick access and opens the touch keyboard for the game or

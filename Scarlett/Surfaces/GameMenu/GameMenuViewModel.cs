@@ -1027,10 +1027,11 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The frame counter's one-time setup is done (state "ov"."fps" is FpsService.Status): Dynamic needs it to read
-        /// the game's frame rate. Battery life doesn't.
+        /// The ways of control may use frame times (state "watts"."frames": the frame counter's one-time setup is done and
+        /// this is not a safe start, on which the frame trace never runs): Dynamic needs them to read the game's frame
+        /// rate. Battery life doesn't.
         /// </summary>
-        public static bool MenuFramesReadable(JsonObject st) => Str(Obj(st, "ov"), "fps") == "ok";
+        public static bool MenuFramesReadable(JsonObject st) => Bool(Obj(st, "watts"), "frames") == true;
 
         /// <summary>
         /// The way X on the Power tile switches to (PowerWays.Next): Dynamic only with the frame counter set up, Battery
@@ -1042,17 +1043,18 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// The menu's copy of "dyn" right after X switched to <paramref name="way"/>, so the tile shows the new way at once
         /// (the next state from the service replaces it): none for Manual; the state's own while it is already that
-        /// way's; otherwise a Dynamic target at its highest (DynamicTarget.Highest: a target never chosen starts there)
+        /// way's; otherwise a Dynamic target where one never chosen starts (DynamicTarget.Effective: the frame rate limit, else 60 fps)
         /// and no time left yet for Battery life.
         /// </summary>
         public static JsonObject? GuessDyn(JsonObject st, string way, int frameLimit)
         {
             if (way == PowerWays.ManualId) return null;
             if (Obj(st, "dyn") is { } had && Str(had, "way") == way) return (JsonObject)had.DeepClone();
-            int highest = DynamicTarget.Highest(frameLimit, (int)(Num(Obj(st, "disp"), "hz") ?? 0));
+            int hz = (int)(Num(Obj(st, "disp"), "hz") ?? 0);
+            int highest = DynamicTarget.Highest(frameLimit, hz), start = DynamicTarget.Effective(0, frameLimit, hz);
             return new JsonObject
             {
-                ["way"] = way, ["state"] = "off", ["fps"] = highest, ["fpsMax"] = highest, ["now"] = null,
+                ["way"] = way, ["state"] = "off", ["fps"] = start, ["fpsMax"] = highest, ["now"] = null,
                 ["left"] = null, ["leftMin"] = null, ["leftMax"] = null, ["short"] = false,
             };
         }

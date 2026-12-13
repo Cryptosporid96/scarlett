@@ -45,10 +45,14 @@ namespace Scarlett.Tests
         [Fact]
         public void ARaiseNeverGoesPastTheCeiling()
         {
+            // A rule each: with one rule the third check would judge the raise to 30 (55 then 45 fps: no gain) and go back.
+            Assert.Equal(30, Step(new DynamicPower(), 28, FarBelow));
+            Assert.Equal(30, Step(new DynamicPower(), 29, Below));
             var rule = new DynamicPower();
-            Assert.Equal(30, Step(rule, 28, FarBelow));
-            Assert.Equal(30, Step(rule, 29, Below));
             Assert.Equal(30, Step(rule, 30, FarBelow));
+            // At the ceiling there is nothing to raise: no verdict, no reachable rate.
+            Assert.Equal(30, Step(rule, 30, FarBelow));
+            Assert.Null(rule.Reachable);
         }
 
         [Fact]
@@ -253,6 +257,264 @@ namespace Scarlett.Tests
             for (int i = 2; i < bounces.Count; i++)
                 Assert.True(bounces[i] - bounces[i - 1] >= bounces[i - 1] - bounces[i - 2]);
             Assert.True(bounces[^1] - bounces[^2] > DynamicPower.MaxHoldChecks);
+        }
+
+        // ---- Gain-aware raising ----
+
+        private const int HighTarget = 120, SimFloor = 5, SimCeiling = 35;
+
+        /// <summary>
+        /// Runs <paramref name="rule"/> for <paramref name="checks"/> checks against a game that gives (fps, GPU %) at a
+        /// limit, feeding each returned limit back in. Returns the limit after each check and the reachable rate then.
+        /// </summary>
+        private static (List<int> Limits, List<int?> Reachable) Run(DynamicPower rule, Func<int, (double Fps, double Gpu)> game,
+            int target, int start, int checks)
+        {
+            var limits = new List<int>();
+            var reachable = new List<int?>();
+            int limit = start;
+            for (int i = 0; i < checks; i++)
+            {
+                var (fps, gpu) = game(limit);
+                limit = rule.Next(limit, target, new DynamicSample(fps, gpu), SimFloor, SimCeiling);
+                limits.Add(limit);
+                reachable.Add(rule.Reachable);
+            }
+            return (limits, reachable);
+        }
+
+        /// <summary>
+        /// A game held back by its CPU at <paramref name="cap"/> fps: 6 fps per watt below that, the GPU busy (99 %) while
+        /// the watts are what holds it back and at 60 % once they are not.
+        /// </summary>
+        private static Func<int, (double Fps, double Gpu)> CpuBound(double cap) =>
+            watts => (Math.Min(cap, 6.0 * watts), 6.0 * watts < cap ? 99 : 60);
+
+        /// <summary>Checks at which the limit went up, counting the first check against <paramref name="start"/>.</summary>
+        private static List<int> Raises(int start, List<int> limits)
+        {
+            var raises = new List<int>();
+            for (int i = 0; i < limits.Count; i++)
+                if (limits[i] > (i == 0 ? start : limits[i - 1])) raises.Add(i);
+            return raises;
+        }
+
+        [Fact]
+        public void ACpuBoundGameDoesNotKeepTheWattsItCannotUse()
+        {
+            // Target 120, the game stops at 70 (12 W gives 72, so 70). 70 is far below 120: 15 → 19 W, which gives 70 again,
+            // so the rule goes back to 15 and works to 70. It lowers to 11 W (66 fps: clearly below 70), raises to 13 and
+            // from there sits at 13 W, lowering to 12 and 11 less and less often, with a 2 W probe now and then.
+            var (limits, reachable) = Run(new DynamicPower(), CpuBound(70), HighTarget, 15, 600);
+
+            // The only 4 W raise is the first; every later raise is 2 W from 15 W or less (probes from the plateau, or
+            // 11 → 13 when 11 W proves too few), so nothing goes past 19.
+            Assert.Equal(15 + DynamicPower.BigRaiseStep, limits[0]);
+            Assert.Equal(15, limits[1]);
+            Assert.Equal(15 + DynamicPower.BigRaiseStep, limits.Max());
+
+            // After the first 60 checks: 14 W or less, except single probe steps that are taken back at once.
+            for (int i = 60; i < limits.Count; i++)
+            {
+                if (limits[i] <= 14) continue;
+                Assert.Equal(limits[i - 1] + DynamicPower.RaiseStep, limits[i]);
+                if (i + 1 < limits.Count) Assert.True(limits[i + 1] < limits[i], $"check {i}: {limits[i]} W held");
+            }
+
+            Assert.InRange(limits[^1], 12 - 1, 12 + 1);
+            Assert.Equal(70, reachable[^1]);
+
+            // Probes (and the 11 W tries) get rarer.
+            var raises = Raises(15, limits);
+            int early = raises.Count(i => i < 150), late = raises.Count(i => i >= limits.Count - 150);
+            Assert.True(late < early, $"{early} raises in the first 150 checks, {late} in the last 150");
+            Assert.True(late <= 2, $"{late} raises in the last 150 checks");
+        }
+
+        [Fact]
+        public void AGpuBoundGameThatKeepsGainingClimbsToTheCeiling()
+        {
+            // 3 fps per watt, GPU busy: 15 → 19 → 23 → 27 → 31 → 35 W (45 → 105 fps, every step a clear gain, all far
+            // below 120 until 31 W). 105 fps is still clearly below 120 but there is nothing left to raise.
+            var (limits, reachable) = Run(new DynamicPower(), w => (3.0 * w, 99), HighTarget, 15, 300);
+            Assert.Equal(new[] { 19, 23, 27, 31, 35 }, limits.Take(5));
+            Assert.All(limits.Skip(4), limit => Assert.Equal(SimCeiling, limit));
+            Assert.All(reachable, r => Assert.Null(r));
+        }
+
+        [Fact]
+        public void AGpuBoundGameWithShrinkingGainsStopsWhereAStepGainsTooLittle()
+        {
+            // 20 × √W, GPU busy. Gains per step: 15 → 19 → 23 → 27 W are 4 W steps (77.5 → 103.9 fps), then 2 W steps:
+            // 29 W 107.7 (needs 107.0), 31 W 111.4 (needs 110.9), 33 W 114.9 (needs 114.7), 35 W 118.32, which needs
+            // 114.89 + 3.45 = 118.34: under 3 % is no gain, so it goes back to 33 W and probes 35 W less and less often.
+            var (limits, reachable) = Run(new DynamicPower(), w => (20 * Math.Sqrt(w), 99), HighTarget, 15, 600);
+            Assert.Equal(new[] { 19, 23, 27, 29, 31, 33, 35, 33 }, limits.Take(8));
+            for (int i = 8; i < limits.Count; i++)
+            {
+                if (limits[i] == 33) continue;
+                Assert.Equal(35, limits[i]);
+                Assert.Equal(33, limits[i - 1]);
+                if (i + 1 < limits.Count) Assert.Equal(33, limits[i + 1]);
+            }
+            Assert.True(limits.Skip(300).Count(l => l == 35) <= 2);
+            Assert.Equal(118, reachable[^1]);
+        }
+
+        [Fact]
+        public void AReachableTargetSettlesAtTheLowestLimitThatHoldsItWithNoReachableRate()
+        {
+            // 6 fps per watt (60 fps at 10 W), up to 200; the GPU at 99 % up to the target's watts, less with more headroom.
+            // 5 → 9 → 11 W (30, 54, 66 fps: each a gain), then down to 10 W (60 fps, GPU busy) after the hold.
+            var (limits, reachable) = Run(new DynamicPower(),
+                w => (Math.Min(200, 6.0 * w), Math.Min(99, 100 * 60 / (6.0 * w))), Target, 5, 400);
+            Assert.Equal(new[] { 9, 11 }, limits.Take(2));
+            Assert.All(limits.Skip(100), limit => Assert.Equal(10, limit));
+            Assert.All(reachable, r => Assert.Null(r));
+        }
+
+        [Fact]
+        public void AHeavierSceneBringsTheLimitDownToWhatTheLowerRateNeeds()
+        {
+            var rule = new DynamicPower();
+            var (before, _) = Run(rule, CpuBound(70), HighTarget, 15, 300);
+            // Now the game stops at 50: the next raise gives 50 again, so the rule goes back and works to 50. 9 W gives 54
+            // (so 50); 8 W gives 48, within the 2 fps margin of 50, so 8 W counts as holding it too.
+            var (limits, reachable) = Run(rule, CpuBound(50), HighTarget, before[^1], 600);
+            Assert.All(limits.Skip(300), limit => Assert.True(limit <= 10, $"{limit} W"));
+            Assert.InRange(limits[^1], 9 - 1, 9 + 1);
+            Assert.Equal(50, reachable[^1]);
+        }
+
+        [Fact]
+        public void ALighterSceneKeepsItsWattsAndTheNextProbeFindsTheHigherRate()
+        {
+            var rule = new DynamicPower();
+            var (before, _) = Run(rule, CpuBound(70), HighTarget, 15, 300);
+            int start = before[^1];
+            // Now the game stops at 100. At the old limit it runs faster than 70: the reachable rate follows it up, so
+            // the rule does not lower for it. The next probe gains, the climb runs to where 100 stops rising.
+            var (limits, reachable) = Run(rule, CpuBound(100), HighTarget, start, 600);
+            Assert.True(reachable[0] > 70, $"reachable {reachable[0]}");
+            int firstRaise = Raises(start, limits)[0];
+            Assert.All(limits.Take(firstRaise), limit => Assert.True(limit >= start, $"{limit} W below {start} W"));
+            Assert.InRange(limits[^1], 17 - 1, 17 + 1);
+            Assert.Equal(100, reachable[^1]);
+        }
+
+        [Fact]
+        public void AVerdictWaitsThroughACheckWithoutFrameData()
+        {
+            var rule = new DynamicPower();
+            Assert.Equal(12, Step(rule, 10, Below));
+            Assert.Equal(12, Step(rule, 12, new DynamicSample(null, 20)));
+            // 55 fps again after the raise: no gain, back to 10 W.
+            Assert.Equal(10, Step(rule, 12, Below));
+            Assert.Equal(55, rule.Reachable);
+        }
+
+        [Fact]
+        public void SkipStartsTheCalmCountOver()
+        {
+            var rule = new DynamicPower();
+            Assert.Equal(10, Step(rule, 10, AtTargetFree));
+            Assert.Equal(10, Step(rule, 10, AtTargetFree));
+            rule.Skip();
+            Assert.Equal(10, Step(rule, 10, AtTargetFree));
+            Assert.Equal(10, Step(rule, 10, AtTargetFree));
+            Assert.Equal(9, Step(rule, 10, AtTargetFree));
+        }
+
+        [Fact]
+        public void SkipAdvancesTheHoldAfterARaise()
+        {
+            var rule = new DynamicPower();
+            int limit = Step(rule, 10, Below);
+            for (int i = 0; i < DynamicPower.HoldChecks; i++) rule.Skip();
+            // The hold has run out while skipped: only the calm checks are left.
+            Assert.Equal(DynamicPower.CalmChecks, ChecksUntilLowered(rule, ref limit));
+        }
+
+        [Fact]
+        public void SkipKeepsAWaitingVerdictAndAdvancesTheProbeWait()
+        {
+            var rule = new DynamicPower();
+            Assert.Equal(12, Step(rule, 10, Below));
+            rule.Skip();
+            Assert.Equal(10, Step(rule, 12, Below));   // judged after the skip: no gain
+            Assert.Equal(55, rule.Reachable);
+            for (int i = 1; i < DynamicPower.HoldChecks; i++) rule.Skip();
+            // HoldChecks checks since the verdict: the next check probes.
+            Assert.Equal(12, Step(rule, 10, Below));
+        }
+
+        [Fact]
+        public void TheReachableRateIsSetAfterNoGainAndClearedAtTheTarget()
+        {
+            var rule = new DynamicPower();
+            Assert.Equal(19, rule.Next(15, HighTarget, new DynamicSample(70, 99), SimFloor, SimCeiling));
+            Assert.Null(rule.Reachable);
+            Assert.Equal(15, rule.Next(19, HighTarget, new DynamicSample(70, 99), SimFloor, SimCeiling));
+            Assert.Equal(70, rule.Reachable);
+            // 118 is not clearly below 120 (that is under 116.4).
+            Assert.Equal(15, rule.Next(15, HighTarget, new DynamicSample(118, 99), SimFloor, SimCeiling));
+            Assert.Null(rule.Reachable);
+        }
+
+        [Fact]
+        public void TheProbeWaitDoublesUpToMaxHoldChecks()
+        {
+            // 70 fps whatever the watts, GPU busy: at the reachable rate the rule holds, so only probes move the limit.
+            var rule = new DynamicPower();
+            var stuck = new DynamicSample(70, 99);
+            int Next(int limit) => rule.Next(limit, HighTarget, stuck, SimFloor, SimCeiling);
+            Assert.Equal(19, Next(15));
+            Assert.Equal(15, Next(19));
+            foreach (int wait in new[] { 15, 30, 60, 120, DynamicPower.MaxHoldChecks, DynamicPower.MaxHoldChecks })
+            {
+                int checks = 0, limit;
+                do { limit = Next(15); checks++; } while (limit == 15 && checks < 1000);
+                Assert.Equal(wait, checks);
+                Assert.Equal(17, limit);
+                Assert.Equal(15, Next(17));            // the probe gave nothing: back
+                Assert.Equal(70, rule.Reachable);
+            }
+        }
+
+        [Fact]
+        public void AVerdictIsDroppedWhenTheLimitIsNotTheRaisedOne()
+        {
+            var rule = new DynamicPower();
+            Assert.Equal(12, Step(rule, 10, Below));
+            // Someone else set 11 W: the raise to 12 is not judged, and 11 W at 55 fps raises as usual.
+            Assert.Equal(13, Step(rule, 11, Below));
+            // The climb started over at 11 W: no gain goes back to 11, not 10.
+            Assert.Equal(11, Step(rule, 13, Below));
+            Assert.Equal(55, rule.Reachable);
+        }
+
+        [Fact]
+        public void ACeilingThatComesDownMidClimbDropsTheVerdict()
+        {
+            var rule = new DynamicPower();
+            Assert.Equal(12, Step(rule, 10, Below));
+            Assert.Equal(11, rule.Next(12, Target, Below, Floor, 11));
+            // At the ceiling and still below the target: nothing to raise, nothing to judge.
+            Assert.Equal(11, rule.Next(11, Target, Below, Floor, 11));
+            Assert.Equal(11, rule.Next(11, Target, Below, Floor, 11));
+            Assert.Null(rule.Reachable);
+        }
+
+        [Fact]
+        public void ResetForgetsTheReachableRate()
+        {
+            var rule = new DynamicPower();
+            Step(rule, 10, Below);
+            Step(rule, 12, Below);
+            Assert.Equal(55, rule.Reachable);
+            rule.Reset();
+            Assert.Null(rule.Reachable);
+            Assert.Equal(12, Step(rule, 10, Below));   // clearly below 60 again: raises
         }
     }
 }
