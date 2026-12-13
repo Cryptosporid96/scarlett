@@ -144,7 +144,9 @@ namespace Scarlett.Surfaces
 
             void Hints()
             {
-                var hints = new List<(string, string)> { ("A", L10n.Get("Open")) };
+                // A opens a tile: not offered while there is none (loading, empty, out of reach).
+                var hints = new List<(string, string)>();
+                if (shown.Shown.Count > 0) hints.Add(("A", L10n.Get("Open")));
                 if (shown.Offline) hints.Add(("Y", L10n.Get("CatalogueTryAgain")));
                 hints.Add(("B", L10n.Get("Back")));
                 var all = hints.ToArray();
@@ -156,6 +158,7 @@ namespace Scarlett.Surfaces
             void Fill(CatalogueSnapshot snapshot)
             {
                 var tiles = tilesOf(snapshot.Index);
+                bool hadTiles = shown.Shown.Count > 0;
                 var text = CataloguePage.TextOf(snapshot.Source, tiles.Count, shown.Loading);
                 if (!shown.Filled || text != shown.Text || !tiles.SequenceEqual(shown.Shown))
                 {
@@ -173,7 +176,7 @@ namespace Scarlett.Surfaces
                     }, focus);
                 }
                 bool offline = CataloguePage.OffersTryAgain(snapshot.Source, shown.Loading);
-                if (offline == shown.Offline) return;
+                if (offline == shown.Offline && hadTiles == (shown.Shown.Count > 0)) return;
                 shown.Offline = offline;
                 tryAgain.Visibility = offline ? Visibility.Visible : Visibility.Collapsed;
                 Hints();
