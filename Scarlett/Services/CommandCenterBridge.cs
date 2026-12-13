@@ -359,6 +359,8 @@ namespace Scarlett.Services
                 ["rsr"] = F(g.Rsr), ["fsr4"] = F(g.Fsr4), ["framegen"] = F(g.FrameGen), ["sharpen"] = F(g.Sharpening),
                 // "on" and "fps" are what the driver has now (the running game's limit, or the default); "def" is the default.
                 ["frtc"] = new JsonObject { ["sup"] = l.Supported, ["on"] = l.On, ["fps"] = l.Fps, ["min"] = l.Min, ["max"] = l.Max, ["def"] = FrameLimit.Default(l) },
+                // The running game presents over that limit: it isn't in exclusive full screen, where the limit acts (FrameLimitCheck).
+                ["frtcNl"] = FrameLimitCheck.NotLimiting,
             };
         }
 

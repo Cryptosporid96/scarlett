@@ -3428,8 +3428,11 @@ Menu · M    Exibir · V</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
-    <value>Com a predefinição do jogo ativada, este jogo mantém o próprio limite. Desativada, usa o normal. Um limite menor economiza bateria e reduz o calor.</value>
+    <value>Com a predefinição do jogo ativada, este jogo mantém o próprio limite. Desativada, usa o normal. Um limite menor economiza bateria e reduz o calor. Funciona em jogos em tela cheia exclusiva. Em outros jogos, use o limite de FPS do próprio jogo.</value>
     <comment>GameMenuSurface.cs</comment>
+  </data>
+  <data name="FrameLimitNotLimiting" xml:space="preserve">
+    <value>Não está limitando este jogo</value>
   </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
     <value>Escalar este jogo</value>

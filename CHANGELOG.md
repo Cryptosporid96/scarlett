@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The frame rate limit says when it isn't limiting a game.** The limit is the graphics driver's, and AMD's driver
+  only applies it to games running in exclusive full screen: in a borderless or windowed game it stayed "30 FPS" while
+  the game ran at 39, and nothing said so. Now, while the frame counter is on, a game that runs more than 5 % over the
+  limit for 10 seconds gets a "Not limiting this game" line on the Frame rate limit tile, and the same line beside the
+  Frame rate limit setting in the in-game menu. It goes once the game has stayed at the limit for 3 seconds, or the
+  limit changes. The setting's description now says it works in exclusive full screen, and that other games need
+  their own frame rate limit. With the frame counter off, or no limit on, nothing changes and nothing extra runs. Not
+  yet tried on a device.
 - **The manual power limit goes down to 5 W on the ROG Xbox Ally X and X20.** Their Z2 Extreme chip runs at 5 W, so
   the manual limit there now starts at 5 W instead of 7 W; every other Ally stays at 7 W. On a Legion Go 2 it goes down
   to 5 W as well where the firmware's own range for the power source in use goes that low. A Legion Go needs device

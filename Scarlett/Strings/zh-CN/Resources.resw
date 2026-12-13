@@ -3440,8 +3440,11 @@ X / Y · X / Y
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
-    <value>开启游戏预设时，此游戏使用自己的上限；关闭时使用常规上限。上限越低越省电、越凉爽。</value>
+    <value>开启游戏预设时，此游戏使用自己的上限；关闭时使用常规上限。上限越低越省电、越凉爽。仅对以独占全屏运行的游戏生效。其他游戏请使用游戏自身的帧率上限。</value>
     <comment>GameMenuSurface.cs</comment>
+  </data>
+  <data name="FrameLimitNotLimiting" xml:space="preserve">
+    <value>对此游戏未生效</value>
   </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
     <value>缩放此游戏</value>

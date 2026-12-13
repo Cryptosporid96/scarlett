@@ -3435,8 +3435,11 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
-    <value>With Game preset on, this game keeps its own limit. Off, it uses your normal one. A lower limit saves battery and heat.</value>
+    <value>With Game preset on, this game keeps its own limit. Off, it uses your normal one. A lower limit saves battery and heat. Works in games running in exclusive full screen. For other games, use the game's own frame rate limit.</value>
     <comment>GameMenuSurface.cs</comment>
+  </data>
+  <data name="FrameLimitNotLimiting" xml:space="preserve">
+    <value>Not limiting this game</value>
   </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
     <value>Scale this game</value>
