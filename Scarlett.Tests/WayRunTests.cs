@@ -1,0 +1,175 @@
+using Scarlett.Services.Power;
+using System;
+using System.Collections.Generic;
+using Xunit;
+
+namespace Scarlett.Tests
+{
+    /// <summary>What a way of control at work keeps between ticks (WayRun), and whose process a window in front is (ProcessDescent).</summary>
+    public class WayRunTests
+    {
+        private const int Floor = 5, Max = 35;
+        private static readonly DateTime T0 = new(2026, 12, 13, 20, 0, 0, DateTimeKind.Utc);
+        private static DateTime At(double seconds) => T0.AddSeconds(seconds);
+
+        private static int Step(WayRun run, PowerWay way, PowerWayState state, double at, bool frames = true, string profile = "game|battery", int profileWatts = 17) =>
+            run.Step(profile, way, state, frames, profileWatts, Floor, Max, At(at));
+
+        [Fact]
+        public void StopClearsTheTraceRequestAndEverythingElse()
+        {
+            var run = new WayRun();
+            Assert.Equal(17, Step(run, PowerWay.Dynamic, PowerWayState.Run, 0));
+            Assert.True(run.TraceWanted);
+            Assert.True(run.Active);
+            run.Chosen = 11;
+            int generation = run.Generation;
+
+            Assert.True(run.Stop());
+            Assert.False(run.TraceWanted);
+            Assert.False(run.Active);
+            Assert.Null(run.Profile);
+            Assert.Equal(PowerWayState.Off, run.State);
+            Assert.Equal(0, run.Chosen);
+            Assert.NotEqual(generation, run.Generation); // a sample still under way is dropped
+            // Nothing left to stop.
+            Assert.False(run.Stop());
+            // The next start is from the profile's limit again.
+            Assert.Equal(17, Step(run, PowerWay.Dynamic, PowerWayState.Run, 10));
+        }
+
+        [Fact]
+        public void AHoldDropsTheTraceRequestAndKeepsTheLimit()
+        {
+            var run = new WayRun();
+            Step(run, PowerWay.Dynamic, PowerWayState.Run, 0);
+            run.Chosen = 9;
+            // Home in front, or the device going to sleep.
+            Assert.Equal(9, Step(run, PowerWay.Dynamic, PowerWayState.Hold, 2));
+            Assert.False(run.TraceWanted);
+            Assert.True(run.Active);
+            // Back in front: the same limit, and the trace again.
+            Assert.Equal(9, Step(run, PowerWay.Dynamic, PowerWayState.Run, 6));
+            Assert.True(run.TraceWanted);
+            Assert.Equal(At(6), run.RunSince);
+        }
+
+        [Fact]
+        public void BatteryLifeWithoutFrameTimesNeverAsksForTheTrace()
+        {
+            var run = new WayRun();
+            Step(run, PowerWay.BatteryLife, PowerWayState.Run, 0, frames: false);
+            Assert.False(run.TraceWanted);
+            Step(run, PowerWay.BatteryLife, PowerWayState.Run, 2, frames: true);
+            Assert.True(run.TraceWanted);
+        }
+
+        [Fact]
+        public void AWayStartsFromTheProfilesLimitInsideTheRange()
+        {
+            Assert.Equal(17, Step(new WayRun(), PowerWay.Dynamic, PowerWayState.Run, 0, profileWatts: 17));
+            Assert.Equal(WayRun.StartWatts, Step(new WayRun(), PowerWay.Dynamic, PowerWayState.Run, 0, profileWatts: 0)); // Windows decides
+            Assert.Equal(Max, Step(new WayRun(), PowerWay.Dynamic, PowerWayState.Run, 0, profileWatts: 50));
+            Assert.Equal(Floor, Step(new WayRun(), PowerWay.Dynamic, PowerWayState.Hold, 0, profileWatts: 3));
+        }
+
+        [Fact]
+        public void AnotherProfileStartsOverAndAnotherWayKeepsTheLimit()
+        {
+            var run = new WayRun();
+            Step(run, PowerWay.BatteryLife, PowerWayState.Run, 0);
+            run.Chosen = 8;
+            run.Ceiling = 10;
+            int generation = run.Generation;
+            // Battery life's end time passed: Dynamic from here on, at the same limit, with no ceiling.
+            Assert.Equal(8, Step(run, PowerWay.Dynamic, PowerWayState.Run, 2));
+            Assert.Equal(0, run.Ceiling);
+            Assert.NotEqual(generation, run.Generation);
+            // Another game, or the charger: from that profile's own limit.
+            Assert.Equal(20, Step(run, PowerWay.Dynamic, PowerWayState.Run, 4, profile: "other|battery", profileWatts: 20));
+        }
+
+        // A game held back by its CPU at 70 fps whatever the watts, under a target of 120: the rule finds out that more
+        // watts don't help and remembers the rate (Reachable).
+        private static void LearnThePlateau(WayRun run)
+        {
+            for (int i = 0; i < 200 && run.Rule.Reachable == null; i++)
+                run.Chosen = run.Rule.Next(run.Chosen, 120, new DynamicSample(70, 50), Floor, Max);
+            Assert.NotNull(run.Rule.Reachable);
+        }
+
+        [Fact]
+        public void AShortHoldKeepsWhatTheRuleLearned()
+        {
+            var run = new WayRun();
+            Step(run, PowerWay.Dynamic, PowerWayState.Run, 0);
+            LearnThePlateau(run);
+            // The full menu for ten seconds.
+            Step(run, PowerWay.Dynamic, PowerWayState.Hold, 100);
+            Step(run, PowerWay.Dynamic, PowerWayState.Run, 110);
+            Assert.NotNull(run.Rule.Reachable);
+        }
+
+        [Fact]
+        public void ALongHoldOrAnotherWayStartsTheRuleOver()
+        {
+            var run = new WayRun();
+            Step(run, PowerWay.Dynamic, PowerWayState.Run, 0);
+            LearnThePlateau(run);
+            Step(run, PowerWay.Dynamic, PowerWayState.Hold, 100);
+            Step(run, PowerWay.Dynamic, PowerWayState.Run, 100 + WayRun.ShortHold.TotalSeconds);
+            Assert.Null(run.Rule.Reachable);
+
+            LearnThePlateau(run);
+            Step(run, PowerWay.BatteryLife, PowerWayState.Run, 400);
+            Assert.Null(run.Rule.Reachable);
+
+            // A hold that began under another way does not count as this way's short hold.
+            LearnThePlateau(run);
+            Step(run, PowerWay.BatteryLife, PowerWayState.Hold, 500);
+            Step(run, PowerWay.Dynamic, PowerWayState.Hold, 502);
+            Step(run, PowerWay.Dynamic, PowerWayState.Run, 504);
+            Assert.Null(run.Rule.Reachable);
+        }
+
+        [Theory]
+        [InlineData(10, true, true)]
+        [InlineData(59, true, true)]
+        [InlineData(60, true, false)]    // a minute or more: the game may be somewhere else
+        [InlineData(10, false, false)]   // the limit was changed meanwhile
+        [InlineData(-5, true, false)]
+        public void WhatAHoldKeeps(double seconds, bool sameLimit, bool expected) =>
+            Assert.Equal(expected, WayRun.KeepsWhatWasLearned(TimeSpan.FromSeconds(seconds), sameLimit));
+
+        // ── Whose process is in front ───────────────────────────────────
+
+        [Fact]
+        public void AProgramStartedByAListedProgramIsFound()
+        {
+            // 100 is the launcher listed for a game added by hand; it started 200 (a helper), which started 300 (the game).
+            var parents = new Dictionary<int, int> { [100] = 50, [200] = 100, [300] = 200, [400] = 50, [50] = 4 };
+            var listed = new[] { 100 };
+            Assert.Equal(100, ProcessDescent.AncestorAmong(200, parents, listed));
+            Assert.Equal(100, ProcessDescent.AncestorAmong(300, parents, listed));
+            Assert.Equal(0, ProcessDescent.AncestorAmong(400, parents, listed));   // a sibling: something else
+            Assert.Equal(0, ProcessDescent.AncestorAmong(100, parents, listed));   // not its own ancestor
+            Assert.Equal(0, ProcessDescent.AncestorAmong(999, parents, listed));   // unknown
+            Assert.Equal(0, ProcessDescent.AncestorAmong(300, parents, Array.Empty<int>()));
+            // The nearest listed one.
+            Assert.Equal(200, ProcessDescent.AncestorAmong(300, parents, new[] { 100, 200 }));
+        }
+
+        [Fact]
+        public void TheWalkEndsOnALoopAndAfterAFewParents()
+        {
+            var loop = new Dictionary<int, int> { [10] = 11, [11] = 12, [12] = 10 };
+            Assert.Equal(0, ProcessDescent.AncestorAmong(10, loop, new[] { 99 }));
+            // A chain longer than MaxDepth: an ancestor that far up is not followed.
+            var chain = new Dictionary<int, int>();
+            for (int pid = 1000; pid < 1000 + ProcessDescent.MaxDepth + 2; pid++) chain[pid + 1] = pid;
+            int last = 1000 + ProcessDescent.MaxDepth + 2;
+            Assert.Equal(1000 + 2, ProcessDescent.AncestorAmong(last, chain, new[] { 1000 + 2 }));
+            Assert.Equal(0, ProcessDescent.AncestorAmong(last, chain, new[] { 1000 }));
+        }
+    }
+}

@@ -817,16 +817,28 @@ namespace Scarlett.Services.Power
         internal static bool DynamicLimitStands(int chosen, DateTime at) =>
             PowerWays.MayDecide(chosen, _applied, at - _limitSince, DynamicSettle);
 
-        /// <summary>Whether process <paramref name="pid"/> is one of <paramref name="game"/>'s, as the running-games watch has it. UI thread.</summary>
-        internal static bool IsProcessOf(Game game, int pid) =>
-            Running.TryGetValue(pid, out var entry) && Array.Exists(entry.Games, g => g.Key == game.Key);
+        /// <summary>
+        /// The process in front when it is not a listed program of a game added by hand but was started by one (the
+        /// launcher stays open while another program draws the game): that process and the game's key. Worked out when
+        /// the foreground changes (OnForegroundChanged), never per tick. UI thread.
+        /// </summary>
+        private static (int Pid, string Key)? _frontChild;
 
-        /// <summary>The processes of <paramref name="game"/> the running-games watch has now. UI thread.</summary>
+        /// <summary>
+        /// Whether process <paramref name="pid"/> is one of <paramref name="game"/>'s: as the running-games watch has it,
+        /// or the process in front that a hand-added game's listed program started. UI thread.
+        /// </summary>
+        internal static bool IsProcessOf(Game game, int pid) =>
+            (Running.TryGetValue(pid, out var entry) && Array.Exists(entry.Games, g => g.Key == game.Key))
+            || (_frontChild is { } child && child.Pid == pid && child.Key == game.Key);
+
+        /// <summary>The processes of <paramref name="game"/> known now (as <see cref="IsProcessOf"/> counts them). UI thread.</summary>
         internal static HashSet<int> ProcessIdsOf(Game game)
         {
             var pids = new HashSet<int>();
             foreach (var (pid, entry) in Running)
                 if (Array.Exists(entry.Games, g => g.Key == game.Key)) pids.Add(pid);
+            if (_frontChild is { } child && child.Key == game.Key) pids.Add(child.Pid);
             return pids;
         }
 
@@ -1298,16 +1310,38 @@ namespace Scarlett.Services.Power
             Tick(); // also covers entering or leaving Scarlett while all games are suspended
             int request = ++_foregroundProbe;
             int pid = GameSession.ForegroundProcessId;
+            if (_frontChild is { } was && was.Pid != pid) _frontChild = null;
             if (pid <= 4 || pid == Environment.ProcessId || Running.ContainsKey(pid) || _gameCatalog.Length == 0) return;
+            if (_frontChild != null) return; // the same process is still in front
             var catalog = _gameCatalog;
+            // The running processes of games added by hand: one of them may have started the process in front.
+            Dictionary<int, string>? byHand = null;
+            foreach (var (running, entry) in Running)
+                foreach (var game in entry.Games)
+                    if (game.Source == GameSource.Manual) (byHand ??= new())[running] = game.Key;
             try
             {
-                var games = await Task.Run(() =>
+                var (games, parent) = await Task.Run(() =>
                 {
                     var (path, family) = DescribeProcess(pid);
-                    return MatchGames(path, family, catalog);
+                    var matched = MatchGames(path, family, catalog);
+                    if (matched.Length > 0 || byHand == null) return (matched, 0);
+                    // Not a game by itself: who started it (one process snapshot, only on this path).
+                    var parents = new Dictionary<int, int>();
+                    foreach (var p in LaunchMonitor.RunningProcesses()) parents[(int)p.Pid] = (int)p.Parent;
+                    return (matched, ProcessDescent.AncestorAmong(pid, parents, byHand.Keys));
                 });
-                if (request != _foregroundProbe || pid != GameSession.ForegroundProcessId || games.Length == 0) return;
+                if (request != _foregroundProbe || pid != GameSession.ForegroundProcessId) return;
+                if (games.Length == 0)
+                {
+                    if (parent != 0 && byHand != null && byHand.TryGetValue(parent, out var key) && Running.ContainsKey(parent))
+                    {
+                        _frontChild = (pid, key);
+                        DebugLogger.Log($"[Power] the program in front (process {pid}) was started by a listed program of a game added by hand: it counts as that game's");
+                        Tick();
+                    }
+                    return;
+                }
                 WatchGame(pid, games, catalog);
                 SelectRunningGame();
             }

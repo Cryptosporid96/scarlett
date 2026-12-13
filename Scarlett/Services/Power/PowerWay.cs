@@ -95,6 +95,36 @@ namespace Scarlett.Services.Power
             chosen == applied && sinceWrite >= settle;
     }
 
+    /// <summary>
+    /// Which process started which. A game added by hand is known by the programs listed for it; when its launcher stays
+    /// open and starts another program that draws the game, that program is the game's too.
+    /// </summary>
+    internal static class ProcessDescent
+    {
+        /// <summary>How many parents up a process is followed: a launcher, a helper it starts, the game.</summary>
+        internal const int MaxDepth = 6;
+
+        /// <summary>
+        /// The nearest ancestor of <paramref name="pid"/> that is one of <paramref name="among"/>, or 0 when none is
+        /// within <see cref="MaxDepth"/> parents. <paramref name="parents"/> maps each process to the one that started
+        /// it. A process is not its own ancestor, and a loop in the map (an id used again) ends the walk.
+        /// </summary>
+        internal static int AncestorAmong(int pid, System.Collections.Generic.IReadOnlyDictionary<int, int> parents,
+            System.Collections.Generic.IReadOnlyCollection<int> among)
+        {
+            if (among.Count == 0) return 0;
+            int at = pid;
+            for (int depth = 0; depth < MaxDepth; depth++)
+            {
+                if (!parents.TryGetValue(at, out int parent) || parent <= 4 || parent == at || parent == pid) return 0;
+                foreach (int candidate in among)
+                    if (candidate == parent) return parent;
+                at = parent;
+            }
+            return 0;
+        }
+    }
+
     /// <summary>Dynamic's frame rate target.</summary>
     internal static class DynamicTarget
     {
