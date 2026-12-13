@@ -91,12 +91,7 @@ namespace Scarlett.Layout.Rendering
         /// Gives a number token a theme's value (a duration in milliseconds before scaling); false, and nothing written,
         /// when it already has it or the name isn't a number token. Before the shell is built only.
         /// </summary>
-        internal static bool SetNumber(string name, double value)
-        {
-            if (!NumberTokens.TryGetValue(name, out var token) || token.Get() == value) return false;
-            token.Set(value);
-            return true;
-        }
+        internal static bool SetNumber(string name, double value) => Numbers.Set(name, value);
 
         /// <summary>Whether a token's value in use differs from <paramref name="argb"/> (a color) or <paramref name="number"/>.</summary>
         internal static bool Differs(string name, uint argb) => ColorTokens.TryGetValue(name, out var token) && !token.Get().Equals(Palette.Argb(argb));

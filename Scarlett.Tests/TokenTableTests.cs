@@ -64,6 +64,31 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AThemesRingRadiusEqualToTheDerivedOneIsKeptAsGiven()
+        {
+            var table = Table();
+            try
+            {
+                // The theme gives the ring 11 (what it is worked out as at that moment), then a corner radius of 12: the
+                // ring stays at the 11 it asked for rather than following the corners to 15.
+                Assert.Equal(11, Shape.FocusRingRadius);
+                Assert.False(table.Set("focusRingRadius", 11));
+                Assert.True(table.Set("radiusMedium", 12));
+                Assert.Equal(11, Shape.FocusRingRadius);
+
+                // And a rebuild lets it follow the corners again.
+                table.ResetToCompiled();
+                Apply(table, ("radiusMedium", 12));
+                Assert.Equal(15, Shape.FocusRingRadius);
+            }
+            finally
+            {
+                table.ResetToCompiled();
+            }
+            Assert.Equal(11, Shape.FocusRingRadius);
+        }
+
+        [Fact]
         public void ResetCountsWhatChangedAndSetSkipsTheSameValue()
         {
             double a = 1, b = 2;

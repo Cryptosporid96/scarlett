@@ -31,12 +31,18 @@ namespace Scarlett.Layout
                 if (include(name) && !_derived.ContainsKey(name)) _compiled[name] = token.Get();
         }
 
-        /// <summary>Gives a token a value; false when there is no such token or it already has the value.</summary>
+        /// <summary>
+        /// Gives a token a value; false when there is no such token or it already had the value. A derived token always
+        /// keeps the value given, even one equal to what it is worked out as at that moment: a theme that gives the focus
+        /// ring 11 before its own corner radius of 12 asked for 11, not for the ring to follow the corners to 15.
+        /// </summary>
         public bool Set(string name, T value)
         {
-            if (!_tokens.TryGetValue(name, out var token) || EqualityComparer<T>.Default.Equals(token.Get(), value)) return false;
+            if (!_tokens.TryGetValue(name, out var token)) return false;
+            bool same = EqualityComparer<T>.Default.Equals(token.Get(), value);
+            if (same && !_derived.ContainsKey(name)) return false;
             token.Set(value);
-            return true;
+            return !same;
         }
 
         /// <summary>Puts every compiled value back, and has every derived token work its value out again. Returns how many changed.</summary>

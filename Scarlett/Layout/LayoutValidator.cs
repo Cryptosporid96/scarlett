@@ -994,14 +994,14 @@ namespace Scarlett.Layout
             return spec.TakesCursor;
         }
 
-        /// <summary>
-        /// The actions a region runs: those its properties bind, and a part's own. A generic region's bound actions count
-        /// only on a surface where something presses them (<see cref="LayoutCatalog.RunsBoundActions"/>).
-        /// </summary>
         /// <summary>" (it is Required while … is in the layout)" for an action Required only with a part, otherwise "".</summary>
         private static string RequiredWhile(ActionSpec action) =>
             action.RequiredWith != null ? $" (it is Required while {string.Join(" or ", action.RequiredWith)} is in the layout)" : "";
 
+        /// <summary>
+        /// The actions a region runs: those its properties bind, and a part's own. A generic region's bound actions count
+        /// only on a surface where something presses them (<see cref="LayoutCatalog.RunsBoundActions"/>).
+        /// </summary>
         internal static IEnumerable<string> Carries(LayoutNode node, SurfaceSpec surface)
         {
             if (!LayoutCatalog.NodeTypes.TryGetValue(node.Type, out var spec)) yield break;
