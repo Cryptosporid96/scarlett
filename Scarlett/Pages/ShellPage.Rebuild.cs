@@ -211,7 +211,9 @@ namespace Scarlett.Pages
 
             if (state.Settings is { } settings)
             {
-                OpenSettingsAt(new Controls.SettingsView.Position(settings.Category, settings.Row, settings.InCategory, settings.Rows));
+                // A theme's page is opened over Appearance, the themes' category, whatever was saved under it.
+                string? category = settings.ThemePage != null ? SettingsViewModel.AppearanceId : settings.Category;
+                OpenSettingsAt(new Controls.SettingsView.Position(category, settings.Row, settings.InCategory, settings.Rows));
                 if (settings.ThemePage is { } theme && ActiveSettings != null) _extensionsSettings?.ShowThemePage(theme);
             }
             UpdateFooter();

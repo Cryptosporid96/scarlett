@@ -172,7 +172,7 @@ namespace Scarlett.Controls
             tile.Glyph.Foreground = focused ? Palette.AccentBrush : new SolidColorBrush(Palette.Text);
         }
 
-        /// <summary>A small drawing of a Settings layout (Settings → System → Settings layout): the sidebar or the tiles.</summary>
+        /// <summary>A small drawing of a Settings layout (Settings → Appearance → Settings layout): the sidebar or the tiles.</summary>
         internal static FrameworkElement Schematic(bool hub)
         {
             static Border Block(double opacity, bool focused = false, double radius = 3) => new()

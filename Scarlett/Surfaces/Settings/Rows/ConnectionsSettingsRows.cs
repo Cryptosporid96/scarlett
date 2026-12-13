@@ -10,7 +10,7 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// Settings → Wi-Fi and Bluetooth, right after Home: what Windows' quick settings would offer, which Xbox mode doesn't
-    /// have. Airplane mode and Windows Settings first, then Wi-Fi (its switch, and its networks: the living room's Wi-Fi
+    /// have. Airplane mode first, then Wi-Fi (its switch, and its networks: the living room's Wi-Fi
     /// page, where a password is typed with the on-screen keyboard) and Bluetooth (its switch, then the paired devices as
     /// Windows Settings lists them, each with its kind's icon and whether it is connected, and Pair a new device: the
     /// living room's pairing page), each where the device has the radio (Connections). The paired devices are watched
@@ -49,15 +49,13 @@ namespace Scarlett.Surfaces
             AddRows("connections.bluetooth", SettingsViewModel.ConnectionsId, 200, BluetoothRows);
         }
 
-        /// <summary>Airplane mode (where there is a radio to turn off) and the Windows Settings app (connections).</summary>
+        /// <summary>Airplane mode, where there is a radio to turn off (connections). Windows Settings is under System.</summary>
         private PadRow[] GeneralRows()
         {
             var rows = new List<PadRow>();
             if (Connections.MayHave(ConnectionRadio.WiFi) || Connections.MayHave(ConnectionRadio.Bluetooth))
                 rows.Add(new() { Label = L10n.Get("AirplaneMode"), Glyph = "", Detail = L10n.Get("AirplaneModeDescription"),
                     IsOn = () => Connections.Status.AirplaneMode, Adjust = _ => SwitchAirplaneMode() });
-            rows.Add(new() { Label = L10n.Get("WindowsSettings"), Glyph = "", Detail = L10n.Get("WindowsSettingsDescription"),
-                Invoke = () => Host.OpenUri("ms-settings:") });
             return rows.ToArray();
         }
 

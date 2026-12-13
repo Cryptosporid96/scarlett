@@ -5,6 +5,26 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Settings, rearranged.** A new Appearance category, second after Home, gathers how Scarlett looks:
+  the themes, the accent, highlight and background colours (from System), Home's tile style, game logos, minimal UI
+  and clock (from Home; the tile style row, called Theme before, is now Tile style), and the interface size, Settings
+  layout and menu layout (from System). Plugins is now a category of its own in Extensions' place, and Restart in safe
+  mode is at the end of System. Every setting keeps its value. A theme that comes with Scarlett now says on its page
+  why it can't be removed.
+  Sleep is a category of its own in the sidebar too, after Quick Resume, so it is Settings → Sleep in both layouts,
+  and Controller reconnect after sleep moved there from Quick Resume. System is in sections: Device, Language and
+  sound, Start-up, Lights (stick lighting, the Xbox button light and the power button light, which were in two places)
+  and Windows, with Windows Settings (from Wi-Fi and Bluetooth); Restart in safe mode and Switch to desktop mode come
+  last.
+  Performance goes Performance control, Power, Video memory (a section of its own), AMD Radeon, then Lossless Scaling;
+  AMD Radeon is left out on a PC whose graphics driver offers none of its features, where every row of it was blocked.
+  Library starts with Add, then Sources, Display, Game details and art (called Metadata before) and Maintenance; Game
+  details and art has a SteamGridDB API key row that opens the key in Accounts, and the Epic install folder moved to
+  Storage, under Drives. Updates and about has an Updates section (Version, Check for updates, Drivers, moved up, the
+  update switches and What's new), a Troubleshooting section with Recent log and Repair Scarlett, each now saying what
+  it does, then About. In game's note on a system button Windows keeps no longer says that setting up its driver
+  from Scarlett is coming. Notes and docs that pointed at old places (Settings → Device, Settings → About, Controller →
+  Stick lighting) point at the new ones.
 - **A theme is no longer dropped after Scarlett restarts behind a game.** A theme that doesn't finish two starts in a
   row is put aside for the previous one, or Scarlett Default, in case it is what stops Scarlett starting. When Scarlett
   started again behind a running game (after it closed, or when ended in Task Manager) and ended again before it came

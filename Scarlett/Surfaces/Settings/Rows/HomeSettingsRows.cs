@@ -10,8 +10,10 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → Home: the look of Home, the tabs along the header and how many games Home's row shows, a group of rows
-    /// each. Home, the Library and the header follow a change by themselves (setting.changed).
+    /// Settings → Home: time played and achievements (with the achievement pop-ups), the tabs along the header and how many
+    /// games Home's row shows, a group of rows each. Home's look (its tile style, the game logos, the minimal header, the
+    /// clock) is under Appearance (<see cref="AppearanceSettingsRows"/>). Home, the Library and the header follow a change
+    /// by themselves (setting.changed).
     /// </summary>
     internal sealed class HomeSettingsRows : SettingsRowsBase
     {
@@ -20,42 +22,23 @@ namespace Scarlett.Surfaces
         public override void Register()
         {
             AddCategory(SettingsViewModel.HomeId, rail: 0, hub: 0, () => new(L10n.Get("Home"), "\uE80F", HomeSummary));
-            AddRows("home.look", SettingsViewModel.HomeId, 0, LookRows);
+            AddRows("home.achievements", SettingsViewModel.HomeId, 0, AchievementRows);
             AddRows("home.tabs", SettingsViewModel.HomeId, 100, TabRows);
             AddRows("home.jumpBackIn", SettingsViewModel.HomeId, 200, JumpBackInRows);
         }
 
-        /// <summary>The look of Home, what its tiles and hero show, and the header's clock (home.look).</summary>
-        private PadRow[] LookRows()
+        /// <summary>Time played and achievements under the selected game, and the achievement pop-ups (home.achievements).</summary>
+        private PadRow[] AchievementRows()
         {
             var d = SettingsStore.Data;
             return
             [
-                PadRow.Section(L10n.Get("Look")),
-                new() { Label = L10n.Get("Theme"), Glyph = "",
-                    PreviewDetail = L10n.Get("ThemeDescription"),
-                    Options = HomeTheme.All.Select(theme => theme.Title).ToArray(),
-                    Selected = () => Array.IndexOf(HomeTheme.All, HomeTheme.FromId(d.HomeTileStyle)),
-                    Choose = i => { d.HomeTileStyle = HomeTheme.All[i].Id; Saved(nameof(d.HomeTileStyle)); },
-                    Preview = () => HomePreview(d.HomeQuickResume, HomeTheme.FromId(d.HomeTileStyle)),
-                    PreviewOption = i => HomePreview(d.HomeQuickResume, HomeTheme.All[i]) },
-                new() { Label = L10n.Get("GameLogos"), Glyph = "",
-                    Detail = L10n.Get("GameLogosDescription"),
-                    IsOn = () => !d.HideHomeGameLogos,
-                    Adjust = _ => { d.HideHomeGameLogos = !d.HideHomeGameLogos; Saved(nameof(d.HideHomeGameLogos)); } },
-                new() { Label = L10n.Get("MinimalUi"), Glyph = "",
-                    Detail = L10n.Get("MinimalUiDescription"),
-                    IsOn = () => d.MinimalHomeUi,
-                    Adjust = _ => { d.MinimalHomeUi = !d.MinimalHomeUi; Saved(nameof(d.MinimalHomeUi)); } },
+                PadRow.Section(L10n.Get("Achievements")),
                 new() { Label = L10n.Get("TimePlayedAndAchievements"), Glyph = "",
                     PreviewDetail = L10n.Get("TimePlayedAndAchievementsDescription"),
                     IsOn = () => !d.HidePlayStats,
                     Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; Saved(nameof(d.HidePlayStats)); Settings.Rebuild(); } },
                 .. AchievementPopupRows(),
-                new() { Label = L10n.Get("Clock"), Glyph = "", Detail = L10n.Get("ChooseTheTimeFormatInTheLauncherHeader"),
-                    Options = new[] { L10n.Get("Text12Hour"), L10n.Get("Text24Hour") },
-                    Selected = () => d.Clock24h ? 1 : 0,
-                    Choose = i => { d.Clock24h = i == 1; Saved(nameof(d.Clock24h)); } },
             ];
         }
 
@@ -128,14 +111,10 @@ namespace Scarlett.Surfaces
             ];
         }
 
-        /// <summary>"Square · 10 games".</summary>
-        private static string HomeSummary()
-        {
-            var d = SettingsStore.Data;
-            return $"{HomeTheme.FromId(d.HomeTileStyle).Title} · {L10n.Format("GameCount", d.RecentCount)}";
-        }
+        /// <summary>"10 games".</summary>
+        private static string HomeSummary() => L10n.Format("GameCount", SettingsStore.Data.RecentCount);
 
-        /// <summary>The Home mock-up for Theme and Position, with this layout and theme and the tabs as they are set now.</summary>
+        /// <summary>The Home mock-up for Tile style (Appearance) and Position (Quick Resume), with this layout and theme and the tabs as they are set now.</summary>
         internal static Viewbox HomePreview(string layout, HomeTheme theme)
         {
             var d = SettingsStore.Data;
