@@ -5135,6 +5135,10 @@ X / Y · X / Y
     <value>请先在设置中登录 Epic Games</value>
     <comment>Uninstaller.cs</comment>
   </data>
+  <data name="UninstallItInTheEpicGamesLauncher" xml:space="preserve">
+    <value>请在 Epic Games 启动器中卸载</value>
+    <comment>Uninstaller.cs: after "Couldn't uninstall {game}: ". The new Epic launcher installed the game, so only it can uninstall it.</comment>
+  </data>
   <data name="TheGameSPackageWasnTFound" xml:space="preserve">
     <value>未找到该游戏的安装包</value>
     <comment>Uninstaller.cs</comment>
@@ -9038,5 +9042,53 @@ X / Y · X / Y
   <data name="RepairScarlettDescription" xml:space="preserve">
     <value>下载最新的已验证安装程序并重新安装 Scarlett。安装程序会在替换文件前询问。</value>
     <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
+  </data>
+  <data name="ArrangeTabs" xml:space="preserve">
+    <value>排列标签页</value>
+    <comment>Settings → In game — row that opens the tab order page, its title, and the row at the foot of the menu's System tab</comment>
+  </data>
+  <data name="ArrangeTabsDescription" xml:space="preserve">
+    <value>按你喜欢的顺序排列 Quick access 的标签页，并隐藏不用的标签页。完整菜单使用同样的顺序。</value>
+    <comment>Settings → In game — under ArrangeTabs, and the page's description</comment>
+  </data>
+  <data name="TabAlwaysShown" xml:space="preserve">
+    <value>始终显示。</value>
+    <comment>Settings → In game → Arrange tabs — under the Game and System tabs, which can't be hidden</comment>
+  </data>
+  <data name="TabFromPlugin0" xml:space="preserve">
+    <value>来自 {0}</value>
+    <comment>Settings → In game → Arrange tabs — under a plugin's tab; {0} is the plugin's name</comment>
+  </data>
+  <data name="TabPluginNotRunning" xml:space="preserve">
+    <value>它的插件已关闭或未安装。该标签页保留位置，插件再次开启后会回来。</value>
+    <comment>Settings → In game → Arrange tabs — under a remembered plugin tab whose plugin is off or removed</comment>
+  </data>
+  <data name="AtLeast0TabsStayShown" xml:space="preserve">
+    <value>至少保留 {0} 个标签页显示。</value>
+    <comment>Settings → In game → Arrange tabs — notification when X would hide one tab too many; {0} is the number (4)</comment>
+  </data>
+  <data name="ResetOrder" xml:space="preserve">
+    <value>重置顺序</value>
+    <comment>Settings → In game → Arrange tabs — Y hint and touch button: Scarlett's own tab order, every tab shown</comment>
+  </data>
+  <data name="ResetTabOrderQuestion" xml:space="preserve">
+    <value>重置标签页顺序？</value>
+    <comment>Settings → In game → Arrange tabs — asked before ResetOrder</comment>
+  </data>
+  <data name="PickUp" xml:space="preserve">
+    <value>拿起</value>
+    <comment>Settings → In game → Arrange tabs — A hint: pick the tab up to move it</comment>
+  </data>
+  <data name="PutDown" xml:space="preserve">
+    <value>放下</value>
+    <comment>Settings → In game → Arrange tabs — A hint while a tab is picked up: leave it where it is now</comment>
+  </data>
+  <data name="TabPutBack" xml:space="preserve">
+    <value>放回</value>
+    <comment>Settings → In game → Arrange tabs — B hint while a tab is picked up: return it where it was</comment>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>显示</value>
+    <comment>Settings → In game → Arrange tabs — X hint on a hidden tab (Hide on a shown one)</comment>
   </data>
 </root>

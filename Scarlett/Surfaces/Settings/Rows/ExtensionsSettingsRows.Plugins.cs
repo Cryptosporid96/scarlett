@@ -29,6 +29,9 @@ namespace Scarlett.Surfaces
         /// <summary>The plugin's page opened last, kept up to date while it shows.</summary>
         private (PadPanel Page, string Id)? _pluginPage;
 
+        /// <summary>Where the plugin page shown has its Turn on / Turn off row, so a refill can keep the focus on it.</summary>
+        private int _pluginToggleAt = -1;
+
         private void RegisterPlugins()
         {
             AddRows("plugins.list", SettingsViewModel.PluginsId, 0, PluginRows);
@@ -41,7 +44,7 @@ namespace Scarlett.Surfaces
             if (Settings.Active == null) return;
             if (_pluginPage is { } shown && Settings.Active.ActivePage == shown.Page)
             {
-                if (_plugins.Store.Find(shown.Id) is { } plugin) FillPluginPage(shown.Page, plugin);
+                if (_plugins.Store.Find(shown.Id) is { } plugin) FillPluginPage(shown.Page, plugin, KeepFocus(shown.Page));
                 else shown.Page.Back?.Invoke();
             }
             Settings.Refresh();
@@ -90,11 +93,11 @@ namespace Scarlett.Surfaces
 
         // ── A plugin's page ──────────────────────────────────────────────────
 
-        private void OpenPluginPage(string id)
+        private void OpenPluginPage(string id, PluginPageFocus focus = PluginPageFocus.Top)
         {
             if (_plugins.Store.Find(id) is not { } plugin) return;
             var page = new PadPanel(PanelSide.Full, L10n.Get("Plugins"), plugin.Name, settingsRows: true);
-            FillPluginPage(page, plugin);
+            FillPluginPage(page, plugin, focus);
             Settings.OpenPage(page, plugin.Name, _plugins.Store.Manifest(id)?.Description);
             _pluginPage = (page, id);
         }
@@ -103,8 +106,9 @@ namespace Scarlett.Surfaces
         /// A plugin's page: its version, maker and publisher, its state, Turn on / off, what it may do and where it reaches,
         /// its last error and the time it used, then Go back to version and Remove.
         /// </summary>
-        private void FillPluginPage(PadPanel page, InstalledPlugin plugin)
+        private void FillPluginPage(PadPanel page, InstalledPlugin plugin, PluginPageFocus focus = PluginPageFocus.Top)
         {
+            int was = page.List.Index;
             string id = plugin.Id;
             var manifest = _plugins.Store.Manifest(id);
             var rows = new List<PadRow>
@@ -117,6 +121,7 @@ namespace Scarlett.Surfaces
             rows.Add(new() { Label = L10n.Get("ThemeStatus"), Glyph = "", Fact = true,
                 Value = () => _plugins.Store.Find(id) is { } p ? State(p) : "" });
 
+            int toggleAt = rows.Count;
             if (plugin.Enabled && plugin.Current.Approved)
                 rows.Add(new() { Label = L10n.Get("PluginTurnOff"), Glyph = GlyphOff, Invoke = () => TurnOff(id) });
             else
@@ -142,7 +147,13 @@ namespace Scarlett.Surfaces
                     Invoke = () => AskToGoBack(plugin, previous.Version),
                 });
             rows.Add(new() { Label = L10n.Get("Remove"), Glyph = GlyphRemove, Invoke = () => AskToRemove(plugin, page) });
-            page.List.SetRows(rows);
+            _pluginToggleAt = toggleAt;
+            page.List.SetRows(rows, focus switch
+            {
+                PluginPageFocus.Toggle => toggleAt,
+                PluginPageFocus.Same => Math.Clamp(was, 0, rows.Count - 1),
+                _ => 0,
+            });
         }
 
         /// <summary>What a plugin may do, each permission in words, and the sites it reaches (or that it reaches none).</summary>
@@ -226,7 +237,7 @@ namespace Scarlett.Surfaces
 
         private void RefreshPluginPage(string id)
         {
-            if (_pluginPage is { } shown && shown.Id == id && _plugins.Store.Find(id) is { } plugin) FillPluginPage(shown.Page, plugin);
+            if (_pluginPage is { } shown && shown.Id == id && _plugins.Store.Find(id) is { } plugin) FillPluginPage(shown.Page, plugin, PluginPageFocus.Toggle);
             Settings.Rebuild();
         }
 
@@ -352,7 +363,7 @@ namespace Scarlett.Surfaces
                         : L10n.Get("InstallPlugin"),
                     Glyph = GlyphImport,
                     Detail = L10n.Get(plan.Installed is { Enabled: true } ? "PluginUpdateNeedsApproval" : "PluginComesInOff"),
-                    Invoke = () => InstallPlugin(plan, name, page, browser),
+                    Invoke = () => InstallPlugin(plan, name, page),
                 });
             var (shown, more) = ThemePage.Shown(plan.Check.Problems);
             AddProblems(rows, shown, more);
@@ -360,8 +371,8 @@ namespace Scarlett.Surfaces
             Settings.OpenPage(page, name, headline);
         }
 
-        /// <summary>Installs a checked archive, then offers its page (to turn it on) or Later.</summary>
-        private async void InstallPlugin(PluginImportPlan plan, string name, PadPanel page, PadPanel? browser)
+        /// <summary>Installs a checked archive, then opens its page in the import page's place, on Turn on.</summary>
+        private async void InstallPlugin(PluginImportPlan plan, string name, PadPanel page)
         {
             if (_busy) return;
             _busy = true;
@@ -400,24 +411,18 @@ namespace Scarlett.Surfaces
                     return;
             }
             Settings.Rebuild();
-            if (Settings.Active == null || plan.Manifest?.Id is not { } id) return;
+            if (Settings.Active?.ActivePage != page || plan.Manifest?.Id is not { } id) return;
 
-            // Installed, off (or, for an update, waiting for approval): turn it on from here, or later from its page.
-            var rows = new List<PadRow>
-            {
-                new() { Label = L10n.Format("PluginInstalled0", name), Glyph = GlyphOn, Fact = true },
-                new() { Label = L10n.Get("PluginTurnOn"), Glyph = GlyphOn, Detail = L10n.Get("PluginTurnOnDetail"), Invoke = () => OpenApprovalPage(id) },
-                new()
-                {
-                    Label = L10n.Get("Later"), Glyph = "",
-                    Invoke = () =>
-                    {
-                        page.Back?.Invoke();
-                        browser?.Back?.Invoke();
-                    },
-                },
-            };
-            page.List.SetRows(rows, 1);
+            // Installed, off (or, for an update, waiting for approval): the plugin's own page takes the import page's place,
+            // on its Turn on, so turning it on (or off, or removing it) shows there as on the page opened from the list.
+            page.Back?.Invoke();
+            OpenPluginPage(id, PluginPageFocus.Toggle);
         }
+
+        /// <summary>Where a plugin's page puts the focus when its rows are filled again.</summary>
+        private enum PluginPageFocus { Top, Toggle, Same }
+
+        /// <summary>A refill while the player is on the page: on Turn on / off if they were there, else on the same row.</summary>
+        private PluginPageFocus KeepFocus(PadPanel page) => page.List.Index == _pluginToggleAt ? PluginPageFocus.Toggle : PluginPageFocus.Same;
     }
 }

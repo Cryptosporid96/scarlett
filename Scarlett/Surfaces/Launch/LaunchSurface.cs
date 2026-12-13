@@ -265,12 +265,15 @@ namespace Scarlett.Surfaces
                                 if (_loadingSurface?.IsOnScreen == true)
                                 {
                                     LaunchMonitor.KeepLoadingAboveCover(_loadingSurface.Handle);
+                                    _host.KeepQuickMenuOnTop();
                                     continue;
                                 }
                                 RestoreLoadingPage();
                                 SetMainLoadingTopmost(hwnd);
                             }
                             LaunchMonitor.KeepLoadingAboveCover(hwnd);
+                            // Quick access opened over the loading screen stays above it as it is raised again.
+                            _host.KeepQuickMenuOnTop();
                             var foreground = LaunchMonitor.Foreground;
                             if (LaunchMonitor.IsCloaked(hwnd) && monitor.OtherWindows.Contains(foreground) && coveredBy.Add(foreground))
                             {

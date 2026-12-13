@@ -122,7 +122,8 @@ namespace Scarlett.Surfaces
             _plugins = plugins;
             _model = new GameMenuViewModel(() => QuickResume.Games, () => _menuState, () => PowerService.Supported, Press,
                 QuickRunningRows, QuickPlayedRows, key => SettingsStore.Data.HiddenGames.Contains(key),
-                where => plugins.Tabs(where).Select(t => t.Key).ToList());
+                where => plugins.Tabs(where, IsTabHidden).Select(t => t.Key).ToList(),
+                () => new QuickTabArrangement(SettingsStore.Data.QuickTabOrder, SettingsStore.Data.QuickTabsHidden));
             // Plugins add and take tabs while the menu is open; the tab on screen is told when it leaves, the page too.
             host.Lifetime.On(() => plugins.TabsChanged += OnPluginTabsChanged, () => plugins.TabsChanged -= OnPluginTabsChanged, "PluginHost.TabsChanged");
             host.Lifetime.Defer(LeavePluginTab, "the plugin tab on screen");
@@ -150,6 +151,9 @@ namespace Scarlett.Surfaces
             // A game preset turned on or off, or put in force or back as the game in front changed: the menu shows what applies now.
             Action presets = () => { if (_menuOpen) RefreshMenuState(); };
             host.Lifetime.On(() => GamePresets.Changed += presets, () => GamePresets.Changed -= presets, "GamePresets.Changed");
+            // A graphics change taken in the background once AMD Software ran (AmdGraphics): the menu shows it.
+            Action graphics = () => DispatcherQueue.TryEnqueue(() => { if (_menuOpen) RefreshMenuState(); });
+            host.Lifetime.On(() => AmdGraphics.Changed += graphics, () => AmdGraphics.Changed -= graphics, "AmdGraphics.Changed");
             // The menu's own windows (over a game, Quick access) go with the page.
             host.Lifetime.Defer(CloseGameMenuWindow, "the game menu's windows");
         }
@@ -222,6 +226,9 @@ namespace Scarlett.Surfaces
             }
         }
 
+        /// <summary>Arrange tabs' glyph (Segoe Fluent: Sort), on the System tab's row and the Settings row that opens the page.</summary>
+        internal const string QuickTabsGlyph = "\uE8CB";
+
         // Names live in resources, so they are read on first use: the type can be touched before the app's resources exist.
         private static readonly Lazy<string[]> MenuTabsOnce = new(() => GameMenuEntries.TabsIn(GameMenuViewModel.OverGameContext).Select(MenuTabName).ToArray());
         /// <summary>The in-game menu's tab names, for previews of it (setup).</summary>
@@ -237,7 +244,10 @@ namespace Scarlett.Surfaces
         };
 
         /// <summary>A tab's name in the menu open now: the card (Quick access) names its Performance tab Command Center, after the widget it replaces.</summary>
-        private string TabName(MenuTab tab) => _menuCard && tab == MenuTab.Performance ? MenuText("CommandCenter") : MenuTabName(tab);
+        private string TabName(MenuTab tab) => _menuCard ? CardTabName(tab) : MenuTabName(tab);
+
+        /// <summary>A built-in tab's name on the card (Quick access), where Performance is Command Center: Settings' Arrange tabs page names them so.</summary>
+        internal static string CardTabName(MenuTab tab) => tab == MenuTab.Performance ? MenuText("CommandCenter") : MenuTabName(tab);
         private static readonly (string Id, string Key)[] MenuOverlayStyles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "OverlayRow"), ("compact", "Compact"), ("full", "Full") };
         private static readonly (string Id, string Key)[] MenuOverlayPos = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom-right", "BottomRight") };
 
@@ -786,8 +796,8 @@ namespace Scarlett.Surfaces
             if (allowFreeze && MenuOwnsFocus)
                 _menuFreeze ??= GameSession.TryFreezeWindow(gameWindow);
             RefreshMenuPauseStatus();
-            // Over a game the menu comes up quicker than it leaves.
-            if (gameWindow != IntPtr.Zero && visuals.OpacityTransition is { } fade) fade.Duration = MenuOpenFade;
+            // Over a game, and as the card over Home, the menu comes up quicker than it leaves.
+            if ((gameWindow != IntPtr.Zero || _menuHome) && visuals.OpacityTransition is { } fade) fade.Duration = MenuOpenFade;
             visuals.Opacity = 1;
             if (_menuSidebar != null) SidebarIn(_menuSidebar); // slides in from the left
             DebugLogger.Log($"[GameMenu] host={MenuHostName}, frozen={_menuFreeze != null}, {MenuElapsed}");
@@ -2694,8 +2704,11 @@ namespace Scarlett.Surfaces
         /// opaque surfaces.
         /// </summary>
         private const byte SidebarQuickAlpha = 0xE6; // ≈ 90 %
-        /// <summary>The card slides in from the left (and in its own window fades in) over this, a theme's Motion tokens.</summary>
-        private static TimeSpan SidebarSlide => Motion.Normal;
+        /// <summary>
+        /// The card slides in from the left (and in its own window fades in) over this, a theme's Motion tokens: the quick
+        /// one, so the card is there as soon as the press is (it took the normal one, 220 ms, before).
+        /// </summary>
+        private static TimeSpan SidebarSlide => Motion.Fast;
         /// <summary>The card leaves its own window quicker than it comes, so the game is back in view at once.</summary>
         private static TimeSpan SidebarLeave => Motion.Fast;
         private Border? _menuSidebar;
@@ -2715,7 +2728,8 @@ namespace Scarlett.Surfaces
         /// </summary>
         private double QuickWindowWidth => _menuSidebarWidth + 2 * QuickCardMargin + (_boardPanel != null ? _menuSidebarWidth + QuickCardMargin : 0);
 
-        private static string MenuTabGlyph(MenuTab tab) => tab switch
+        /// <summary>A built-in tab's glyph, in the strip and on Settings' Arrange tabs page.</summary>
+        internal static string MenuTabGlyph(MenuTab tab) => tab switch
         {
             MenuTab.Game => "\uE768",          // Play
             MenuTab.Achievements => "\uE734",  // FavoriteStar
@@ -2914,10 +2928,11 @@ namespace Scarlett.Surfaces
         // whatever the UI thread is doing, such as building the next tab's rows.
         private const float TabDotSize = 6;
         private const float TabBarThickness = 3, TabBarLength = 26;                     // the side rail's bar
-        private static TimeSpan TabDotLead => Motion.Scaled(260);                       // the leading edge's move
-        private static TimeSpan TabDotTrailDelay => Motion.Scaled(55);
-        private static TimeSpan TabDotTrail => Motion.Scaled(300);                      // the trailing edge's move
-        private static TimeSpan TabFade => Motion.Normal;                               // icons dimming, rows fading in
+        // Quick, so LB and RB feel as quick as the press: the next tab's rows are there within the quick fade.
+        private static TimeSpan TabDotLead => Motion.Scaled(180);                       // the leading edge's move
+        private static TimeSpan TabDotTrailDelay => Motion.Scaled(40);
+        private static TimeSpan TabDotTrail => Motion.Scaled(210);                      // the trailing edge's move
+        private static TimeSpan TabFade => Motion.Fast;                                 // icons dimming, rows fading in
         private const float TabRowsSlide = 14;                                          // how far the next tab's rows slide in
         private readonly List<FrameworkElement> _tabIcons = new();
         private Canvas? _tabDotCanvas;
@@ -3079,12 +3094,17 @@ namespace Scarlett.Surfaces
                 _menuGrabbed = null;
                 float dir = _tabDotCenter >= from ? 1 : -1;
                 var start = _tabDotVertical ? new System.Numerics.Vector3(0, dir * TabRowsSlide, 0) : new System.Numerics.Vector3(dir * TabRowsSlide, 0, 0);
-                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+                long pressed = System.Diagnostics.Stopwatch.GetTimestamp();
+                // At normal priority: at low, beside a game that keeps every core busy, the rows waited behind everything
+                // else Scarlett had queued. The indicator's move is on the compositor and goes on regardless.
+                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, () =>
                 {
                     if (build != _menuBodyBuild || !_menuOpen || _menuBody == null) return;
                     long rowsAt = FrameProbe.Stamp();
+                    double queued = System.Diagnostics.Stopwatch.GetElapsedTime(pressed).TotalMilliseconds;
                     FillMenuRows();
                     FrameProbe.AddWorkSince("menu:tab-rows", rowsAt);
+                    double built = System.Diagnostics.Stopwatch.GetElapsedTime(pressed).TotalMilliseconds;
                     if (_menuBody.Children.Count == 0) return;
                     var rows = _menuBody.Children[0];
                     rows.Opacity = 0;
@@ -3099,6 +3119,7 @@ namespace Scarlett.Surfaces
                         Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= Reveal;
                         rows.Opacity = 1;
                         rows.Translation = System.Numerics.Vector3.Zero;
+                        DebugLogger.Log($"[GameMenu] tab {_model.Tab}: rows built +{built:0} ms (queued {queued:0}), fading in +{System.Diagnostics.Stopwatch.GetElapsedTime(pressed).TotalMilliseconds:0} ms");
                     }
                     Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += Reveal;
                 });
@@ -4591,6 +4612,9 @@ namespace Scarlett.Surfaces
                             _ => _menuRail ? 1 : 0, i => SetGameMenuLayout(i == 1 ? MenuLayout.SideRail : MenuLayout.TopBar),
                             _ => L10n.Get(_menuRail ? "SideRail" : "TopBar"), L10n.Get("MenuLayoutDescription"));
                     Row(body, RowKind.Button, L10n.Get("Settings"), _ => "", () => OpenFromMenu(OpenSettings), null, icon: "");
+                    // Settings → In game → Arrange tabs, opened straight on its page.
+                    Row(body, RowKind.Button, L10n.Get("ArrangeTabs"), _ => "", () => OpenFromMenu(_host.OpenQuickTabsSettings), null,
+                        L10n.Get("ArrangeTabsDescription"), icon: QuickTabsGlyph);
                 });
             }
             if (narrow)

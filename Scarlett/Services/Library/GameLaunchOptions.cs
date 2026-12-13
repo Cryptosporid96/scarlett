@@ -68,13 +68,17 @@ namespace Scarlett.Services.Library
         private static string Append(string? defaults, string? options) =>
             string.IsNullOrEmpty(options) ? defaults ?? "" : string.IsNullOrWhiteSpace(defaults) ? options : defaults + " " + options;
 
-        internal static void ActivatePackagedApp(string appId, string options)
+        // ACTIVATEOPTIONS: no error dialog, no splash screen, not brought to the foreground.
+        private const uint AoNoErrorUi = 0x2, AoNoSplashScreen = 0x4, AoNoForeground = 0x10000;
+
+        /// <param name="quiet">Started in the background (a helper, not a game): no error dialog, splash or focus.</param>
+        internal static void ActivatePackagedApp(string appId, string options, bool quiet = false)
         {
             var manager = (IApplicationActivationManager)new ApplicationActivationManager();
             try
             {
-                CoAllowSetForegroundWindow(manager, IntPtr.Zero);
-                manager.ActivateApplication(appId, options, 0, out _);
+                if (!quiet) CoAllowSetForegroundWindow(manager, IntPtr.Zero);
+                manager.ActivateApplication(appId, options, quiet ? AoNoErrorUi | AoNoSplashScreen | AoNoForeground : 0, out _);
             }
             finally { Marshal.ReleaseComObject(manager); }
         }

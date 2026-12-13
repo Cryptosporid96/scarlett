@@ -26,9 +26,58 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   from Scarlett is coming. Notes and docs that pointed at old places (Settings → Device, Settings → About, Controller →
   Stick lighting) point at the new ones.
 
+## 0.2.6 (2026-12-13)
+
+- **Uninstalling an Epic game no longer says it worked when it didn't.** A game installed by Epic's new launcher
+  can't be uninstalled through Scarlett's Epic downloader (Legendary), which doesn't know that launcher's games: it
+  answered "not installed" as if all was well, so **Settings → Storage** and the game's options said the game was
+  uninstalled while it stayed on the device and in the library. Scarlett now says it couldn't, and to uninstall it
+  from the Epic Games Launcher. Games from the old launcher, or installed through Scarlett, uninstall as before. The
+  Italian message for a failed uninstall also said "install". Reported by MontAle on Discord.
+- **AMD frame generation on the Legion Go 2.** Its graphics driver only changes AFMF (and may only change the other
+  AMD settings) while AMD Software runs in the background, which it doesn't after a restart. When the driver turns
+  a change down and AMD Software isn't running, Scarlett now starts it in the background, with no window and without
+  taking focus from the game, and tries the change once more. A notice says when it's starting and how it went.
+  Devices where the driver takes the change straight away, such as the ROG Ally, are unchanged.
+- **Turning on a plugin just installed.** After installing a plugin, Turn on did turn it on, but the page stayed as it
+  was until you went back. The plugin's own page now opens straight after Install, and Turn on, Turn off, Go back to
+  version and Remove each show their result on it at once, with the focus kept on Turn on / Turn off.
+- **Home's game art is centred.** Where a game's art is wider than the space behind Home, Scarlett Default kept its
+  left side and cut off the right, so on a 16:10 or 16:9 screen the figure in the middle of the art often ended at the
+  screen's edge. The art is now cut evenly from both sides, so its middle stays in view. Its top still lines up with the
+  top of the screen.
+- **X closes a game on Home, Y suspends it.** Y used to close a game on Home; it now suspends it. On a game running in
+  the background, in the row, on its Play and Options buttons or in the Quick Resume strip or panel, X closes it, with
+  the same warning as before, and Y suspends it into Quick Resume, as Quick access's Suspend does. A game already
+  suspended can only be closed. The hints at the bottom show X Close game and Y Suspend only while each one applies.
+  Themes that draw Home's row bind X to `home.close` and Y to the new `home.suspend` (and `home.quick-resume.suspend`
+  for Quick Resume's cards); a theme that still binds Y to `home.close` on the row no longer passes the theme check.
+
+- **Quick access on the loading screen.** Pressing the Quick access button while a game was loading did nothing
+  until the game's window was up. Quick access now opens over the loading screen, with Home's tabs; the game goes on
+  starting underneath, and the card gets out of the way when the game takes over. The full in-game menu still waits
+  for the game's window.
+- **Quicker Quick access.** The card slides in and fades in faster (150 ms rather than 220 ms), and so do LB and
+  RB: the next tab's rows fade in over 150 ms and the tab indicator moves faster. Beside a game, the card's slide and a
+  new tab's rows no longer wait behind Scarlett's other queued work, which made them late at low power limits. Over
+  Home, the Game tab stops trying to reuse its last build after one failure; before, it retried and failed at every
+  opening. Quick access's log now says where each opening and tab switch spends its time.
 - **Quick access shows four tabs at a time.** With more tabs than that (plugin tabs after the built-in ones), the tab
   bar moves along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way; a tap
   on a chevron moves one tab. Plugins can now add up to six tabs in all.
+- **Arrange Quick access's tabs.** **Settings → In game → Arrange tabs** (or the row at the foot of the System tab)
+  lists every tab, Scarlett's and the plugins': A picks one up, Up and Down move it, A puts it down; X hides or shows a
+  tab, and Y resets the order. Game and System always stay, and at least four tabs stay shown. Quick access and the
+  full menu's top bar and side rail all follow the same order.
+
+- **Faster tab switches and Library.** A tab switch now only touches the two tabs involved, and Scarlett gets the
+  other tabs ready ahead in small steps, so a press no longer lands behind one long one. The Library keeps its rows
+  and covers between visits and moves its cursor without laying the page out again. Friends, Game Pass, the Store and
+  game pages keep what they have built between visits, and Game Pass works out its first page away from the screen.
+- **Docked to an ultrawide or other external display.** A handheld docked to an external display now fits Scarlett
+  to that display, as a living-room PC does. Before, at 3440×1440 every page but Home came out at half size and the
+  Library's covers were cut to strips. The Library's and Game Pass's grids gain columns on a wider screen (nine
+  covers a row at 21:9). On the device's own screen nothing changes.
 
 - **Scrolling under the search bar.** Scrolled, Game Pass's and the Store's shelves drew the games' names a little
   way into the search bar above them, and the Library's covers stopped at the right line while their glow went on up

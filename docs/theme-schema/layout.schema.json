@@ -1864,12 +1864,14 @@
         "home.select",
         "home.open",
         "home.close",
+        "home.suspend",
         "home.library",
         "home.quick-resume.previous",
         "home.quick-resume.next",
         "home.quick-resume.select",
         "home.quick-resume.open",
         "home.quick-resume.close",
+        "home.quick-resume.suspend",
         "library.section.previous",
         "library.section.next",
         "library.section.select",
@@ -1948,6 +1950,8 @@
         "tour.skip"
       ],
       "enumDescriptions": [
+        "On home.",
+        "On home.",
         "On home.",
         "On home.",
         "On home.",

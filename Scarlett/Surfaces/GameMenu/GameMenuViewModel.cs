@@ -93,6 +93,7 @@ namespace Scarlett.Surfaces
         private readonly Func<IEnumerable<QuickRow>> _running, _played;
         private readonly Func<string, bool> _hidden;
         private readonly Func<GameMenuWhere, IReadOnlyList<string>> _pluginTabs;
+        private readonly Func<QuickTabArrangement> _arrangement;
         private string _gameKey = "";
         private bool _frontIsApp, _desktop;
 
@@ -105,9 +106,11 @@ namespace Scarlett.Surfaces
         /// <param name="played">The library's games and apps with when each was last played, for Recent.</param>
         /// <param name="hidden">A game or app hidden in the library, by its key: Recent leaves it out.</param>
         /// <param name="pluginTabs">The plugins' tabs that show there, by their keys, in order (Plugins.QuickAccessTabs).</param>
+        /// <param name="arrangement">The player's order of the tabs and the ones hidden (Settings → In game → Arrange tabs),
+        /// read as the menu opens; Scarlett's own when not given.</param>
         public GameMenuViewModel(Func<IEnumerable<SuspendedGame>> suspended, Func<JsonObject?> state, Func<bool> power, Action<string, object?> press,
             Func<IEnumerable<QuickRow>>? running = null, Func<IEnumerable<QuickRow>>? played = null, Func<string, bool>? hidden = null,
-            Func<GameMenuWhere, IReadOnlyList<string>>? pluginTabs = null)
+            Func<GameMenuWhere, IReadOnlyList<string>>? pluginTabs = null, Func<QuickTabArrangement>? arrangement = null)
         {
             _suspended = suspended;
             _state = state;
@@ -117,6 +120,7 @@ namespace Scarlett.Surfaces
             _played = played ?? (() => Array.Empty<QuickRow>());
             _hidden = hidden ?? (_ => false);
             _pluginTabs = pluginTabs ?? (_ => Array.Empty<string>());
+            _arrangement = arrangement ?? (() => QuickTabArrangement.Default);
 
             AddFeed(ContextFeed, () => Context);
             AddFeed(TabsFeed, () => Tabs);
@@ -201,36 +205,40 @@ namespace Scarlett.Surfaces
         /// </summary>
         public GameMenuWhere Where => new(Context, _gameKey.Length > 0 && !_frontIsApp, _gameKey.Length > 0 && _frontIsApp, Desktop);
 
-        /// <summary>The tabs in order, left to right.</summary>
+        /// <summary>
+        /// Every tab here, by its key, in the order the strip shows them: the built-in ones by their entry IDs
+        /// (GameMenuEntries.Tabs) and the plugins' by theirs (docs/plugins.md, "The contribution point"), mixed in the
+        /// player's order (QuickTabOrder.Arrange), hidden ones left out. LB / RB walk it. Read as the menu opens, and again
+        /// when plugins add or take tabs (<see cref="RefreshPluginTabs"/>).
+        /// </summary>
+        public IReadOnlyList<string> Strip { get; private set; } = GameMenuEntries.TabsIn(OverGameContext).Select(GameMenuEntries.TabId).ToList();
+
+        /// <summary>The built-in tabs in the strip, in its order.</summary>
         public IReadOnlyList<MenuTab> Tabs { get; private set; } = GameMenuEntries.TabsIn(OverGameContext);
 
         /// <summary>The tab showing: a built-in one, or <see cref="MenuTab.Plugin"/> while a plugin's (<see cref="PluginTab"/>) shows.</summary>
         public MenuTab Tab { get; private set; }
 
-        /// <summary>
-        /// The plugins' tabs here, by their keys ("example.session-timer/session"), in the strip after <see cref="Tabs"/>
-        /// (docs/plugins.md, "The contribution point"). Read as the menu opens, and again when plugins add or take tabs
-        /// (<see cref="RefreshPluginTabs"/>).
-        /// </summary>
+        /// <summary>The plugins' tabs in the strip, by their keys ("example.session-timer/session"), in its order.</summary>
         public IReadOnlyList<string> PluginTabs { get; private set; } = Array.Empty<string>();
 
         /// <summary>The plugin tab showing, by its key, while <see cref="Tab"/> is <see cref="MenuTab.Plugin"/>; otherwise null.</summary>
         public string? PluginTab { get; private set; }
 
-        /// <summary>How many tabs the strip has: the built-in ones, then the plugins'.</summary>
-        public int StripCount => Tabs.Count + PluginTabs.Count;
+        /// <summary>How many tabs the strip has.</summary>
+        public int StripCount => Strip.Count;
 
-        /// <summary>The tab's place in the strip (<see cref="Tabs"/>, then <see cref="PluginTabs"/>), or -1.</summary>
+        /// <summary>The showing tab's key in <see cref="Strip"/>: the plugin tab's, or the built-in tab's entry ID.</summary>
+        public string? TabKey => Tab == MenuTab.Plugin ? PluginTab : GameMenuEntries.TabId(Tab);
+
+        /// <summary>The tab's place in the strip, or -1.</summary>
         public int TabIndex
         {
             get
             {
-                if (Tab == MenuTab.Plugin)
-                {
-                    for (int i = 0; i < PluginTabs.Count; i++) if (PluginTabs[i] == PluginTab) return Tabs.Count + i;
-                    return -1;
-                }
-                for (int i = 0; i < Tabs.Count; i++) if (Tabs[i] == Tab) return i;
+                var key = TabKey;
+                if (key == null) return -1;
+                for (int i = 0; i < Strip.Count; i++) if (Strip[i] == key) return i;
                 return -1;
             }
         }
@@ -240,15 +248,57 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The plugins' tabs here again (a plugin started, stopped or added one while the menu is open). A plugin tab that
-        /// was showing and is gone gives way to the last built-in tab. True when the strip changed.
+        /// was showing and is gone gives way to the nearest tab before it that is still there (the strip's first when none
+        /// is). True when the strip changed.
         /// </summary>
         public bool RefreshPluginTabs()
         {
-            var tabs = _pluginTabs(Where);
-            if (tabs.SequenceEqual(PluginTabs)) return false;
-            PluginTabs = tabs;
-            if (Tab == MenuTab.Plugin && (PluginTab == null || !tabs.Contains(PluginTab)) && Tabs.Count > 0) SetTab(Tabs[^1]);
+            var before = Strip;
+            BuildStrip(_builtIns);
+            if (Strip.SequenceEqual(before)) return false;
+            if (Tab == MenuTab.Plugin && (PluginTab == null || !Strip.Contains(PluginTab)))
+            {
+                int at = PluginTab == null ? -1 : IndexIn(before, PluginTab);
+                string? next = null;
+                for (int i = at - 1; i >= 0 && next == null; i--)
+                    if (Strip.Contains(before[i])) next = before[i];
+                next ??= Strip.Count > 0 ? Strip[0] : null;
+                if (next != null) SelectKey(next);
+            }
             return true;
+        }
+
+        /// <summary>The built-in tabs this place has, in Scarlett's order, as the menu opened.</summary>
+        private IReadOnlyList<MenuTab> _builtIns = GameMenuEntries.TabsIn(OverGameContext);
+
+        /// <summary>
+        /// The strip from <paramref name="builtIns"/> (the built-in tabs this place has), the plugins' tabs here (their
+        /// hidden ones left out before the plugin tab cap, Plugins.QuickAccessTabs) and the player's arrangement, read now.
+        /// </summary>
+        private void BuildStrip(IReadOnlyList<MenuTab> builtIns)
+        {
+            _builtIns = builtIns;
+            var ids = new List<string>(builtIns.Count);
+            foreach (var tab in builtIns) ids.Add(GameMenuEntries.TabId(tab));
+            var arrangement = _arrangement();
+            var strip = QuickTabOrder.Arrange(ids, _pluginTabs(Where), arrangement.Order, arrangement.Hidden);
+            var tabs = new List<MenuTab>(builtIns.Count);
+            var plugins = new List<string>();
+            foreach (var key in strip)
+            {
+                if (GameMenuEntries.TabFor(key) is MenuTab tab) tabs.Add(tab);
+                else plugins.Add(key);
+            }
+            Strip = strip;
+            Tabs = tabs;
+            PluginTabs = plugins;
+        }
+
+        /// <summary>Where <paramref name="key"/> is in <paramref name="keys"/>, or -1.</summary>
+        private static int IndexIn(IReadOnlyList<string> keys, string key)
+        {
+            for (int i = 0; i < keys.Count; i++) if (keys[i] == key) return i;
+            return -1;
         }
 
         /// <summary>What has the cursor on the tab: its place among the things that take it, in the order they were built.</summary>
@@ -335,7 +385,11 @@ namespace Scarlett.Surfaces
         public void OpenOverHome(MenuTab? asked)
         {
             Open(OverHomeContext, ScarlettMenu.Opening(home: true), "");
-            if (asked is MenuTab tab && Tabs.Contains(tab)) Tab = tab;
+            if (asked is MenuTab tab && Tabs.Contains(tab))
+            {
+                Tab = tab;
+                PluginTab = null;
+            }
         }
 
         /// <summary>
@@ -573,10 +627,17 @@ namespace Scarlett.Surfaces
             _gameKey = gameKey;
             _frontIsApp = false;
             _desktop = false;
-            Tabs = GameMenuEntries.Pick(GameMenuEntries.Tabs, Where);
-            PluginTabs = _pluginTabs(Where);
+            BuildStrip(GameMenuEntries.Pick(GameMenuEntries.Tabs, Where));
             PluginTab = null;
-            Tab = TabToOpen(Tabs, tab);
+            Tab = tab;
+            // The tab asked for, or the strip's first when it is hidden or this place doesn't have it.
+            var open = TabToOpen(Strip, GameMenuEntries.TabId(tab));
+            if (GameMenuEntries.TabFor(open) is MenuTab builtIn) Tab = builtIn;
+            else
+            {
+                Tab = MenuTab.Plugin;
+                PluginTab = open;
+            }
             Cursor = 0;
             StopEditing();
         }
@@ -588,6 +649,14 @@ namespace Scarlett.Surfaces
         /// </summary>
         public static MenuTab TabToOpen(IReadOnlyList<MenuTab> tabs, MenuTab asked) =>
             tabs.Count == 0 || tabs.Contains(asked) ? asked : tabs[0];
+
+        /// <summary>
+        /// The tab to open on, by key: <paramref name="asked"/> when it is in <paramref name="strip"/>, otherwise the
+        /// strip's first (which may be a plugin's), so a tab the player hid, or one this place doesn't have, opens on one
+        /// it has. With no tabs at all the asked one stays.
+        /// </summary>
+        public static string TabToOpen(IReadOnlyList<string> strip, string asked) =>
+            strip.Count == 0 || strip.Contains(asked) ? asked : strip[0];
 
         private bool SetTab(MenuTab tab)
         {
@@ -610,8 +679,12 @@ namespace Scarlett.Surfaces
         private bool SelectInStrip(int index)
         {
             if (index < 0 || index >= StripCount) return false;
-            return index < Tabs.Count ? SetTab(Tabs[index]) : SetPluginTab(PluginTabs[index - Tabs.Count]);
+            return SelectKey(Strip[index]);
         }
+
+        /// <summary>The strip's tab by its key: a built-in one by its entry ID, otherwise a plugin's.</summary>
+        private bool SelectKey(string key) =>
+            GameMenuEntries.TabFor(key) is MenuTab tab ? SetTab(tab) : SetPluginTab(key);
 
         private bool Press(string id, object? argument = null)
         {
@@ -800,6 +873,20 @@ namespace Scarlett.Surfaces
 
         /// <summary>The tabs in a context (<see cref="GameMenuViewModel.OverGameContext"/> and the others), over a library game.</summary>
         public static IReadOnlyList<MenuTab> TabsIn(string context) => Pick(Tabs, new GameMenuWhere(context, true));
+
+        /// <summary>A built-in tab's key in the strip and the player's saved order: its entry ID ("game", "system").</summary>
+        public static string TabId(MenuTab tab)
+        {
+            foreach (var entry in Tabs) if (entry.Value == tab) return entry.Id;
+            return tab.ToString().ToLowerInvariant();
+        }
+
+        /// <summary>The built-in tab whose entry ID is <paramref name="key"/>, or null (a plugin tab's key).</summary>
+        public static MenuTab? TabFor(string key)
+        {
+            foreach (var entry in Tabs) if (entry.Id == key) return entry.Value;
+            return null;
+        }
 
         /// <summary>
         /// The Game preset switch at the top of the card's Command Center tab, above the board and not one of its tiles:

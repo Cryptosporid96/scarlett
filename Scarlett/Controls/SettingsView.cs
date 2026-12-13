@@ -416,6 +416,14 @@ namespace Scarlett.Controls
             if (_detached) return false;
             if (_tiles != null && _hubShown) return HandleHub(_tiles, button);
 
+            // A row picked up to be moved (PadList.MoveRow) has every press until it is put down: Up / Down move it, A puts
+            // it down, B puts it back. Nothing else (another category, the row's other actions) acts meanwhile.
+            if (!_onRail && ActivePage.List.RowHeld)
+            {
+                ActivePage.List.Handle(button);
+                return true;
+            }
+
             if (button is PadButton.LB or PadButton.RB)
             {
                 _model.Run(button == PadButton.LB ? SettingsViewModel.PreviousCategory : SettingsViewModel.NextCategory);

@@ -136,7 +136,8 @@ namespace Scarlett.Surfaces
         {
             var key = new StringBuilder();
             key.Append(width.ToString("R", CultureInfo.InvariantCulture)).Append('|').Append(_menuCard);
-            foreach (var tab in _model.Tabs) key.Append(',').Append(tab);
+            // The strip in the player's order, hidden tabs left out: an arrangement changed in Settings builds the card anew.
+            foreach (var tab in _model.Strip) key.Append(',').Append(tab);
             key.Append('|').Append(Argb(Palette.Surface)).Append(',').Append(Argb(Palette.Text)).Append(',').Append(Argb(Palette.TextTertiary))
                 .Append(',').Append(Argb(Palette.Shade)).Append(',').Append(Argb(Palette.OverlayLight))
                 .Append('|').Append(TypeRamp.TitleSmall).Append(',').Append(TypeRamp.BodySmall).Append(',').Append(TypeRamp.Caption)
@@ -219,7 +220,7 @@ namespace Scarlett.Surfaces
             card.Status.Text = "";
             for (int i = 0; i < card.TabIcons.Count && i < card.TabMarks.Count; i++)
             {
-                bool on = i < _model.Tabs.Count && _model.Tabs[i] == _model.Tab;
+                bool on = _model.IsShowing(i);
                 var mark = card.TabMarks[i];
                 if (card.TabIcons[i] is Border { Child: UIElement icon }) AtOnce(icon, () => mark(on));
             }

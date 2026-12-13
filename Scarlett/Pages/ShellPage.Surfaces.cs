@@ -398,6 +398,8 @@ namespace Scarlett.Pages
 
         void IShellHost.LoadingScreenInput(PadButton button) => _launch.HandleInput(button);
 
+        void IShellHost.KeepQuickMenuOnTop() => _gameMenu.KeepQuickOnTop();
+
         void IShellHost.ClosePanel() => Pop();
 
         Task IShellHost.GetStoreItemAsync(StoreItem item) => GetStoreItemAsync(item);
@@ -436,6 +438,7 @@ namespace Scarlett.Pages
         internal void ShowShellToast(string text) => ShowToast(text);
 
         void IShellHost.OpenSettings() => OpenSettings();
+        void IShellHost.OpenQuickTabsSettings() => OpenQuickTabsSettings();
 
         void IShellHost.OpenControllerMap(Game? game, bool inGames) => _controllerPages.OpenControllerMap(game, inGames);
 
