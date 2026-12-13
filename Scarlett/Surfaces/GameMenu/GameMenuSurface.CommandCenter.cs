@@ -195,15 +195,15 @@ namespace Scarlett.Surfaces
                 GameMenuViewModel.VolumeTile => new("", L10n.Get("Volume"), st => MenuVolume(st) is double v ? $"{v:0}" : "—", ("50", 0.5),
                     Fraction: st => MenuVolume(st) / 100, Enabled: st => MenuVolume(st) != null, Grab: MenuStepVolume),
                 GameMenuViewModel.OverlayTile => new("", L10n.Get("Overlay"), MenuOverlayStyleName, (L10n.Get("Off"), null), Toggle: MenuCycleOverlayStyle),
-                GameMenuViewModel.RsrTile => new("", "RSR", _ => OnOff(AmdGraphics.Read().Rsr.On), (OnOff(false), null), Toggle: MenuToggleRsr),
-                GameMenuViewModel.Fsr4Tile => new("", "FSR 4.1", _ => OnOff(AmdGraphics.Read().Fsr4.On), (OnOff(false), null), Toggle: MenuToggleFsr4),
-                GameMenuViewModel.FrameGenTile => new("", "AFMF", _ => OnOff(AmdGraphics.Read().FrameGen.On), (OnOff(false), null), Toggle: MenuToggleFrameGen),
+                GameMenuViewModel.RsrTile => new("", "RSR", _ => OnOff(AmdGraphics.Shown().Rsr.On), (OnOff(false), null), Toggle: MenuToggleRsr),
+                GameMenuViewModel.Fsr4Tile => new("", "FSR 4.1", _ => OnOff(AmdGraphics.Shown().Fsr4.On), (OnOff(false), null), Toggle: MenuToggleFsr4),
+                GameMenuViewModel.FrameGenTile => new("", "AFMF", _ => OnOff(AmdGraphics.Shown().FrameGen.On), (OnOff(false), null), Toggle: MenuToggleFrameGen),
                 GameMenuViewModel.FrameLimitTile => new("", L10n.Get("FrameRateLimit"), st => MenuFrameLimitLabel(MenuFrameLimit(st)), ("60 FPS", null), Toggle: MenuPickFrameLimit),
                 GameMenuViewModel.DesktopControlsTile => new("", L10n.Get("DesktopControls"), st => OnOff(Bool(Obj(st, "desk"), "on") == true), (OnOff(false), null), Toggle: MenuToggleDesktopControls),
                 GameMenuViewModel.RefreshRateTile => new("", L10n.Get("RefreshRate"), st => Num(Obj(st, "disp"), "hz") is double hz ? $"{hz:0} Hz" : "—", ("120 Hz", null), Toggle: MenuPickRefreshRate),
                 GameMenuViewModel.ResolutionTile => new("", L10n.Get("Resolution"), MenuResolutionLabel, ("1920 × 1080", null), Toggle: MenuPickResolution),
                 GameMenuViewModel.RsrSharpnessTile => new("", L10n.Get("RSRSharpness"), _ => MenuRsrSharpnessLabel(), ("80%", 0.8),
-                    Fraction: _ => MenuRsrSharpness() ?? 0, Enabled: _ => AmdGraphics.Read().Rsr.On, Grab: MenuStepRsrSharpness),
+                    Fraction: _ => MenuRsrSharpness() ?? 0, Enabled: _ => AmdGraphics.Shown().Rsr.On, Grab: MenuStepRsrSharpness),
                 GameMenuViewModel.PowerDrawTile => new("", L10n.Get("PowerDrawNow"), st => Num(Obj(st, "m"), "draw") is double draw ? $"{draw:0.0} W" : "—", ("14.2 W", null)),
                 GameMenuViewModel.CpuBoostTile => new("", L10n.Get("CpuBoost"), st => Bool(Obj(st, "sys"), "boost") is bool b ? OnOff(b) : "—", (OnOff(true), null),
                     Enabled: st => Bool(Obj(st, "sys"), "boost") != null, Toggle: MenuToggleCpuBoost),
@@ -895,7 +895,7 @@ namespace Scarlett.Surfaces
         /// <summary>RSR's sharpness along its range, 0 to 1, while RSR is on (null: off).</summary>
         private static double? MenuRsrSharpness()
         {
-            var f = AmdGraphics.Read().Rsr;
+            var f = AmdGraphics.Shown().Rsr;
             return f.On && f.Max > f.Min ? (double)(f.Sharpness - f.Min) / (f.Max - f.Min) : null;
         }
 

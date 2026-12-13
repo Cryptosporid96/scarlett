@@ -16,7 +16,7 @@ namespace Scarlett.Services.Power
     internal sealed class AllyPower : IPowerBackend
     {
         private readonly AllyModel _model;
-        private bool _switchingPlan;
+        private volatile bool _switchingPlan;
         private Guid? _planBeforeScarlett;
         private static Dictionary<string, Guid>? _plans;
         /// <summary>Development preview on a PC that isn't an Ally: say what would be done, do nothing.</summary>
@@ -69,7 +69,14 @@ namespace Scarlett.Services.Power
         public void Apply(int watts, PowerSource source, bool changed, int floor)
         {
             if (_preview) { if (changed) DebugLogger.Log($"[Power] preview: would switch Armoury Crate's mode and write {watts} W"); }
-            else if (changed) _ = SwitchModeThenApplyAsync(watts, source, floor);
+            else if (changed)
+            {
+                // Off the UI thread from the start: finding the plan runs powercfg the first time (up to 3 s), and the
+                // switch is a call into Windows' power service, both at every change of game, a resume's too. Busy from
+                // here on, so PowerService.Tick neither starts a second switch nor queues a limit write meanwhile.
+                _switchingPlan = true;
+                _ = Task.Run(() => SwitchModeThenApplyAsync(watts, source, floor));
+            }
             else QueueWriteLimits(watts, floor); // enforce exact limits
         }
 
@@ -167,34 +174,40 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// Low Armoury Crate modes cap power in firmware, so first pick the mode whose ceiling covers the target,
-        /// give Armoury Crate a moment to apply it, then write our exact limits on top.
+        /// give Armoury Crate a moment to apply it, then write our exact limits on top. On a pool thread, with
+        /// <see cref="Busy"/> set by <see cref="Apply"/> and cleared once the writes are queued.
         /// </summary>
         private async Task SwitchModeThenApplyAsync(int watts, PowerSource source, int floor)
         {
-            var mode = PowerService.ModeFor(watts);
-            var found = PlanFor(mode, source);
-            if (found is { } plan && ActivePlan() is Guid current && current != plan.Plan)
+            Task limits;
+            try
             {
-                _planBeforeScarlett ??= current;
-                _switchingPlan = true;
-                try
+                var mode = PowerService.ModeFor(watts);
+                var found = PlanFor(mode, source);
+                if (found is { } plan && ActivePlan() is Guid current && current != plan.Plan)
                 {
-                    var t = plan.Plan;
-                    // CPU boost turned off stays off in the plan that becomes active.
-                    CpuBoost.Follow(t);
-                    PowerSetActiveScheme(IntPtr.Zero, ref t);
+                    _planBeforeScarlett ??= current;
+                    // CPU boost turned off stays off in the plan that becomes active (under CPU boost's own lock, as a
+                    // game preset may be changing boost on its worker at the same moment).
+                    CpuBoost.FollowAndActivate(plan.Plan);
                     DebugLogger.Log($"[Power] Armoury Crate mode → {plan.Name}");
                     await Task.Delay(1500);
                 }
-                finally { _switchingPlan = false; }
+                // The fan profile first (it can reset the limits), then the exact limits on top of that mode's headroom.
+                _writes = _writes.ContinueWith(_ =>
+                {
+                    try { WriteFanMode(watts); }
+                    catch (Exception ex) { DebugLogger.Log($"[Power] writing the fan mode failed: {ex.Message}"); }
+                }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+                limits = QueueWriteLimits(watts, floor);
             }
-            // The fan profile first (it can reset the limits), then the exact limits on top of that mode's headroom.
-            _writes = _writes.ContinueWith(_ =>
+            catch (Exception ex)
             {
-                try { WriteFanMode(watts); }
-                catch (Exception ex) { DebugLogger.Log($"[Power] writing the fan mode failed: {ex.Message}"); }
-            }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-            await QueueWriteLimits(watts, floor);
+                DebugLogger.Log($"[Power] switching Armoury Crate's mode failed: {ex.Message}");
+                return;
+            }
+            finally { _switchingPlan = false; }
+            await limits;
             PowerService.MarkApplied();
         }
 

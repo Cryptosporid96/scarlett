@@ -19,7 +19,11 @@ namespace Scarlett.Tests
     {
         public readonly ConcurrentQueue<string> Logs = new(), Toasts = new();
         public readonly ConcurrentQueue<PluginTabHead> Tabs = new();
-        public readonly ConcurrentQueue<IReadOnlyList<PluginRow>> RowSets = new();
+        public readonly ConcurrentQueue<IReadOnlyList<PluginRow>> RowSets = new(), PageRowSets = new();
+        public readonly ConcurrentQueue<PluginTabHead> Pages = new();
+        public readonly ConcurrentQueue<PluginActionHead> Actions = new();
+        public readonly ConcurrentQueue<PluginListHead> Lists = new();
+        public readonly ConcurrentQueue<(PluginListKind Kind, string Id, IReadOnlyList<string> Ids)> ListSets = new();
         public int Problems, TurnedOff;
 
         public void Log(string pluginId, string line) => Logs.Enqueue(line);
@@ -28,7 +32,16 @@ namespace Scarlett.Tests
 
         public void TabAdded(PluginRuntime runtime, PluginTabHead head) => Tabs.Enqueue(head);
 
-        public void Rows(string pluginId, string tabId, IReadOnlyList<PluginRow> rows) => RowSets.Enqueue(rows);
+        public void PageAdded(PluginRuntime runtime, PluginTabHead head) => Pages.Enqueue(head);
+
+        public void Rows(string pluginId, string tabId, IReadOnlyList<PluginRow> rows) =>
+            (tabId == PluginRuntime.PageId ? PageRowSets : RowSets).Enqueue(rows);
+
+        public void ActionAdded(PluginRuntime runtime, PluginActionHead head) => Actions.Enqueue(head);
+
+        public void ListAdded(PluginRuntime runtime, PluginListHead head) => Lists.Enqueue(head);
+
+        public void ListIds(string pluginId, PluginListKind kind, string listId, IReadOnlyList<string> ids) => ListSets.Enqueue((kind, listId, ids));
 
         public void Problem(PluginRuntime runtime, bool turnOff)
         {
@@ -119,6 +132,34 @@ namespace Scarlett.Tests
             Assert.Contains("Took too long in rows()", runtime.Account.LastError);
             Assert.Equal(0, _sink.TurnedOff);
             Assert.Empty(_sink.RowSets);
+        }
+
+        [Fact]
+        public void ARegularExpressionPastItsLimitIsAStrikeAndThePluginGoesOn()
+        {
+            // Catastrophic backtracking: the expression's own limit (250 ms) ends it, past the script's try, and Scarlett
+            // counts it as a call that took too long. The plugin's thread is still there for its next call.
+            var runtime = Start("""
+                let first = true;
+                scarlett.quickAccess.addTab({ id: 'slow', title: 'Slow', rows: () => {
+                  if (first) {
+                    first = false;
+                    try { /^(a+)+$/.test('a'.repeat(40) + '!'); } catch (e) { scarlett.log('caught'); }
+                  }
+                  return [{ type: 'heading', text: 'Fine' }];
+                } });
+                """);
+            Assert.True(TestSink.Wait(() => _sink.Tabs.Count == 1));
+            runtime.TabShown("slow", true);
+            Assert.True(TestSink.Wait(() => _sink.Problems == 1));
+            Assert.Equal(1, runtime.Account.Count);
+            Assert.Contains("Took too long in rows()", runtime.Account.LastError);
+            Assert.Empty(_sink.Logs);
+
+            runtime.TabShown("slow", false);
+            runtime.TabShown("slow", true);
+            Assert.True(TestSink.Wait(() => !_sink.RowSets.IsEmpty));
+            Assert.Equal(1, runtime.Account.Count);
         }
 
         [Fact]

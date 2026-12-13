@@ -239,7 +239,8 @@ start-up stages). A theme that is missing, unreadable, fails validation or needs
 Default for this start, keeps the selection (an update of Scarlett or of the theme may fix it), and says so in a
 toast and on the theme's row. Before building the shell Scarlett writes a start marker naming the theme; it is
 cleared once the shell has been interactive for ten seconds. A start that finds the marker from two starts in a row
-uses the previous theme, or Scarlett Default, and tells the player why.
+uses the previous theme, or Scarlett Default, and tells the player why. A start whose shell comes up behind another
+window (Scarlett started again while a game kept the screen) doesn't count until Scarlett comes to the front.
 
 **`--safe-mode`.** `Program.Main` reads it before anything else that depends on the theme. Safe mode starts with
 Scarlett Default whatever the index says, loads no imported theme, and opens a compiled page: "Scarlett started in

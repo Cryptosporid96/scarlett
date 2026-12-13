@@ -2598,6 +2598,9 @@
   <data name="ThemeFellBackToast" xml:space="preserve">
     <value>{0} no se inició bien dos veces seguidas, así que ahora se usa {1}.</value>
   </data>
+  <data name="SafeStartNotice" xml:space="preserve">
+    <value>Scarlett se reinició dos veces mientras {0} estaba en marcha, así que algunas funciones del juego están en pausa hasta que cierres {0}.</value>
+  </data>
   <data name="ThemeCantBeUsedToast" xml:space="preserve">
     <value>{0} no se puede usar, así que por ahora se usa Scarlett Default.</value>
   </data>
@@ -2803,6 +2806,30 @@
   </data>
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>El firmware no mantiene el límite de {0} W: todo el dispositivo consumió {1} W de media en los últimos 30 segundos.</value>
+  </data>
+  <data name="PermissionLibraryRead" xml:space="preserve">
+    <value>Ver tus juegos y su tiempo de juego, y qué juego se inicia, termina, se suspende o se reanuda</value>
+    <comment>The library.read permission in words</comment>
+  </data>
+  <data name="PermissionSettingsPage" xml:space="preserve">
+    <value>Añadir una página propia a Ajustes</value>
+    <comment>The settings.page permission in words</comment>
+  </data>
+  <data name="PermissionGameAction" xml:space="preserve">
+    <value>Añadir acciones a ≡ Opciones de un juego</value>
+    <comment>The game.action permission in words</comment>
+  </data>
+  <data name="PermissionHomeShelf" xml:space="preserve">
+    <value>Añadir una estantería de juegos a Inicio</value>
+    <comment>The home.shelf permission in words</comment>
+  </data>
+  <data name="PermissionLibraryCollection" xml:space="preserve">
+    <value>Añadir colecciones de juegos a la biblioteca</value>
+    <comment>The library.collection permission in words</comment>
+  </data>
+  <data name="PluginOpenSettings" xml:space="preserve">
+    <value>Abrir ajustes</value>
+    <comment>Settings → Plugins → a plugin: opens the page the plugin added to Settings</comment>
   </data>
   <data name="GameDetailsAndArt" xml:space="preserve">
     <value>Detalles e imágenes de los juegos</value>

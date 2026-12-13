@@ -24,7 +24,8 @@ namespace Scarlett.Services
         /// <summary>Once, at start, on the UI thread: nothing on a device whose controller can't send its back buttons as controller buttons.</summary>
         public static void Start(DispatcherQueue dispatcher, Func<string?> context)
         {
-            if (_remap != null) return;
+            // A safe start (SafeStart): the controller keeps the mappings the run before wrote, as the Ally's chip does.
+            if (_remap != null || SafeStart.Active) return;
             if (ControllerMap.DeviceFamily is not { } family || DeviceButtons.RemappableOn(family).Count == 0) return;
             if (Handheld.Current.ControllerConfig?.BackButtons is not { } remap) return;
             _dispatcher = dispatcher;
