@@ -33,5 +33,17 @@ namespace Scarlett.Surfaces.Themes
 
         /// <summary>Apply and Reset theme: the theme pending, the shell built in it, and the Keep theme prompt. Null, or why it couldn't.</summary>
         public static string? Propose(string themeId) => Proposer is { } propose ? propose(themeId) : "No shell to apply the theme in.";
+
+        /// <summary>
+        /// As <see cref="Proposer"/>, for an update of the theme in use: the install runs once the shell can be built
+        /// again and before it is. It installs the new version on trial and gives null, or why it couldn't (then nothing
+        /// else happens). The shell is built in the new version and the Keep theme prompt asks; unless it is kept, the
+        /// version before it is current again. Null, or why it couldn't.
+        /// </summary>
+        public static Func<string, Func<string?>, string?>? UpdateProposer { get; set; }
+
+        /// <summary>An update of the theme in use: installed on trial, the shell built in it, and the Keep theme prompt. Null, or why it couldn't.</summary>
+        public static string? ProposeUpdate(string themeId, Func<string?> install) =>
+            UpdateProposer is { } propose ? propose(themeId, install) : "No shell to apply the theme in.";
     }
 }

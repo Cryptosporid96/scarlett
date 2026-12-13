@@ -52,7 +52,34 @@
                 </StackPanel>
             </Grid>
         </DataTemplate>
-        <local:CoverTemplateSelector x:Key="TileTemplates" Cover="{StaticResource CoverTemplate}" Icon="{StaticResource IconTemplate}"/>
+        <!-- A captioned tile (CoverTileShape.Captioned): one card, its art on top (the plain surface until it is there) and
+             under it the name, a quiet line and a short mark at the right -->
+        <DataTemplate x:Key="CaptionedTemplate" x:DataType="local:CoverItem">
+            <Grid Tapped="{x:Bind OnTapped}" Background="Transparent">
+                <Grid Margin="{x:Bind Inset}" CornerRadius="{x:Bind t:Shape.CornerMedium}" Background="{x:Bind Surface, Mode=OneWay}" Opacity="{x:Bind Opacity}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Image Source="{x:Bind Art, Mode=OneWay}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Grid Grid.Row="1" Height="{x:Bind CaptionHeight}" Padding="{x:Bind CaptionPadding}" ColumnSpacing="{x:Bind t:Shape.RadiusMedium}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind Title}" MaxLines="1" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                       FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" Foreground="{x:Bind t:Palette.SharedPaint(t:Palette.TextStrong)}"/>
+                            <TextBlock Text="{x:Bind Byline}" Visibility="{x:Bind BylineVisibility}" MaxLines="1" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                       FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{x:Bind t:Palette.SharedPaint(t:Palette.TextSecondary)}"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{x:Bind Mark}" VerticalAlignment="Center" MaxLines="1" TextWrapping="NoWrap"
+                                   FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{x:Bind t:Palette.SharedPaint(t:Palette.TextSecondary)}"/>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </DataTemplate>
+        <local:CoverTemplateSelector x:Key="TileTemplates" Cover="{StaticResource CoverTemplate}" Icon="{StaticResource IconTemplate}" Captioned="{StaticResource CaptionedTemplate}"/>
     </UserControl.Resources>
 
     <Grid>

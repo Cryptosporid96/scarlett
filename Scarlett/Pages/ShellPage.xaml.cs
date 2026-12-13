@@ -503,7 +503,7 @@ namespace Scarlett.Pages
         /// <summary>The dot on Settings while a new version or a newer driver is out (unless update messages are off).</summary>
         private void UpdateUpdateDot() =>
             UpdateDot.Visibility = SettingsStore.Data.UpdateNotify
-                && (UpdateCheck.Status == UpdateCheck.State.Available || Services.Drivers.DriverUpdates.Offers.Count > 0) ? Visibility.Visible : Visibility.Collapsed;
+                && (UpdateCheck.Status == UpdateCheck.State.Available || Services.Drivers.DriverUpdates.Offers.Count > 0 || Surfaces.Themes.CatalogueAnnouncer.UpdatesWaiting > 0) ? Visibility.Visible : Visibility.Collapsed;
 
         /// <summary>
         /// Checks for a new version (GitHub is asked at most every 6 hours). Automatic updates install it when it's a
@@ -512,6 +512,7 @@ namespace Scarlett.Pages
         private async Task AnnounceUpdateAsync()
         {
             _ = AnnounceDriversAsync();
+            _ = Surfaces.Themes.CatalogueAnnouncer.AnnounceAsync(ShowToast, UpdateUpdateDot);
             var state = await UpdateCheck.CheckAsync();
             UpdateUpdateDot();
             ActiveSettings?.Refresh();

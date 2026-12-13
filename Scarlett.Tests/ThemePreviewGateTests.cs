@@ -224,7 +224,12 @@ namespace Scarlett.Tests
             Assert.Contains("Updating: _installingUpdate", page);
             Assert.Contains("ShellRebuildBlock.Updating => L10n.Get(", page);
             Assert.Contains("var block = CanRebuildShell();", MethodBody("Scarlett/MainWindow.Preview.cs", "private string? StartPreview(string themeId)"));
-            Assert.Contains("var block = CanRebuildShell();", MethodBody("Scarlett/MainWindow.Preview.cs", "private string? ProposeTheme(string themeId)"));
+            string propose = MethodBody("Scarlett/MainWindow.Preview.cs", "private string? ProposeTheme(string themeId, Func<string?>? beforeBuild = null)");
+            Assert.Contains("var block = CanRebuildShell();", propose);
+            // An update of the theme in use is installed (beforeBuild) only once the shell can be built again: a refusal installs nothing.
+            int canRebuild = propose.IndexOf("var block = CanRebuildShell();", StringComparison.Ordinal);
+            int install = propose.IndexOf("beforeBuild?.Invoke()", StringComparison.Ordinal);
+            Assert.True(install > canRebuild, "ProposeTheme runs beforeBuild before it knows the shell can be built again.");
         }
 
         /// <summary>Every kind of held-back action has at least one entry point in the table.</summary>
