@@ -287,6 +287,11 @@ namespace Scarlett.Models
         public bool? FrameLimitOnBeforeCap { get; set; }
         public int FrameLimitFpsBeforeCap { get; set; }
         /// <summary>
+        /// The targets Dynamic had when the first build without that cap started: what the earlier build can have written.
+        /// Recorded once, so a target changed since is not taken for the player's own limit; cleared with the two above.
+        /// </summary>
+        public List<int>? FrameLimitCapTargets { get; set; }
+        /// <summary>
         /// Until Game preset: frame rate limits (FPS, 0 = off) of games with Game profile on, by game key. Read only to move
         /// them into <see cref="GamePresets"/> as Scarlett starts (Services.GamePresets.Migrate), then emptied, as are
         /// <see cref="GameWattsBattery"/> and <see cref="GameWattsPlugged"/>.
