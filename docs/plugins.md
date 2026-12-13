@@ -95,12 +95,12 @@ rollbacks.
 
 | Permission | Now | What it allows |
 | --- | --- | --- |
-| `library.read` | Step 1 | The game events (`game.started`, `game.exited`, `game.suspended`, `game.resumed`) with the game as `GameInfo` (docs/host-events.md). Later also reading the library. |
+| `library.read` | Step 1 | The game events (`game.started`, `game.exited`, `game.suspended`, `game.resumed`) with the game as `GameInfo` (docs/host-events.md), and (step 2) reading the library: `scarlett.library.games()` and `get(id)`. |
 | `quickaccess.tab` | Step 1 | Adding tabs to Quick access (the menu over a game and over Home). |
-| `settings.page` | Step 2 | A page of its own in Settings → Plugins. |
-| `game.action` | Step 2 | Rows in ≡ Options. |
-| `home.shelf` | Step 2 | A shelf on Home. |
-| `library.collection` | Step 2 | A collection in the Library. |
+| `settings.page` | Step 2 | A page of its own in Settings, opened from the plugin's entry in Settings → Plugins. |
+| `game.action` | Step 2 | Rows in a game's ≡ Options. |
+| `home.shelf` | Step 2 | A shelf of games on Home. |
+| `library.collection` | Step 2 | Collections of games in the Library. |
 | `hook.library` | Step 3 | Hiding games, the name shown, sort orders and tags. |
 | `hook.launch` | Step 3 | Launch options and steps before and after a launch. |
 | `hook.settings` | Step 3 | A declared set of Scarlett's settings; hiding or replacing built-in tabs, Quick access tabs and ≡ actions. |
@@ -136,7 +136,7 @@ system or process. Its only way out is the `scarlett` object and the timer funct
 
 | Limit | Value |
 | --- | --- |
-| Time for a UI callback (`rows`, `onAction`, `onChange`, `onShow`, `onHide`) | 250 ms |
+| Time for a UI callback (`rows`, `games`, `onAction`, `onChange`, `onShow`, `onHide`, `onRun`) | 250 ms |
 | Time for other work (loading `main`, events, timers, `fetch` results) | 10 s |
 | Memory allocated during one call | 32 MiB |
 | Statements in one call | 10 million |
@@ -147,6 +147,10 @@ system or process. Its only way out is the `scarlett` object and the timer funct
 | Timers | 16 at a time, at least 250 ms apart |
 | Toasts | 200 characters, one per 2 s |
 | Quick access | 2 tabs per plugin, 64 rows a tab, `refresh` at most 4 times a second |
+| Settings page | 1 per plugin, 64 rows, `refresh` at most 4 times a second |
+| ≡ Options rows | 4 per plugin |
+| Home shelf | 1 per plugin, 24 games, `refresh` at most 4 times a second |
+| Library collections | 2 per plugin, 500 games each, `refresh` at most 4 times a second |
 | Log | 500 characters a line, 100 lines a minute |
 
 Breaking a time, memory, statement or recursion limit stops that call and is a **strike**. A plugin with three
@@ -188,6 +192,36 @@ const tab = scarlett.quickAccess.addTab({     // needs quickaccess.tab
 })
 tab.refresh()                                // ask for rows() again (at most 4 times a second; extra calls are merged)
 
+const page = scarlett.settings.addPage({     // needs settings.page; one per plugin
+  title: "Recently Played",                  // 1–48 characters
+  icon: "\uE81C",                            // a Segoe Fluent Icons glyph (optional)
+  rows, onAction, onChange, onShow, onHide,  // as a tab's
+})
+page.refresh()
+
+scarlett.gameActions.add({                   // needs game.action; at most 4
+  id: "pin",                                 // 1–32 of a–z, 0–9 and hyphens; unique in the plugin
+  label: "Pin or unpin",                     // 1–48 characters
+  detail: "…",                               // optional, cut to 120 characters
+  sources: ["steam", "gog"],                 // optional: only for these stores (steam, xbox, epic, gog, manual, emulated)
+  onRun: (game) => { },                      // the row was chosen, for this GameInfo
+})
+
+const shelf = scarlett.home.addShelf({       // needs home.shelf; one per plugin
+  id: "recent",                              // 1–32 of a–z, 0–9 and hyphens
+  title: "Recently played",                  // 1–32 characters
+  games: () => [ "g-…", ... ],               // game IDs in order (or an array); up to 24
+})
+shelf.refresh()                              // ask for games() again
+
+const collection = scarlett.library.addCollection({   // needs library.collection; at most 2
+  id: "pinned", title: "Pinned", games: () => [ ... ],  // as a shelf's; up to 500 games
+})
+collection.refresh()
+
+scarlett.library.games()                     // needs library.read: every game in the library, as GameInfo
+scarlett.library.get(id)                     // needs library.read: one game by its ID, or null
+
 setTimeout(fn, ms) / setInterval(fn, ms) / clearTimeout(id) / clearInterval(id)
 ```
 
@@ -195,6 +229,9 @@ setTimeout(fn, ms) / setInterval(fn, ms) / clearTimeout(id) / clearInterval(id)
 `id` the opaque, stable `g-…` ID, `lastPlayed` an ISO time or null and `playtime` seconds or null.
 
 ### Quick access rows
+
+The same rows fill a plugin's Settings page, drawn there with Settings' own row controls (a slider as a stepper with
+its bar, a choice as a picker).
 
 `rows()` returns an array. Scarlett checks it and draws it with its own row controls, the ones its built-in tabs use, so
 a plugin tab follows the theme, the layout (top bar, side rail, the card) and controller navigation by itself.
@@ -218,7 +255,22 @@ again. A change is drawn at once (the switch moves), and the plugin's answer rep
 `tab.refresh()`: when the new rows have the same shape (types, ids and labels), only their values are updated in
 place; otherwise the tab is built again.
 
-## The contribution point
+### Games for shelves and collections
+
+`games()` (or the array given in its place) lists `GameInfo` IDs, in the order to show them; an item may also be an
+object with an `id` (a `GameInfo` itself). Each game shows once. An item that isn't a game ID is left out and its
+reason is the plugin's last error; an ID no game in the library has now is left out quietly, and so is a game the
+player hid. Past the limit (24 on a shelf, 500 in a collection) the rest are left out.
+
+Home and the Library never wait on a plugin: they show the games it last gave (nothing until the first list comes),
+and Scarlett asks for a fresh list in the background when they come on screen, once right after the list is added,
+and on `refresh()`. `refresh()` asks whether the screen shows or not, so the next time it opens it is already up to
+date.
+
+`scarlett.library.games()` and `get(id)` read a snapshot of the library made once per change (a game added, removed or
+played), with every game the player has, hidden ones too, and no apps.
+
+## The contribution points
 
 `quickaccess.tab` is a point on the session's contribution registry (`QuickAccessTabs.Point`). A plugin tab is a
 contribution owned by the plugin's ID, carrying its head (title, icon) and its content. The menu's own four tabs stay
@@ -237,13 +289,32 @@ can't choose or read its tab's place. `MenuTab.Plugin` is the menu's tab while o
 `GameMenuViewModel.PluginTab` says which, so a built-in tab added to the enum later (an Achievements tab) needs no
 change here. A plugin turned off takes its tabs with it (`RemoveOwner`).
 
+Step 2's contributions are on the same registry, each owned by the plugin's ID, so a plugin turned off, removed,
+updated or struck out takes all of them with it, and a plugin's place among the installed plugins (by ID) orders them
+whichever plugin started first:
+
+- **`settings.page`** (`PluginPoints.SettingsPages`, keyed by plugin ID): the page's head and rows, held as a tab's
+  are (`QuickAccessTab`). While the plugin runs, its entry in Settings → Plugins has an **Open settings**
+  row that opens the page; turned off, the page closes and the row goes.
+- **`game.action`** (`ShellContributions.GameActions`, the point ≡ Options is built from): after Scarlett's own
+  entries, a heading with the plugin's name, then its rows, for a library game (not an app or a store item) from one
+  of the row's stores. Opening ≡ Options builds the rows from what the plugin gave when it added them, so it never
+  calls the plugin and is warmed ahead as before. Choosing a row closes the panels and calls `onRun` on the plugin's
+  thread.
+- **`home.shelf`** (`HomeShelves.Point`): a shelf drawn in Home's row (the `carousel` piece) after the games played
+  last, as its own group with its title over it, the way Quick Resume's group is. A layout's `home.games` binding
+  gets them too. An empty shelf isn't drawn.
+- **`library.collection`** (`LibraryCollections.Point`): a collection on the rail under Games, after Achievements and
+  before Apps, with its title and count. Its grid keeps the plugin's order (no sort or store filter) and searches by
+  name.
+
 ## Steps
 
 1. **The runtime and the Quick access tab.** Package, store, approval, Settings → Plugins (then Extensions → Plugins), the Jint
    runtime with its limits and strikes, the v1 API, `quickaccess.tab`, the sample `session-timer`, and
    `theme-check` checking and packing plugins.
 2. **More places to add to:** a plugin's own Settings page (`settings.page`), `game.action`, `home.shelf` and
-   `library.collection`, each drawn by Scarlett from rows or games, and the library read API.
+   `library.collection`, each drawn by Scarlett from rows or games, and the library read API. Built.
 3. **Hooks:** `hook.library`, `hook.launch`, `hook.settings`, `hook.power`, each with its own approval line and
    switch.
 4. **Samples, docs and the checker:** a sample per contribution and hook, the authoring guide, JSON Schema for the
@@ -272,3 +343,19 @@ change here. A plugin turned off takes its tabs with it (`RemoveOwner`).
 
 Not yet checked on a device: drawing in both menu layouts and on the card, the timing of the first rows, and the cost
 on the Ally and the Go 2.
+
+**Step 2, built (2026-12-12), unverified on a device.**
+
+- Permissions: `settings.page`, `game.action`, `home.shelf` and `library.collection` are open
+  (`PluginPermissions.OpenStep`), worded on the approval page.
+- Runtime: `PluginRuntime.cs` (adding each, the page held as a tab with the ID `@page`, `onRun`, pulling games),
+  `PluginApi.js`, `PluginLimits.cs`. The points and their game lists: `Scarlett/Plugins/PluginPoints.cs`. The
+  library snapshot and `GameInfo` JSON: `PluginLibrary.cs`.
+- Drawing: `PluginHost.cs` (the contributions, ≡ Options rows), `HomeViewModel.cs` / `HomeSurface.cs` (a shelf as a
+  group in Home's row, `HomeRowMotion.Between` for a label between two groups), `LibrarySurface.cs`,
+  `ExtensionsSettingsRows.Plugins.cs` (Open settings and the page).
+- Sample: `samples/plugins/recently-played/`. Checker: `theme-check plugin` warns about a call whose permission the
+  manifest doesn't ask for, and a permission nothing in the script uses.
+
+Not yet checked on a device: the shelf's group and labels in Home's row while it scrolls, the Settings page with
+each row type, ≡ Options with a plugin's rows, and the cost on the Ally and the Go 2.

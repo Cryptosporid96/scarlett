@@ -28,6 +28,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   from Scarlett is coming. Notes and docs that pointed at old places (Settings → Device, Settings → About, Controller →
   Stick lighting) point at the new ones.
 
+- **Plugins can add more.** A plugin can now add a page of its own to Settings (opened from its entry in Settings →
+  Plugins), rows to a game's ≡ Options, a shelf of games to Home, and collections to the Library, and
+  can read the library. Scarlett draws each one itself, and Home, the Library and ≡ Options never wait on a plugin. A
+  new sample, Recently Played, shows each.
+
 ## 0.2.6 (2026-12-13)
 
 - **Uninstalling an Epic game no longer says it worked when it didn't.** A game installed by Epic's new launcher
