@@ -71,10 +71,12 @@ namespace Scarlett.Services
         /// <summary>
         /// The normal settings, as a change of preset needs them: those kept when a preset went into force
         /// (<paramref name="kept"/>, while <paramref name="applied"/> names its game), because the device has the
-        /// preset's then; otherwise what the device has now.
+        /// preset's then; also while a switch of settings didn't finish (<paramref name="unfinished"/>: Scarlett was
+        /// closed during it), whichever way it went, because the device may have part of a preset then. Otherwise what
+        /// the device has now.
         /// </summary>
-        public static PresetValues Normal(string? applied, PresetValues? kept, PresetValues live) =>
-            applied != null && kept != null ? kept : live;
+        public static PresetValues Normal(string? applied, PresetValues? kept, PresetValues live, bool unfinished = false) =>
+            (applied != null || unfinished) && kept != null ? kept : live;
 
         /// <summary>The settings to put in force: the preset's where it holds a value, the normal ones elsewhere (all of them with no preset).</summary>
         public static PresetValues Target(PresetValues? preset, PresetValues normal) => preset == null ? normal.Copy() : new PresetValues
@@ -185,6 +187,109 @@ namespace Scarlett.Services
             if (v.CpuBoost != null) parts.Add("boost " + (v.CpuBoost == true ? "on" : "off"));
             if (v.FanMode != null) parts.Add("fans " + v.FanMode);
             return parts.Count == 0 ? "nothing" : string.Join(" ", parts);
+        }
+    }
+
+    /// <summary>
+    /// The order in which game presets are written (GamePresets' worker), with no threads or hardware behind it: the
+    /// caller holds one lock around every call. A target is a game key, or null for the normal settings.
+    ///
+    /// The newest target wins. A request replaces one not yet started; a write under way is never cut short, and the
+    /// newest request runs after it. A request for what is already written, or being written, cancels the one waiting.
+    /// So two quick switches (a game resumed, then frozen again) never interleave, and the device always ends on the
+    /// target asked for last: a freeze's normal settings and a resume's preset within the same second end on the
+    /// resume's preset, whichever of them had started.
+    /// </summary>
+    /// <typeparam name="TJob">What the worker needs for a target besides its key (the preset's values as they were asked for).</typeparam>
+    internal sealed class PresetWriteQueue<TJob>
+    {
+        private string? _done;
+        private bool _doneKnown;
+        private string? _pendingKey;
+        private TJob? _pendingJob;
+        private bool _pending;
+        private string? _runningKey;
+        private bool _running;
+        private bool _active;
+
+        /// <param name="inForce">The target the device has (the preset in force when Scarlett last closed, or null).</param>
+        /// <param name="known">False when the last switch didn't finish: the device may have part of it, so the first
+        /// request writes even what is said to be in force. Once only: after that write, what it reached is known.</param>
+        public PresetWriteQueue(string? inForce, bool known)
+        {
+            _done = inForce;
+            _doneKnown = known;
+        }
+
+        /// <summary>A write is under way (taken, not finished).</summary>
+        public bool Running => _running;
+
+        /// <summary>
+        /// Asks for <paramref name="key"/>'s settings. Returns true when the caller has to start the worker (none is
+        /// looping); it then calls <see cref="TakeNext"/> until that returns false.
+        /// </summary>
+        public bool Request(string? key, TJob job)
+        {
+            if (_pending && _pendingKey == key)
+            {
+                _pendingJob = job; // the same target asked again: one write, with what was asked for last
+                return false;
+            }
+            // What the device has once the write under way (or the last one) is finished.
+            bool known = _running || _doneKnown;
+            string? reached = _running ? _runningKey : _done;
+            if (known && reached == key)
+            {
+                // Already there, or on its way: whatever was waiting is older than this, so it goes.
+                _pending = false;
+                _pendingJob = default;
+                return false;
+            }
+            _pending = true;
+            _pendingKey = key;
+            _pendingJob = job;
+            if (_active) return false;
+            _active = true;
+            return true;
+        }
+
+        /// <summary>
+        /// The worker finished its last write (if any) and asks for the next: the newest target waiting, now running.
+        /// False when none waits: the worker stops, and the next request starts it again.
+        /// </summary>
+        public bool TakeNext(out string? key, out TJob? job)
+        {
+            if (_running)
+            {
+                _done = _runningKey;
+                _doneKnown = true;
+                _running = false;
+                _runningKey = null;
+            }
+            if (!_pending)
+            {
+                _active = false;
+                key = null;
+                job = default;
+                return false;
+            }
+            _running = true;
+            _runningKey = key = _pendingKey;
+            job = _pendingJob;
+            _pending = false;
+            _pendingKey = null;
+            _pendingJob = default;
+            return true;
+        }
+
+        /// <summary>Forgets the target waiting, if any (Scarlett is closing). True when one was.</summary>
+        public bool Drop()
+        {
+            bool had = _pending;
+            _pending = false;
+            _pendingKey = null;
+            _pendingJob = default;
+            return had;
         }
     }
 }

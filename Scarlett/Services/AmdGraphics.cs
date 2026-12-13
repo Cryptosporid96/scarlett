@@ -40,8 +40,25 @@ namespace Scarlett.Services
                 if (_cached != null && DateTime.UtcNow - _cachedAt < TimeSpan.FromSeconds(5)) return _cached;
                 _cached = new Snapshot(Rsr(null, null), Fsr4(null), FrameGen(null), Sharpening(null, null), FrameRateTarget(null, null));
                 _cachedAt = DateTime.UtcNow;
-                return _cached;
+                return _shown = _cached;
             }
+        }
+
+        // The last state read, for Shown: kept through changes (a change clears _cached only).
+        private static volatile Snapshot? _shown;
+        private static readonly Snapshot Unknown = new(None, None, None, None, NoLimit);
+
+        /// <summary>
+        /// The state to show on the UI thread (menu tiles and rows): <see cref="Read"/>, except while another thread holds
+        /// the driver for a change (a game preset written on its worker, a frame rate limit), when it is the last state
+        /// read rather than a wait on that change. Its end is shown by what follows it (GamePresets.Changed,
+        /// <see cref="Changed"/>). Not for deciding a change: that reads with <see cref="Read"/>.
+        /// </summary>
+        public static Snapshot Shown()
+        {
+            if (!System.Threading.Monitor.TryEnter(Gate)) return _shown ?? Unknown;
+            try { return Read(); }
+            finally { System.Threading.Monitor.Exit(Gate); }
         }
 
         public static string? SetRsr(bool? on, int? sharpness) => Change(() => Rsr(on, sharpness).Supported, "RSR");

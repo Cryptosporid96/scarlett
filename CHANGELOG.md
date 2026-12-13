@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Resuming a game with a Game preset no longer holds Scarlett up.** A preset's settings (the display mode, the AMD
+  graphics features, CPU boost and the fan mode) were written on the same thread that brings the game forward and
+  answers the buttons, so a write that took long left Scarlett not responding, the Command Center button with it, and
+  the game behind Scarlett. They are now written in the background, one switch after another, the newest one winning:
+  resuming a game and freezing it again a moment later always ends on the normal settings. Switching Armoury Crate's
+  mode for a new power limit is done in the background too. Scarlett also brings the game forward without waiting on
+  a window that isn't answering yet, and a preset switch cut short by Scarlett closing is written again at the next
+  start. Reported by MontAle and Andoo1564 on Discord.
 - **Indonesian, brought up to 0.2.6.** The strings 0.2.6 added now have Indonesian translations, and many earlier
   ones read better. Contributed by [trubus155-bit](https://github.com/trubus155-bit).
 - **Settings, rearranged.** A new Appearance category, second after Home, gathers how Scarlett looks:

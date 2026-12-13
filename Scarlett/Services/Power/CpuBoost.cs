@@ -90,6 +90,21 @@ namespace Scarlett.Services.Power
             catch (Exception ex) { DebugLogger.Log($"[Boost] following the plan change failed: {ex.Message}"); }
         }
 
+        /// <summary>
+        /// A plan becomes active (AllyPower's mode switch, on a pool thread): <see cref="Follow"/>, then activating it, both
+        /// under the lock <see cref="Set"/> takes. A game preset sets boost on its own worker, so without the lock boost
+        /// turned off there could land on the plan just left while the new one became active with boost on.
+        /// </summary>
+        public static void FollowAndActivate(Guid plan)
+        {
+            lock (Gate)
+            {
+                Follow(plan);
+                uint r = PowerSetActiveScheme(IntPtr.Zero, ref plan);
+                if (r != 0) DebugLogger.Log($"[Power] activating plan {plan} failed ({r})");
+            }
+        }
+
         /// <summary>Control left Scarlett: put every plan's boost back the way it was and forget the choice.</summary>
         public static void Release()
         {
