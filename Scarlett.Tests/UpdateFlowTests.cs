@@ -113,7 +113,7 @@ namespace Scarlett.Tests
 
         /// <summary>
         /// What the update screen offers someone coming from 0.2.0 or earlier: 0.2.1's steps, 0.2.2's colors, 0.2.4's
-        /// Quick access, 0.2.5's Legion Go pages and screen-off set-up and 0.2.8's Legion Go gamepad set-up (each where it
+        /// Quick access, 0.2.5's Legion Go pages and screen-off set-up and 0.2.7's Legion Go gamepad set-up (each where it
         /// applies and is wanted: FeatureSteps; the sleep animation and Hibernate after the compatibility page or the
         /// Legion Go's set-up turns Enhanced sleep on), the colors first and the invitation last.
         /// </summary>
@@ -150,15 +150,15 @@ namespace Scarlett.Tests
             FeatureStepIds.LegionControl, FeatureStepIds.LegionPowerLevels, FeatureStepIds.LegionEnhancedSleep, FeatureStepIds.PanelOff,
         };
 
-        /// <summary>0.2.8's once-per-install steps.</summary>
-        private static readonly string[] Update028 = { FeatureStepIds.LegionControllerReconnect };
+        /// <summary>0.2.7's once-per-install steps.</summary>
+        private static readonly string[] Update027 = { FeatureStepIds.LegionControllerReconnect };
 
         /// <summary>
-        /// 0.2.5's pages and 0.2.8's, in order, as an update from 0.2.1 to 0.2.4 offers them: 0.2.8's Legion Go gamepad
-        /// set-up comes straight after 0.2.5's screen-off set-up. Below Legion025 and Update028 because static fields are
+        /// 0.2.5's pages and 0.2.7's, in order, as an update from 0.2.1 to 0.2.4 offers them: 0.2.7's Legion Go gamepad
+        /// set-up comes straight after 0.2.5's screen-off set-up. Below Legion025 and Update027 because static fields are
         /// set in the order they are written.
         /// </summary>
-        private static readonly string[] Since025 = Legion025.Concat(Update028).ToArray();
+        private static readonly string[] Since025 = Legion025.Concat(Update027).ToArray();
 
         /// <summary>Everything a 0.2.1 install has seen: 0.2.0's steps and 0.2.1's.</summary>
         private static readonly string[] Seen021 = Seen020.Concat(Update021).ToArray();
@@ -195,13 +195,13 @@ namespace Scarlett.Tests
             Assert.Equal(AfterSleepCompat, StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.AfterSleepCompat));
             Assert.Equal(
                 StepIds.Where(id => Update021.Contains(id) || Update022.Contains(id) || Update024.Contains(id) || Update025.Contains(id)
-                    || Update028.Contains(id)),
+                    || Update027.Contains(id)),
                 StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.Update));
             Assert.All(Update021, id => Assert.Equal(new Version(0, 2, 1), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
             Assert.All(Update022, id => Assert.Equal(new Version(0, 2, 2), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
             Assert.All(Update024, id => Assert.Equal(new Version(0, 2, 4), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
             Assert.All(Update025, id => Assert.Equal(new Version(0, 2, 5), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
-            Assert.All(Update028, id => Assert.Equal(new Version(0, 2, 8), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
+            Assert.All(Update027, id => Assert.Equal(new Version(0, 2, 7), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
         }
 
         [Fact]
@@ -266,22 +266,22 @@ namespace Scarlett.Tests
         [Fact]
         public void TheUpdateFrom024OffersThe025PagesOnceBeforeTheInvitation()
         {
-            // Every step but 0.2.5's and 0.2.8's: the Legion Go pages and the screen-off set-up come once (where they apply:
+            // Every step but 0.2.5's and 0.2.7's: the Legion Go pages and the screen-off set-up come once (where they apply:
             // FeatureSteps), then never again.
-            var seen024 = StepIds.Except(Update025).Except(Update028).ToArray();
+            var seen024 = StepIds.Except(Update025).Except(Update027).ToArray();
             Assert.Equal(Since025.Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, seen024, inviteOff: false));
             Assert.Equal(Since025, UpdateFlow.Offered(StepIds, seen024, inviteOff: true));
-            Assert.Empty(UpdateFlow.Offered(StepIds, seen024.Concat(Update025).Concat(Update028), inviteOff: true));
+            Assert.Empty(UpdateFlow.Offered(StepIds, seen024.Concat(Update025).Concat(Update027), inviteOff: true));
         }
 
         [Fact]
-        public void TheUpdateFrom027OffersTheLegionGoGamepadSetUpOnceBeforeTheInvitation()
+        public void TheUpdateFrom026OffersTheLegionGoGamepadSetUpOnceBeforeTheInvitation()
         {
-            // Every step but 0.2.8's: the gamepad set-up comes once (on a Legion Go where it isn't set up: FeatureSteps).
-            var seen027 = StepIds.Except(Update028).ToArray();
-            Assert.Equal(Update028.Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, seen027, inviteOff: false));
-            Assert.Equal(Update028, UpdateFlow.Offered(StepIds, seen027, inviteOff: true));
-            Assert.Empty(UpdateFlow.Offered(StepIds, seen027.Concat(Update028), inviteOff: true));
+            // Every step but 0.2.7's: the gamepad set-up comes once (on a Legion Go where it isn't set up: FeatureSteps).
+            var seen026 = StepIds.Except(Update027).ToArray();
+            Assert.Equal(Update027.Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, seen026, inviteOff: false));
+            Assert.Equal(Update027, UpdateFlow.Offered(StepIds, seen026, inviteOff: true));
+            Assert.Empty(UpdateFlow.Offered(StepIds, seen026.Concat(Update027), inviteOff: true));
         }
 
         [Fact]
@@ -364,9 +364,9 @@ namespace Scarlett.Tests
                     Since025.Append(FeatureStepIds.QuickAccess).Append(FeatureStepIds.Discord),
                     UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy(from), inviteOff: false));
             Assert.Equal(Since025.Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.4"), inviteOff: false));
-            foreach (string from in new[] { "0.2.5", "0.2.6", "0.2.7" })
-                Assert.Equal(Update028.Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy(from), inviteOff: false));
-            Assert.Equal(new[] { FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.8"), inviteOff: false));
+            foreach (string from in new[] { "0.2.5", "0.2.6" })
+                Assert.Equal(Update027.Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy(from), inviteOff: false));
+            Assert.Equal(new[] { FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.7"), inviteOff: false));
         }
     }
 }

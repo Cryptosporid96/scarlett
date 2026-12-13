@@ -25,7 +25,7 @@ namespace Scarlett.Pages
     //  3. Enhanced sleep, walked through as the setup guide over Settings does it (EnhancedSleepGuide): the approval
     //     where it is still needed, then the first press of the power button, which Windows still sleeps on, ticked
     //     off as each happens. Hibernate follows (WantsHibernate), with Adaptive suggested.
-    //  4. (0.2.8, after the sleep pages and the screen-off set-up) Gamepad only: the one-time set-up that lets Scarlett
+    //  4. (0.2.7, after the sleep pages and the screen-off set-up) Gamepad only: the one-time set-up that lets Scarlett
     //     switch only the gamepad, the only switch there is on a Legion Go, so a game frozen through a sleep gets its
     //     controller back.
     internal sealed partial class FeatureSteps
@@ -527,7 +527,7 @@ namespace Scarlett.Pages
             else SaveEnhancedSleep();
         }
 
-        // ── Gamepad only (0.2.8) ────────────────────────────────────────
+        // ── Gamepad only (0.2.7) ────────────────────────────────────────
 
         private bool _reconnectRunning;
         /// <summary>The gamepad tasks' state has settled since the screen opened (ControllerReconnectSetupRules.Known).</summary>

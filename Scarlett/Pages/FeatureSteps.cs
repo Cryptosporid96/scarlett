@@ -147,7 +147,7 @@ namespace Scarlett.Pages
             // A, not in Apply.
             new(PanelOffId, steps => steps.SleepCanRun(steps._host.LivingRoom), steps => steps.WantsPanelOff,
                 steps => steps.RenderPanelOff(), _ => { }),
-            // 0.2.8: on the Legion Go line-up only switching the gamepad (Gamepad only, one admin prompt) brings the
+            // 0.2.7: on the Legion Go line-up only switching the gamepad (Gamepad only, one admin prompt) brings the
             // controller back to a game frozen through a sleep (FeatureSteps.Legion.cs). After the sleep pages, as it is
             // about what happens after a sleep. Update screen only, where it isn't set up yet: first-run setup leaves it to
             // Settings. The tasks' state is read in the background, so the page comes once it is known

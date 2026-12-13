@@ -113,7 +113,7 @@ namespace Scarlett.Services
         // preset, and Enhanced sleep's set-up, walked through to the first press.
         internal const string LegionControl = "legion-control", LegionPowerLevels = "legion-power-levels",
             LegionEnhancedSleep = "legion-enhanced-sleep";
-        // 0.2.8, the Legion Go line-up: the one-time set-up that lets Scarlett switch only the gamepad, the only switch
+        // 0.2.7, the Legion Go line-up: the one-time set-up that lets Scarlett switch only the gamepad, the only switch
         // that gives a game frozen through a sleep its controller back there.
         internal const string LegionControllerReconnect = "legion-controller-reconnect";
         // Retired, never to be used again: the approval page of 0.2.1's test builds, replaced by EnhancedSleepCompat (a
@@ -138,7 +138,7 @@ namespace Scarlett.Services
             (PanelOff, new(0, 2, 5), StepScreen.Update),
             (LegionControl, new(0, 2, 5), StepScreen.Update), (LegionPowerLevels, new(0, 2, 5), StepScreen.Update),
             (LegionEnhancedSleep, new(0, 2, 5), StepScreen.Update),
-            (LegionControllerReconnect, new(0, 2, 8), StepScreen.Update),
+            (LegionControllerReconnect, new(0, 2, 7), StepScreen.Update),
         };
 
         /// <summary>The screens a step is on; an id not in <see cref="Introduced"/> counts as an update-screen step.</summary>
