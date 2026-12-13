@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Scarlett.Tests
 {
-    /// <summary>Where the onboarding hints send people in Settings, which can depend on the Settings layout.</summary>
+    /// <summary>The Settings layout choice, and how the onboarding hints write a place in Settings.</summary>
     public sealed class SettingsPlacesTests
     {
         [Theory]
@@ -23,18 +23,10 @@ namespace Scarlett.Tests
             Assert.False(SettingsPlaces.IsHub(SettingsPlaces.Layout(hub: false)));
         }
 
-        [Theory]
-        [InlineData("hub", "Sleep")]
-        [InlineData("rail", "QuickResume")]
-        [InlineData(null, "QuickResume")]
-        [InlineData("something newer", "QuickResume")]
-        public void SleepIsATileInTheHubAndPartOfQuickResumeInTheSidebar(string? layout, string key) =>
-            Assert.Equal(key, SettingsPlaces.SleepCategoryKey(layout));
-
         [Fact]
         public void PlacesAreJoinedWithArrows()
         {
-            Assert.Equal("Settings → Quick Resume", SettingsPlaces.Path("Settings", "Quick Resume"));
+            Assert.Equal("Settings → Sleep", SettingsPlaces.Path("Settings", "Sleep"));
             Assert.Equal("设置 → 睡眠", SettingsPlaces.Path("设置", "睡眠"));
             Assert.Equal("Settings", SettingsPlaces.Path("Settings"));
         }

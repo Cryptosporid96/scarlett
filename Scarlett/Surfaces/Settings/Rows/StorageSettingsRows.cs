@@ -17,9 +17,9 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → Storage: free space on each drive, and the installed store games by size or last played, each one
-    /// uninstallable from here, a group of rows each. The order and the drive filter last for the session (no saved
-    /// setting). The figures come from StorageService; the decisions (order, filter, totals, drive names) from
+    /// Settings → Storage: free space on each drive and the Epic install folder, and the installed store games by size or
+    /// last played, each one uninstallable from here, a group of rows each. The order and the drive filter last for the
+    /// session (no saved setting). The figures come from StorageService; the decisions (order, filter, totals, drive names) from
     /// StorageCatalog. The uninstall itself is ≡ Options' (<see cref="GameOptionsPanels.UninstallGame"/>).
     /// </summary>
     internal sealed class StorageSettingsRows : SettingsRowsBase
@@ -85,7 +85,7 @@ namespace Scarlett.Surfaces
             Host.Lifetime.On(() => StorageService.MeasuringFinished += finished, () => StorageService.MeasuringFinished -= finished, "StorageService.MeasuringFinished");
         }
 
-        /// <summary>Each drive with its free space, and what the listed games take on it (storage.drives).</summary>
+        /// <summary>Each drive with its free space and what the listed games take on it, then the Epic install folder (storage.drives).</summary>
         private PadRow[] DriveRows()
         {
             var drives = StorageService.Drives();
@@ -103,6 +103,8 @@ namespace Scarlett.Surfaces
                     Note = () => StorageGamesOn(games, letter),
                 });
             }
+            // Where Epic games are installed.
+            rows.Add(new() { Label = L10n.Get("EpicInstallFolder"), Glyph = "", Fact = true, Value = () => Legendary.InstallBase });
             return rows.ToArray();
         }
 

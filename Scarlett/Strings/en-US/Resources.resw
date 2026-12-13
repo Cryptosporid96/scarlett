@@ -9303,4 +9303,80 @@
     <value>Changed {0} through AMD Software.</value>
     <comment>ShellPage.xaml.cs: toast when the change took on the second try, with AMD Software running; {0} is the setting, such as "frame generation"</comment>
   </data>
+  <data name="Appearance" xml:space="preserve">
+    <value>Appearance</value>
+    <comment>AppearanceSettingsRows.cs, FeatureSteps.cs — Settings category name: the themes, colours, the look of Home, the interface size and the layouts</comment>
+  </data>
+  <data name="TileStyle" xml:space="preserve">
+    <value>Tile style</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance → Home: wide, square or portrait tiles on Home</comment>
+  </data>
+  <data name="LayoutAndSize" xml:space="preserve">
+    <value>Layout and size</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance: section heading over Interface size, Settings layout and Menu layout</comment>
+  </data>
+  <data name="OfficialThemeCantBeRemoved" xml:space="preserve">
+    <value>Comes with Scarlett, so it can't be removed.</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: on the page of a theme that comes with Scarlett, in place of Remove</comment>
+  </data>
+  <data name="PluginsOn0" xml:space="preserve">
+    <value>{0} on</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category; {0} is how many plugins are on</comment>
+  </data>
+  <data name="NoPlugins" xml:space="preserve">
+    <value>None</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category with no plugin installed</comment>
+  </data>
+  <data name="PermissionSettingsPage" xml:space="preserve">
+    <value>Add a page of its own to Settings</value>
+    <comment>The settings.page permission in words</comment>
+  </data>
+  <data name="PermissionGameAction" xml:space="preserve">
+    <value>Add actions to a game’s ≡ Options</value>
+    <comment>The game.action permission in words</comment>
+  </data>
+  <data name="PermissionHomeShelf" xml:space="preserve">
+    <value>Add a shelf of games to Home</value>
+    <comment>The home.shelf permission in words</comment>
+  </data>
+  <data name="PermissionLibraryCollection" xml:space="preserve">
+    <value>Add collections of games to the Library</value>
+    <comment>The library.collection permission in words</comment>
+  </data>
+  <data name="PluginOpenSettings" xml:space="preserve">
+    <value>Open settings</value>
+    <comment>Settings → Plugins → a plugin: opens the page the plugin added to Settings</comment>
+  </data>
+  <data name="GameDetailsAndArt" xml:space="preserve">
+    <value>Game details and art</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: section heading over LaunchBox metadata and the SteamGridDB key (was "Metadata")</comment>
+  </data>
+  <data name="SteamGridDBKeyInAccountsDescription" xml:space="preserve">
+    <value>Optional. Adds community covers, banners and logos to the artwork from stores. The key is kept in Accounts with the other API keys; this opens it there.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Game details and art: under the SteamGridDB API key row, which opens Settings → Accounts → API keys</comment>
+  </data>
+  <data name="LanguageAndSound" xml:space="preserve">
+    <value>Language and sound</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over Language and Navigation sounds</comment>
+  </data>
+  <data name="StartUp" xml:space="preserve">
+    <value>Start-up</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over starting at sign-in, Scarlett is the home app and Launcher display</comment>
+  </data>
+  <data name="Lights" xml:space="preserve">
+    <value>Lights</value>
+    <comment>StickLightingSettingsRows.cs, SystemSettingsRows.cs — Settings → System: section heading over stick lighting, the Xbox button light and the power button light</comment>
+  </data>
+  <data name="Troubleshooting" xml:space="preserve">
+    <value>Troubleshooting</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about: section heading over Recent log and Repair Scarlett</comment>
+  </data>
+  <data name="RecentLogDescription" xml:space="preserve">
+    <value>Scarlett's latest log entries, newest first, with a way to copy them for a bug report.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Recent log</comment>
+  </data>
+  <data name="RepairScarlettDescription" xml:space="preserve">
+    <value>Downloads the latest verified installer and installs Scarlett again. Setup asks before replacing files.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
+  </data>
 </root>

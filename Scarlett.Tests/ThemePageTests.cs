@@ -8,7 +8,7 @@ using Xunit;
 namespace Scarlett.Tests
 {
     /// <summary>
-    /// Settings → Extensions → Themes as the page decides it (ThemePage): the list's order and marks, what a theme's page
+    /// Settings → Appearance → Themes as the page decides it (ThemePage): the list's order and marks, what a theme's page
     /// offers and how a checked archive is described.
     /// </summary>
     public sealed class ThemePageTests : IDisposable
@@ -83,6 +83,27 @@ namespace Scarlett.Tests
             Assert.True(entries[0].CanApply);
             Assert.True(entries[1].CanApply);
             Assert.True(ThemePage.ShowsReset(store.SelectedId));
+        }
+
+        [Fact]
+        public void NoThemeThatComesWithScarlettCanBeRemoved()
+        {
+            // Its page says why in place of Remove; the store refuses it whatever the page offers, in use or not.
+            var store = Store();
+            Install(store, Theme("example.midnight", "Midnight"));
+            foreach (string id in OfficialThemes.Ids)
+            {
+                Assert.Equal(StoreResult.Done, store.Select(id));
+                var entry = Assert.Single(Entries(store), e => e.Id == id);
+                Assert.True(entry.Listing.IsOfficial);
+                Assert.False(entry.CanRemove);
+                Assert.Equal(StoreResult.Official, store.Remove(id));
+            }
+            foreach (string id in OfficialThemes.Ids)
+                Assert.Equal(StoreResult.Official, store.Remove(id));
+            Assert.Equal(OfficialThemes.Ids.Concat(new[] { "example.midnight" }), store.List().Select(t => t.Id));
+            // An imported theme can be.
+            Assert.True(Assert.Single(Entries(store), e => e.Id == "example.midnight").CanRemove);
         }
 
         [Fact]

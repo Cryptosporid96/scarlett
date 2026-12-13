@@ -2,14 +2,12 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using System;
-using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → Quick Resume: suspending games when switching and how the controller comes back, where Quick Resume
-    /// sits on Home, and gameplay clips, a group of rows each. Sleep's rows are a group of this category in the rail and a
-    /// category of their own on the hub (<see cref="SleepSettingsRows"/>).
+    /// Settings → Quick Resume: suspending games when switching, where Quick Resume sits on Home, and gameplay clips, a
+    /// group of rows each. How the controller comes back after sleep is under Sleep (<see cref="SleepSettingsRows"/>).
     /// </summary>
     internal sealed class QuickResumeSettingsRows : SettingsRowsBase
     {
@@ -17,8 +15,6 @@ namespace Scarlett.Surfaces
         private static readonly string[] QuickResumePositions = { "row", "strip", "dock" };
         /// <summary>Home → Gameplay clips, in the order Settings lists them.</summary>
         private static readonly string[] ClipPlaces = { "both", "home", "menu", "off" };
-
-        private bool _settingUpGamepadRestart;
 
         public QuickResumeSettingsRows(SettingsRowsContext context) : base(context) { }
 
@@ -34,7 +30,7 @@ namespace Scarlett.Surfaces
         private static string[] QuickResumePositionLabels() => new[] { L10n.Get("Row"), L10n.Get("Strip"), L10n.Get("Panel") };
         private static string[] ClipPlaceLabels() => new[] { L10n.Get("HomeAndMenu"), L10n.Get("HomeOnly"), L10n.Get("InGameMenuOnly"), L10n.Get("Off") };
 
-        /// <summary>Suspend when switching games, and how the controller comes back (quickResume).</summary>
+        /// <summary>Suspend when switching games (quickResume).</summary>
         private PadRow[] QuickResumeRows()
         {
             var d = SettingsStore.Data;
@@ -43,7 +39,6 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("SuspendWhenSwitchingGames"), Glyph = "",
                     Detail = L10n.Get("SuspendWhenSwitchingGamesDescription"),
                     IsOn = () => d.AutoSuspendOnSwitch, Adjust = _ => { d.AutoSuspendOnSwitch = !d.AutoSuspendOnSwitch; Saved(nameof(d.AutoSuspendOnSwitch)); } },
-                .. ControllerReconnectRows(),
             ];
         }
 
@@ -93,47 +88,6 @@ namespace Scarlett.Surfaces
                         Saved(nameof(d.QuickResumeClipOffset));
                     } },
             ];
-        }
-
-        /// <summary>
-        /// Where the handheld has a gamepad to switch (IControllerPower): how Scarlett switches the controller around sleep
-        /// (and reconnects it for a resumed Steam game). Switching the whole controller needs nothing; switching only the
-        /// gamepad needs one admin approval (<see cref="GamepadRestart"/>). A device where that works differently says so
-        /// under the row (IControllerPower.RestartNoteKey: a Legion Go has only the gamepad's switch).
-        /// </summary>
-        private PadRow[] ControllerReconnectRows()
-        {
-            if (Services.Devices.Handheld.Current.ControllerPower?.RestartTasksAvailable != true) return [];
-            return
-            [
-                new() { Label = L10n.Get("ControllerReconnect"), Glyph = "\uE7FC",
-                    Detail = L10n.Get("ControllerReconnectDescription"),
-                    Note = () => Services.Devices.Handheld.Current.ControllerPower?.RestartNoteKey is string note ? L10n.Get(note) : null,
-                    Options = new[] { L10n.Get("WholeController"), L10n.Get("GamepadOnly") },
-                    Selected = () => Services.Devices.Handheld.Current.ControllerPower?.RestartTasksInstalled == true ? 1 : 0,
-                    Choose = i => { if ((i == 1) != (Services.Devices.Handheld.Current.ControllerPower?.RestartTasksInstalled == true)) _ = ChangeGamepadRestartAsync(i == 1); } },
-            ];
-        }
-
-        private async Task ChangeGamepadRestartAsync(bool install)
-        {
-            if (_settingUpGamepadRestart) return;
-            _settingUpGamepadRestart = true;
-            try
-            {
-                if (install)
-                {
-                    switch (await GamepadRestart.SetUpAsync())
-                    {
-                        case GamepadRestart.SetupResult.Done: Host.ShowToast(L10n.Get("ScarlettNowSwitchesOnlyTheGamepad")); break;
-                        case GamepadRestart.SetupResult.NoGamepad: Host.ShowToast(L10n.Get("ScarlettCouldntFindTheBuiltInGamepad"), NoticeKind.Error); break;
-                        case GamepadRestart.SetupResult.Failed: Host.ShowToast(L10n.Get("CouldntSetUpTheGamepadRestart"), NoticeKind.Error); break;
-                    }
-                }
-                else if (!await GamepadRestart.RemoveAsync()) Host.ShowToast(L10n.Get("CouldntRemoveTheGamepadRestart"), NoticeKind.Error);
-            }
-            finally { _settingUpGamepadRestart = false; }
-            Host.Rebuild();
         }
 
         /// <summary>"Row · Clips: Home and menu".</summary>

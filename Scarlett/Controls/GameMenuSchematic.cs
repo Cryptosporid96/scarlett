@@ -8,7 +8,7 @@ using Windows.UI;
 namespace Scarlett.Controls
 {
     /// <summary>
-    /// A small drawing of the menu over a game (Settings → System → Menu layout), in the style of
+    /// A small drawing of the menu over a game (Settings → Appearance → Menu layout), in the style of
     /// <see cref="SettingsHub.Schematic"/>: tabs along a bar at the top, or down a rail on the left, over the Game tab
     /// (title, Resume with three action tiles under it, the quick tiles led by Power, and the Switch to shelf).
     /// </summary>

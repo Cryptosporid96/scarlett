@@ -440,7 +440,7 @@ namespace Scarlett.Controls
                 return true;
             }
 
-            // Y is the focused row's own extra action. The layout is changed only with its row (System → Settings layout).
+            // Y is the focused row's own extra action. The layout is changed only with its row (Appearance → Settings layout).
             if (button == PadButton.Y && ExtraLabel != null)
             {
                 RunExtra();

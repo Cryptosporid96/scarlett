@@ -8,7 +8,7 @@ using Xunit;
 namespace Scarlett.Tests
 {
     /// <summary>
-    /// The Theme entry of Settings → System → Accent colour, Highlight colour and Background (decision 3): offered while
+    /// The Theme entry of Settings → Appearance → Accent colour, Highlight colour and Background (decision 3): offered while
     /// the theme in use gives the colour, the choice of a theme the player picked no colour for where it gives one, and
     /// the only way the theme's colour shows or reaches the widget.
     /// </summary>

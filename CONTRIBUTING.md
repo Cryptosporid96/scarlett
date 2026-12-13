@@ -3,7 +3,7 @@
 Thanks for helping. Scarlett is a hobby project with a single maintainer, so outside help goes a long way,
 especially with hardware the maintainer doesn't own.
 
-- **Bugs:** open an issue with the steps to reproduce it and your log (Settings → About → Recent log → Copy recent log).
+- **Bugs:** open an issue with the steps to reproduce it and your log (Settings → Updates and about → Recent log → Copy recent log).
   Say which device and Windows build you're on.
 - **Small fixes** (typos, clear bugs): open a pull request directly.
 - **Anything larger:** open an issue first so we can agree on the approach before you spend time on it.
@@ -127,8 +127,9 @@ has been read (not written) by Scarlett's developers. The README lists
 "experimental" label, someone with the device has to try it. You don't need to write code: an issue with the
 answers below and your log is enough.
 
-Your log is at **Settings → About → Open log folder → `Local\Scarlett\LaunchTrace.log`**. Please attach the
-whole file; the lines that matter start with `[Device]`, `[Power]`, `[Lenovo]` and `[AllyButtons] Legion`.
+Your log is `LaunchTrace.log`, in `%LOCALAPPDATA%\Packages\` under Scarlett's package folder, in
+`LocalCache\Local\Scarlett`. **Settings → Updates and about → Recent log** shows and copies its latest lines, but please
+attach the whole file; the lines that matter start with `[Device]`, `[Power]`, `[Lenovo]` and `[AllyButtons] Legion`.
 
 **The diagnostics script** answers most of the questions below at once. Download
 [`scripts/legion-diagnostics.ps1`](scripts/legion-diagnostics.ps1), open PowerShell as administrator (it works
@@ -202,7 +203,7 @@ Run it once on battery and once plugged in, and attach both files. Add `-NoCaptu
 
 **5. Stick lighting and vibration**
 
-- Settings → Controller → Stick lighting: do the colour, brightness and effect change the lights, through
+- Settings → System → Lights: do the colour, brightness and effect change the lights, through
   Windows (the default on the Legion Go 2) and with **Set the lights → On the controller**?
 - Adjust vibration (below the controller picture): do Off, Low, Medium and High feel different? Does going
   back to 100% give the strength you had before?
@@ -210,13 +211,13 @@ Run it once on battery and once plugged in, and attach both files. Add `-NoCaptu
 - With Legion Space in control, do both buttons still open Legion Space as usual, with Scarlett staying out
   of the way?
 
-**6. Enhanced sleep** (Settings → Quick Resume → Enhanced sleep, or Settings → Sleep)
+**6. Enhanced sleep** (Settings → Sleep → Enhanced sleep)
 
 - Turn it on and approve the one-time setup (none is asked if Scarlett control already gave it). Then press the
   power button: does Scarlett's sleep screen show, does the device sleep, and does it wake with the power button?
   The first press still sleeps the Windows way: Scarlett listens to that one before it takes the button. Is the
   hint on the sleep screen under your power button?
-- Set **Controller reconnect after sleep** to **Gamepad only** (Settings → Quick Resume), start a Unity game such
+- Set **Controller reconnect after sleep** to **Gamepad only** (Settings → Sleep), start a Unity game such
   as Hollow Knight: Silksong, and sleep from inside it. After waking, does the game come back with the controller
   working, without crashing? The log lines start with `[Legion] switching the gamepad off` and `[Legion] gamepad on`.
 - While the gamepad is off around sleep, do Legion L, Legion R, the back buttons and the touchpad still work?

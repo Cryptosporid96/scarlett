@@ -116,7 +116,7 @@ namespace Scarlett.Extensions
 
         // ── Restarting ───────────────────────────────────────────────────────
 
-        /// <summary>Settings → Extensions → Restart in safe mode: Scarlett starts again with Scarlett Default and safe mode's page.</summary>
+        /// <summary>Settings → System → Restart in safe mode: Scarlett starts again with Scarlett Default and safe mode's page.</summary>
         public static void RestartInSafeMode()
         {
             DebugLogger.Log("[Themes] restarting in safe mode");
