@@ -8697,4 +8697,8 @@ Menu · M    Exibir · V</value>
     <value>Mostrar</value>
     <comment>Settings → In game → Arrange tabs — X hint on a hidden tab (Hide on a shown one)</comment>
   </data>
+  <data name="NetworkWithVpn" xml:space="preserve">
+    <value>{0}, VPN</value>
+    <comment>NetworkIndicator.cs: what a screen reader calls the network icon while a VPN is connected; {0} is the connection, such as "Wi-Fi"</comment>
+  </data>
 </root>
