@@ -257,5 +257,6 @@
     <Compile Include="../tools/theme-check/ThemeSchemas.cs" Link="ThemeCheck/ThemeSchemas.cs" />
     <Compile Include="../tools/theme-check/ThemeCheck.cs" Link="ThemeCheck/ThemeCheck.cs" />
     <Compile Include="../tools/theme-check/PluginTool.cs" Link="ThemeCheck/PluginTool.cs" />
+    <Compile Include="../tools/theme-check/Describe.cs" Link="ThemeCheck/Describe.cs" />
   </ItemGroup>
 </Project>
