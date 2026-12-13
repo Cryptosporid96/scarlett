@@ -46,16 +46,15 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// <paramref name="dynamic"/>: a way of control (Dynamic, Battery life) chose <paramref name="target"/>. Leaving a
         /// way (applied by one, now not) is a change even at the same watts, so the profile's limit goes the full way
-        /// (the plan, the fan mode). A move inside a way waits while the backend's gap since the way's last write has
-        /// not passed (<paramref name="dynamicGap"/>: a Legion's helper), and a later tick writes the latest limit;
-        /// entering a way never waits. The same limit is written again every <paramref name="enforce"/>.
+        /// (the plan, the fan mode). A move inside a way is written at once: the way itself asks for the next one only
+        /// after the last was confirmed and has settled (PowerService.DynamicLimitStands). The same limit is written
+        /// again every <paramref name="enforce"/>.
         /// </summary>
         internal static ApplyStep Decide(int target, bool sameSource, bool sameLevel, bool dynamic, int applied, bool appliedDynamic,
-            TimeSpan sinceApply, TimeSpan sinceDynamicWrite, TimeSpan enforce, TimeSpan dynamicGap)
+            TimeSpan sinceApply, TimeSpan enforce)
         {
             bool changed = target != applied || !sameSource || !sameLevel || dynamic != appliedDynamic;
             bool move = changed && dynamic && appliedDynamic && sameSource;
-            if (move && sinceDynamicWrite < dynamicGap) return default;
             if (!changed && (target <= 0 || sinceApply < enforce)) return default;
             return new ApplyStep(true, changed, move, dynamic && (!appliedDynamic || !sameSource));
         }

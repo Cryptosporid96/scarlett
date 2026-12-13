@@ -94,7 +94,7 @@ namespace Scarlett.Tests
         private static void LearnThePlateau(WayRun run)
         {
             for (int i = 0; i < 200 && run.Rule.Reachable == null; i++)
-                run.Chosen = run.Rule.Next(run.Chosen, 120, new DynamicSample(70, 50), Floor, Max);
+                run.Chosen = run.Rule.Next(i * 2.0, run.Chosen, 120, new DynamicSample(70, 50), Floor, Max);
             Assert.NotNull(run.Rule.Reachable);
         }
 
@@ -178,15 +178,77 @@ namespace Scarlett.Tests
             Assert.False(run.Quiet);
             Assert.False(run.Presented(true));
             // A sample with frames in between starts the count over.
-            Assert.False(run.Presented(false));
+            for (int i = 1; i < PowerWays.QuietChecks; i++) Assert.False(run.Presented(false));
             Assert.False(run.Presented(true));
-            Assert.False(run.Presented(false));
-            Assert.False(run.Presented(false));
+            for (int i = 1; i < PowerWays.QuietChecks; i++) Assert.False(run.Presented(false));
             Assert.False(run.Quiet);
             // A hold ends it: back in front the count starts over.
             Assert.True(run.Presented(false));
             Step(run, PowerWay.Dynamic, PowerWayState.Hold, 10);
             Assert.False(run.Quiet);
+        }
+
+        // ── How often a way moves the limit ─────────────────────────────
+
+        /// <summary>One minute of samples every half second from <paramref name="from"/>, the first <paramref name="moves"/> of them moving the limit; what the samples gave back.</summary>
+        private static List<(int Moves, bool Hunting)> Minute(WriteRate rate, double from, int moves)
+        {
+            var ended = new List<(int, bool)>();
+            for (int i = 0; i < 120; i++)
+                if (rate.Sample(from + i * 0.5, i < moves) is { } end) ended.Add(end);
+            return ended;
+        }
+
+        [Fact]
+        public void ASceneChangeIsNotHunting()
+        {
+            var rate = new WriteRate();
+            // Eight moves in a row, then none: the minute is counted when it ends, and nothing more is said.
+            Assert.Empty(Minute(rate, 0, 8));
+            Assert.Equal(new[] { (8, false) }, Minute(rate, 60, 0));
+            Assert.Equal(new[] { (0, false) }, Minute(rate, 120, 0));
+        }
+
+        [Fact]
+        public void ThreeBusyMinutesInARowAreHunting()
+        {
+            var rate = new WriteRate();
+            Assert.Empty(Minute(rate, 0, 25));
+            Assert.Equal(new[] { (25, false) }, Minute(rate, 60, 25));
+            Assert.Equal(new[] { (25, false) }, Minute(rate, 120, 25));
+            // The third busy minute ends: said, and the count of busy minutes starts over.
+            Assert.Equal(new[] { (25, true) }, Minute(rate, 180, 25));
+            Assert.Equal(new[] { (25, false) }, Minute(rate, 240, 25));
+            Assert.Equal(new[] { (25, false) }, Minute(rate, 300, 25));
+            Assert.Equal(new[] { (25, true) }, Minute(rate, 360, 0));
+        }
+
+        [Fact]
+        public void AMinuteAtOrUnderTheBoundStartsTheCountOver()
+        {
+            var rate = new WriteRate();
+            Minute(rate, 0, 25);
+            Minute(rate, 60, 25);
+            // Twenty is not more than twenty.
+            Assert.Equal(new[] { (25, false) }, Minute(rate, 120, WriteRate.Many));
+            Assert.Equal(new[] { (WriteRate.Many, false) }, Minute(rate, 180, 25));
+            Assert.Equal(new[] { (25, false) }, Minute(rate, 240, 25));
+            Assert.Equal(new[] { (25, false) }, Minute(rate, 300, 25));
+            Assert.Equal(new[] { (25, true) }, Minute(rate, 360, 0));
+        }
+
+        [Fact]
+        public void ALongPauseStartsEverythingOver()
+        {
+            var rate = new WriteRate();
+            Minute(rate, 0, 25);
+            Minute(rate, 60, 25);
+            Minute(rate, 120, 25);
+            // The game left the front for three minutes in the third busy minute: nothing is said about it afterwards.
+            Assert.Empty(Minute(rate, 360, 25));
+            Assert.Equal(new[] { (25, false) }, Minute(rate, 420, 0));
+            rate.Reset();
+            Assert.Empty(Minute(rate, 480, 25));
         }
 
         // ── A fault in the way's work ───────────────────────────────────
@@ -206,7 +268,7 @@ namespace Scarlett.Tests
 
             Assert.Equal(17, Tick());
             Assert.True(run.TraceWanted);
-            Sample(() => run.Rule.Next(run.Chosen, 120, new DynamicSample(50, 99), Floor, Max));
+            Sample(() => run.Rule.Next(0, run.Chosen, 120, new DynamicSample(50, 99), Floor, Max));
             Assert.False(guard.Faulted);
 
             Sample(() => throw new InvalidOperationException("the rule broke"));

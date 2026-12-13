@@ -97,9 +97,10 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// How many samples in a row without a frame from the game's processes (with the trace on) before that is said in
-        /// the log and on the tile: a loading screen of a few seconds says nothing.
+        /// the log and on the tile: twelve, six seconds at two samples a second, so a loading screen of a few seconds
+        /// says nothing.
         /// </summary>
-        internal const int QuietChecks = 3;
+        internal const int QuietChecks = 12;
 
         /// <summary>
         /// The way's state with the reason for it. As <see cref="State"/>, and one thing more: until the way has run for

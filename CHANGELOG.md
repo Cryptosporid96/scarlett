@@ -13,18 +13,28 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Dynamic and Battery life: two new ways to set the power limit.** X on the Power tile (in the in-game menu and on
   Quick access's Command Center) switches the profile in use between Manual (the levels and watts as before), Dynamic
   and Battery life, for each power source and for a game with its Game preset on. Dynamic holds a frame rate target
-  with the fewest watts while a game is in front, moving the limit between the device's lowest and highest; held,
-  Left / Right set the target, which starts at the frame rate limit in force (60 fps without one) and goes from 30 fps
+  with the fewest watts while a game is in front, moving the limit between the device's lowest and highest: it reads
+  the game's frame rate twice a second and moves the limit by as much as the gap calls for, down when the game has
+  frames to spare and up when it falls short, a second or two after the scene changes, so the frame rate stays at the
+  target and no watts go to frames above it. While it is at work for a game the graphics driver's frame rate limit is
+  set to the target, so nothing above it is drawn from the first moment; your own frame rate limit is kept, still
+  shown on its tile, and comes back when Dynamic stops (also after a crash, at the next start). Where the driver
+  doesn't take that limit, Dynamic works from the frames above the target instead. Held, Left / Right set the target, which takes effect at once; it starts
+  at the frame rate limit in force (60 fps without one, or with one at the screen's refresh rate) and goes from 30 fps
   up to that limit or the screen's refresh rate. Where more watts don't raise the frame rate (a game that can't reach
-  the target), it stops raising and settles at the lowest limit that gives the same rate, trying again now and then.
+  the target), it holds the lowest limit that gives what the game can do and the tile says so ("Can't reach 60 fps ·
+  holding 29 W"), trying again now and then.
   Battery life, on battery only, makes the battery last for a time you set (held, Left / Right in 15 minute steps): it
-  sets the chip's limit from the energy left, that time and what the rest of the device draws now, and moves it as
-  that changes (brightness, downloads); with the frame counter set up it also saves power as Dynamic does, under that
-  limit. When the time can't be reached even at the lowest limit the tile says so. The tile shows the way, its target
+  sets the chip's limit from the energy left, that time and what the rest of the device draws now, and follows that
+  within a few seconds as it changes (brightness, downloads); a changed time applies at once. The longest time offered
+  is what the device's lowest limit gives with what the rest of the device draws right now; when a time chosen
+  earlier can no longer be reached the tile says so and the limit stays at the lowest. With the frame counter set up
+  it also saves power as Dynamic does, under that limit. The tile shows the way, its target
   or time left and the limit in force now, which keeps moving while Quick access is open beside the game. Both need
   Scarlett's power control, and Dynamic needs the frame counter's one-time setup (Settings → Overlay); Battery life
   does not. Choosing a level or watts (LT / RT, the slider, the Performance tab) goes back to Manual. The Game Bar
-  widget shows Dynamic or Battery life and the limit in force but doesn't switch them. Not yet tried on a device.
+  widget shows Dynamic or Battery life and the limit in force but doesn't switch them. An earlier, slower form was
+  tried on a ROG Xbox Ally X and a Legion Go 2; this one is not yet tried on a device.
 - **Quick access: Microphone, Keyboard and Record tiles.** Three more tiles can be added to the Command Center board
   (Menu on Command Center, then pick them under System). Microphone shows On or Muted for Windows' default recording
   device, and A mutes it or turns it back on. Keyboard closes Quick access and opens the touch keyboard for the game or

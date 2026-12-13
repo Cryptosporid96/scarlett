@@ -195,8 +195,6 @@ namespace Scarlett.Services.Power
         private static bool _appliedDynamic;
         /// <summary>A way of control was at work at the last tick: Tick's other paths stop it (no call on the common path).</summary>
         private static bool _wayInForce;
-        /// <summary>When a way's limit was last written (IPowerBackend.DynamicWriteGap).</summary>
-        private static DateTime _lastDynamicWrite;
         private static readonly SemaphoreSlim ControlChange = new(1, 1);
 
         internal static bool HardwareSupported { get; private set; }
@@ -798,24 +796,28 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
-        /// DynamicPowerControl chose another limit (UI thread): apply it now rather than at the next 2 s tick, so a raise
-        /// isn't late.
+        /// DynamicPowerControl chose another limit (UI thread): apply it now rather than at the next 2 s tick.
         /// </summary>
         internal static void DynamicMoved() => Tick();
 
         /// <summary>
-        /// How long a way's limit must have been applied before Dynamic's rule judges it: a sample and a half, and twice
-        /// that where writes go through a helper with a read-back (a backend with a gap between such writes).
+        /// How long a way's limit must have been in force before Dynamic's rule judges it: the frame rate is read over
+        /// the last second of frames (FrameWindow), and a quarter of a second is left for the chip to follow the write.
         /// </summary>
-        private static TimeSpan DynamicSettle =>
-            TimeSpan.FromSeconds(Backend is { } b && b.DynamicWriteGap > TimeSpan.Zero ? 3 : 1.5);
+        internal static readonly TimeSpan DynamicSettle = TimeSpan.FromMilliseconds(1250);
 
         /// <summary>
-        /// Whether <paramref name="chosen"/>, the limit a way last chose, is applied and has stood long enough at
-        /// <paramref name="at"/> for the frame rate read then to be its own (PowerWays.MayDecide). UI thread.
+        /// Whether <paramref name="chosen"/>, the limit a way last chose, is in force and has stood long enough at
+        /// <paramref name="at"/> for the frame rate read then to be its own (PowerWays.MayDecide). Not while the backend
+        /// is still applying it: a plan switch under way, or a write the helper has not confirmed (after which
+        /// MarkApplied starts the time over). UI thread.
         /// </summary>
         internal static bool DynamicLimitStands(int chosen, DateTime at) =>
-            PowerWays.MayDecide(chosen, _applied, at - _limitSince, DynamicSettle);
+            Backend is { Busy: false, WritePending: false }
+            && PowerWays.MayDecide(chosen, _applied, at - _limitSince, DynamicSettle);
+
+        /// <summary>When the limit in force was last written or confirmed (UI thread): readings from before it are the old limit's.</summary>
+        internal static DateTime LimitSince => _limitSince;
 
         /// <summary>
         /// The process in front when it is not a listed program of a game added by hand but was started by one (the
@@ -993,7 +995,7 @@ namespace Scarlett.Services.Power
             // writes (_applied stays, so a later tick tries again), and leaving a way goes the full way.
             var at = DateTime.UtcNow;
             var step = PowerApply.Decide(target, source == _appliedSource, level == _appliedLevel, dynamic, _applied, _appliedDynamic,
-                at - _lastApply, at - _lastDynamicWrite, backend.Enforce, backend.DynamicWriteGap);
+                at - _lastApply, backend.Enforce);
             if (!step.Write) return;
             bool changed = step.Changed, move = step.Move;
 
@@ -1012,7 +1014,6 @@ namespace Scarlett.Services.Power
             _appliedLevel = level;
             _appliedDynamic = dynamic;
             _lastApply = DateTime.UtcNow;
-            if (dynamic && changed) _lastDynamicWrite = _lastApply;
             if (changed)
             {
                 // LimitHold starts over at every limit, moves inside a way too: its window needs the same limit for 20 s

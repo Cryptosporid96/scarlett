@@ -97,11 +97,20 @@ namespace Scarlett.Services.Power
         public bool Busy => false;
 
         /// <summary>
-        /// A way of control moves the limit every few seconds. Each write here goes through the helper with a read-back and
-        /// logs a line, so a moving limit is written at most this often; the rule keeps deciding every 2 s and the write
-        /// takes the latest. Its writes are otherwise <see cref="Apply"/>'s: Custom mode at the watts.
+        /// A limit asked for is not in force until the helper has written it and read it back (about a second): a way of
+        /// control (Dynamic, Battery life) waits for that before it judges the frame rate, then makes its next move, so
+        /// its moves follow one another as fast as the firmware confirms them. Never for longer than
+        /// <see cref="PendingAtMost"/> after the last request: a queue that stopped must not hold the way still for good.
         /// </summary>
-        public TimeSpan DynamicWriteGap => TimeSpan.FromSeconds(6);
+        public bool WritePending =>
+            Volatile.Read(ref _finished) != Volatile.Read(ref _newest)
+            && Stopwatch.GetElapsedTime(Volatile.Read(ref _queuedAt)) < PendingAtMost;
+
+        private static readonly TimeSpan PendingAtMost = TimeSpan.FromSeconds(5);
+        private int _finished;
+        private long _queuedAt;
+        // How long the last changed limit took from the request to the helper's answer, as last logged (s; 0: never).
+        private double _tookLogged;
 
         /// <summary>Scarlett controls the device, but the helper it needs is an older Scarlett's or missing: the handoff should run again.</summary>
         public bool HelperOutdated => !_preview && PowerService.ScarlettControl
@@ -145,7 +154,15 @@ namespace Scarlett.Services.Power
                 if (changed) DebugLogger.Log($"[Lenovo] preview: would switch to Custom mode and write {watts} W");
                 return;
             }
-            if (LegionLink.Ready) Queue(() => Write(target, verify: !changed));
+            if (LegionLink.Ready)
+            {
+                long asked = Stopwatch.GetTimestamp();
+                Queue(() =>
+                {
+                    Write(target, verify: !changed);
+                    if (changed) Took(asked);
+                });
+            }
             else if (LegionLink.Kind == LegionLinkKind.OldHelper && changed) Queue(() => AskOldHelper("watts", watts));
             else if (changed) DebugLogger.Log($"[Lenovo] {watts} W not written: Scarlett's helper isn't installed");
         }
@@ -217,8 +234,28 @@ namespace Scarlett.Services.Power
         /// <summary>A request that a newer one has already replaced is skipped. Runs on the firmware queue.</summary>
         private void Queue(Action action)
         {
+            Volatile.Write(ref _queuedAt, Stopwatch.GetTimestamp());
             int mine = Interlocked.Increment(ref _newest);
-            LegionLink.Queue(() => { if (mine == Volatile.Read(ref _newest)) action(); });
+            LegionLink.Queue(() =>
+            {
+                // Overtaken by a newer request: that one runs, and marks the end.
+                if (mine != Volatile.Read(ref _newest)) return;
+                try { action(); }
+                finally { Volatile.Write(ref _finished, mine); }
+            });
+        }
+
+        /// <summary>
+        /// A changed limit took this long from the request to the helper's answer with the read-back: said in the log the
+        /// first time and whenever it is half as long again or as short again as last said, since it sets how fast a way
+        /// of control can move here. Runs on the firmware queue.
+        /// </summary>
+        private void Took(long asked)
+        {
+            double took = Stopwatch.GetElapsedTime(asked).TotalSeconds;
+            if (_tookLogged > 0 && took < _tookLogged * 1.5 && took > _tookLogged / 1.5) return;
+            _tookLogged = took;
+            DebugLogger.Log($"[Lenovo] a limit takes {took:0.00} s from the request to the helper's read-back");
         }
 
         /// <summary>Read the firmware's range and modes again when the power source changed (or they weren't read yet).</summary>

@@ -204,7 +204,7 @@ namespace Scarlett.Tests
         [Theory]
         [InlineData(12, 12, 2.0, 1.5, true)]
         [InlineData(12, 12, 1.0, 1.5, false)]   // written, but the frame rate read is still the old limit's
-        [InlineData(16, 12, 9.0, 1.5, false)]   // chosen, not written yet (a Legion's gap): the rule waits
+        [InlineData(16, 12, 9.0, 1.5, false)]   // chosen, not applied yet: the rule waits
         [InlineData(12, 12, 2.0, 3.0, false)]   // a helper's write needs longer
         [InlineData(12, 12, 3.0, 3.0, true)]
         public void TheRuleDecidesOncePerWrite(int chosen, int applied, double sinceWrite, double settle, bool expected) =>

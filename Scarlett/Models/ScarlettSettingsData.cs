@@ -280,6 +280,13 @@ namespace Scarlett.Models
         /// </summary>
         public int? DefaultFrameLimit { get; set; }
         /// <summary>
+        /// Set while Dynamic's frame rate target is over the driver's frame rate limit as a cap (FrameLimit.Cap): whether
+        /// the driver's limit was on before it, and its rate. They are saved so the player's own limit comes back however
+        /// the cap ends, at the next start after a crash too. Null: no cap is over the driver's limit.
+        /// </summary>
+        public bool? FrameLimitOnBeforeCap { get; set; }
+        public int FrameLimitFpsBeforeCap { get; set; }
+        /// <summary>
         /// Until Game preset: frame rate limits (FPS, 0 = off) of games with Game profile on, by game key. Read only to move
         /// them into <see cref="GamePresets"/> as Scarlett starts (Services.GamePresets.Migrate), then emptied, as are
         /// <see cref="GameWattsBattery"/> and <see cref="GameWattsPlugged"/>.

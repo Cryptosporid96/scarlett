@@ -151,6 +151,55 @@ namespace Scarlett.Services.Power
     }
 
     /// <summary>
+    /// Counts a way's limit changes minute by minute, to tell a limit that follows the game from one that hunts: a way
+    /// may move once per settled write for a few seconds when the scene changes, but more than <see cref="Many"/>
+    /// changes in each of <see cref="Minutes"/> minutes running is the limit going up and down without end. The caller
+    /// then makes the rule calmer (DynamicPower.Widen) and says so once. No clock of its own: the caller gives the time
+    /// in seconds.
+    /// </summary>
+    internal sealed class WriteRate
+    {
+        internal const int Many = 20, Minutes = 3;
+        private const double Minute = 60;
+
+        private double _since = double.NaN;
+        private int _moves, _busy;
+
+        /// <summary>
+        /// One sample at <paramref name="now"/>; <paramref name="moved"/>: it changed the limit. When a minute ends: how
+        /// many changes it had, and whether that makes <see cref="Minutes"/> busy minutes in a row (the count of busy
+        /// minutes then starts over). Otherwise null. A pause of two minutes or more (a hold) starts everything over.
+        /// </summary>
+        internal (int Moves, bool Hunting)? Sample(double now, bool moved)
+        {
+            (int, bool)? ended = null;
+            if (double.IsNaN(_since) || now - _since >= 2 * Minute || now < _since)
+            {
+                Reset();
+                _since = now;
+            }
+            else if (now - _since >= Minute)
+            {
+                _busy = _moves > Many ? _busy + 1 : 0;
+                bool hunting = _busy >= Minutes;
+                if (hunting) _busy = 0;
+                ended = (_moves, hunting);
+                _moves = 0;
+                _since = now;
+            }
+            if (moved) _moves++;
+            return ended;
+        }
+
+        internal void Reset()
+        {
+            _since = double.NaN;
+            _moves = 0;
+            _busy = 0;
+        }
+    }
+
+    /// <summary>
     /// Keeps a fault in a way's work from ending the app: that work runs in dispatcher callbacks (PowerService's tick, a
     /// sample handled back on the UI thread), where an exception nobody catches does. The first one turns the ways off
     /// until Scarlett is started again (the profile's own limit applies by the full path, as under Manual) and is logged

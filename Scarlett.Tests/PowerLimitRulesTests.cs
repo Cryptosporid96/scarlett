@@ -58,12 +58,12 @@ namespace Scarlett.Tests
 
         // ── PowerApply: what a tick writes ──────────────────────────────
 
-        private static readonly TimeSpan Enforce = TimeSpan.FromSeconds(5), NoGap = TimeSpan.Zero, HelperGap = TimeSpan.FromSeconds(6);
+        private static readonly TimeSpan Enforce = TimeSpan.FromSeconds(5);
         private static TimeSpan S(double seconds) => TimeSpan.FromSeconds(seconds);
 
-        private static ApplyStep Decide(int target, bool dynamic, int applied, bool appliedDynamic, double sinceApply = 1, double sinceDynamicWrite = 1,
-            bool sameSource = true, bool sameLevel = true, TimeSpan? gap = null) =>
-            PowerApply.Decide(target, sameSource, sameLevel, dynamic, applied, appliedDynamic, S(sinceApply), S(sinceDynamicWrite), Enforce, gap ?? NoGap);
+        private static ApplyStep Decide(int target, bool dynamic, int applied, bool appliedDynamic, double sinceApply = 1,
+            bool sameSource = true, bool sameLevel = true) =>
+            PowerApply.Decide(target, sameSource, sameLevel, dynamic, applied, appliedDynamic, S(sinceApply), Enforce);
 
         [Fact]
         public void LeavingAWayIsAFullApplyEvenAtTheSameWatts()
@@ -98,16 +98,10 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void AHelpersGapHoldsAMoveBackAndNothingElse()
+        public void AMoveInsideAWayIsWrittenAtOnce()
         {
-            // A Legion's helper: a way's moving limit is written at most every 6 s.
-            Assert.False(Decide(13, true, 15, true, sinceDynamicWrite: 4, gap: HelperGap).Write);
-            Assert.Equal(new ApplyStep(true, true, true, false), Decide(13, true, 15, true, sinceDynamicWrite: 6, gap: HelperGap));
-            // Entering and leaving a way never wait for it.
-            Assert.True(Decide(15, true, 15, false, sinceDynamicWrite: 1, gap: HelperGap).Entering);
-            Assert.True(Decide(17, false, 13, true, sinceDynamicWrite: 1, gap: HelperGap).Write);
-            // The periodic re-write of the same limit is not a move either.
-            Assert.True(Decide(13, true, 13, true, sinceApply: 5, sinceDynamicWrite: 1, gap: HelperGap).Write);
+            // No wait between a way's writes here: the way asks for its next move only once the last has settled.
+            Assert.Equal(new ApplyStep(true, true, true, false), Decide(13, true, 15, true, sinceApply: 0));
         }
 
         [Fact]

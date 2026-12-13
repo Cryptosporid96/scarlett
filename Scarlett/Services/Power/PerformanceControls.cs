@@ -93,6 +93,35 @@ namespace Scarlett.Services.Power
         /// (<paramref name="driver"/>, 0 = off) as the default, so the game's limit ends with the game.
         /// </summary>
         public static int DefaultAfter(int? defaultLimit, int driver, int chosen, bool forGame) => forGame ? defaultLimit ?? driver : chosen;
+
+        // ── The cap of a way of control (Dynamic's frame rate target) ───
+
+        /// <summary>What the driver's limit was when a cap was put over it: on or off, and its rate (kept by the driver while off).</summary>
+        public readonly record struct Before(bool On, int Fps);
+
+        /// <summary>
+        /// The player's own limit while a cap may be over it (0 = off): without a cap (<paramref name="before"/> null)
+        /// what the driver has; under one, the limit chosen in Scarlett (<paramref name="chosen"/>: Target), else what
+        /// the driver had before the cap. This is what the menu shows and what Dynamic's target may go up to, so the cap
+        /// is never taken for the player's limit.
+        /// </summary>
+        public static Before Own(bool driverOn, int driverFps, int? chosen, Before? before) =>
+            before is not { } was ? new Before(driverOn, driverFps)
+            : chosen is int limit ? new Before(limit > 0, limit > 0 ? limit : was.Fps)
+            : was;
+
+        /// <summary>
+        /// What to write when the cap ends, so the driver has what it would have had without it: the limit chosen in
+        /// Scarlett as it is now (it may have changed under the cap), else exactly what the driver had before, off with
+        /// its old rate included.
+        /// </summary>
+        public static Before AfterCap(int? chosen, Before before) => Own(before.On, before.Fps, chosen, before);
+
+        /// <summary>
+        /// Whether the driver holds the cap: on, at that rate. A rate the driver moved into its own range, or a write it
+        /// turned down, is not the cap; the way then works from the frames above its target instead.
+        /// </summary>
+        public static bool CapHeld(bool driverOn, int driverFps, int cap) => cap > 0 && driverOn && driverFps == cap;
     }
 
     /// <summary>

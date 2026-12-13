@@ -408,28 +408,36 @@ namespace Scarlett.Services
             return (int)Math.Round(1000 / last.Average());
         }
 
+        /// <summary>The frames a way of control judges the power limit by: the game's last second of them.</summary>
+        internal static readonly TimeSpan PowerWindow = TimeSpan.FromSeconds(1);
+
         /// <summary>
-        /// The frame rate of a game known by its processes (<paramref name="pids"/>), over its frames of the last two
-        /// seconds (the last 60 at most, so a change of the power limit shows at the next look): the process that owns the
-        /// window in front (<paramref name="front"/>) when it presents, else the busiest of them. Null when none of them
-        /// presents: whatever else is on screen (a browser, a launcher) is never taken for the game. For the power
-        /// limit's ways of control (Power.DynamicPowerControl).
+        /// The frame rate of a game known by its processes (<paramref name="pids"/>), over its frames of the last
+        /// <see cref="PowerWindow"/> (so a change of the power limit shows a second later, whatever the frame rate): the
+        /// process that owns the window in front (<paramref name="front"/>) when it presents, else the busiest of them.
+        /// Null when none of them presents: whatever else is on screen (a browser, a launcher) is never taken for the
+        /// game. For the power limit's ways of control (Power.DynamicPowerControl).
         /// </summary>
         internal static double? RateOf(IReadOnlyCollection<int> pids, int front)
         {
             if (pids.Count == 0) return null;
-            IReadOnlyList<double>? best = null;
-            foreach (var e in Presenters())
+            lock (Gate)
             {
-                if (e.Recent.Count < 5 || !pids.Contains(e.Pid)) continue;
-                if (e.Pid == front) { best = e.Recent; break; }
-                if (best == null || e.Recent.Count > best.Count) best = e.Recent;
+                if (_trace is not { } trace || !trace.Running) return null;
+                long now = Stopwatch.GetTimestamp();
+                return trace.Read<double?>(t =>
+                {
+                    t.Prune(now);
+                    (double Rate, int Frames)? best = null;
+                    foreach (int pid in pids)
+                    {
+                        if (t.RateOf(pid, now, PowerWindow, 5) is not { } rate) continue;
+                        if (pid == front) return rate.Rate;
+                        if (best == null || rate.Frames > best.Value.Frames) best = rate;
+                    }
+                    return best?.Rate;
+                });
             }
-            if (best == null) return null;
-            double sum = 0;
-            int from = Math.Max(0, best.Count - 60);
-            for (int i = from; i < best.Count; i++) sum += best[i];
-            return sum > 0 ? 1000 * (best.Count - from) / sum : null;
         }
 
         /// <summary>

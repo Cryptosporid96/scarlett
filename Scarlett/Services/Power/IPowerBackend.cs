@@ -55,10 +55,11 @@ namespace Scarlett.Services.Power
         void ApplyDynamic(int watts, PowerSource source, bool entering, bool changed, int floor) => Apply(watts, source, changed, floor);
 
         /// <summary>
-        /// The shortest time between two writes of a way's moving limit; a move asked for sooner waits for a later tick,
-        /// which writes the latest limit. Zero by default: every move is written at once.
+        /// True while a limit that was asked for is not in force yet (a write on its way through a helper that answers
+        /// with a read-back). A way of control judges the frame rate only after it (PowerService.DynamicLimitStands), so
+        /// its moves follow one another as fast as the device confirms them. False where a write takes a few milliseconds.
         /// </summary>
-        TimeSpan DynamicWriteGap => TimeSpan.Zero;
+        bool WritePending => false;
 
         /// <summary>Give the limits back to the firmware or the maker's software.</summary>
         void Restore();

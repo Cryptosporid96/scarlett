@@ -870,6 +870,8 @@ namespace Scarlett
             Services.Sleep.Hibernation.ShutDown();
             Services.Sleep.PowerButtonService.Stop("Scarlett is closing");
             FpsService.Shutdown();
+            // Dynamic's frame rate target is taken off the driver's limit: the player's own comes back before Scarlett goes.
+            Services.Power.FrameLimit.ShutDown();
         }
 
         /// <summary>

@@ -358,7 +358,8 @@ Right change the watts a watt at a time and switch the mode to Manual, as the Ma
 the mode alone, Left / Right stepping it. On either size X switches the way of control of the profile in use: Manual →
 Dynamic (with the frame counter set up) → Battery life (on battery) → Manual; in Dynamic or Battery life the tile shows
 the way with its frame rate target or time left, Left / Right step those, and "now N W" (the limit in force) takes the
-marks' row. Setting a level or watts goes back to Manual. The tiles only ever added (not on the board as it comes) are `res` (resolution, its
+marks' row, or in its place why the limit stands still: no frames from the game, a frame rate target more watts don't
+reach, or a time the battery can't last. Setting a level or watts goes back to Manual. The tiles only ever added (not on the board as it comes) are `res` (resolution, its
 list), `sharp` (RSR's sharpness), `draw` (the power drawn now, a readout), `boost` (CPU boost), `fan` (fan mode, A to
 the next), `charge` (the charge limit, A to the next) and `ovpos` (the overlay's position, its list), each where the
 device has it. LT / RT step

@@ -12,8 +12,12 @@ namespace Scarlett.Services.Power
         /// <summary>The rest of the device (screen, memory, storage, fan, radios) where the APU's own power cannot be read.</summary>
         internal const double DefaultRestWatts = 6;
         internal static readonly TimeSpan Step = TimeSpan.FromMinutes(15);
-        /// <summary>How far the budget may wander around the ceiling in use before the ceiling moves (W).</summary>
-        internal const double SettleBand = 0.5;
+        /// <summary>
+        /// How far the budget may wander around the ceiling in use before the ceiling moves (W): enough that a budget
+        /// sitting on a whole watt doesn't move the limit at every sample, and no more, so the ceiling follows the rest
+        /// of the device's draw as soon as that has moved a quarter of a watt past the next whole one.
+        /// </summary>
+        internal const double SettleBand = 0.25;
 
         private const double StepMinutes = 15;
 
@@ -35,7 +39,7 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// The ceiling to use now, given the one in use (0 or less: none yet). It is the budget rounded down and kept inside
         /// floor..max, but it stays where it is while the budget is within SettleBand of its whole-watt band
-        /// [current − 0.5, current + 1.5), so a budget hovering at a whole watt does not move the limit on every check.
+        /// [current − 0.25, current + 1.25), so a budget hovering at a whole watt does not move the limit on every sample.
         /// </summary>
         internal static int Settle(int current, double chipBudget, int floor, int max)
         {
@@ -99,37 +103,92 @@ namespace Scarlett.Services.Power
     }
 
     /// <summary>
-    /// Rest-of-device draw: whole-device draw − APU draw, averaged over <see cref="Window"/> (10 s: a change such as the
-    /// screen's brightness shows in Battery life's ceiling within about 10 s, and five samples at one every 2 s keep it
-    /// from jittering on every check). DefaultRestWatts while there is no pair of readings in the window (no APU meter,
-    /// plugged in, or nothing sampled yet). Never below MinRestWatts (sensor noise can make the difference tiny or negative).
+    /// Rest-of-device draw: whole-device draw − APU draw, smoothed with a time constant of <see cref="Smoothing"/> (2 s:
+    /// a change such as the screen's brightness is two thirds in Battery life's ceiling after 2 s and all but there after
+    /// 5 s, while one odd reading moves it by a fifth). DefaultRestWatts while there is no pair of readings, or none for
+    /// <see cref="Stale"/> (no APU meter, plugged in, nothing sampled yet). Never below MinRestWatts (sensor noise can
+    /// make the difference tiny or negative).
+    ///
+    /// The two readings don't follow a change of the power limit in the same instant: the APU's does at once, the
+    /// battery's at the firmware's next update. A pair taken in between would count the limit's own move as a change in
+    /// the rest of the device, and the ceiling worked out from it would move the limit again. So after
+    /// <see cref="LimitMoved"/> pairs are left out for <see cref="LagAtLeast"/>, and then until the battery's reading
+    /// has changed, for <see cref="LagAtMost"/> at the longest (a reading that truly stays the same).
     /// </summary>
     internal sealed class RestOfDevice
     {
-        internal static readonly TimeSpan Window = TimeSpan.FromSeconds(10);
+        internal static readonly TimeSpan Smoothing = TimeSpan.FromSeconds(2);
+        internal static readonly TimeSpan Stale = TimeSpan.FromSeconds(10);
+        internal static readonly TimeSpan LagAtLeast = TimeSpan.FromSeconds(1), LagAtMost = TimeSpan.FromSeconds(4);
         internal const double MinRestWatts = 1;
+        /// <summary>How many changes of the battery's reading are watched before <see cref="DrawChangeSeconds"/> is given.</summary>
+        internal const int ChangesWatched = 6;
 
-        private readonly List<(DateTime At, double Watts)> _samples = new();
+        private double? _watts;
+        private DateTime _at;
+        private double? _device;
+        private bool _moved;
+        private DateTime _movedAt;
+        private double? _deviceAtMove;
+        private int _changes;
+        private DateTime _firstChange, _lastChange;
 
-        /// <summary>Take a reading. A missing one is not counted, but time still moves on, so old readings leave the window.</summary>
+        /// <summary>The power limit was changed at <paramref name="at"/>: the next pairs wait for the battery's reading to follow.</summary>
+        internal void LimitMoved(DateTime at)
+        {
+            _moved = true;
+            _movedAt = at;
+            _deviceAtMove = _device;
+        }
+
+        /// <summary>
+        /// Take a pair read at <paramref name="at"/>. A missing reading is not counted, but time still moves on: after
+        /// <see cref="Stale"/> without a pair the figure is the default again.
+        /// </summary>
         internal void Add(DateTime at, double? deviceWatts, double? apuWatts)
         {
-            _samples.RemoveAll(s => at - s.At > Window);
-            if (deviceWatts is double device && apuWatts is double apu)
-                _samples.Add((at, device - apu));
-        }
-
-        internal double Watts
-        {
-            get
+            if (_watts != null && at - _at > Stale) _watts = null;
+            if (deviceWatts is not double device || apuWatts is not double apu) return;
+            if (_device is double before && device != before)
             {
-                if (_samples.Count == 0) return BatteryLifePlan.DefaultRestWatts;
-                double sum = 0;
-                foreach (var s in _samples) sum += s.Watts;
-                return Math.Max(MinRestWatts, sum / _samples.Count);
+                if (_changes == 0) _firstChange = at;
+                _lastChange = at;
+                _changes++;
             }
+            _device = device;
+            if (_moved)
+            {
+                var since = at - _movedAt;
+                if (since < LagAtLeast || (device == _deviceAtMove && since < LagAtMost)) return;
+                _moved = false;
+            }
+            double rest = device - apu;
+            if (_watts is double watts)
+            {
+                double seconds = (at - _at).TotalSeconds;
+                if (seconds <= 0) return;
+                rest = watts + (1 - Math.Exp(-seconds / Smoothing.TotalSeconds)) * (rest - watts);
+            }
+            _watts = rest;
+            _at = at;
         }
 
-        internal void Reset() => _samples.Clear();
+        internal double Watts => _watts is double watts ? Math.Max(MinRestWatts, watts) : BatteryLifePlan.DefaultRestWatts;
+
+        /// <summary>
+        /// How often the battery's draw reading changes (s), from the first <see cref="ChangesWatched"/> changes seen;
+        /// null until then. The ceiling cannot follow the device faster than this, whatever the smoothing.
+        /// </summary>
+        internal double? DrawChangeSeconds =>
+            _changes >= ChangesWatched ? (_lastChange - _firstChange).TotalSeconds / (_changes - 1) : null;
+
+        internal void Reset()
+        {
+            _watts = null;
+            _device = null;
+            _moved = false;
+            _deviceAtMove = null;
+            _changes = 0;
+        }
     }
 }
