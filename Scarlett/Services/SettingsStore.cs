@@ -84,10 +84,24 @@ namespace Scarlett.Services
             }
         }
 
+        // The UI thread's queue (MainWindow, at start). Until then everything runs on the UI thread.
+        private static Microsoft.UI.Dispatching.DispatcherQueue? _ui;
+
+        /// <summary>
+        /// From MainWindow as it starts: <see cref="Changed"/> is raised on this queue's thread from then on, whichever
+        /// thread saved. Its listeners are menus and pages among others, which may only be touched there, and some saves
+        /// come from workers (a game preset's switch, a power plan switch, the Command Center widget's commands).
+        /// </summary>
+        public static void UseDispatcher(Microsoft.UI.Dispatching.DispatcherQueue ui) => _ui = ui;
+
         public static void Save()
         {
             Write(Data);
-            Changed?.Invoke();
+            var ui = _ui;
+            if (ui == null || ui.HasThreadAccess) Changed?.Invoke();
+            // Off the UI thread: the file is written now, the listeners hear of it on their own thread. Nothing when the
+            // queue is gone (Scarlett is closing).
+            else ui.TryEnqueue(() => Changed?.Invoke());
         }
 
         // One save at a time: game presets save from their own worker while the UI thread may save too, and two writes of
