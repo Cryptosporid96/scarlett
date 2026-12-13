@@ -34,7 +34,8 @@ namespace Scarlett.Services.Power
     /// Raising: the step is the shortfall over the slope (fps per watt) seen near this limit, or a prior of 0.7 × fps ÷
     /// watts before any, capped by how much the slope is worth (2 W on the prior, 4 W on one slope, 8 W on more). A
     /// raise that gives no gain of a band is undone and the limit it started from is marked with the conditions seen
-    /// there (frame rate and GPU load). A gain hidden in the scene's spread lets the raise stand.
+    /// there (frame rate and GPU load). A gain hidden in the scene's spread lets the raise stand, and so does any raise
+    /// made under a third of the target with the GPU busy or unread.
     /// </para>
     /// <para>
     /// Marks: a mark holds back raises from its limit only while the readings are in its conditions. Readings clearly
@@ -93,6 +94,11 @@ namespace Scarlett.Services.Power
         internal const double MinSlope = 0.1;
         /// <summary>A slope near the limit under FlatShare × the prior says watts gave next to nothing: no step past ProbeStep on its word.</summary>
         internal const double FlatShare = 0.25;
+        /// <summary>
+        /// Under this share of the target, with the GPU busy or unread, a raise that shows no gain still stands and marks
+        /// nothing.
+        /// </summary>
+        internal const double DeepUnder = 1.0 / 3.0;
         /// <summary>A retry past a mark is this many watts.</summary>
         internal const int ProbeStep = 2;
         /// <summary>The first retry past a mark that holds a raise back waits this long; each that gains nothing doubles it, to MaxWaitSeconds.</summary>
@@ -608,6 +614,9 @@ namespace Scarlett.Services.Power
             if (m.Kind == Kind.Raise || m.Kind == Kind.Probe)
             {
                 Learn(m.From, m.To, m.Before, after, now, t, b);
+                // The conditions changed under a retry (a loading screen ended): it says nothing about the mark, which
+                // goes, and the retry stands.
+                if (m.Kind == Kind.Probe && _mark != null && Differs(_mark, after, gpu, false)) DropMark();
                 Mark? was = _dropped;
                 _dropped = null;
                 bool gained = after - m.Before >= Band(m.Before);
@@ -615,13 +624,20 @@ namespace Scarlett.Services.Power
                 if (!gained && after - m.Before >= 2 * Band(m.Before) - Beyond(m.Before)) gained = true;
                 if (m.Kind == Kind.Probe && _mark != null)
                 {
-                    // Watts must lift the rate past what the game gave at the mark, or to the target.
-                    gained = gained && after >= Math.Min(t - b, _mark.Rate + Band(_mark.Rate));
+                    // Watts must lift the rate past what the game gave at the mark, or to the target. What it gave
+                    // just before the retry counts when that is less: a rate remembered too high would turn down
+                    // every retry.
+                    double held = Math.Min(_mark.Rate, m.Before);
+                    gained = gained && after >= Math.Min(t - b, held + Band(held));
                 }
                 else if (m.Aim < t && after >= m.Aim - Band(m.Aim))
                 {
                     gained = true; // back to what the game gives at the mark: the watts were needed
                 }
+                // Deep under the target with the GPU busy or unread, "no gain" is not believed: readings that low are
+                // too coarse to tell, and a mark there would leave the game crawling. The raise stands.
+                if (!gained && m.Kind == Kind.Raise && after < t * DeepUnder && !(gpu is double load && load < GpuBusyPercent))
+                    gained = true;
                 // Back in the conditions of the mark (a retry's, or the one the shortfall dropped): the dip ended by
                 // itself or nothing changed, not the watts.
                 Mark? about = m.Kind == Kind.Probe ? _mark : was;

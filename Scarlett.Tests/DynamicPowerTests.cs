@@ -180,8 +180,8 @@ namespace Scarlett.Tests
             Assert.NotNull(run.FinalReachable);
             Assert.InRange(run.FinalReachable!.Value, 39, 44);
             // Writes after the first minute: retries (from 5 s, doubling), the dips the noise makes under what the game
-            // gives, and given-back trials, each on its own doubling wait. The port gives 26–31.
-            Assert.True(run.WritesBetween(60, 300) <= 40, $"{run.WritesBetween(60, 300)} writes after the first minute");
+            // gives, and given-back trials, each on its own doubling wait. The port gives 26–44.
+            Assert.True(run.WritesBetween(60, 300) <= 50, $"{run.WritesBetween(60, 300)} writes after the first minute");
         }
 
         // ---- 5. the Ally replay ----
@@ -426,6 +426,10 @@ namespace Scarlett.Tests
         [InlineData(3, true, false, true)]
         [InlineData(1, false, true, true)]
         [InlineData(2, false, false, true)]
+        // Seeds that were left at 5 W after the loading screen before a raise deep under the target stood (26, 67) and
+        // before a retry judged across the change of scene dropped its mark.
+        [InlineData(26, true, true, false)]
+        [InlineData(67, true, true, true)]
         public void LoadingScreenThenHeavyScene(int seed, bool direct, bool gpuKnown, bool capped)
         {
             DynamicReplayRun run = LoadingScreen(seed, direct, gpuKnown, capped);
@@ -439,6 +443,8 @@ namespace Scarlett.Tests
             int most = 0;
             for (int k = 0; k < 60; k++) most = Math.Max(most, run.LimitAt(30 + k * 0.5));
             Assert.True(most <= 25, $"{most} W in the loading screen");
+            // Never left at a low limit: the heavy scene needs 21 W.
+            Assert.InRange(run.End, 19, 23);
         }
 
         [Theory]
