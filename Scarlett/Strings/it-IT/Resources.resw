@@ -1198,9 +1198,9 @@
   </data>  <data name="0WasClosed" xml:space="preserve">
     <value>{0} è stato chiuso</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>  <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
-    <value>7-35 W (modificando si passa in Manuale)</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+  </data>  <data name="ManualPowerLimitRange01" xml:space="preserve">
+    <value>{0}-{1} W (modificando si passa in Manuale)</value>
+    <comment>GameMenuSurface.cs: {0} and {1} are this model's lowest and highest manual power limit, in watts</comment>
   </data>  <data name="Brightness" xml:space="preserve">
     <value>Luminosità</value>
     <comment>ShellPage.GameMenu.cs</comment>

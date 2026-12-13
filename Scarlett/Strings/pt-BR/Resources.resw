@@ -3363,9 +3363,9 @@ Menu · M    Exibir · V</value>
     <value>Silencioso {0} W · Desempenho {1} W · Turbo {2} W · Manual</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
-    <value>7–35 W (alterar muda para Manual)</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+  <data name="ManualPowerLimitRange01" xml:space="preserve">
+    <value>{0}–{1} W (alterar muda para Manual)</value>
+    <comment>GameMenuSurface.cs: {0} and {1} are this model's lowest and highest manual power limit, in watts</comment>
   </data>
   <data name="PowerPluggedIn" xml:space="preserve">
     <value>Energia · na tomada</value>

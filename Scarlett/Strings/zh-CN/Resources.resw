@@ -3375,9 +3375,9 @@ X / Y · X / Y
     <value>静音 {0} W · 性能 {1} W · 增强 {2} W · 手动</value>
     <comment>GameMenuSurface.cs — the in-game menu's power modes; {0}, {1} and {2} the watts of Silent, Performance and Turbo on this device</comment>
   </data>
-  <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
-    <value>7–35 W（调整后切换到手动）</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+  <data name="ManualPowerLimitRange01" xml:space="preserve">
+    <value>{0}–{1} W（调整后切换到手动）</value>
+    <comment>GameMenuSurface.cs: {0} and {1} are this model's lowest and highest manual power limit, in watts</comment>
   </data>
   <data name="PowerPluggedIn" xml:space="preserve">
     <value>电源 · 已插电</value>

@@ -6,7 +6,7 @@ using System.Linq;
 namespace Scarlett.Services.Sleep
 {
     /// <summary>
-    /// The power limit while download mode is dark. Lower than Scarlett's usual floor (PowerService.MinWatts, 7 W):
+    /// The power limit while download mode is dark. Lower than Scarlett's standard floor (PowerService.StandardMinWatts, 7 W):
     /// measured at 7 W the download uses everything the limit allows, so this is where lower limits get tried. Only the
     /// dark override goes this low, and only on the Ally backend. A developer file in LocalState can pick another value.
     /// </summary>

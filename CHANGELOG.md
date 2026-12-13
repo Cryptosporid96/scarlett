@@ -5,6 +5,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The manual power limit goes down to 5 W on the ROG Xbox Ally X and X20.** Their Z2 Extreme chip runs at 5 W, so
+  the manual limit there now starts at 5 W instead of 7 W; every other Ally stays at 7 W. On a Legion Go 2 it goes down
+  to 5 W as well where the firmware's own range for the power source in use goes that low. A Legion Go needs device
+  control switched to Scarlett once more, which renews its helper, before 5 W is offered. Silent, Performance and
+  Turbo, the limit over Home while games are frozen and download mode are unchanged. Not yet tried on a device.
+- **Choosing Scarlett under Performance control works again on a Legion Go.** On a Legion Go, choosing Scarlett under
+  Settings → Performance → Performance control could do nothing: no admin prompt came and Legion Space kept the device.
+  The handoff to Scarlett carries the power helper, and with it the command Windows was asked to run came to more than
+  the 32,767 characters Windows starts a program with, even compressed. The handoff now goes to PowerShell in a form
+  that takes about 2.7 times less room, so it fits with more than half the room to spare; it still goes on the command
+  line, never through a file. The same applies to every other step that asks for an admin prompt (the frame counter's
+  setup, Enhanced sleep's setup, driver installs).
 - **Legion Go 2: the power limit is checked and recovered when the firmware stops taking it.** After the first resume
   from hibernate (which Scarlett's own experimental setting brings about: Enhanced sleep → Hibernate, Standard or
   Adaptive), a Go 2's firmware kept saying it was in Custom mode but ignored every limit Scarlett wrote: on battery the

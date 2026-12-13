@@ -14,6 +14,8 @@ namespace Scarlett.Services.Power
         string OemSoftware { get; }
         /// <summary>Highest limit (W) this model supports.</summary>
         int MaxWatts { get; }
+        /// <summary>Lowest limit (W) this model takes in normal use, on the power source in use now.</summary>
+        int MinWatts { get; }
         /// <summary>The maker's own modes and the limit each stands for, lowest first.</summary>
         (string Name, int Watts)[] Presets { get; }
         /// <summary>How often an unchanged limit is checked or written again.</summary>
@@ -25,14 +27,14 @@ namespace Scarlett.Services.Power
         string? Unavailable();
 
         /// <summary>
-        /// Whether download mode's dark override may go below <see cref="PowerService.MinWatts"/> here (down to
+        /// Whether download mode's dark override may go below <see cref="PowerService.StandardMinWatts"/> here (down to
         /// Sleep.DarkLimit.Lowest). Only where Scarlett writes the firmware's limits itself and lower values are known to be taken.
         /// </summary>
         bool LowerDarkLimit { get; }
 
         /// <summary>
         /// Make the device run at this limit. <paramref name="changed"/> is false for the periodic re-check of the same limit.
-        /// <paramref name="floor"/> is the lowest limit that may be written: <see cref="PowerService.MinWatts"/>, lower only
+        /// <paramref name="floor"/> is the lowest limit that may be written: this model's <see cref="MinWatts"/>, lower only
         /// for the dark override on a backend with <see cref="LowerDarkLimit"/>.
         /// </summary>
         void Apply(int watts, PowerSource source, bool changed, int floor);

@@ -114,9 +114,9 @@ the model.
 
 ### Full support
 
-**ROG Ally**, **ROG Ally X**, **ROG Xbox Ally** and **ROG Xbox Ally X**: power modes and per-game power limits,
-the Command Center and Library buttons, controller remapping, Enhanced sleep with download mode and hibernate,
-and the device's own picture in setup and
+**ROG Ally**, **ROG Ally X**, **ROG Xbox Ally** and **ROG Xbox Ally X**: power modes and per-game power limits
+(from 5 W on the ROG Xbox Ally X and X20, from 7 W on the others), the Command Center and Library buttons,
+controller remapping, Enhanced sleep with download mode and hibernate, and the device's own picture in setup and
 Controller settings. These are the devices Scarlett is developed and tested on.
 
 ### Experimental support
@@ -135,9 +135,9 @@ What is there, untested:
 - **Recognition.** Setup names the model and marks it experimental. All three models are also in setup's
   device list and under **Settings → System → Device profile**, so you can pick yours if it isn't recognized. Picking a model
   only changes what Scarlett shows: power limits and the Legion buttons need the device to be recognized.
-- **Per-game power limits**, with separate limits on battery and plugged in, from 7 W up to 30 W (Legion Go,
-  Legion Go S) or 35 W (Legion Go 2). This needs Scarlett control, which stops Legion Space's background
-  service and apps and asks for administrator approval when you switch.
+- **Per-game power limits**, with separate limits on battery and plugged in, from 7 W (5 W on a Legion Go 2
+  whose firmware allows it) up to 30 W (Legion Go, Legion Go S) or 35 W (Legion Go 2). This needs Scarlett control,
+  which stops Legion Space's background service and apps and asks for administrator approval when you switch.
 - **Legion L and Legion R**, while Scarlett is in control: Legion L opens Scarlett's menu (Quick access over
   anything that isn't a game with the in-game menu), Legion R opens the Library, over a game or in Scarlett.
   Both can be changed in Settings → Controller. The Legion Go 2's controller reports them differently from the
