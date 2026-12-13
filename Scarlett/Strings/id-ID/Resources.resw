@@ -8131,10 +8131,6 @@
     <value>Tidak ada</value>
     <comment>ExtensionsSettingsRows.cs — summary of the Plugins category with no plugin installed</comment>
   </data>
-  <data name="Plugins" xml:space="preserve">
-    <value>Plugin</value>
-    <comment>ExtensionsSettingsRows.Plugins.cs — Settings category name, and the title of a plugin's page</comment>
-  </data>
   <data name="ThemeInUse0" xml:space="preserve">
     <value>Tema: {0}</value>
   </data>
