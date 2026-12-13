@@ -31,19 +31,24 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Whether a page is still in Settings' pages, and a token cancelled when it leaves them: what a download or a
-        /// picture fetch started for it goes by, so B stops the work and nothing happens on a page that is gone.
+        /// picture fetch started for it goes by, so B stops the work and nothing happens on a page that is gone. Settings
+        /// itself closing ends it too: the pages inside it aren't closed one by one then.
         /// </summary>
         private sealed class PageLife
         {
             private readonly CancellationTokenSource _stop = new();
 
-            public PageLife(PadPanel page)
+            public PageLife(PadPanel page, SettingsSurface settings)
             {
-                page.Closed += () =>
-                {
-                    Open = false;
-                    _stop.Cancel();
-                };
+                page.Closed += End;
+                settings.WhenClosed(End);
+            }
+
+            private void End()
+            {
+                if (!Open) return;
+                Open = false;
+                _stop.Cancel();
             }
 
             public bool Open { get; private set; } = true;
@@ -53,13 +58,13 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>A catalogue grid page that is open (or was): what it shows and whether it is still in Settings' pages.</summary>
-        private sealed class CatalogueGridPage(PadPanel page, CoverGrid grid, SettingsView? view)
+        private sealed class CatalogueGridPage(PadPanel page, CoverGrid grid, SettingsSurface settings)
         {
             public PadPanel Page { get; } = page;
             public CoverGrid Grid { get; } = grid;
             /// <summary>The Settings view it was opened in; a rebuilt shell has another.</summary>
-            public SettingsView? View { get; } = view;
-            public PageLife Life { get; } = new(page);
+            public SettingsView? View { get; } = settings.Active;
+            public PageLife Life { get; } = new(page, settings);
             public bool Open => Life.Open;
             public bool Loading { get; set; }
             public bool Filled { get; set; }
@@ -71,11 +76,11 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>A catalogue theme's page that is open (or was), by its entry's ID.</summary>
-        private sealed class CataloguePageShown(PadPanel page, string id)
+        private sealed class CataloguePageShown(PadPanel page, string id, SettingsSurface settings)
         {
             public PadPanel Page { get; } = page;
             public string Id { get; } = id;
-            public PageLife Life { get; } = new(page);
+            public PageLife Life { get; } = new(page, settings);
             public bool Open => Life.Open;
             /// <summary>What an install or update started from it is doing now ("Downloading …"), under its main row; null when nothing is.</summary>
             public string? Working { get; set; }
@@ -86,6 +91,27 @@ namespace Scarlett.Surfaces
 
         /// <summary>The catalogue's index while an imported theme is installed, else null: with only official themes nothing is read.</summary>
         private static CatalogueIndex? CatalogueIndexFor() => Store.Index.Themes.Count == 0 ? null : ActiveCatalogue.Service.Current.Index;
+
+        private bool _awaitingCatalogue;
+
+        /// <summary>
+        /// The Themes rows are being built: the catalogue's saved index is read into memory if this run hasn't yet (away
+        /// from this thread, and only while an imported theme is installed). When that brings anything, the rows and an
+        /// open theme's page are drawn again, so "From the Scarlett catalogue", an update's line and a block don't wait for
+        /// the next time Settings is opened.
+        /// </summary>
+        private async void LoadCatalogueForRows()
+        {
+            if (_awaitingCatalogue || Store.Index.Themes.Count == 0) return;
+            var load = ActiveCatalogue.Service.LoadAsync();
+            if (load.IsCompleted) return;
+            _awaitingCatalogue = true;
+            var snapshot = await load;
+            _awaitingCatalogue = false;
+            // Back on the UI thread. Nothing saved, or Settings closed meanwhile: nothing to draw again.
+            if (snapshot.Source == CatalogueSource.None || Settings.Active == null) return;
+            RefreshThemePage();
+        }
 
         private static InstalledTheme? InstalledOf(string id) => Store.Index.Themes.TryGetValue(id, out var installed) ? installed : null;
 
@@ -171,7 +197,7 @@ namespace Scarlett.Surfaces
             var tryAgain = new Button { Content = L10n.Get("CatalogueTryAgain"), Margin = new Thickness(6, 0, 0, 8), Visibility = Visibility.Collapsed };
             var page = new PadPanel(PanelSide.Full, eyebrow, title, settingsRows: true) { Extra = tryAgain };
             page.SetBody(grid);
-            var shown = new CatalogueGridPage(page, grid, Settings.Active) { Focus = focusId };
+            var shown = new CatalogueGridPage(page, grid, Settings) { Focus = focusId };
 
             void Hints()
             {
@@ -264,7 +290,7 @@ namespace Scarlett.Surfaces
         {
             if (CataloguePage.Find(CatalogueRules.Listed(ActiveCatalogue.Service.Current.Index), id) is not { } entry) return;
             var page = new PadPanel(PanelSide.Full, L10n.Get("BrowseThemes"), entry.Name, settingsRows: true);
-            var shown = new CataloguePageShown(page, id);
+            var shown = new CataloguePageShown(page, id, Settings);
             _cataloguePage = shown;
             FillCataloguePage(shown, entry);
             Settings.OpenPage(page, entry.Name, entry.Description);

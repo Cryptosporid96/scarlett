@@ -47,6 +47,22 @@ namespace Scarlett.Surfaces
         /// <summary>Settings' view while Settings is the top panel (with a page of its own open or not), otherwise null.</summary>
         public SettingsView? Active => _panels.Count > 0 ? _panels[^1].Body as SettingsView : null;
 
+        /// <summary>
+        /// Calls <paramref name="closed"/> once when the Settings open now closes (its panel leaves the screen, whatever
+        /// pages are open inside it: those aren't closed one by one then). With no Settings open nothing is called.
+        /// </summary>
+        public void WhenClosed(Action closed)
+        {
+            if (Active == null) return;
+            var panel = _panels[^1];
+            void Once()
+            {
+                panel.Closed -= Once;
+                closed();
+            }
+            panel.Closed += Once;
+        }
+
         /// <summary>Settings' categories and rows are built again, when Settings is the top panel: a change added or removed rows.</summary>
         public void Rebuild() => Active?.Rebuild();
 
