@@ -8505,6 +8505,10 @@ X / Y · X / Y
     <value>{0} 连续两次未能正常启动，因此现在使用 {1}。</value>
     <comment>ShellPage.Recovery.cs — toast at start: {0} is the picked theme, {1} the one in use now</comment>
   </data>
+  <data name="SafeStartNotice" xml:space="preserve">
+    <value>{0} 运行期间 Scarlett 重启了两次，因此部分游戏内功能已暂停，直到 Scarlett 重新启动。</value>
+    <comment>ShellPage.Recovery.cs — notice at start after Scarlett ended uncleanly twice behind the same game (Services.SafeStart): {0} is the game</comment>
+  </data>
   <data name="ThemeCantBeUsedToast" xml:space="preserve">
     <value>{0} 无法使用，因此暂时使用 Scarlett Default。</value>
     <comment>ShellPage.Recovery.cs — toast at start: {0} is the picked theme</comment>

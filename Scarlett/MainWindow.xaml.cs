@@ -80,6 +80,8 @@ namespace Scarlett
 
         public MainWindow()
         {
+            // Before any service below starts: a safe start names what it holds back on this device (Services.SafeStart).
+            SafeStart.LogHeld();
             InitializeComponent();
             // The launcher, made here rather than in the XAML so a live rebuild can put a new one in its place.
             ShellPageControl = CreateShell();
@@ -541,6 +543,8 @@ namespace Scarlett
         /// </summary>
         private IntPtr WatchForFrame(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
         {
+            // Windows is signing out, restarting or shutting down and ends Scarlett without a close: still a clean exit.
+            if (message == 0x0016 /* WM_ENDSESSION */ && wParam != IntPtr.Zero) SafeStart.EndRun("Windows is ending the session");
             if (message == 0x007D /* WM_STYLECHANGED */)
             {
                 try
@@ -731,6 +735,8 @@ namespace Scarlett
         {
             if (_shuttingDown) return;
             _shuttingDown = true;
+            // First: the run is ending on purpose, however long the rest takes (Services.SafeStart).
+            SafeStart.EndRun("Scarlett is closing");
             SettingsStore.Changed -= OnSettingsChanged;
             AllyButtons.Pressed -= OnAllyButtonPressed;
             AllyButtons.Held -= OnAllyButtonHeld;

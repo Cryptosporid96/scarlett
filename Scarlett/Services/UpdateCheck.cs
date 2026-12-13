@@ -185,6 +185,8 @@ namespace Scarlett.Services
                 await VerifyAsync(release, installer, timeout.Token);
                 using var process = Process.Start(new ProcessStartInfo(path, "--update") { UseShellExecute = true })
                     ?? throw new InvalidOperationException(L10n.Get("WindowsDidNotStartScarlettSetup"));
+                // Setup ends Scarlett itself as it installs, without Scarlett's own close: that is no unclean exit (SafeStart).
+                SafeStart.EndRun("Scarlett Setup is updating it");
             }
             catch
             {

@@ -5,6 +5,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Scarlett pauses optional in-game features after restarting twice behind the same game.** When Scarlett closes
+  without meaning to, Enhanced sleep or Xbox mode starts it again behind the game you're playing. If that happens
+  twice within five minutes with the same game in front, Scarlett now starts with the extras it runs for that game
+  paused: the frame counter and performance overlay, game presets, the AMD graphics settings (RSR, FSR 4.1, AFMF and
+  the driver's frame rate limit), the switch that turns the built-in controls off for another controller (they're
+  switched back on if they were off), live achievement pop-ups, and the controller's button mapping and lighting
+  updates. Power limits, Quick Resume, the in-game menu and the device buttons work as usual, and a notice says
+  what happened. Everything comes back the next time Scarlett starts normally, for example once the game is closed
+  and Scarlett is restarted. This is a safeguard that keeps you in the game; it doesn't fix whatever made Scarlett
+  close. Reported by MontAle on Discord.
+
 ## 0.2.6 (2026-12-13)
 
 - **Uninstalling an Epic game no longer says it worked when it didn't.** A game installed by Epic's new launcher

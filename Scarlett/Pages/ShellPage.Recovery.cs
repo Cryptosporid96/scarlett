@@ -32,7 +32,7 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// The first time the shell comes to the front: the start marker's ten seconds begin, the player hears why the
-        /// picked theme isn't drawn, and safe mode shows its page.
+        /// picked theme isn't drawn or that this is a safe start, and safe mode shows its page.
         /// </summary>
         private void OnShellStarted()
         {
@@ -46,6 +46,10 @@ namespace Scarlett.Pages
             _startFinished.IsRepeating = false;
             _startFinished.Tick += (_, _) => ActiveTheme.ShellInteractive();
             _startFinished.Start();
+
+            // A safe start (Services.SafeStart) is said once, over the game it started behind, in safe mode too.
+            if (SafeStart.Active)
+                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => ShowToast(SafeStart.NoticeText()));
 
             if (ActiveTheme.SafeMode)
             {

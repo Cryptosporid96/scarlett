@@ -8233,6 +8233,9 @@
   <data name="ThemeFellBackToast" xml:space="preserve">
     <value>{0} gagal dimulai dengan benar dua kali berturut-turut, jadi {1} digunakan sekarang.</value>
   </data>
+  <data name="SafeStartNotice" xml:space="preserve">
+    <value>Scarlett dimulai ulang dua kali saat {0} berjalan, jadi beberapa fitur dalam game dijeda sampai Scarlett dimulai ulang.</value>
+  </data>
   <data name="ThemeCantBeUsedToast" xml:space="preserve">
     <value>{0} tidak bisa digunakan, jadi Scarlett Default digunakan untuk sementara.</value>
   </data>

@@ -73,6 +73,7 @@
     <Compile Include="../Scarlett/Services/OpenNowRules.cs" Link="Services/OpenNowRules.cs" />
     <Compile Include="../Scarlett/Services/ConnectionRules.cs" Link="Services/ConnectionRules.cs" />
     <Compile Include="../Scarlett/Services/ExternalControllerRules.cs" Link="Services/ExternalControllerRules.cs" />
+    <Compile Include="../Scarlett/Services/SafeStartRules.cs" Link="Services/SafeStartRules.cs" />
     <Compile Include="../Scarlett/Services/KeyCombo.cs" Link="Services/KeyCombo.cs" />
     <Compile Include="../Scarlett/Services/HeldModifiers.cs" Link="Services/HeldModifiers.cs" />
     <Compile Include="../Scarlett/Services/SecondaryLayer.cs" Link="Services/SecondaryLayer.cs" />

@@ -36,7 +36,8 @@ namespace Scarlett.Services
         /// <summary>Earlier versions' power profiles become presets, then presets follow the running game. From PowerService.Start.</summary>
         public static void Start(DispatcherQueue ui)
         {
-            if (_ui != null) return;
+            // A safe start (SafeStart): presets aren't followed this run; the device keeps the settings it has.
+            if (_ui != null || SafeStart.Active) return;
             _ui = ui;
             Migrate();
             PowerService.Changed += Soon;
@@ -95,7 +96,7 @@ namespace Scarlett.Services
         /// </summary>
         public static string? SetOn(Game g, bool on)
         {
-            if (!PowerService.Supported) return null;
+            if (!PowerService.Supported || SafeStart.Active) return null;
             if (on == IsOn(g)) return null;
             _ready = true; // the player is acting on what runs now
             if (on) TurnOn(g);
@@ -140,7 +141,7 @@ namespace Scarlett.Services
         public static void Keep(PresetPart parts, bool forGame = true)
         {
             var d = SettingsStore.Data;
-            if (parts == PresetPart.None || d.GamePresetApplied is not string key) return;
+            if (parts == PresetPart.None || d.GamePresetApplied is not string key || SafeStart.Active) return;
             var live = ReadLive();
             if (forGame)
             {

@@ -8332,6 +8332,9 @@ Menu · M    Exibir · V</value>
   <data name="ThemeFellBackToast" xml:space="preserve">
     <value>{0} não iniciou direito duas vezes seguidas, então {1} está em uso agora.</value>
   </data>
+  <data name="SafeStartNotice" xml:space="preserve">
+    <value>O Scarlett reiniciou duas vezes enquanto {0} estava em execução, então alguns recursos no jogo estão pausados até o Scarlett ser reiniciado.</value>
+  </data>
   <data name="ThemeCantBeUsedToast" xml:space="preserve">
     <value>{0} não pode ser usado, então Scarlett Default está em uso por enquanto.</value>
   </data>

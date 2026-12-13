@@ -102,6 +102,14 @@ namespace Scarlett.Services
                 if (ControllerPowerHold.Active) ControllerPowerHold.Release("this device has no built-in controls to switch");
                 return;
             }
+            if (SafeStart.Active)
+            {
+                // A safe start: the switch doesn't run this run, so nothing would let go of a hold the run before left.
+                // The built-in controls go on and the hold goes now, as when Scarlett closes: no one is left without controls.
+                if (ControllerPowerHold.Active && _power is { } power)
+                    lock (Gate) _work = Task.Run(() => TurnOn(power, "a safe start doesn't switch the built-in controls"));
+                return;
+            }
             _later = new Timer(_ => Request("a wait ended"));
             Gamepad.GamepadAdded += (_, pad) => OnGamepad(pad, arrived: true);
             Gamepad.GamepadRemoved += (_, pad) => OnGamepad(pad, arrived: false);
