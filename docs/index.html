@@ -162,6 +162,11 @@ button.btn.small{font-size:.9rem}
 .tiles li{list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);padding:1.35rem}
 .tiles h3{font-size:1.1rem;font-weight:700;line-height:1.3}
 .tiles p{color:var(--dim);font-size:.97rem;margin-top:.4rem}
+/* Themes and plugins: two tiles, each leading into the guide (docs/make/) */
+.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tiles.two li{display:flex;flex-direction:column;align-items:flex-start}
+.tiles.two .btn{margin-top:auto}
+.tiles.two p{margin-bottom:1.1rem}
 kbd{font:600 .82em/1 var(--font);border:1px solid #ffffff55;border-radius:.35rem;padding:.12em .4em;color:var(--text);white-space:nowrap}
 /* Device matrix */
 .scroll{overflow-x:auto;margin-top:2.2rem}
@@ -225,7 +230,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
   .bumper{display:none}
   .discord,.patreon{grid-template-columns:auto minmax(0,1fr)}
   .discord .btn,.patreon .btn{grid-column:1/-1}
-  .tiles{grid-template-columns:1fr}
+  .tiles,.tiles.two{grid-template-columns:1fr}
   .hero .actions .btn{flex:1 1 12rem}
 }
 @media(max-width:30rem){.right{gap:.4rem}.right .btn{padding-inline:.8rem}.right .pt span{display:none}.right .pt .dico{margin-right:0}}
@@ -238,7 +243,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
   <a class="brand" href="#home"><img src="assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
   <nav class="tabs" aria-label="Main">
     <button class="bumper" id="lb" type="button" aria-label="Previous section" title="Previous section (Q)">LB</button>
-    <a href="#home" class="cur" aria-current="true">Home</a><a href="#features">Features</a><a href="#pc">PC</a><a href="#devices">Handhelds</a><a href="#setup">Setup</a><a href="#faq">Questions</a><a href="#support">Support</a>
+    <a href="#home" class="cur" aria-current="true">Home</a><a href="#features">Features</a><a href="#pc">PC</a><a href="#devices">Handhelds</a><a href="#make">Make</a><a href="#setup">Setup</a><a href="#faq">Questions</a><a href="#support">Support</a>
     <button class="bumper" id="rb" type="button" aria-label="Next section" title="Next section (E)">RB</button>
   </nav>
   <div class="right"><a class="dlink" href="https://discord.gg/aXgXAAMtWu"><svg class="dico" aria-hidden="true"><use href="#i-discord"/></svg>Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn small pt" href="https://www.patreon.com/cw/buildscarlett"><svg class="dico" aria-hidden="true"><use href="#i-patreon"/></svg><span>Patreon</span></a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
@@ -390,6 +395,16 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
   <p class="legend"><span><i class="m y"></i>Supported</span><span><i class="m n"></i>Stays with the device’s own software</span></p>
 </div></section>
 
+<section class="sec" id="make" aria-labelledby="make-title"><div class="wrap pad">
+  <p class="label">Themes and plugins</p>
+  <h2 id="make-title">Make Scarlett <em>your own.</em></h2>
+  <p class="lead">A theme changes Scarlett’s colors and rearranges its screens. A plugin adds a tab of its own to Quick access. Import them in Settings → Extensions, or make one yourself: the guide starts from an empty folder.</p>
+  <ul class="tiles two">
+    <li><h3>Themes</h3><p>Colors, sizes and corners, and where the tabs, the game art and the buttons sit on every screen. A theme is a few JSON files and runs no code. Scarlett Default and Blades are built in.</p><a class="btn small" href="make/themes/">Make a theme</a></li>
+    <li><h3>Plugins</h3><p>A small JavaScript program in a sandbox. It can show its own tab in Quick access, react when a game starts or the device sleeps, and reach only the sites it names. Nothing runs until you approve it.</p><a class="btn small" href="make/plugins/">Make a plugin</a></li>
+  </ul>
+</div></section>
+
 <section class="sec" id="setup" aria-labelledby="setup-title"><div class="wrap pad">
   <p class="label">Setup</p>
   <h2 id="setup-title">Three steps to <em>a new home screen.</em></h2>
@@ -430,7 +445,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
   </div>
 </div></section>
 </main>
-<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://www.patreon.com/cw/buildscarlett">Patreon</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="make/">Themes and plugins guide</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://www.patreon.com/cw/buildscarlett">Patreon</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
 
 <dialog id="calc" class="calc" aria-labelledby="calc-title">
   <form method="dialog"><button class="x" aria-label="Close">×</button></form>

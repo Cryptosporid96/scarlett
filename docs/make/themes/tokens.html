@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design tokens | Scarlett themes</title>
+<meta name="description" content="Every design token a Scarlett theme can set: colors, type sizes, radii, durations and measures, with defaults, the contrast check and a full example.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/make/themes/tokens.html">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/make/themes/tokens.html">
+<meta property="og:title" content="Design tokens | Scarlett themes">
+<meta property="og:description" content="Every design token a Scarlett theme can set: colors, type sizes, radii, durations and measures, with defaults, the contrast check and a full example.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/make.css">
+<script src="../../assets/make.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Guide"><a href="../">Start here</a><a href="../themes/" data-part="Themes">Themes</a><a href="../plugins/" data-part="Plugins">Plugins</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<div class="doc">
+  <details class="side" id="side"><summary>All pages</summary><div class="list"><ul class="all"><li><a href="../">Every page of the guide</a></li></ul></div></details>
+
+  <main id="main" data-toc="deep">
+    <article class="prose">
+      <p class="label">Themes</p>
+      <h1>Design tokens</h1>
+      <p class="lede">Recolor Scarlett, change its type sizes and corners, and tune its motion, without touching a single layout. This page lists every token a theme can set, what each one changes, and how a theme's colors meet the player's own color picks.</p>
+      <p class="for">For Scarlett 0.2.6</p>
+
+      <h2 id="what-a-token-is">What a token is</h2>
+      <p>A <strong>token</strong> is a named value Scarlett draws its screens with: the color <code>surface</code> behind side panels and cards, the font size <code>title</code>, the corner radius <code>radiusMedium</code> of a game tile. Scarlett's own screens and every layout read these names, so changing one value in your theme changes it everywhere that name is used.</p>
+      <p>You set tokens in <code>theme.json</code> (see <a href="package.html#theme-json">Package and manifest</a>). A token you don't set keeps the value of the theme yours builds on, in the end Scarlett Default's, so a theme can set as few or as many as it likes.</p>
+
+      <h2 id="sections">Sections and values</h2>
+      <p>Each token belongs to one of five sections, and is set in that section of <code>theme.json</code>:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Section</th><th>Value</th><th>Unit</th></tr></thead>
+        <tbody>
+          <tr><td><code>colors</code></td><td>text: <code>"#RRGGBB"</code> or <code>"#AARRGGBB"</code></td><td>hex digits, upper or lower case</td></tr>
+          <tr><td><code>type</code></td><td>a number of zero or more</td><td>pixels (font size)</td></tr>
+          <tr><td><code>radii</code></td><td>a number of zero or more</td><td>pixels (corner radius)</td></tr>
+          <tr><td><code>durations</code></td><td>a number of zero or more</td><td>milliseconds</td></tr>
+          <tr><td><code>measures</code></td><td>a number of zero or more</td><td>mostly pixels; see each token</td></tr>
+        </tbody>
+      </table></div>
+      <p>Colors are exactly <code>#</code> followed by 6 or 8 hex digits. With 8 digits the first two are the opacity (alpha), from <code>00</code> (see-through) to <code>FF</code> (solid): <code>"#26FFFFFF"</code> is white at about 15%. Color names, the short <code>#RGB</code> form and <code>rgb()</code> are not accepted. Numbers may have decimals (<code>0.5</code>); they are written as JSON numbers, not text.</p>
+      <p>A token set in the wrong section, a name that isn't a token, or a value of the wrong kind (text in <code>radii</code>, a negative number) is an error, and Scarlett won't install a theme with an error. The message names the section a misplaced token belongs in.</p>
+      <figure class="code"><figcaption>theme.json</figcaption><pre><code class="lang-json">{
+  "apiVersion": 1,
+  "colors": { "surface": "#16233A", "focusFill": "#264FD1C5" },
+  "type": { "title": 24 },
+  "radii": { "radiusMedium": 12 },
+  "durations": { "durationNormal": 260 },
+  "measures": { "focusRingWidth": 3 }
+}</code></pre></figure>
+
+      <h2 id="when-it-shows">When a change shows</h2>
+      <p>Token values are taken when Scarlett builds its screens. That happens when Scarlett starts, and again whenever a player applies a theme in <strong>Settings</strong> → <strong>Extensions</strong> → <strong>Themes</strong> (the theme's <strong>Apply</strong>): Scarlett builds the whole launcher again in the new theme, without restarting, and puts the player back where they were. Every token of your theme shows at that moment, layouts included. Choosing another <strong>Background</strong> in <strong>Settings</strong> → <strong>System</strong> builds the launcher again in the same way.</p>
+      <p>The accent family and the highlight also change at once while Scarlett runs, whenever the player changes <strong>Accent color</strong> or <strong>Highlight color</strong> (see <a href="#accent-and-highlight">The accent, the highlight and the player's picks</a>).</p>
+      <p>If you install a new version of the theme that is in use, Scarlett offers to restart to show it.</p>
+      <p>The performance overlay that shows over games and the Command Center widget in Game Bar take some tokens too; see <a href="#hud-and-widget">The HUD and the Command Center widget</a>.</p>
+
+      <h2 id="colors">Colors</h2>
+      <p>Defaults are Scarlett Default's. Four colors have no default in Scarlett Default: they are the player's own picks (see <a href="#accent-and-highlight">below</a>).</p>
+
+      <h3 id="colors-backgrounds">Backgrounds and surfaces</h3>
+      <p>These ten tokens are the <strong>background family</strong>: the player's <strong>Background</strong> choice replaces all of them at once (see <a href="#background-choice">The background family and the Background choice</a>).</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>What it colors</th></tr></thead>
+        <tbody>
+          <tr><td><code>background</code></td><td><span class="swatch" style="background:#0a0a0a"></span><code>#0A0A0A</code></td><td>The app background behind every screen, and the fades over hero art.</td></tr>
+          <tr><td><code>backgroundPlain</code></td><td><span class="swatch" style="background:#1c1c1c"></span><code>#1C1C1C</code></td><td>Home's backdrop when the game has no hero art; the Library's and Friends' background. Follows <code>background</code> when your theme sets that and not this.</td></tr>
+          <tr><td><code>artWash</code></td><td><span class="swatch" style="background:#16181a"></span><code>#16181A</code></td><td>Laid over the blurred game art behind Game Pass and the Store. Follows <code>background</code> when your theme sets that and not this.</td></tr>
+          <tr><td><code>surfaceSunken</code></td><td><span class="swatch" style="background:#131313"></span><code>#131313</code></td><td>Darker than <code>surface</code>: Settings' preview pane, Quick Resume's panel.</td></tr>
+          <tr><td><code>surface</code></td><td><span class="swatch" style="background:#1c1c1c"></span><code>#1C1C1C</code></td><td>Side panels, Settings, cards, notifications, the welcome tour's card.</td></tr>
+          <tr><td><code>surfaceRaised</code></td><td><span class="swatch" style="background:#282828"></span><code>#282828</code></td><td>Dialogs and controls in the in-game menu, Friends' detail panel, the achievement pop-up.</td></tr>
+          <tr><td><code>surfaceFocused</code></td><td><span class="swatch" style="background:#3a3a3a"></span><code>#3A3A3A</code></td><td>The fill of a focused row in Settings and the controller editors.</td></tr>
+          <tr><td><code>artPlaceholder</code></td><td><span class="swatch" style="background:#2c2c2c"></span><code>#2C2C2C</code></td><td>A game tile before its art loads; an <code>image</code> node's placeholder.</td></tr>
+          <tr><td><code>divider</code></td><td><span class="swatch" style="background:#2e2e2e"></span><code>#2E2E2E</code></td><td>Dividers in Settings.</td></tr>
+          <tr><td><code>border</code></td><td><span class="swatch" style="background:#4a4a4a"></span><code>#4A4A4A</code></td><td>Card and window outlines.</td></tr>
+        </tbody>
+      </table></div>
+      <p>One more background color is not part of the family:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>What it colors</th></tr></thead>
+        <tbody>
+          <tr><td><code>gameBarChrome</code></td><td><span class="swatch" style="background:#25282c"></span><code>#25282C</code></td><td>Matches Game Bar's own frame; in 0.2.6 only a layout that names it uses it. The Command Center widget keeps its own value (see <a href="#hud-and-widget">below</a>).</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="colors-text">Text</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>What it colors</th></tr></thead>
+        <tbody>
+          <tr><td><code>text</code></td><td><span class="swatch" style="background:#ffffff"></span><code>#FFFFFF</code></td><td>Primary text and icons. Checked for contrast.</td></tr>
+          <tr><td><code>textStrong</code></td><td><span class="swatch" style="background:#e6e6e6"></span><code>#E6E6E6</code></td><td>Text on art and cards.</td></tr>
+          <tr><td><code>textBody</code></td><td><span class="swatch" style="background:#dcdcdc"></span><code>#DCDCDC</code></td><td>Long text: descriptions, the tour's body, the in-game menu's status.</td></tr>
+          <tr><td><code>textSecondary</code></td><td><span class="swatch" style="background:#c5c5c5"></span><code>#C5C5C5</code></td><td>Secondary text. Checked for contrast.</td></tr>
+          <tr><td><code>textTertiary</code></td><td><span class="swatch" style="background:#a9a9a9"></span><code>#A9A9A9</code></td><td>Hints, button glyph labels, section labels.</td></tr>
+          <tr><td><code>textDim</code></td><td><span class="swatch" style="background:#969696"></span><code>#969696</code></td><td>The in-game menu's section headings, steppers, "Coming soon".</td></tr>
+          <tr><td><code>textOnLight</code></td><td><span class="swatch" style="background:#111111"></span><code>#111111</code></td><td>Text on light fills: selected rows, light buttons.</td></tr>
+          <tr><td><code>textOnAccent</code></td><td><span class="swatch" style="background:#000000"></span><code>#000000</code></td><td>Text and icons on accent fills.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="colors-overlays">Overlays</h3>
+      <p>Scarlett draws these at partial opacity in many places; your color is used with the opacity each place asks for.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>What it colors</th></tr></thead>
+        <tbody>
+          <tr><td><code>overlayLight</code></td><td><span class="swatch" style="background:#ffffff"></span><code>#FFFFFF</code></td><td>Light at low opacity: control fills, hairlines, progress tracks.</td></tr>
+          <tr><td><code>shade</code></td><td><span class="swatch" style="background:#000000"></span><code>#000000</code></td><td>Dark at partial opacity: scrims, badges and pills on art, art gradients.</td></tr>
+          <tr><td><code>black</code></td><td><span class="swatch" style="background:#000000"></span><code>#000000</code></td><td>Solid black: the sleep veil, the media viewer, shadows.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="colors-accent">Highlight and accent</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>What it colors</th></tr></thead>
+        <tbody>
+          <tr><td><code>focusRing</code></td><td>not set: the player's <strong>Highlight color</strong> (White unless they changed it)</td><td>The highlight: the ring around whatever the controller is on. Checked for contrast.</td></tr>
+          <tr><td><code>focusFill</code></td><td><span class="swatch" style="background:rgba(255,255,255,0.15)"></span><code>#26FFFFFF</code></td><td>The fill behind a focused list row.</td></tr>
+          <tr><td><code>accent</code></td><td>not set: the player's <strong>Accent color</strong> (Windows accent unless they changed it)</td><td>The running game, selection, switches that are on, progress bars, the update dot.</td></tr>
+          <tr><td><code>accentMuted</code></td><td>not set: follows the player's accent</td><td>The accent on a value that isn't focused; the sleep screen's accent.</td></tr>
+          <tr><td><code>accentDim</code></td><td>not set: follows the player's accent</td><td>The accent on a dim screen: sleep, download progress.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="colors-states">Actions and states</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>What it colors</th></tr></thead>
+        <tbody>
+          <tr><td><code>buttonPrimary</code></td><td><span class="swatch" style="background:#f2f2f2"></span><code>#F2F2F2</code></td><td>The Play button's fill.</td></tr>
+          <tr><td><code>selection</code></td><td><span class="swatch" style="background:#ededed"></span><code>#EDEDED</code></td><td>The light fill of a selected tab, menu option, segment or switch knob.</td></tr>
+          <tr><td><code>xboxGreen</code></td><td><span class="swatch" style="background:#107c10"></span><code>#107C10</code></td><td>Game Pass actions.</td></tr>
+          <tr><td><code>danger</code></td><td><span class="swatch" style="background:#c42b1c"></span><code>#C42B1C</code></td><td>Destructive actions (close game, force close); an error notification's edge.</td></tr>
+          <tr><td><code>dangerText</code></td><td><span class="swatch" style="background:#ff99a4"></span><code>#FF99A4</code></td><td>Failure messages; an error notification's words and icon.</td></tr>
+          <tr><td><code>warning</code></td><td><span class="swatch" style="background:#fce100"></span><code>#FCE100</code></td><td>Warnings.</td></tr>
+          <tr><td><code>callout</code></td><td><span class="swatch" style="background:#facc15"></span><code>#FACC15</code></td><td>Sale and achievement chips; the performance overlay's yellow.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="accent-and-highlight">The accent, the highlight and the player's picks</h3>
+      <p>Players choose their own colors in <strong>Settings</strong> → <strong>System</strong> → <strong>Colors</strong>, with three rows: <strong>Accent color</strong>, <strong>Highlight color</strong> and <strong>Background</strong>. A theme's colors and the player's picks meet like this:</p>
+      <ul>
+        <li><strong>Accent</strong> (<code>accent</code>, <code>accentMuted</code>, <code>accentDim</code>). The accent is one pick for every theme. When your theme sets <code>accent</code>, the Accent color row offers a <strong>Theme</strong> entry first, and your accent family shows only while the player has picked <strong>Theme</strong>. Applying your theme doesn't change the player's pick, so a player who keeps <strong>Windows accent</strong> or a swatch sees theirs. Set all three: if you set only <code>accent</code>, the other two come from the player's pick. If you set <code>accentMuted</code> or <code>accentDim</code> without <code>accent</code>, no Theme entry is offered and they never show.</li>
+        <li><strong>Highlight</strong> (<code>focusRing</code>). Each theme keeps its own highlight pick. When your theme sets <code>focusRing</code>, the Highlight color row offers <strong>Theme</strong> first, and until the player picks something else for your theme, your highlight shows. <strong>Same as accent</strong> follows whichever accent is showing, yours included.</li>
+        <li>Your accent family and highlight are used while Home is drawn from your theme. If Home can't be drawn from it (its layout has an error), the player's own colors show.</li>
+      </ul>
+      <p>Because the accent may be the player's, keep <code>textOnAccent</code> readable on any bright accent, and don't make <code>accent</code> the only way something is told apart.</p>
+
+      <h3 id="background-choice">The background family and the Background choice</h3>
+      <p>The <strong>Background</strong> row offers Scarlett's own dark greys (<strong>Scarlett dark</strong>) and a few dark tints. Each choice replaces the whole background family: <code>background</code>, <code>backgroundPlain</code>, <code>artWash</code>, <code>surfaceSunken</code>, <code>surface</code>, <code>surfaceRaised</code>, <code>surfaceFocused</code>, <code>artPlaceholder</code>, <code>divider</code> and <code>border</code>. Every other token of your theme stays.</p>
+      <p>Each theme keeps its own Background pick. While your theme is in use, the row offers a <strong>Theme</strong> entry first, and until the player picks another background for your theme, <strong>Theme</strong> is the pick: your values for the family, and Scarlett Default's for any you leave out. So design the whole family together; a theme that sets only <code>background</code> still shows Scarlett Default's grey panels on top of it.</p>
+      <p>A player's background pick can put Scarlett's greys or a tint under your text colors. The contrast check only looks at your own values, so test your text colors on Scarlett dark too if you change them a lot.</p>
+
+      <h2 id="type">Type</h2>
+      <p>Font sizes in pixels. The descriptions say where Scarlett Default uses each size; a layout can use any of them.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>Used for</th></tr></thead>
+        <tbody>
+          <tr><td><code>caption</code></td><td>11</td><td>The smallest labels.</td></tr>
+          <tr><td><code>label</code></td><td>12</td><td>Labels.</td></tr>
+          <tr><td><code>bodySmall</code></td><td>13</td><td>Small body text.</td></tr>
+          <tr><td><code>body</code></td><td>14</td><td>Body text. Also the size of a layout's <code>text</code> node that doesn't give one.</td></tr>
+          <tr><td><code>bodyLarge</code></td><td>15</td><td>Large body text.</td></tr>
+          <tr><td><code>subtitle</code></td><td>16</td><td>Subtitles.</td></tr>
+          <tr><td><code>titleSmall</code></td><td>18</td><td>Small titles.</td></tr>
+          <tr><td><code>title</code></td><td>22</td><td>Titles.</td></tr>
+          <tr><td><code>titleLarge</code></td><td>24</td><td>Large titles.</td></tr>
+          <tr><td><code>headline</code></td><td>30</td><td>Headlines.</td></tr>
+          <tr><td><code>display</code></td><td>34</td><td>Display text, such as the Store's feature card.</td></tr>
+          <tr><td><code>spotlight</code></td><td>40</td><td>A game title that leads a screen but isn't Home's hero: the compact hero, the in-game menu.</td></tr>
+          <tr><td><code>hero</code></td><td>48</td><td>Home's hero title, the Xbox sign-in code, the resume title.</td></tr>
+          <tr><td><code>heroLarge</code></td><td>56</td><td>The game page's title.</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note soon"><strong>Not in 0.2.6</strong><p>A theme can't change the font itself, only sizes.</p></div>
+
+      <h2 id="radii">Radii</h2>
+      <p>Corner radii in pixels. <code>0</code> gives square corners.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>Used for</th></tr></thead>
+        <tbody>
+          <tr><td><code>radiusSmall</code></td><td>6</td><td>Badges, key caps, small thumbnails.</td></tr>
+          <tr><td><code>radiusMedium</code></td><td>8</td><td>Game tiles, list rows, Home's buttons; a <code>button</code> node's ring and a list's gliding ring. The performance overlay's corners.</td></tr>
+          <tr><td><code>radiusLarge</code></td><td>10</td><td>The game page's buttons, cards, Settings.</td></tr>
+          <tr><td><code>radiusXL</code></td><td>12</td><td>Prompt cards, the in-game menu's cards.</td></tr>
+          <tr><td><code>radiusXXL</code></td><td>16</td><td>The welcome tour, the in-game menu's panels, notifications.</td></tr>
+          <tr><td><code>focusRingRadius</code></td><td>not set: <code>radiusMedium</code> + <code>ringGap</code> (11)</td><td>The focus ring around a tile. Until a theme sets it, it follows those two tokens, so a theme that changes <code>radiusMedium</code> keeps the ring's curve matched to the tile.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="durations">Durations</h2>
+      <p>Animation lengths in milliseconds, before <code>motionScale</code> (below) is applied.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>Used for</th></tr></thead>
+        <tbody>
+          <tr><td><code>durationQuick</code></td><td>90</td><td>A slider's thumb.</td></tr>
+          <tr><td><code>durationFast</code></td><td>150</td><td>The in-game menu's controls and fades, list highlights, card scale.</td></tr>
+          <tr><td><code>durationNormal</code></td><td>220</td><td>Tab fades, panels, the sidebar's slide, menu fades; the fade when a theme is applied.</td></tr>
+          <tr><td><code>durationSlow</code></td><td>350</td><td>The ambient backdrop, the achievement pop-up, the hero art's crossfade.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="measures">Measures</h2>
+      <p>Plain numbers. Most are pixels; the exceptions are said in the table. Names with a dot (<code>homeRow.tileGap</code>) are single token names: write them in full, in quotes, inside <code>measures</code>.</p>
+
+      <h3 id="measures-focus-motion">Focus ring, text, motion and effects</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>What it changes</th></tr></thead>
+        <tbody>
+          <tr><td><code>focusRingWidth</code></td><td>2</td><td>The ring's width on rows and buttons.</td></tr>
+          <tr><td><code>focusRingWidthLarge</code></td><td>3</td><td>The ring's width on tiles, the game page and the cartridge ring.</td></tr>
+          <tr><td><code>ringGap</code></td><td>3</td><td>The gap between an element and the ring around it.</td></tr>
+          <tr><td><code>overlineSpacing</code></td><td>80</td><td>Letter spacing of the small uppercase section labels, in thousandths of the font size. Rounded to a whole number.</td></tr>
+          <tr><td><code>motionScale</code></td><td>1</td><td>A factor, not pixels: multiplies every duration and divides every speed. <code>2</code> makes all motion half as fast; <code>0</code> turns motion off (every animation becomes instant).</td></tr>
+          <tr><td><code>tileSpeed</code></td><td>13</td><td>How fast a tile in Home's row grows, per second. Higher is faster.</td></tr>
+          <tr><td><code>ringSpeed</code></td><td>18</td><td>How fast the ring glides on Home and in grids, per second. Higher is faster.</td></tr>
+          <tr><td><code>scrollSpeed</code></td><td>11</td><td>How fast Home's row scrolls, per second. Higher is faster.</td></tr>
+          <tr><td><code>menuBlur</code></td><td>3</td><td>The blur behind the in-game menu. Rounded to a whole number.</td></tr>
+          <tr><td><code>menuBlurRecorded</code></td><td>1</td><td>The same blur on a recorded frame. Rounded to a whole number.</td></tr>
+          <tr><td><code>heroFrost</code></td><td>0.5</td><td>A factor: the frost on Home's hero art.</td></tr>
+          <tr><td><code>cardGlowResting</code></td><td>0.5</td><td>A factor: a card's glow while it isn't focused.</td></tr>
+          <tr><td><code>cardGlowFocused</code></td><td>1</td><td>A factor: a card's glow while focused.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Scarlett has no reduced-motion setting of its own in 0.2.6; <code>motionScale</code> is the one control over all motion.</p>
+
+      <h3 id="measures-home">Home's row</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>What it changes</th></tr></thead>
+        <tbody>
+          <tr><td><code>homeRow.focusHeight</code></td><td>210</td><td>The focused tile's height.</td></tr>
+          <tr><td><code>homeRow.wideTileHeight</code></td><td>126</td><td>A wide tile's height.</td></tr>
+          <tr><td><code>homeRow.tileSquare</code></td><td>150</td><td>A square tile's size.</td></tr>
+          <tr><td><code>homeRow.portraitTileHeight</code></td><td>180</td><td>A portrait tile's height.</td></tr>
+          <tr><td><code>homeRow.tileGap</code></td><td>14</td><td>The gap between tiles.</td></tr>
+          <tr><td><code>homeRow.rowLeft</code></td><td>64</td><td>Where the row starts from the left.</td></tr>
+          <tr><td><code>homeRow.ringPad</code></td><td>6</td><td>Room for the ring around a tile.</td></tr>
+          <tr><td><code>homeRow.cartridgeLift</code></td><td>2</td><td>How far a cartridge tile lifts.</td></tr>
+          <tr><td><code>homeRow.groupGap</code></td><td>44</td><td>The gap between Quick Resume's group and the rest.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="measures-shelves-grid">Store and Game Pass shelves, the Library's grid</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>What it changes</th></tr></thead>
+        <tbody>
+          <tr><td><code>shelf.tileWidth</code>, <code>shelf.tileHeight</code></td><td>230, 129</td><td>A wide tile's size on the Store's and Game Pass's shelves.</td></tr>
+          <tr><td><code>shelf.coverWidth</code>, <code>shelf.coverHeight</code></td><td>158, 237</td><td>A cover tile's size on the shelves.</td></tr>
+          <tr><td><code>shelf.tileGap</code></td><td>7</td><td>The gap between tiles on a shelf.</td></tr>
+          <tr><td><code>shelf.bleed</code></td><td>32</td><td>How far the shelves run past their edges.</td></tr>
+          <tr><td><code>shelf.glowTop</code>, <code>shelf.glowBottom</code></td><td>14, 40</td><td>Room for the glow above and below a shelf.</td></tr>
+          <tr><td><code>coverGrid.cardInsets</code></td><td>12</td><td>The Library's grid: the room inside a card.</td></tr>
+          <tr><td><code>coverGrid.sideBleed</code>, <code>coverGrid.topBleed</code></td><td>28, 12</td><td>The Library's grid: how far it runs past its sides and top.</td></tr>
+          <tr><td><code>coverGrid.tileMinWidth</code></td><td>150</td><td>The Library's grid: the narrowest a cell gets.</td></tr>
+          <tr><td><code>coverGrid.iconSize</code></td><td>96</td><td>The Library's grid: an icon tile's icon (Apps).</td></tr>
+          <tr><td><code>coverGrid.iconTileHeight</code></td><td>160</td><td>The Library's grid: an icon tile's cell.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="measures-panels-settings">Side panels, Settings and the Library's rail</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>What it changes</th></tr></thead>
+        <tbody>
+          <tr><td><code>list.rowHeight</code></td><td>52</td><td>A side panel's row.</td></tr>
+          <tr><td><code>list.headerHeight</code></td><td>44</td><td>A side panel's section header.</td></tr>
+          <tr><td><code>list.indentWidth</code></td><td>30</td><td>A side panel's indented row.</td></tr>
+          <tr><td><code>settings.railPlainRow</code></td><td>52</td><td>Settings' rail: a row without a summary.</td></tr>
+          <tr><td><code>settings.railSummaryRow</code></td><td>50</td><td>Settings' rail: a row with a summary.</td></tr>
+          <tr><td><code>settings.railMinRow</code>, <code>settings.railMaxRow</code></td><td>36, 54</td><td>Settings' rail: the least and most a row is fitted to.</td></tr>
+          <tr><td><code>settings.hubCompactRow</code></td><td>150</td><td>Settings' hub: a compact row of tiles.</td></tr>
+          <tr><td><code>libraryRail.row</code></td><td>42</td><td>The Library's rail: a row.</td></tr>
+          <tr><td><code>libraryRail.gap</code></td><td>6</td><td>The Library's rail: the gap between rows.</td></tr>
+          <tr><td><code>libraryRail.header</code></td><td>34</td><td>The Library's rail: its header.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="measures-game-menu">In-game menu, Quick access and Command Center</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>What it changes</th></tr></thead>
+        <tbody>
+          <tr><td><code>gameMenu.pad</code></td><td>40</td><td>The in-game menu's padding.</td></tr>
+          <tr><td><code>gameMenu.railWidth</code></td><td>84</td><td>The side rail's width (side rail layout).</td></tr>
+          <tr><td><code>gameMenu.topBarHeight</code></td><td>76</td><td>The top bar's height.</td></tr>
+          <tr><td><code>gameMenu.railTopLine</code></td><td>68</td><td>Where the side rail's first line sits.</td></tr>
+          <tr><td><code>gameMenu.footerHeight</code></td><td>60</td><td>The row of button hints.</td></tr>
+          <tr><td><code>gameMenu.sidebarMinWidth</code>, <code>gameMenu.sidebarMaxWidth</code></td><td>400, 520</td><td>Quick access: the least and most the card is wide.</td></tr>
+          <tr><td><code>gameMenu.sidebarInset</code></td><td>18</td><td>Quick access: the card's padding.</td></tr>
+          <tr><td><code>gameMenu.resumeHeight</code></td><td>64</td><td>The Resume bar's height.</td></tr>
+          <tr><td><code>gameMenu.actionTileHeight</code></td><td>104</td><td>An action tile's height.</td></tr>
+          <tr><td><code>gameMenu.quickTileGap</code></td><td>10</td><td>The gap between quick tiles.</td></tr>
+          <tr><td><code>gameMenu.boardMinColumn</code>, <code>gameMenu.boardMaxColumn</code></td><td>340, 520</td><td>Command Center's board: a column's least and most width.</td></tr>
+          <tr><td><code>gameMenu.boardColumnGap</code>, <code>gameMenu.boardCardGap</code></td><td>20, 16</td><td>Command Center's board: the gaps between columns and between cards.</td></tr>
+          <tr><td><code>gameMenu.cardPadX</code>, <code>gameMenu.cardPadY</code></td><td>16, 14</td><td>A menu card's padding across and down.</td></tr>
+          <tr><td><code>gameMenu.settingsDetailHeight</code></td><td>82</td><td>The in-game menu's settings tabs: a detail line's height.</td></tr>
+          <tr><td><code>gameMenu.settingsTopPad</code></td><td>8</td><td>The in-game menu's settings tabs: the room above them.</td></tr>
+          <tr><td><code>gameMenu.quickAppIconSize</code></td><td>52</td><td>Quick access: an app's icon.</td></tr>
+          <tr><td><code>gameMenu.quickAppTileWidth</code></td><td>76</td><td>Quick access: an Apps row tile's width.</td></tr>
+          <tr><td><code>gameMenu.quickPowerTileHeight</code></td><td>140</td><td>Command Center: the Wide Power tile's height.</td></tr>
+          <tr><td><code>gameMenu.quickSliderKnobSize</code></td><td>14</td><td>Command Center: a Wide slider's thumb.</td></tr>
+          <tr><td><code>gameMenu.quickSliderBarHeight</code></td><td>6</td><td>Command Center: a Wide slider's bar.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="measures-other">The frame, pop-ups and the key picker</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Token</th><th>Scarlett Default</th><th>What it changes</th></tr></thead>
+        <tbody>
+          <tr><td><code>shell.contentTop</code>, <code>shell.contentBottom</code></td><td>76, 52</td><td>The room the header and the button hints take above and below the Library, Game Pass, the Store and Friends. Set these when your <code>shell</code> layout moves the header or the hints. Home places itself.</td></tr>
+          <tr><td><code>shell.bladeWidth</code></td><td>64</td><td>With a tab strip drawn as blades: each blade's width.</td></tr>
+          <tr><td><code>shell.bladeCurve</code></td><td>14</td><td>With a tab strip drawn as blades: how far a blade's edge facing the open tab bows toward it at mid-height.</td></tr>
+          <tr><td><code>achievementPopup.edge</code>, <code>achievementPopup.side</code></td><td>28, 24</td><td>The achievement pop-up's distance from the screen's edges.</td></tr>
+          <tr><td><code>keyPicker.keySize</code>, <code>keyPicker.gap</code></td><td>58, 6</td><td>The key picker: a key's size and the gap between keys.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="unset-and-computed">Tokens Scarlett Default leaves unset, and computed ones</h2>
+      <ul>
+        <li><code>accent</code>, <code>accentMuted</code>, <code>accentDim</code> and <code>focusRing</code> are the player's picks unless your theme sets them, and then only as described in <a href="#accent-and-highlight">The accent, the highlight and the player's picks</a>.</li>
+        <li><code>focusRingRadius</code> is worked out as <code>radiusMedium</code> + <code>ringGap</code> until a theme sets it.</li>
+        <li><code>backgroundPlain</code> and <code>artWash</code> take your <code>background</code> when your theme sets <code>background</code> but not them. This keeps every tab on your color: the Library and Friends sit on <code>backgroundPlain</code>, Game Pass and the Store on <code>artWash</code>. Set them yourself to make them differ.</li>
+      </ul>
+
+      <h2 id="contrast">The contrast check</h2>
+      <p>Settings, the Themes page and every row in them are drawn with a few tokens, so a theme that makes them unreadable could hide the way back to another theme. Scarlett therefore checks the contrast of these pairs, using your colors with your base's for any you don't set:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Text color</th><th>On</th><th>At least</th></tr></thead>
+        <tbody>
+          <tr><td><code>text</code></td><td><code>background</code>, <code>surface</code>, <code>surfaceRaised</code></td><td>4.5:1</td></tr>
+          <tr><td><code>textSecondary</code></td><td><code>background</code>, <code>surface</code>, <code>surfaceRaised</code></td><td>3:1</td></tr>
+          <tr><td><code>focusRing</code></td><td><code>background</code></td><td>3:1</td></tr>
+        </tbody>
+      </table></div>
+      <p>The ratio is the WCAG 2 contrast ratio. A color that isn't fully opaque is first laid over the color behind it (a see-through background over black). When your theme doesn't set <code>focusRing</code>, white is used for the check. A pair below its minimum is an <strong>error</strong>, so the theme can't be installed:</p>
+      <p><em>""text" on "surface" has a contrast of 3.1:1, and it needs at least 4.5:1 so Settings and the way back from a theme stay readable. Make one lighter or the other darker."</em></p>
+      <p>Advice:</p>
+      <ul>
+        <li>Check your pairs with any WCAG contrast checker while you pick colors; the ratios match Scarlett's.</li>
+        <li>Keep <code>text</code> near white or near black, and aim well above the minimum: 7:1 or more reads comfortably on a handheld in daylight.</li>
+        <li>The check covers only these seven pairs. Look at the rest yourself: <code>textTertiary</code> and <code>textDim</code> on <code>surface</code> and <code>surfaceRaised</code>, <code>textOnAccent</code> on <code>accent</code>, <code>textOnLight</code> on <code>selection</code> and <code>buttonPrimary</code>, <code>dangerText</code> on <code>surface</code>.</li>
+        <li>A light theme is possible, but every text token and the overlays (<code>overlayLight</code>, <code>shade</code>) then need to change together.</li>
+      </ul>
+
+      <h2 id="in-layouts">Naming a token in a layout</h2>
+      <p>A layout or template property that takes a color, a font size, a radius, a duration or a number also takes a token of that kind by name:</p>
+      <pre><code class="lang-json">{ "type": "text", "text": "Recently played", "size": "title", "color": "textStrong" }</code></pre>
+      <p>Sizes and gaps in a layout (margins, widths, spacing, grid rows and columns) take a measure token by name, such as <code>"homeRow.tileGap"</code>. A token of the wrong kind for the property is an error that says which kind it is. A <code>text</code> node with no <code>size</code> or <code>color</code> uses <code>body</code> and <code>text</code>, so plain text follows your theme. Something drawn with <code>accent</code>, <code>accentMuted</code>, <code>accentDim</code> or <code>focusRing</code> changes with them while Scarlett runs. Details are on <a href="layouts.html">Layouts</a> and <a href="nodes.html">Node reference</a>.</p>
+
+      <h2 id="not-themed">What a theme doesn't change</h2>
+      <p>Some colors stay Scarlett's whatever the theme, because they carry meaning of their own:</p>
+      <ul>
+        <li>The store colors on the game page (Steam, Xbox, GOG, Epic), so a store is always recognizable.</li>
+        <li>The colors of the performance overlay's graphs, one per measurement.</li>
+        <li>The colored initials of friends without a picture.</li>
+        <li>The sleep and download screen's dim greys (its accents are your <code>accentMuted</code> and <code>accentDim</code> when they show).</li>
+        <li>The line drawings of controllers and devices.</li>
+      </ul>
+
+      <h3 id="hud-and-widget">The HUD and the Command Center widget</h3>
+      <p>Neither takes layouts. Each takes a few tokens:</p>
+      <ul>
+        <li><strong>The performance overlay</strong> (the HUD over a game) draws with <code>accent</code> (the frame rate and battery), <code>text</code>, <code>shade</code> (the pill behind the numbers), <code>overlayLight</code> (dim labels), <code>callout</code> (power) and <code>radiusMedium</code> (its corners). It picks them up at start and whenever the accent, the highlight or the background family changes. If it still shows the old values after a theme is applied, restart Scarlett.</li>
+        <li><strong>The Command Center widget</strong> in Game Bar runs on its own and is sent <code>background</code>, <code>surface</code>, <code>surfaceRaised</code>, <code>surfaceFocused</code>, <code>divider</code>, <code>text</code>, <code>textSecondary</code>, <code>textDim</code>, <code>accent</code>, <code>accentMuted</code>, <code>accentDim</code>, <code>focusRing</code> and the five corner radii <code>radiusSmall</code> to <code>radiusXXL</code> (up to 100 pixels). The accent family, the highlight and the background family go only where the player's pick is <strong>Theme</strong>; otherwise the widget shows the player's choice. Its own background stays the Game Bar color; your <code>gameBarChrome</code> isn't sent.</li>
+      </ul>
+
+      <h2 id="example">A complete example: Deep Sea</h2>
+      <p>This theme recolors every screen in deep blue with a sea-green accent, softens the corners and slows the longer animations a little. It changes no layout. The files are in Scarlett's repository at <a href="https://github.com/Eltarras/scarlett/tree/main/docs/make/examples/themes/example.tokens"><code>docs/make/examples/themes/example.tokens/</code></a>.</p>
+      <figure class="code"><figcaption>manifest.json</figcaption><pre><code class="lang-json">{
+  "$schema": "https://eltarras.github.io/scarlett/theme-schema/manifest.schema.json",
+  "schemaVersion": 1,
+  "kind": "theme",
+  "apiVersion": 1,
+  "id": "example.tokens",
+  "name": "Deep Sea",
+  "version": "1.0.0",
+  "theme": "theme.json",
+  "author": "Scarlett guide",
+  "description": "Scarlett in deep blue with a sea-green accent, softer corners and a little slower motion. Tokens only: every screen keeps Scarlett Default's layout."
+}</code></pre></figure>
+      <figure class="code"><figcaption>theme.json</figcaption><pre><code class="lang-json">{
+  "$schema": "https://eltarras.github.io/scarlett/theme-schema/theme.schema.json",
+  "apiVersion": 1,
+  "colors": {
+    "background": "#0B1320",
+    "backgroundPlain": "#142033",
+    "artWash": "#101A2A",
+    "surfaceSunken": "#0F1828",
+    "surface": "#16233A",
+    "surfaceRaised": "#1F2F4A",
+    "surfaceFocused": "#2B3F5F",
+    "artPlaceholder": "#22324D",
+    "divider": "#2A3A55",
+    "border": "#3E5373",
+    "text": "#F4F7FB",
+    "textStrong": "#E3EAF3",
+    "textBody": "#D5DEEA",
+    "textSecondary": "#B4C2D6",
+    "textTertiary": "#97A8C0",
+    "textDim": "#8596AE",
+    "accent": "#4FD1C5",
+    "accentMuted": "#3FB0A6",
+    "accentDim": "#2B7F78",
+    "textOnAccent": "#04201D",
+    "focusRing": "#7FE7DC",
+    "focusFill": "#264FD1C5",
+    "selection": "#E6F4F2",
+    "buttonPrimary": "#EAF6F4",
+    "callout": "#FFC857"
+  },
+  "radii": {
+    "radiusSmall": 8,
+    "radiusMedium": 12,
+    "radiusLarge": 14,
+    "radiusXL": 16,
+    "radiusXXL": 20
+  },
+  "durations": {
+    "durationNormal": 260,
+    "durationSlow": 420
+  }
+}</code></pre></figure>
+      <p>It sets all ten tokens of the background family, so the panels match the background, and all three accent tokens. Its contrast, worked out as Scarlett does:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Pair</th><th>Colors</th><th>Contrast</th><th>Needed</th></tr></thead>
+        <tbody>
+          <tr><td><code>text</code> on <code>background</code></td><td><span class="swatch" style="background:#f4f7fb"></span><code>#F4F7FB</code> on <span class="swatch" style="background:#0b1320"></span><code>#0B1320</code></td><td>17.32:1</td><td>4.5:1</td></tr>
+          <tr><td><code>text</code> on <code>surface</code></td><td><span class="swatch" style="background:#f4f7fb"></span><code>#F4F7FB</code> on <span class="swatch" style="background:#16233a"></span><code>#16233A</code></td><td>14.63:1</td><td>4.5:1</td></tr>
+          <tr><td><code>text</code> on <code>surfaceRaised</code></td><td><span class="swatch" style="background:#f4f7fb"></span><code>#F4F7FB</code> on <span class="swatch" style="background:#1f2f4a"></span><code>#1F2F4A</code></td><td>12.49:1</td><td>4.5:1</td></tr>
+          <tr><td><code>textSecondary</code> on <code>background</code></td><td><span class="swatch" style="background:#b4c2d6"></span><code>#B4C2D6</code> on <span class="swatch" style="background:#0b1320"></span><code>#0B1320</code></td><td>10.30:1</td><td>3:1</td></tr>
+          <tr><td><code>textSecondary</code> on <code>surface</code></td><td><span class="swatch" style="background:#b4c2d6"></span><code>#B4C2D6</code> on <span class="swatch" style="background:#16233a"></span><code>#16233A</code></td><td>8.70:1</td><td>3:1</td></tr>
+          <tr><td><code>textSecondary</code> on <code>surfaceRaised</code></td><td><span class="swatch" style="background:#b4c2d6"></span><code>#B4C2D6</code> on <span class="swatch" style="background:#1f2f4a"></span><code>#1F2F4A</code></td><td>7.43:1</td><td>3:1</td></tr>
+          <tr><td><code>focusRing</code> on <code>background</code></td><td><span class="swatch" style="background:#7fe7dc"></span><code>#7FE7DC</code> on <span class="swatch" style="background:#0b1320"></span><code>#0B1320</code></td><td>12.73:1</td><td>3:1</td></tr>
+        </tbody>
+      </table></div>
+      <p>Two pairs the check doesn't cover were tested too: <code>textOnAccent</code> on <code>accent</code> is 9.15:1, and <code>textDim</code> on <code>surfaceRaised</code> is 4.45:1.</p>
+      <p>Remember that the sea-green accent shows only for a player whose <strong>Accent color</strong> is <strong>Theme</strong>; the highlight and the background show until the player picks others for this theme. To share a theme built from this one, give it your own ID first (see <a href="package.html#ids">Choosing an ID</a>).</p>
+
+    </article>
+    <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>
