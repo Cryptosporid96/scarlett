@@ -63,15 +63,22 @@ namespace Scarlett.Services.Power
     /// </para>
     /// <para>
     /// Can't reach: a raise that gains nothing against the ten-second mean at the limit it left (less than half what a
-    /// gain needs, in one scene: the reading and short mean that set it off agree with that mean) makes that limit a
-    /// plateau, enough for now. The plateau keeps the best mean seen and the lowest limit that gave it. While the best
+    /// gain needs, in one scene: the reading and short mean that set it off agree with that mean) is one verdict, and
+    /// one noisy verdict is not enough. A second, from a raise or a retry within PlateauConfirmSeconds, whose mean
+    /// agrees with the first (within half what a gain needs), makes the lower of the two limits a plateau, enough for
+    /// now. Reaching the ceiling still short of the target on the ten-second mean is itself a failed climb: the plateau
+    /// forms on that one verdict, at that mean and the lowest limit whose mean over the last two minutes came within
+    /// the scene's spread of it. The plateau keeps the best mean seen and the lowest limit that gave it. While the best
     /// mean is short of the target the rule works to it, not to the target (to what an awake mark gives, when that is
-    /// less): trials go down by watts while the ten-second mean stays within its spread of it, and from the plateau's
-    /// limit or above a new raise comes only for a ten-second mean clearly under the best one (by twice the scene's
-    /// spread, at most the far share), never for one swing or a far reading. Swings that drop a mark leave the plateau.
-    /// It goes with a change of scene (the GPU load off a mark's, a far reading under the best mean, both means far
-    /// over it), with a raise that gains clearly more than the best mean, and with a new target. What the game gives
-    /// there is reported in Reachable.
+    /// less): the next trial in the band goes straight to the plateau's limit (at most MaxStep watts), trials then go
+    /// down by watts while the ten-second mean stays within its spread of it, and from the plateau's limit or above a
+    /// new raise comes only for a ten-second mean clearly under the best one (by twice the scene's spread, at most the
+    /// far share), never for one swing or a far reading. Swings that drop a mark leave the plateau. A ten-second mean
+    /// in the target's band at the plateau's limit or above ends it at once: the target was within reach there. The
+    /// plateau it ends stays a candidate, so one more failed raise or retry not clearly over its mean brings it back.
+    /// It also goes with a change of scene (the GPU load off a mark's, a far reading under the best mean, both means
+    /// far over it), with a raise that gains clearly more than the best mean, and with a new target. What the game
+    /// gives there is reported in Reachable.
     /// </para>
     /// No Windows calls and no clock.
     /// </summary>
@@ -150,6 +157,17 @@ namespace Scarlett.Services.Power
         internal const double PlateauGainShare = 0.5;
         /// <summary>From the plateau's limit up, a raise needs the ten-second mean under its best mean by PlateauDropSigmas × the scene's spread (at most the far share).</summary>
         internal const double PlateauDropSigmas = 2;
+        /// <summary>
+        /// Two failed verdicts agree when the means they were judged against are within PlateauAgreeGains × what a gain
+        /// needs, and the second comes within PlateauConfirmSeconds of the first.
+        /// </summary>
+        internal const double PlateauAgreeGains = 0.5, PlateauConfirmSeconds = 120;
+        /// <summary>
+        /// The mean of every reading at a limit counts for the ceiling's plateau once it has MeanReadings readings; one
+        /// not added to for MeansSeconds starts over.
+        /// </summary>
+        internal const double MeansSeconds = 120;
+        internal const int MeanReadings = 10;
         /// <summary>A retry past a mark is this many watts.</summary>
         internal const int ProbeStep = 2;
         /// <summary>The first retry past a mark that holds a raise back waits this long; each that gains nothing doubles it, to MaxWaitSeconds.</summary>
@@ -278,6 +296,12 @@ namespace Scarlett.Services.Power
 
         private readonly record struct Slope(int Lo, int Hi, double Value, double At);
 
+        /// <summary>
+        /// A failed verdict waiting for a second one: the limit, the mean it was judged against, when. Kept: a plateau a
+        /// reach ended, which any failed verdict not clearly over its mean brings back.
+        /// </summary>
+        private readonly record struct Candidate(int Limit, double Rate, double At, bool Kept);
+
         private int? _last;
         private int _target;
         private Move? _pending;
@@ -295,6 +319,9 @@ namespace Scarlett.Services.Power
         /// <summary>The plateau: the lowest limit that gave the best mean seen out of reach, and that mean (NaN: none).</summary>
         private int _plateauLimit;
         private double _plateauRate;
+        private Candidate? _candidate;
+        /// <summary>Every reading at each settled limit lately: their sum and count, and when the last came.</summary>
+        private readonly Dictionary<int, (double Sum, int Count, double At)> _means = new();
         private int _widen;
         private bool _atCeiling, _chain, _gpuDoubt;
         private double _est;
@@ -321,6 +348,7 @@ namespace Scarlett.Services.Power
             _spreadSq = 0; _spreadN = 0; _sceneSq = 0; _sceneN = 0;
             _readAt = double.NaN; _lastMean = double.NaN; _lastFps = double.NaN;
             _plateauLimit = 0; _plateauRate = double.NaN;
+            _candidate = null; _means.Clear();
             _atCeiling = false; _chain = false; _gpuDoubt = false;
             _est = 0;
             _carryLimit = 0; _carryRate = double.NaN;
@@ -386,6 +414,9 @@ namespace Scarlett.Services.Power
                 return null;
             }
         }
+
+        /// <summary>The plateau's limit while a plateau holds the rule under the target's band; null otherwise.</summary>
+        internal int? PlateauAt => _target > 0 && PlateauOn(_target, Band(_target)) ? _plateauLimit : null;
 
         // ---- the band and the spreads ----
 
@@ -547,6 +578,7 @@ namespace Scarlett.Services.Power
             Spread(now, limit, fps);
             ForgetSlopes(now);
             _window.Add((now, fps));
+            Gather(now, limit, fps);
             while (_window.Count > 0 && _window[0].T < now - WindowSeconds) _window.RemoveAt(0);
             SceneSpread(now, fps);
             _chain = false;
@@ -582,6 +614,7 @@ namespace Scarlett.Services.Power
             _inBandSince = double.NaN; _raisedAt = double.NegativeInfinity;
             _shortSince = double.NaN; _lastMean = double.NaN; _lastFps = double.NaN;
             DropPlateau();
+            _candidate = null; _means.Clear();
             _window.Clear();
         }
 
@@ -627,6 +660,17 @@ namespace Scarlett.Services.Power
             if (_mark != null) Conditions(now, limit, t, b, x, gpu, dt);
             // Both means far over the plateau's best one: another scene (a loading screen ended), and the plateau goes.
             if (HasPlateau && longFull && Math.Min(x, xl) > _plateauRate * (1 + PlateauUpFars * fs)) DropPlateau();
+            // The ten-second mean in the target's band at the plateau's limit or above: the target was within reach, and
+            // the plateau goes at once. It stays a candidate: one more failed verdict not clearly over its mean brings it
+            // back.
+            if (HasPlateau && limit >= _plateauLimit && longFull && xl >= t - b)
+            {
+                _candidate = new Candidate(_plateauLimit, _plateauRate, now, true);
+                DropPlateau();
+            }
+            // At the ceiling and still short on the ten-second mean: the climb failed, and that is the plateau at once.
+            if (limit >= ceiling && longFull && now - _changedAt >= LongSeconds && xl < t - b && !HasPlateau)
+                CeilingPlateau(now, limit, xl);
             if (x >= t - b) _dropped = null;
 
             double work = Working(t, b, x);
@@ -933,7 +977,11 @@ namespace Scarlett.Services.Power
         {
             _slopes.Clear();
             _changedAt = _now;
-            if (scene) DropPlateau();
+            if (scene)
+            {
+                DropPlateau();
+                _candidate = null; _means.Clear();
+            }
         }
 
         /// <summary>The GPU load is beyond GpuOffPoints of the loads seen at the mark (both known).</summary>
@@ -970,6 +1018,58 @@ namespace Scarlett.Services.Power
             {
                 _plateauLimit = limit; _plateauRate = rate;
             }
+        }
+
+        /// <summary>A raise or retry that gained nothing against the steady mean it left, and did not clearly lose either.</summary>
+        private bool FlatVerdict(Move m, double after) =>
+            m.Steady && after >= m.Before - Beyond(m.Before) && after - m.Before < PlateauGainShare * GainNeed(m.Before);
+
+        /// <summary>
+        /// A failed verdict. With a plateau, a raise's adds to it. Without, it makes one only if it agrees with the
+        /// candidate (or is not clearly over a kept one); a raise's that does not becomes the candidate.
+        /// </summary>
+        private void Failed(Move m, double now)
+        {
+            if (HasPlateau)
+            {
+                if (m.Kind == Kind.Raise) Plateau(m.From, m.Before);
+                return;
+            }
+            if (_candidate is Candidate c && (c.Kept
+                ? m.Before <= c.Rate + GainNeed(c.Rate)
+                : now - c.At <= PlateauConfirmSeconds && Math.Abs(m.Before - c.Rate) <= PlateauAgreeGains * GainNeed(c.Rate)))
+            {
+                _candidate = null;
+                // A plateau a reach ended comes back as it was, at the lower of the two limits.
+                if (c.Kept)
+                {
+                    _plateauLimit = Math.Min(m.From, c.Limit); _plateauRate = c.Rate;
+                }
+                else Plateau(Math.Min(m.From, c.Limit), Math.Max(m.Before, c.Rate));
+                return;
+            }
+            if (m.Kind == Kind.Raise) _candidate = new Candidate(m.From, m.Before, now, false);
+        }
+
+        /// <summary>
+        /// The ceiling's ten-second mean xl is short of the target: the plateau is that mean, at the lowest limit whose
+        /// mean over the last MeansSeconds (MeanReadings readings at least) came within the scene's spread of it.
+        /// </summary>
+        private void CeilingPlateau(double now, int limit, double xl)
+        {
+            double least = xl - Beyond(xl);
+            int low = limit;
+            foreach (var (l, m) in _means)
+                if (now - m.At <= MeansSeconds && m.Count >= MeanReadings && m.Sum / m.Count >= least && l < low) low = l;
+            _plateauLimit = low; _plateauRate = xl; _candidate = null;
+        }
+
+        /// <summary>Every reading at a settled limit (out of a change's long window) goes into that limit's mean.</summary>
+        private void Gather(double now, int limit, double fps)
+        {
+            if (now - _changedAt < LongSeconds) return;
+            if (!_means.TryGetValue(limit, out var m) || now - m.At > MeansSeconds) m = (0, 0, now);
+            _means[limit] = (m.Sum + fps, m.Count + 1, now);
         }
 
         /// <summary>Other conditions: the shortfall is a new one. The mark is kept aside to judge the raise that follows.</summary>
@@ -1023,6 +1123,8 @@ namespace Scarlett.Services.Power
             _est = x;
             if (now - _raisedAt < QuietSeconds * Factor) return 0;
             if (!Held(now, t, Band(t))) return 0;
+            // Over the plateau's limit: it gave the best mean, so the trial goes straight to it.
+            if (PlateauOn(t, Band(t)) && limit > _plateauLimit) return Math.Min(limit - _plateauLimit, MaxStep);
             if (gpu is double g && g < GpuBusyPercent && g > 0)
             {
                 double could = x * 100.0 / g;
@@ -1080,7 +1182,9 @@ namespace Scarlett.Services.Power
             int to = Math.Min(limit + ProbeStep, ceiling);
             // A retry that gains is not trusted for long either: trials coming back here in the band mark it again.
             if (_origin == null || !double.IsNaN(_origin.Length)) _origin = new Origin { Limit = limit, Fps = v, Gpu = gpu };
-            _pending = new Move(Kind.Probe, limit, to, BeforeMean(now, v)) { Trig = v };
+            double before = BeforeMean(now, v);
+            bool steady = Math.Abs(v - before) <= Beyond(before) && Math.Abs(_lastFps - before) <= before * FarShare();
+            _pending = new Move(Kind.Probe, limit, to, before) { Trig = v, Steady = steady };
             return to;
         }
 
@@ -1213,6 +1317,7 @@ namespace Scarlett.Services.Power
             Mark? mk = _mark;
             if (m.Kind == Kind.Probe)
             {
+                if (FlatVerdict(m, after)) Failed(m, now);
                 if (mk == null) return;
                 mk.Wait = Math.Min(mk.Wait * 2, WaitCap(mk, t));
                 mk.RetryAt = now + mk.Wait;
@@ -1221,9 +1326,8 @@ namespace Scarlett.Services.Power
                 return;
             }
             double rate = (m.Before + after) / 2.0;
-            // A raise that gained nothing makes a plateau; one that lost clearly is a heavier scene, not a plateau.
-            if (m.Kind == Kind.Raise && m.Steady && after >= m.Before - Beyond(m.Before) && after - m.Before < PlateauGainShare * GainNeed(m.Before))
-                Plateau(m.From, m.Before);
+            // A raise that gained nothing counts toward a plateau; one that lost clearly is a heavier scene, not a plateau.
+            if (m.Kind == Kind.Raise && FlatVerdict(m, after)) Failed(m, now);
             if (mk != null && !mk.Asleep)
             {
                 // A raise under the mark that gave nothing: the mark moves to where it started, with these conditions.

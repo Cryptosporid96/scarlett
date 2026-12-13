@@ -314,6 +314,8 @@ namespace Scarlett.Tests
     {
         internal readonly List<(double T, int Limit)> Changes = new();
         internal readonly List<(double T, double Fps, int Limit, int? Reachable)> Readings = new();
+        /// <summary>For each reading: the limit the call returned, and the plateau's limit after it while one was on.</summary>
+        internal readonly List<(int Next, int? Plateau)> Calls = new();
         /// <summary>Given-back lowerings: a raise right after a lowering, with the rate the lower limit gave.</summary>
         internal readonly List<(double T, double Rate)> Backs = new();
         /// <summary>The noiseless rate of every 0.5 s slot.</summary>
@@ -487,7 +489,7 @@ namespace Scarlett.Tests
                     double? gpu = plant.Gpu(ts, limit, fps, plant.Free(ts, limit), noise);
                     var sample = new DynamicSample(fps, gpu);
                     int next;
-                    int? reachable;
+                    int? reachable, plateau = null;
                     if (before != null)
                     {
                         // The rule before has no frame limit parameter.
@@ -499,8 +501,10 @@ namespace Scarlett.Tests
                         int known = frameLimit?.Invoke(t) ?? (capKnown && plant.Cap && !plant.OwnCap ? callTarget : 0);
                         next = rule.Next(t, chosen, callTarget, sample, floor, ceiling, known);
                         reachable = rule.Reachable;
+                        plateau = rule.PlateauAt;
                     }
                     run.Readings.Add((t, fps, limit, reachable));
+                    run.Calls.Add((next, plateau));
                     if (next != limit)
                     {
                         if (next > limit && lowered) run.Backs.Add((t, plant.Rate(ts, limit)));
