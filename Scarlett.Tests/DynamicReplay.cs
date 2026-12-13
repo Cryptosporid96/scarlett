@@ -283,9 +283,15 @@ namespace Scarlett.Tests
         /// 98.5 ± 1.5. Here a raise gains nothing past 15 W, and any rule judging raises on readings low by selection
         /// would climb.
         /// </summary>
-        internal static double FlatAt(int w, double flat) => w >= 15 ? flat + 0.05 * (w - 15) : Math.Max(1.0, flat - 6.0 * (15 - w));
+        internal static double FlatAt(int w, double flat, int knee = 15) =>
+            w >= knee ? flat + 0.05 * (w - knee) : Math.Max(1.0, flat - 6.0 * (knee - w));
 
-        internal static DynamicReplayPlant FlatPlant(ulong seed, double seconds, double flat = 40)
+        /// <summary>
+        /// The game plant's swing on a curve flat from the knee up. From changeAt on (if given) another scene: flat2 from
+        /// knee2 up, a lighter or a heavier one.
+        /// </summary>
+        internal static DynamicReplayPlant FlatPlant(ulong seed, double seconds, double flat = 40, int knee = 15,
+            double? changeAt = null, double flat2 = 40, int knee2 = 15)
         {
             double[] load = GameLoad(seed, seconds);
             return new DynamicReplayPlant
@@ -293,7 +299,8 @@ namespace Scarlett.Tests
                 Free = (t, w) =>
                 {
                     int i = Math.Clamp((int)Math.Floor(t / 0.5), 0, load.Length - 1);
-                    return FlatAt(w, flat) * load[i];
+                    if (changeAt is double at && t >= at) return FlatAt(w, flat2, knee2) * load[i];
+                    return FlatAt(w, flat, knee) * load[i];
                 },
                 Gpu = (t, w, fps, free, noise) => 98.5 + noise.Between(1.5),
                 Noise = GameNoise,
