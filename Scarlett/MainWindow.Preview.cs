@@ -3,6 +3,7 @@ using Scarlett.Extensions;
 using Scarlett.Layout;
 using Scarlett.Pages;
 using Scarlett.Services;
+using Scarlett.Services.Power;
 using Scarlett.Surfaces;
 using Scarlett.Surfaces.Themes;
 using System;
@@ -148,7 +149,7 @@ namespace Scarlett
             var exit = _trial.Leave()!;
             ThemePreview.End();
             string name = ActiveTheme.NameOf(exit.Draw.ThemeId);
-            RebuildShell(exit.Draw.ThemeId, new ThemeTrial(exit.Draw, exit.Draw, RebuildPurpose.Preview,
+            RebuildShell(exit.Draw.ThemeId, new ThemeTrial(exit.Draw, exit.Draw, RebuildPurpose.WayBack,
                 Land: state => exit.Land ?? state,
                 Done: page => { if (afterElsewhere) page.ShowPreviewToast(L10n.Format("WentBackToTheme0", name), NoticeKind.Info); },
                 FallbackState: () => exit.Land));
@@ -204,8 +205,8 @@ namespace Scarlett
             var (next, why) = CheckTheme(themeId);
             if (next == null) return why;
 
-            ActiveTheme.SetStartAside();
             if (ActiveTheme.Store.Propose(themeId) != StoreResult.Done) return L10n.Get("ThemeNotApplied");
+            ActiveTheme.SetStartAside();
             var before = ActiveTheme.Start;
             _trial.Proposing(themeId, ActiveTheme.NameOf(themeId), before);
             block = RebuildShell(themeId, new ThemeTrial(next, before, RebuildPurpose.KeepPrompt,
@@ -271,7 +272,7 @@ namespace Scarlett
             var result = exit.DropPending ? ActiveTheme.Store.GoBack() : StoreResult.Done;
             string previousName = ActiveTheme.NameOf(exit.Draw.ThemeId);
             DebugLogger.Log($"[Theme] {id} not kept{(timedOut ? " (the countdown ran out)" : "")}: {result}; back to {exit.Draw.ThemeId}");
-            RebuildShell(exit.Draw.ThemeId, new ThemeTrial(exit.Draw, exit.Draw, RebuildPurpose.KeepPrompt,
+            RebuildShell(exit.Draw.ThemeId, new ThemeTrial(exit.Draw, exit.Draw, RebuildPurpose.WayBack,
                 Land: state => exit.Land ?? state,
                 Done: page => { if (exit.SayWentBack) page.ShowPreviewToast(L10n.Format("WentBackToTheme0", previousName), NoticeKind.Info); },
                 FallbackState: () => exit.Land));
@@ -313,14 +314,32 @@ namespace Scarlett
             _themeClock.Start();
         }
 
+        private int _frontPid = -1;
+        private bool _frontIsGame;
+
+        /// <summary>Who the player has in front (ThemeTrialFlow.Front); a process is looked up only when it changes.</summary>
+        private TrialFront WhoIsInFront() => ThemeTrialFlow.Front(GameSession.ForegroundProcessId, Environment.ProcessId, pid =>
+        {
+            if (pid != _frontPid)
+            {
+                _frontPid = pid;
+                _frontIsGame = PowerService.GameForForegroundProcess(pid) != null;
+            }
+            return _frontIsGame;
+        });
+
+        /// <summary>
+        /// Scarlett is what the player has in front: any of its own windows, Quick access over Home included (over a game,
+        /// the game under it counts). What a theme preview holds only while Scarlett is in front reads this.
+        /// </summary>
+        private static bool ScarlettInFront => GameSession.ForegroundProcessId == Environment.ProcessId;
+
         /// <summary>A few times a second while a trial is on: what the flow asks for (ThemeTrialFlow.Look).</summary>
         private void LookAtThemeClock()
         {
             bool input = UserActivity.InputSince(_themeClockLooked);
             _themeClockLooked = Stopwatch.GetTimestamp();
-            int pid = GameSession.ForegroundProcessId;
-            bool elsewhere = !_launcherInFront && pid != 0 && pid != Environment.ProcessId;
-            switch (_trial.Look(Environment.TickCount64, input, Services.Sleep.SleepCoordinator.Active, _launcherInFront, elsewhere))
+            switch (_trial.Look(Environment.TickCount64, input, Services.Sleep.SleepCoordinator.Active, WhoIsInFront()))
             {
                 case TrialTick.ShowSeconds: ShellPageControl.ShowKeepSeconds(_trial.SecondsLeft); break;
                 case TrialTick.GoBack: GoBackFromKeep(timedOut: true); break;

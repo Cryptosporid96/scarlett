@@ -26,7 +26,8 @@ namespace Scarlett.Pages
             SignInOpen: _signIn.Busy,
             MenuOverGame: GameMenuOverGame || QuickMenuOpen,
             Asleep: Services.Sleep.SleepCoordinator.Active,
-            Rebuilding: false);
+            Rebuilding: false,
+            Updating: _installingUpdate);
 
         /// <summary>The sentence a toast says for a rebuild that can't happen now.</summary>
         internal static string BlockText(ShellRebuildBlock block) => block switch
@@ -35,6 +36,7 @@ namespace Scarlett.Pages
             ShellRebuildBlock.MenuOverGame => L10n.Get("ThemeApplyCloseMenu"),
             ShellRebuildBlock.ControlSwitch => L10n.Get("ThemeApplyWaitSwitch"),
             ShellRebuildBlock.SignIn => L10n.Get("ThemeApplyWaitSignIn"),
+            ShellRebuildBlock.Updating => L10n.Get("ThemeApplyWaitUpdate"),
             _ => L10n.Get("ThemeApplyNotNow"),
         };
 

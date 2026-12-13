@@ -6808,6 +6808,9 @@ Menu · M    View · V</value>
   <data name="ThemeApplyWaitSignIn" xml:space="preserve">
     <value>Completa l’accesso, poi applica il tema.</value>
   </data>
+  <data name="ThemeApplyWaitUpdate" xml:space="preserve">
+    <value>Attendi l’aggiornamento di Scarlett, poi prova il tema.</value>
+  </data>
   <data name="ThemeApplyNotNow" xml:space="preserve">
     <value>Il tema non si può applicare adesso. Riprova tra un momento.</value>
   </data>

@@ -1292,7 +1292,7 @@ namespace Scarlett
             // Scarlett already, and the preview ends when it is back in front. A screenshot, a recording, the touch
             // keyboard, sleep and Quick access always go on.
             if ((action == HoldShortcuts.DesktopControls
-                    || (_launcherInFront && action is HoldShortcuts.TaskView or HoldShortcuts.GameBar or HoldShortcuts.TaskManager))
+                    || (ScarlettInFront && action is HoldShortcuts.TaskView or HoldShortcuts.GameBar or HoldShortcuts.TaskManager))
                 && Surfaces.Themes.ThemePreview.Holds(Surfaces.Themes.PreviewGate.LeaveScarlett))
                 return;
             if (action == HoldShortcuts.QuickMenu)
@@ -1715,7 +1715,7 @@ namespace Scarlett
             // A theme preview with Scarlett in front holds Game Bar back, as the Game Bar shortcut is. Over a game it opens:
             // the widget's commands ask the gate themselves (CommandCenterBridge.Execute), and its menu button brings
             // Scarlett back, where the preview ends.
-            if (_launcherInFront && Surfaces.Themes.ThemePreview.Holds(Surfaces.Themes.PreviewGate.LeaveScarlett)) return;
+            if (ScarlettInFront && Surfaces.Themes.ThemePreview.Holds(Surfaces.Themes.PreviewGate.LeaveScarlett)) return;
             // Without Scarlett's widget the Game Bar link can only open Game Bar on whatever is in its device slot
             // (Armoury Crate's widget, reported on a ROG Ally with 0.2.0): Scarlett's own menu, on its System tab, instead.
             if (ArmouryCrateServices.WidgetInstalled == false)

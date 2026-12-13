@@ -8627,6 +8627,10 @@
     <value>Finish signing in, then apply the theme.</value>
     <comment>Themes page toast: a theme can't be applied while a store sign-in is in progress</comment>
   </data>
+  <data name="ThemeApplyWaitUpdate" xml:space="preserve">
+    <value>Wait for Scarlett's update, then try the theme.</value>
+    <comment>Themes page toast: a theme can't be previewed or applied while Scarlett's own update is downloading and starting Setup, which closes Scarlett</comment>
+  </data>
   <data name="ThemeApplyNotNow" xml:space="preserve">
     <value>The theme can’t be applied right now. Try again in a moment.</value>
     <comment>Themes page toast: a theme can't be applied for another reason (Scarlett not in front, asleep, already applying)</comment>

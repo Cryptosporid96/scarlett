@@ -8653,6 +8653,10 @@ X / Y · X / Y
     <value>请先完成登录，再应用主题。</value>
     <comment>Themes page toast: a theme can't be applied while a store sign-in is in progress</comment>
   </data>
+  <data name="ThemeApplyWaitUpdate" xml:space="preserve">
+    <value>请等 Scarlett 更新完成后再试用主题。</value>
+    <comment>Themes page toast: a theme can't be previewed or applied while Scarlett's own update is downloading and starting Setup, which closes Scarlett</comment>
+  </data>
   <data name="ThemeApplyNotNow" xml:space="preserve">
     <value>现在无法应用主题。请稍后再试。</value>
     <comment>Themes page toast: a theme can't be applied for another reason (Scarlett not in front, asleep, already applying)</comment>

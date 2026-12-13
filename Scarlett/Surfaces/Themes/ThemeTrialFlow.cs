@@ -12,7 +12,15 @@ namespace Scarlett.Surfaces.Themes
     internal enum TrialTick { Nothing, ShowSeconds, LeavePreview, GoBack, Stop }
 
     /// <summary>What a rebuild that failed and restarted Scarlett was for: what the next start tells the player.</summary>
-    internal enum RebuildPurpose { Apply, Preview, KeepPrompt }
+    /// <remarks><see cref="WayBack"/>: Leave's or Go back's rebuild, to the theme selected all along.</remarks>
+    internal enum RebuildPurpose { Apply, Preview, KeepPrompt, WayBack }
+
+    /// <summary>
+    /// Who is in front, as the trial's clock reads it. <see cref="Scarlett"/>: a window of Scarlett's own process, Quick
+    /// access over Home included. <see cref="Game"/>: a library game. <see cref="Other"/>: anything else (Quick Settings,
+    /// Windows' Game Bar, a maker's overlay, a Steam pop-up, a consent prompt, the desktop).
+    /// </summary>
+    internal enum TrialFront { Scarlett, Game, Other }
 
     /// <summary>
     /// A way out of a trial: the theme to draw again (the one drawn, and selected, before the trial began), where the
@@ -48,8 +56,8 @@ namespace Scarlett.Surfaces.Themes
         public int SecondsLeft => _clock?.SecondsLeft ?? 0;
 
         /// <summary>
-        /// Something outside Scarlett (a game, an app, the desktop) came to the front during the preview: the preview ends
-        /// as soon as Scarlett is in front again, and input meanwhile doesn't keep it going.
+        /// A game came to the front during the preview: the preview ends as soon as Scarlett is in front again. Another
+        /// program's window for a while (Quick Settings, an overlay, a pop-up) doesn't do this.
         /// </summary>
         public bool LeaveWhenInFront { get; private set; }
 
@@ -179,14 +187,14 @@ namespace Scarlett.Surfaces.Themes
         /// A look at the clock (a few times a second while a trial is on). The prompt counts down, paused while Scarlett or
         /// the device sleeps, and goes back at 0. The preview leaves after two minutes without a press in Scarlett (input
         /// while another window is in front doesn't count), and as soon as Scarlett is in front again after another window
-        /// was. A way out the window can't take now is asked for again at the next look.
+        /// was a game. A way out the window can't take now is asked for again at the next look.
         /// </summary>
         /// <param name="input">Input since the last look.</param>
         /// <param name="asleep">Scarlett's sleep is on.</param>
-        /// <param name="inFront">Scarlett's window is in front.</param>
-        /// <param name="elsewhereInFront">A window of another program is in front (a game, an app, the desktop).</param>
-        public TrialTick Look(long nowMs, bool input, bool asleep, bool inFront, bool elsewhereInFront)
+        /// <param name="front">Who is in front (<see cref="Front"/>).</param>
+        public TrialTick Look(long nowMs, bool input, bool asleep, TrialFront front)
         {
+            bool inFront = front == TrialFront.Scarlett;
             switch (Stage)
             {
                 case TrialStage.Asking:
@@ -194,7 +202,7 @@ namespace Scarlett.Surfaces.Themes
                     bool moved = clock.Look(nowMs, asleep);
                     return clock.Expired ? TrialTick.GoBack : moved ? TrialTick.ShowSeconds : TrialTick.Nothing;
                 case TrialStage.Previewing:
-                    if (elsewhereInFront && !inFront) LeaveWhenInFront = true;
+                    if (front == TrialFront.Game) LeaveWhenInFront = true;
                     bool idle = _idle.Look(nowMs, input && inFront, asleep);
                     return idle || (LeaveWhenInFront && inFront) ? TrialTick.LeavePreview : TrialTick.Nothing;
                 default:
@@ -202,12 +210,20 @@ namespace Scarlett.Surfaces.Themes
             }
         }
 
+        /// <summary>
+        /// Who is in front: <paramref name="pid"/> is the process the player has in front (the program under Quick access
+        /// while that is open over it, GameSession.ForegroundProcessId), <paramref name="isGame"/> whether a process is a
+        /// library game's.
+        /// </summary>
+        public static TrialFront Front(int pid, int ownPid, System.Func<int, bool> isGame) =>
+            pid == ownPid ? TrialFront.Scarlett : pid > 4 && isGame(pid) ? TrialFront.Game : TrialFront.Other;
+
         // ── After a restart ──────────────────────────────────────────────
 
         /// <summary>
         /// The string the next start shows after a rebuild that failed and restarted Scarlett: a preview's or a prompt's
         /// says the theme wasn't applied and the one from before is back ({0}: its name); any other rebuild's says Scarlett
-        /// restarted to finish applying the theme.
+        /// restarted to finish applying the theme (a way back's too: the theme selected all along is drawn).
         /// </summary>
         public static string RestartNoteKey(RebuildPurpose purpose) => purpose switch
         {

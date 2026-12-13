@@ -2694,6 +2694,9 @@
   <data name="ThemeApplyWaitSignIn" xml:space="preserve">
     <value>Termina de iniciar sesión y aplica el tema después.</value>
   </data>
+  <data name="ThemeApplyWaitUpdate" xml:space="preserve">
+    <value>Espera a que termine la actualización de Scarlett y prueba el tema después.</value>
+  </data>
   <data name="ThemeApplyNotNow" xml:space="preserve">
     <value>Ahora no se puede aplicar el tema. Vuelve a intentarlo en un momento.</value>
   </data>

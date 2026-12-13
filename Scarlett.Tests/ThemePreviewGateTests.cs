@@ -202,6 +202,31 @@ namespace Scarlett.Tests
             Assert.Contains("ThemeChange.TrialOn", rule);
         }
 
+        /// <summary>
+        /// What a preview holds only while Scarlett is in front reads any of Scarlett's own windows as in front (Quick
+        /// access over Home included), not the main window alone.
+        /// </summary>
+        [Fact]
+        public void HeldWhileScarlettIsInFrontMeansAnyOfItsWindows()
+        {
+            Assert.Contains("ScarlettInFront && action is HoldShortcuts.TaskView", MethodBody("Scarlett/MainWindow.xaml.cs", "private void RunHoldAction(string action)"));
+            Assert.Contains("if (ScarlettInFront && Surfaces.Themes.ThemePreview.Holds(", MethodBody("Scarlett/MainWindow.xaml.cs", "private void OpenWidget()"));
+            string preview = File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "MainWindow.Preview.cs"));
+            Assert.Contains("ScarlettInFront => GameSession.ForegroundProcessId == Environment.ProcessId", preview);
+        }
+
+        /// <summary>No preview or theme change begins while Scarlett's update is downloading: its Setup would close Scarlett.</summary>
+        [Fact]
+        public void NoTrialBeginsDuringAnUpdate()
+        {
+            Assert.Contains("_installingUpdate = true;", MethodBody("Scarlett/Pages/ShellPage.xaml.cs", "private async void InstallUpdate(UpdateCheck.Release release)"));
+            string page = File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Pages", "ShellPage.Rebuild.cs"));
+            Assert.Contains("Updating: _installingUpdate", page);
+            Assert.Contains("ShellRebuildBlock.Updating => L10n.Get(", page);
+            Assert.Contains("var block = CanRebuildShell();", MethodBody("Scarlett/MainWindow.Preview.cs", "private string? StartPreview(string themeId)"));
+            Assert.Contains("var block = CanRebuildShell();", MethodBody("Scarlett/MainWindow.Preview.cs", "private string? ProposeTheme(string themeId)"));
+        }
+
         /// <summary>Every kind of held-back action has at least one entry point in the table.</summary>
         [Fact]
         public void EveryGateHasAnEntryPoint()

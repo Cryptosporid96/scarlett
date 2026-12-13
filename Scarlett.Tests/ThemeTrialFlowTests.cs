@@ -31,13 +31,13 @@ namespace Scarlett.Tests
         }
 
         /// <summary>Looks at the clock every quarter second for <paramref name="ms"/> with the same readings; the last answer.</summary>
-        private static TrialTick Run(ThemeTrialFlow flow, ref long now, long ms, bool input = false, bool asleep = false, bool inFront = true, bool elsewhere = false)
+        private static TrialTick Run(ThemeTrialFlow flow, ref long now, long ms, bool input = false, bool asleep = false, TrialFront front = TrialFront.Scarlett)
         {
             var tick = TrialTick.Nothing;
             for (long t = 250; t <= ms; t += 250)
             {
                 now += 250;
-                tick = flow.Look(now, input, asleep, inFront, elsewhere);
+                tick = flow.Look(now, input, asleep, front);
                 if (tick is TrialTick.LeavePreview or TrialTick.GoBack) return tick;
             }
             return tick;
@@ -112,9 +112,9 @@ namespace Scarlett.Tests
             var flow = Previewing(now);
             Assert.Equal(TrialTick.Nothing, Run(flow, ref now, 3 * PreviewIdle.LeaveAfterMs, input: true));
 
-            // Something else in front: input there doesn't count, and the two minutes run out.
+            // A game in front: input there doesn't count, and the two minutes run out.
             flow = Previewing(now);
-            Assert.Equal(TrialTick.LeavePreview, Run(flow, ref now, PreviewIdle.LeaveAfterMs, input: true, inFront: false, elsewhere: true));
+            Assert.Equal(TrialTick.LeavePreview, Run(flow, ref now, PreviewIdle.LeaveAfterMs, input: true, front: TrialFront.Game));
         }
 
         [Fact]
@@ -122,20 +122,59 @@ namespace Scarlett.Tests
         {
             long now = 0;
             var flow = Previewing(now);
-            Assert.Equal(TrialTick.Nothing, Run(flow, ref now, 2000, inFront: false, elsewhere: true));
+            Assert.Equal(TrialTick.Nothing, Run(flow, ref now, 2000, front: TrialFront.Game));
             Assert.True(flow.LeaveWhenInFront);
+            // Another program between the game and Scarlett (a pop-up) changes nothing.
+            Assert.Equal(TrialTick.Nothing, Run(flow, ref now, 1000, front: TrialFront.Other));
             Assert.Equal(TrialTick.LeavePreview, Run(flow, ref now, 250, input: true));
         }
 
         [Fact]
-        public void ScarlettsOwnWindowsInFrontDontEndThePreview()
+        public void ABriefVisitByAnotherProgramDoesntEndThePreview()
         {
-            // Quick access over Home is Scarlett's own window: Scarlett reads as behind, but nothing else is in front.
+            // Quick Settings, Windows' Game Bar, a maker's overlay, a Steam pop-up or a consent prompt for a few seconds.
             long now = 0;
             var flow = Previewing(now);
-            Assert.Equal(TrialTick.Nothing, Run(flow, ref now, 2000, inFront: false, elsewhere: false));
+            Assert.Equal(TrialTick.Nothing, Run(flow, ref now, 5000, input: true, front: TrialFront.Other));
             Assert.False(flow.LeaveWhenInFront);
-            Assert.Equal(TrialTick.Nothing, Run(flow, ref now, 2000));
+            Assert.Equal(TrialTick.Nothing, Run(flow, ref now, 3 * PreviewIdle.LeaveAfterMs, input: true));
+        }
+
+        [Fact]
+        public void ScarlettsOwnWindowsInFrontKeepThePreviewGoingWithInput()
+        {
+            // Quick access over Home is Scarlett's own window: browsing it for longer than two minutes keeps the preview.
+            Assert.Equal(TrialFront.Scarlett, ThemeTrialFlow.Front(42, 42, _ => true));
+            long now = 0;
+            var flow = Previewing(now);
+            Assert.Equal(TrialTick.Nothing, Run(flow, ref now, 3 * PreviewIdle.LeaveAfterMs, input: true, front: ThemeTrialFlow.Front(42, 42, _ => false)));
+            Assert.False(flow.LeaveWhenInFront);
+        }
+
+        [Fact]
+        public void OnlyALibraryGameCountsAsAGameInFront()
+        {
+            Assert.Equal(TrialFront.Game, ThemeTrialFlow.Front(7000, 42, pid => pid == 7000));
+            Assert.Equal(TrialFront.Other, ThemeTrialFlow.Front(7001, 42, pid => pid == 7000));
+            // No window in front, or the system's idle process, is nobody's.
+            Assert.Equal(TrialFront.Other, ThemeTrialFlow.Front(0, 42, _ => true));
+        }
+
+        [Fact]
+        public void SleepDuringAPreviewStartsTheTwoMinutesAgain()
+        {
+            long now = 0;
+            var flow = Previewing(now);
+            Assert.Equal(TrialTick.Nothing, Run(flow, ref now, PreviewIdle.LeaveAfterMs - 1000));
+            // Asleep for longer than two minutes: no leave while asleep, and the two minutes start again at the wake.
+            Assert.Equal(TrialTick.Nothing, Run(flow, ref now, 3 * PreviewIdle.LeaveAfterMs, asleep: true));
+            Assert.Equal(TrialTick.Nothing, Run(flow, ref now, PreviewIdle.LeaveAfterMs - 250));
+            Assert.Equal(TrialTick.LeavePreview, Run(flow, ref now, 250));
+            // A gap in the looks (the device slept without Scarlett's sleep) counts the same.
+            flow = Previewing(now);
+            Assert.Equal(TrialTick.Nothing, Run(flow, ref now, PreviewIdle.LeaveAfterMs - 1000));
+            now += 10 * PreviewIdle.LeaveAfterMs;
+            Assert.Equal(TrialTick.Nothing, flow.Look(now, false, false, TrialFront.Scarlett));
         }
 
         [Fact]
@@ -222,7 +261,7 @@ namespace Scarlett.Tests
             flow.Kept();
             Assert.Equal(TrialStage.None, flow.Stage);
             Assert.Null(flow.GoBack(timedOut: false));
-            Assert.Equal(TrialTick.Stop, flow.Look(0, false, false, true, false));
+            Assert.Equal(TrialTick.Stop, flow.Look(0, false, false, TrialFront.Scarlett));
 
             flow = Previewing();
             flow.Abandon();
@@ -251,6 +290,8 @@ namespace Scarlett.Tests
             Assert.Equal("PreviewNotShownRestarted0", ThemeTrialFlow.RestartNoteKey(RebuildPurpose.Preview));
             Assert.Equal("ThemeNotAppliedRestarted0", ThemeTrialFlow.RestartNoteKey(RebuildPurpose.KeepPrompt));
             Assert.Equal("ThemeAppliedAfterRestart", ThemeTrialFlow.RestartNoteKey(RebuildPurpose.Apply));
+            // Leave's or Go back's rebuild draws the theme selected all along: the plain text.
+            Assert.Equal("ThemeAppliedAfterRestart", ThemeTrialFlow.RestartNoteKey(RebuildPurpose.WayBack));
 
             string folder = Path.Combine(Path.GetTempPath(), "scarlett-trial-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
