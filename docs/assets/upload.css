@@ -1,0 +1,58 @@
+/* The upload page (docs/themes/upload.html): sign-in, the form, the quick check and the list of uploads.
+   Loaded after make.css and store.css; uses their buttons, boxes and colours as they are. */
+
+.upload .acts{margin-top:1.2rem}
+.up-note{margin-top:1.2rem;padding:.8rem 1.1rem;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:var(--r-visual);color:var(--text)}
+.up-note a{color:var(--text)}
+.loading,.progress{color:var(--dim)}
+.progress:empty{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* A button that reads as a link */
+.linkish{padding:0;border:0;background:none;color:var(--text);font:inherit;text-decoration:underline;text-decoration-color:#ffffff66;text-underline-offset:.22em;cursor:pointer}
+.linkish:hover{text-decoration-color:var(--accent)}
+.who{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem 1.4rem}
+.who #left{color:var(--dim)}
+
+/* The form */
+.send{margin-top:1.4rem}
+.send .field{margin:1.6rem 0 0;padding:0;border:0;min-width:0}
+.send label,.send legend{display:block;padding:0;color:var(--text);font-weight:650}
+.send .opt{color:var(--dim);font-weight:400;font-size:.9rem}
+.send .hint{margin:.25rem 0 .6rem;color:var(--dim);font-size:.94rem}
+.send input[type=file],.send input[type=url]{display:block;width:100%;max-width:32rem;min-height:2.8rem;padding:.5rem .8rem;background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:var(--r-btn);font:inherit;font-size:.96rem}
+.send input[type=file]::file-selector-button{margin-right:.9rem;padding:.35rem .9rem;border:1px solid #ffffff3a;border-radius:.4rem;background:var(--raised);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.send input::placeholder{color:var(--dim)}
+.send .tick{display:flex;gap:.65rem;align-items:flex-start;margin-top:.55rem;font-weight:400;color:var(--body)}
+.send input[type=checkbox]{flex:none;width:1.15rem;height:1.15rem;margin:.25rem 0 0;accent-color:var(--accent)}
+.tagpick{display:flex;flex-wrap:wrap;gap:.45rem}
+.tagpick label{display:inline-flex;align-items:center;gap:.45rem;min-height:2.3rem;padding:.15rem .85rem;border:1px solid var(--line2);border-radius:99rem;font-weight:400;font-size:.92rem;color:var(--body);cursor:pointer}
+.tagpick input[type=checkbox]{margin:0}
+.tagpick label:has(input:checked){border-color:var(--text);color:var(--text)}
+.tagpick label:has(input:disabled){opacity:.45;cursor:default}
+.tagpick label:has(input:focus-visible){outline:2px solid #fff;outline-offset:3px}
+.btn{font:inherit;font-weight:650;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.send .note{margin-top:1.2rem}
+
+/* The quick check and the uploads */
+.result{margin-top:1.8rem;padding:1.1rem 1.2rem 1.2rem;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:var(--r-visual)}
+.result.ok{border-left-color:var(--ok)}
+.result h3,.status h3{margin:0;font-size:1.15rem}
+.result ul{margin-top:.6rem}
+.result p{margin-top:.5rem}
+.status{margin-top:1.4rem}
+.subs{margin:.8rem 0 0;padding:0;list-style:none}
+.prose .subs li{margin:.8rem 0 0;padding:1rem 1.15rem 1.1rem;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card)}
+.subs h4{margin:0;font-size:1rem;overflow-wrap:anywhere}
+.subs .state-line{margin-top:.3rem}
+.subs .state-line strong{color:var(--warn)}
+.subs .is-ok .state-line strong{color:var(--ok)}
+.subs .when{margin-top:.4rem;color:var(--dim);font-size:.88rem}
+.subs pre{max-height:22rem;margin-top:.7rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.subs .acts{margin-top:.8rem}
+
+@media(max-width:40rem){
+  .upload .acts .btn{flex:1 1 100%}
+  .subs pre{margin-inline:0;border-radius:var(--r-card);border:1px solid var(--line)}
+}

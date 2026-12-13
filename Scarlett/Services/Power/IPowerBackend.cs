@@ -46,6 +46,13 @@ namespace Scarlett.Services.Power
         /// </summary>
         void Apply(int watts, PowerSource source, bool changed, int floor, string? level) => Apply(watts, source, changed, floor);
 
+        /// <summary>
+        /// The write of the limit last handed to <see cref="Apply(int, PowerSource, bool, int)"/>: done once it is written
+        /// or given up on, and already done when none is under way. Scarlett waits on it for a moment as it closes
+        /// (<see cref="PowerService.WaitForWrite"/>), so a limit asked for on the way out isn't lost to the exit.
+        /// </summary>
+        Task PendingWrite => Task.CompletedTask;
+
         /// <summary>Give the limits back to the firmware or the maker's software.</summary>
         void Restore();
 

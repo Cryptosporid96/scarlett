@@ -14,10 +14,20 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   file is checked, installs it and goes straight into its preview. A theme installed from the catalogue says "From the
   Scarlett catalogue", gets an Update row when a newer version is listed, and is mentioned once in a notice; nothing
   updates by itself. Updating the theme in use asks to keep it, as Apply does, and goes back to the version before
-  unless it is kept. B stops a download. A theme the catalogue blocks as broken or harmful isn't listed, can't be imported by hand, and
-  says so on its page, with Reset theme there while it is in use. Requests carry nothing that identifies the device or
-  the player, and the catalogue is asked in the background only while an imported theme is installed. Until the first
-  theme is published there, the catalogue's two sample themes are listed, each marked Sample. Not yet tried on a device.
+  unless it is kept. B stops a download. A theme the catalogue blocks as broken or harmful isn't listed, can't be
+  imported by hand, and says so on its page, with Reset theme there while it is in use. Requests carry nothing that
+  identifies the device or the player, and the catalogue is asked in the background only while an imported theme is
+  installed. Until the first theme is published there, the catalogue's two sample themes are listed, each marked
+  Sample. Not yet tried on a device.
+- **Scarlett no longer crashes as Windows closes it.** When Windows closed Scarlett (an update installing over it,
+  signing out, restarting or shutting down), Scarlett stopped its services and then went on running for a moment
+  with its window already gone. Timers and queued work that ran in that moment could fail, and Windows recorded a
+  crash (`CoreMessagingXP.dll`, `0xc000027b`); in Xbox mode Scarlett was then started again as after any crash.
+  Scarlett now cleans up and ends there and then, so nothing runs after the clean-up. Enhanced sleep's power button
+  helper could also be started again half a second after it was told to stop while closing; it now stays stopped. A power
+  limit being written as Scarlett closes is waited for briefly, so download mode's low limit isn't left behind, and when
+  Windows is signing out or shutting down the clean-up is cut short after 3 seconds.
+  Checked in a virtual machine; not yet tried on a device.
 - **The frame rate limit says when it isn't limiting a game.** The limit is the graphics driver's, and AMD's driver
   only applies it to games running in exclusive full screen: in a borderless or windowed game it stayed "30 FPS" while
   the game ran at 39, and nothing said so. Now, while the frame counter is on, a game that runs more than 5 % over the
