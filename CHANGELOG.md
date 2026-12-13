@@ -10,6 +10,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   to 5 W as well where the firmware's own range for the power source in use goes that low. A Legion Go needs device
   control switched to Scarlett once more, which renews its helper, before 5 W is offered. Silent, Performance and
   Turbo, the limit over Home while games are frozen and download mode are unchanged. Not yet tried on a device.
+- **Choosing Scarlett under Performance control works again on a Legion Go.** On a Legion Go, choosing Scarlett under
+  Settings → Performance → Performance control could do nothing: no admin prompt came and Legion Space kept the device.
+  The handoff to Scarlett carries the power helper, and with it the command Windows was asked to run came to more than
+  the 32,767 characters Windows starts a program with, even compressed. The handoff now goes to PowerShell in a form
+  that takes about 2.7 times less room, so it fits with more than half the room to spare; it still goes on the command
+  line, never through a file. The same applies to every other step that asks for an admin prompt (the frame counter's
+  setup, Enhanced sleep's setup, driver installs).
 - **Quick access: Microphone, Keyboard and Record tiles.** Three more tiles can be added to the Command Center board
   (Menu on Command Center, then pick them under System). Microphone shows On or Muted for Windows' default recording
   device, and A mutes it or turns it back on. Keyboard closes Quick access and opens the touch keyboard for the game or
