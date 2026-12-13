@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Home fills in after Scarlett restarts behind a game.** When Scarlett was restarted while a game was in front (after
+  it closed unexpectedly, or was ended in Task Manager), it started behind the game, and when the game closed Windows
+  could give Scarlett's window the screen without telling it. Home then stayed half built, with no game art, no tiles
+  and no clock, and the Library empty, until something else brought Scarlett forward. While Scarlett is behind another
+  window it now also checks once a second whether it has the screen after all, and when its window is activated. It
+  never takes the screen from a game. Reported by MontAle on Discord.
+
 ## 0.2.6 (2026-12-13)
 
 - **Uninstalling an Epic game no longer says it worked when it didn't.** A game installed by Epic's new launcher
