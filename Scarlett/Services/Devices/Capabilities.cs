@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Scarlett.Models;
 
 namespace Scarlett.Services.Devices
@@ -75,23 +76,39 @@ namespace Scarlett.Services.Devices
     /// <summary>
     /// The memory the firmware sets aside for the graphics (video memory), from the sizes the firmware offers. A size
     /// written applies only after the device restarts: what is read is the size for the next start, not always the one
-    /// in use now. Sizes are in MB; 0 is Auto (the firmware decides).
+    /// in use now. Sizes are in MB; 0 is Auto (the firmware decides) where the firmware offers it.
     /// </summary>
     internal interface IGraphicsMemory
     {
-        /// <summary>The firmware has the setting. Asked of it the first time (a few milliseconds), then kept.</summary>
+        /// <summary>
+        /// The firmware has the setting and it can be used now. Asked of it when first needed, then kept; where the firmware
+        /// answers off the calling thread (a Legion's helper), false until the answer is in (<see cref="Changed"/>).
+        /// </summary>
         bool Available { get; }
-        /// <summary>The sizes offered, Auto (0) first, as last read; empty while it isn't <see cref="Available"/>.</summary>
+        /// <summary>
+        /// The sizes offered, in the firmware's order, Auto (0) first where the firmware offers it, as last read; empty while
+        /// it isn't <see cref="Available"/>.
+        /// </summary>
         IReadOnlyList<long> ChoicesMb { get; }
         /// <summary>The size that applies from the next start, as last read; null while unknown.</summary>
         long? StoredMb { get; }
         /// <summary>
         /// Write a size. Only one of the sizes the firmware offers when asked again now is ever written; anything else is
-        /// refused. True when the firmware took it.
+        /// refused. True when the firmware took it. May finish off the calling thread; nothing is restarted.
         /// </summary>
-        bool Set(long megabytes);
-        /// <summary>Read the sizes offered and the stored one again.</summary>
+        Task<bool> Set(long megabytes);
+        /// <summary>Read the sizes offered and the stored one again (where the firmware answers off the calling thread, in the background).</summary>
         void Refresh();
+        /// <summary>
+        /// Why a device known to have the setting can't offer it now (a resource key: the row shows, blocked, with it), or
+        /// null: the row then shows only while <see cref="Available"/>.
+        /// </summary>
+        string? UnavailableReasonKey => null;
+        /// <summary>
+        /// What <see cref="Available"/>, <see cref="ChoicesMb"/> or <see cref="StoredMb"/> say changed after a read that
+        /// finished in the background (any thread). Never raised where every read is done on the calling thread.
+        /// </summary>
+        event Action? Changed;
     }
 
     /// <summary>The device's own temperature and fan readings. Each is null while the device doesn't report it.</summary>
