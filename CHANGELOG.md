@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Blades: Quick Resume's strip no longer lies over Play and Options.** In the Blades theme, with a game frozen by
+  Quick Resume and Quick Resume shown as a strip above the row (Settings → Home), the strip was drawn over the Play
+  and Options buttons under the game's art. The art card kept room for the row's "Jump back in" label, and the strip,
+  which takes that label's place, is taller. The card now leaves room up to where the strip is, so it is a little
+  shorter while a game is frozen and the line and buttons under it stay clear of the strip. Scarlett Default and the
+  other Quick Resume placements are unchanged.
+
 ## 0.2.7 (2026-12-13)
 
 - **The frame rate limit says when it isn't limiting a game.** The limit is the graphics driver's, and AMD's driver

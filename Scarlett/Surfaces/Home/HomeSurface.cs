@@ -236,6 +236,8 @@ namespace Scarlett.Surfaces
             };
             // The art spans Home's backdrop, which a theme can make narrower than the window (Blades puts it beside the blades).
             if (HeroHost.Parent is FrameworkElement backdrop) backdrop.SizeChanged += (_, _) => FitHero();
+            // The framed card (Blades) stays clear of Quick Resume's strip, by where the strip is once it is laid out.
+            QrStripRow.SizeChanged += (_, _) => { if (_framedArt) FitHero(); };
             RowHost.SizeChanged += (_, e) =>
             {
                 RowClip.Rect = new Rect(0, 0, e.NewSize.Width, e.NewSize.Height);

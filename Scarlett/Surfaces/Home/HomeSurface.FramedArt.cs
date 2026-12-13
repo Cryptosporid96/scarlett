@@ -232,17 +232,37 @@ namespace Scarlett.Surfaces
         /// </summary>
         private (double Width, double Height) FitFramedArt(double across, double height, double under)
         {
+            double rowRoom = FramedRowRoom(height);
             (double, double) shown = (0, 0);
             foreach (var slide in new[] { _framedFront, _framedBack })
             {
                 if (slide == null) continue;
-                var (w, h) = HomeFramedArt.Card(across, height, slide.Aspect, under);
+                var (w, h) = HomeFramedArt.Card(across, height, slide.Aspect, under, rowRoom);
                 slide.Card.Width = w;
                 slide.Card.Height = h;
                 slide.Card.Margin = new Thickness(HomeFramedArt.Side, HomeFramedArt.Top, 0, 0);
                 if (slide == _framedFront) shown = (w, h);
             }
             return shown;
+        }
+
+        /// <summary>
+        /// What the row takes from the bottom of the screen, for the card to stay clear of (HomeFramedArt.RowRoomFor):
+        /// with Quick Resume's strip showing, up to the strip's top, measured where the layout put it. The strip is
+        /// taller than the row's label, whose place it takes, and the card's room was the label's: the strip then lay
+        /// over the buttons under the card.
+        /// </summary>
+        private double FramedRowRoom(double height)
+        {
+            bool strip = QrStripRow.Visibility == Visibility.Visible;
+            double? top = null;
+            if (strip && QrStripRow.ActualHeight > 0)
+            {
+                // Not in the tree for a moment while the shell draws its frame again: the stand-in is used then.
+                try { top = QrStripRow.TransformToVisual(Root).TransformPoint(new Windows.Foundation.Point(0, 0)).Y; }
+                catch (Exception) { }
+            }
+            return HomeFramedArt.RowRoomFor(height, strip, top);
         }
     }
 }
