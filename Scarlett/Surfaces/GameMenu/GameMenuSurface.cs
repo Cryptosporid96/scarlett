@@ -2316,8 +2316,13 @@ namespace Scarlett.Surfaces
                 ShowToast(failed, NoticeKind.Error);
                 RefreshMenuState(); // the tile goes back to what the service has
             }
+            // The ways are experimental: said once per way each time Scarlett runs, when it is switched on.
+            else if (next != PowerWays.ManualId && SaidExperimental.Add(next))
+                ShowToast(string.Format(L10n.Get("PowerWayExperimental0"), MenuWayName(next)));
             UiSound.Play(ElementSoundKind.Invoke);
         }
+
+        private static readonly HashSet<string> SaidExperimental = new();
 
         /// <summary>
         /// Left / Right on a held Power tile in a way: Dynamic's frame rate target (5 fps steps) or Battery life's time

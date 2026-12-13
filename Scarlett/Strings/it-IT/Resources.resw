@@ -7181,4 +7181,8 @@ Menu · M    View · V</value>
     <value>Durata batteria vale solo quando il dispositivo è alimentato a batteria.</value>
     <comment>DynamicPowerControl.cs: refusal when Battery life is asked for on the plugged-in profile</comment>
   </data>
+  <data name="PowerWayExperimental0" xml:space="preserve">
+    <value>{0} è sperimentale.</value>
+    <comment>GameMenuSurface.cs: said once when Dynamic or Battery life is switched on; {0} is the way's name</comment>
+  </data>
 </root>

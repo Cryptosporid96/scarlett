@@ -9282,4 +9282,8 @@ X / Y · X / Y
     <value>续航仅在设备使用电池供电时可用。</value>
     <comment>DynamicPowerControl.cs: refusal when Battery life is asked for on the plugged-in profile</comment>
   </data>
+  <data name="PowerWayExperimental0" xml:space="preserve">
+    <value>{0}为实验性功能。</value>
+    <comment>GameMenuSurface.cs: said once when Dynamic or Battery life is switched on; {0} is the way's name</comment>
+  </data>
 </root>
