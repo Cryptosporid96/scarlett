@@ -50,10 +50,12 @@ namespace Scarlett.Plugins
     }
 
     /// <summary>
-    /// What a runtime is given from outside: the event bus, the client fetch uses, where it reports, and the library as
-    /// plugins read it (null: an empty library, and every game ID is taken as known).
+    /// What a runtime is given from outside: the event bus, the client fetch uses, where it reports, the library as
+    /// plugins read it (null: an empty library, and every game ID is taken as known), and the budget of a UI callback
+    /// (null: <see cref="PluginLimits.UiBudget"/>; the tests of what a plugin does, rather than of the budget, give a
+    /// longer one, as their machines may starve the plugin's below-normal thread past 250 ms).
     /// </summary>
-    internal sealed record PluginServices(EventBus Bus, HttpClient Http, IPluginSink Sink, PluginLibrary? Library = null);
+    internal sealed record PluginServices(EventBus Bus, HttpClient Http, IPluginSink Sink, PluginLibrary? Library = null, TimeSpan? UiBudget = null);
 
     /// <summary>
     /// One plugin running (docs/plugins.md, "The runtime"): a Jint engine on a thread of its own, below normal priority,
@@ -162,7 +164,15 @@ namespace Scarlett.Plugins
                     foreach (var job in _queue.GetConsumingEnumerable())
                     {
                         if (_stopping) break;
-                        job();
+                        try
+                        {
+                            job();
+                        }
+                        catch (Exception e) when (e is not PluginStoppedException)
+                        {
+                            // A job's own work outside a call into the plugin: logged, and the next job still runs.
+                            DebugLogger.Log($"[Plugins] {Id}: a job failed: {e}");
+                        }
                     }
             }
             catch (Exception e)
@@ -207,6 +217,9 @@ namespace Scarlett.Plugins
             return !_stopping;
         }
 
+        /// <summary>The budget of a call the UI waits on (rows, games, onAction, onChange, onShow, onHide, onRun).</summary>
+        private TimeSpan UiBudget => _services.UiBudget ?? PluginLimits.UiBudget;
+
         /// <summary>
         /// Runs one call into the plugin under its budget, then its promise jobs, and settles the account: a broken limit
         /// is a strike, an error is noted. True when it ran to the end.
@@ -226,7 +239,11 @@ namespace Scarlett.Plugins
             }
             catch (PluginStoppedException) { }
             catch (CallTimeoutException) { broke = PluginLimit.Time; }
+            // A regular expression that ran past its own limit (PluginLimits.RegexTimeout), and the engine's own time
+            // limit: Jint ends the run with these, past any try in the script, like the limits below.
+            catch (TimeoutException) { broke = PluginLimit.Time; }
             catch (MemoryLimitExceededException) { broke = PluginLimit.Memory; }
+            catch (OutOfMemoryException) { broke = PluginLimit.Memory; }
             catch (StatementsCountOverflowException) { broke = PluginLimit.Statements; }
             catch (RecursionDepthOverflowException) { broke = PluginLimit.Recursion; }
             catch (InsufficientExecutionStackException) { broke = PluginLimit.Recursion; }
@@ -238,6 +255,14 @@ namespace Scarlett.Plugins
             catch (Exception e) when (e is JintException or Acornima.ParseErrorException or ArgumentException or InvalidOperationException
                 or JsonException or FormatException or OverflowException)
             {
+                Account.Error($"{where}: {e.Message}");
+                _services.Sink.Problem(this, false);
+            }
+            catch (Exception e)
+            {
+                // Anything else the engine or a host call ends a run with (PlatformNotSupportedException is another of
+                // Jint's): noted, and the plugin's thread goes on to its next job rather than ending.
+                DebugLogger.Log($"[Plugins] {Id}: {where} ended with {e.GetType().Name}: {e.Message}");
                 Account.Error($"{where}: {e.Message}");
                 _services.Sink.Problem(this, false);
             }
@@ -493,7 +518,7 @@ namespace Scarlett.Plugins
             tab.Waiting?.Dispose();
             tab.Waiting = null;
             string? json = null;
-            if (!Call("rows()", PluginLimits.UiBudget, engine => json = engine.Call(Internal("rows"), _internals, new JsValue[] { new JsString(tabId) }).AsString())
+            if (!Call("rows()", UiBudget, engine => json = engine.Call(Internal("rows"), _internals, new JsValue[] { new JsString(tabId) }).AsString())
                 || json == null) return;
             var rows = PluginRows.Parse(json, out var problem);
             if (problem != null)
@@ -508,7 +533,7 @@ namespace Scarlett.Plugins
         {
             if (!_tabs.TryGetValue(tabId, out var tab) || tab.Visible == shown) return;
             tab.Visible = shown;
-            Call(shown ? "onShow" : "onHide", PluginLimits.UiBudget, engine =>
+            Call(shown ? "onShow" : "onHide", UiBudget, engine =>
                 engine.Call(Internal("shown"), _internals, new JsValue[] { new JsString(tabId), shown ? JsBoolean.True : JsBoolean.False }));
             if (shown) Pull(tabId);
         });
@@ -521,7 +546,7 @@ namespace Scarlett.Plugins
             Post(() =>
             {
                 if (!_tabs.ContainsKey(tabId)) return;
-                Call("onAction", PluginLimits.UiBudget, engine =>
+                Call("onAction", UiBudget, engine =>
                     engine.Call(Internal("action"), _internals, new JsValue[] { new JsString(tabId), new JsString(rowId) }));
                 Pull(tabId);
             });
@@ -540,7 +565,7 @@ namespace Scarlett.Plugins
                     double number => JsNumber.Create(number),
                     _ => JsValue.Undefined,
                 };
-                Call("onChange", PluginLimits.UiBudget, engine =>
+                Call("onChange", UiBudget, engine =>
                     engine.Call(Internal("change"), _internals, new JsValue[] { new JsString(tabId), new JsString(rowId), sent }));
                 Pull(tabId);
             });
@@ -614,7 +639,7 @@ namespace Scarlett.Plugins
             Post(() =>
             {
                 if (!_actions.ContainsKey(actionId)) return;
-                Call("onRun", PluginLimits.UiBudget, engine =>
+                Call("onRun", UiBudget, engine =>
                     engine.Call(Internal("run"), _internals, new JsValue[] { new JsString(actionId), new JsString(json) }));
             });
         }
@@ -684,7 +709,7 @@ namespace Scarlett.Plugins
             list.Waiting?.Dispose();
             list.Waiting = null;
             string? json = null;
-            if (!Call("games()", PluginLimits.UiBudget, engine =>
+            if (!Call("games()", UiBudget, engine =>
                     json = engine.Call(Internal("games"), _internals, new JsValue[] { new JsString(Word(kind)), new JsString(listId) }).AsString())
                 || json == null) return;
             var ids = PluginGameIds.Parse(json, kind == PluginListKind.Shelf ? PluginLimits.ShelfGames : PluginLimits.CollectionGames,

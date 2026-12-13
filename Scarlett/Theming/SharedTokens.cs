@@ -51,6 +51,18 @@ namespace Scarlett.Theming
             internal set => _focusRingRadius = value;
         }
         private static double? _focusRingRadius;
+
+        /// <summary>
+        /// Drops a value a theme gave <see cref="FocusRingRadius"/>, so it is worked out from the corner radius and the gap
+        /// again (a live rebuild, before the next theme's values). True when that changed it.
+        /// </summary>
+        internal static bool DeriveFocusRingRadius()
+        {
+            if (_focusRingRadius == null) return false;
+            double before = FocusRingRadius;
+            _focusRingRadius = null;
+            return FocusRingRadius != before;
+        }
         public static double FocusRingWidth { get; internal set; } = 2;
         /// <summary>Ring width on tiles, the game page and the cartridge ring.</summary>
         public static double FocusRingWidthLarge { get; internal set; } = 3;
