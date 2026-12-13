@@ -87,6 +87,8 @@ namespace Scarlett.Extensions
         // This run's start while its marker can still change (see ShellInFront); null when the run wrote no marker, or
         // once the start finished.
         private StartMark? _start;
+        /// <summary>This start was set aside (<see cref="SetStartAside"/>): its ten seconds don't clear the marker.</summary>
+        private bool _startSetAside;
 
         /// <summary>
         /// Opens the store in <paramref name="root"/> and reads its index. <paramref name="findOfficial"/> gives the
@@ -431,11 +433,32 @@ namespace Scarlett.Extensions
             }
         }
 
-        /// <summary>The shell has been up long enough: this start finished, so the marker is cleared.</summary>
+        /// <summary>
+        /// A theme other than this start's is drawn before the start finished (a preview, or Apply with the Keep theme
+        /// prompt): this start is set aside, as one that began behind a game is (<see cref="ShellInFront"/>). The marker
+        /// goes back to the count from before it (gone when that was none), so the unfinished starts before this one are
+        /// still counted, and a crash while the other theme is on screen counts against no theme. Nothing later puts this
+        /// start back or clears the marker for it: <see cref="ShellInteractive"/> leaves it.
+        /// </summary>
+        public void SetStartAside()
+        {
+            lock (_gate)
+            {
+                if (_start is not { } start) return;
+                _start = null;
+                _startSetAside = true;
+                if (start.Without > 0) WriteMarker(start.Theme, start.Without);
+                else TryDeleteFile(Path.Combine(_root, MarkerFile));
+                DebugLogger.Log($"[Themes] this start is set aside: another theme is drawn before it finished ({start.Without} unfinished before it)");
+            }
+        }
+
+        /// <summary>The shell has been up long enough: this start finished, so the marker is cleared (unless the start was set aside).</summary>
         public void ShellInteractive()
         {
             lock (_gate)
             {
+                if (_startSetAside) return;
                 _start = null;
                 TryDeleteFile(Path.Combine(_root, MarkerFile));
             }

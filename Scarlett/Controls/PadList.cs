@@ -35,6 +35,11 @@ namespace Scarlett.Controls
         /// </summary>
         public string? ImageUrl { get; init; }
         public bool OpensPage { get; init; }
+        /// <summary>
+        /// The row's action changes nothing (it only shows something, as a theme's Preview does), so a theme preview lets
+        /// it through in a settings list (<see cref="ThemePreview.RowChanges"/>).
+        /// </summary>
+        public bool ChangesNothing { get; init; }
         public string? PreviewDetail { get; init; }
         public Func<UIElement>? Preview { get; init; }
         /// <summary>Current value shown on the right (re-read on every refresh). Switches and pickers fill it themselves when not given.</summary>
@@ -961,10 +966,8 @@ namespace Scarlett.Controls
                 if (r.Stepper) return;
                 if (r.IsPicker && (r.Options!.Count > 2 || r.ChoiceList)) { OpenChoices(r); return; }
             }
-            // A theme preview holds back every change a list makes (docs/theme-packages.md, section 4): a row without an
-            // action of its own steps its value; in a settings list every row's action changes something, but for one that
-            // opens a page.
-            bool changes = r.Invoke == null ? r.Adjust != null : _settingsRows && !r.OpensPage;
+            // A theme preview holds back every change a list makes (docs/theme-packages.md, section 4).
+            bool changes = ThemePreview.RowChanges(r.Invoke != null, r.Adjust != null, _settingsRows, r.OpensPage, r.ChangesNothing);
             if (changes && ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             UiSound.Play(ElementSoundKind.Invoke);
             if (r.Invoke != null) r.Invoke();

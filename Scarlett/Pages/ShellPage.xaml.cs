@@ -588,10 +588,12 @@ namespace Scarlett.Pages
             PushSettingsPage(p, L10n.Get("Drivers"), question);
         }
 
-        /// <summary>Automatic updates close Scarlett: only on Home, with nothing open and no game running.</summary>
+        /// <summary>Automatic updates close Scarlett: only on Home, with nothing open, no game running and no theme preview or Keep theme prompt on.</summary>
         private bool GoodMomentToUpdate() =>
             LauncherIsActive && ShowingTab == _homeSurface && _panels.Count == 0 && !_gamePage.IsOpen
-            && !QuickResume.HasSuspendedGames && PowerService.ForegroundGame == null && !Services.Drivers.DriverUpdates.Installing;
+            && !QuickResume.HasSuspendedGames && PowerService.ForegroundGame == null && !Services.Drivers.DriverUpdates.Installing
+            // A theme preview or the Keep theme prompt is on: installing would close Scarlett in the middle of it.
+            && !Surfaces.Themes.ThemeChange.TrialOn;
 
         private async void CheckForUpdate()
         {

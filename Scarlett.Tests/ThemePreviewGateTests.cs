@@ -90,7 +90,6 @@ namespace Scarlett.Tests
             (PreviewGate.ControlSwitch, "Scarlett/Surfaces/ControlSwitch/ControlSwitchFlow.cs", "private async void TurnArmouryCrateBackOn()"),
 
             // The full in-game menu: before the game is paused or its picture taken.
-            (PreviewGate.GameMenu, "Scarlett/MainWindow.xaml.cs", "private async void OpenGameMenu(Game game, IntPtr hwnd, bool preferKeyboard)"),
             (PreviewGate.GameMenu, "Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private void Press(string id, object? argument)"),
 
             // Settings: every list's change (switch, segment, stepper, choice, move, a row that does something), the
@@ -133,6 +132,7 @@ namespace Scarlett.Tests
             (PreviewGate.LeaveScarlett, "Scarlett/Pages/ShellPage.Surfaces.cs", "void IShellHost.CloseScarlett()"),
             (PreviewGate.LeaveScarlett, "Scarlett/Surfaces/GameOptions/GameOptionsPanels.cs", "internal void RegisterGameActions()"),
             (PreviewGate.LeaveScarlett, "Scarlett/MainWindow.xaml.cs", "private void RunHoldAction(string action)"),
+            (PreviewGate.LeaveScarlett, "Scarlett/MainWindow.xaml.cs", "private void OpenWidget()"),
         ];
 
         /// <summary>Each entry point's method asks the gate it is listed with.</summary>
@@ -147,6 +147,59 @@ namespace Scarlett.Tests
                     missing.Add($"{file}: {method} does not ask ThemePreview.Holds(PreviewGate.{gate})");
             }
             Assert.True(missing.Count == 0, string.Join(Environment.NewLine, missing));
+        }
+
+        /// <summary>
+        /// Over a game, the menu button never meets a held-back press with nothing to show: it brings Scarlett to the front,
+        /// where the preview ends (ThemeTrialFlow.BackToScarlett). Quick access's Game tab and lists run model actions, which
+        /// ask the gate for each action themselves, so its Home and Resume go on.
+        /// </summary>
+        [Fact]
+        public void OverAGameTheMenuButtonAndQuickAccessHomeLeadBackToScarlett()
+        {
+            Assert.Contains("BackToScarlettFromPreview()", MethodBody("Scarlett/MainWindow.xaml.cs", "private async void OpenGameMenu(Game game, IntPtr hwnd, bool preferKeyboard)"));
+            Assert.Contains("!item.AsksItself && ThemePreview.Holds(", MethodBody("Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private void ActivateMenuItem(MenuItem item)"));
+            string tab = File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Surfaces", "GameMenu", "GameMenuSurface.QuickGameTab.cs"));
+            Assert.Contains("ByPress(AddItem(tile, 1, i, () => _model.Run(id)))", tab);
+            Assert.Contains("ByPress(AddItem(resume, 0, 0, () => _model.Run(GameMenuViewModel.Resume)))", tab);
+        }
+
+        /// <summary>
+        /// A settings row's press is held back unless it opens a page or changes nothing: a theme's Preview rows (its page,
+        /// and the page after an import) say so, so another theme can be previewed from a preview.
+        /// </summary>
+        [Fact]
+        public void PreviewRowsPassAndOtherSettingsRowsAreHeld()
+        {
+            Assert.True(ThemePreview.RowChanges(invoke: true, adjust: false, settingsRows: true, opensPage: false, changesNothing: false));
+            Assert.False(ThemePreview.RowChanges(invoke: true, adjust: false, settingsRows: true, opensPage: true, changesNothing: false));
+            Assert.False(ThemePreview.RowChanges(invoke: true, adjust: false, settingsRows: true, opensPage: false, changesNothing: true));
+            Assert.False(ThemePreview.RowChanges(invoke: true, adjust: false, settingsRows: false, opensPage: false, changesNothing: false));
+            Assert.True(ThemePreview.RowChanges(invoke: false, adjust: true, settingsRows: true, opensPage: false, changesNothing: false));
+            Assert.False(ThemePreview.RowChanges(invoke: false, adjust: false, settingsRows: true, opensPage: false, changesNothing: false));
+
+            Assert.Contains("ThemePreview.RowChanges(", MethodBody("Scarlett/Controls/PadList.cs", "private void InvokeCurrent()"));
+            string rows = File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Surfaces", "Settings", "Rows", "ExtensionsSettingsRows.cs"));
+            int previews = 0, passing = 0;
+            foreach (var block in rows.Split("rows.Add(new()"))
+            {
+                if (!block.Contains("L10n.Get(\"PreviewTheme\")")) continue;
+                previews++;
+                if (block.Contains("ChangesNothing = true")) passing++;
+            }
+            Assert.Equal(2, previews);
+            Assert.Equal(previews, passing);
+        }
+
+        /// <summary>The automatic update closes Scarlett: it waits while a preview or the Keep theme prompt is on.</summary>
+        [Fact]
+        public void TheAutomaticUpdateWaitsForATrial()
+        {
+            string page = File.ReadAllText(Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Pages", "ShellPage.xaml.cs"));
+            int at = page.IndexOf("private bool GoodMomentToUpdate() =>", StringComparison.Ordinal);
+            Assert.True(at >= 0, "GoodMomentToUpdate is gone");
+            string rule = page[at..page.IndexOf(';', at)];
+            Assert.Contains("ThemeChange.TrialOn", rule);
         }
 
         /// <summary>Every kind of held-back action has at least one entry point in the table.</summary>

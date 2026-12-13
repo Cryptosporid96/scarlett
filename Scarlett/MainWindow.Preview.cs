@@ -25,29 +25,22 @@ namespace Scarlett
         /// <summary>
         /// How a rebuild for a preview or the Keep theme prompt goes. <paramref name="Next"/> is the theme to draw, loaded
         /// and checked already; <paramref name="Fallback"/> the theme a rebuild that throws falls back to (the one drawn
-        /// before the trial began, which is the one selected). <paramref name="Land"/> turns where the player was into
-        /// where the new page puts them; <paramref name="Saved"/> hears where they were; <paramref name="Done"/> runs once
-        /// the new page is up; <paramref name="FallbackState"/> says where a failed rebuild's restart puts the player.
+        /// before the trial began, which is the one selected); <paramref name="Purpose"/> what the restart after such a
+        /// rebuild tells the player. <paramref name="Land"/> turns where the player was into where the new page puts them;
+        /// <paramref name="Saved"/> hears where they were; <paramref name="Done"/> runs once the new page is up;
+        /// <paramref name="FallbackState"/> says where a failed rebuild's restart puts the player.
         /// </summary>
         private sealed record ThemeTrial(
             ThemeStartState Next,
             ThemeStartState Fallback,
+            RebuildPurpose Purpose,
             Func<ShellState, ShellState>? Land = null,
             Action<ShellState>? Saved = null,
             Action<ShellPage>? Done = null,
             Func<ShellState?>? FallbackState = null);
 
-        /// <summary>The Keep theme prompt up: the theme pending, its name, the theme drawn before, where Go back puts the player, and the countdown.</summary>
-        private sealed record KeepAsk(string ThemeId, string Name, ThemeStartState Previous, ShellState? Return, KeepPromptClock Clock);
-
-        /// <summary>The theme drawn before the preview began: what Leave draws again. Null with no preview.</summary>
-        private ThemeStartState? _beforePreview;
-
-        /// <summary>Where the player was when the preview began (the theme's page in Settings): where Leave puts them back.</summary>
-        private ShellState? _previewReturn;
-
-        private readonly PreviewIdle _previewIdle = new();
-        private KeepAsk? _keep;
+        /// <summary>The preview's and the prompt's decisions and state (Surfaces/Themes/ThemeTrialFlow.cs).</summary>
+        private readonly ThemeTrialFlow _trial = new();
         private DispatcherQueueTimer? _themeClock;
         /// <summary>The Stopwatch time of the clock's last look, so input since then counts as a press.</summary>
         private long _themeClockLooked;
@@ -65,6 +58,7 @@ namespace Scarlett
             ThemeChange.ApplyPreview = ApplyPreview;
             ThemeChange.LeavePreview = () => LeavePreview(timedOut: false);
             ThemeChange.Abandon = AbandonThemeTrial;
+            ThemeChange.Busy = () => _trial.Busy;
         }
 
         /// <summary>
@@ -100,8 +94,11 @@ namespace Scarlett
         /// </summary>
         private string? StartPreview(string themeId)
         {
-            if (_keep != null) return ShellPage.BlockText(ShellRebuildBlock.Rebuilding);
-            if (ThemePreview.PreviewingId == themeId || (!ThemePreview.Active && themeId == ActiveTheme.InUseId)) return null;
+            switch (_trial.AskPreview(themeId, ThemePreview.PreviewingId, ActiveTheme.InUseId))
+            {
+                case PreviewAsk.Busy: return ShellPage.BlockText(ShellRebuildBlock.Rebuilding);
+                case PreviewAsk.AlreadyShown: return null;
+            }
             var block = CanRebuildShell();
             if (block != ShellRebuildBlock.None)
             {
@@ -111,49 +108,50 @@ namespace Scarlett
             var (next, why) = CheckTheme(themeId);
             if (next == null) return why;
 
-            ActiveTheme.FinishStartEarly();
-            bool first = !ThemePreview.Active;
-            if (first)
-            {
-                _beforePreview = ActiveTheme.Start;
-                _previewReturn = null;
-            }
-            var before = _beforePreview!;
+            ActiveTheme.SetStartAside();
+            bool first = _trial.PreviewBuilding(ActiveTheme.Start);
+            var before = _trial.Before!;
             // The gate is on before the page is torn down, so the page built in the theme comes up with the bar.
             ThemePreview.Begin(themeId, ActiveTheme.NameOf(themeId));
-            block = RebuildShell(themeId, new ThemeTrial(next, before,
+            block = RebuildShell(themeId, new ThemeTrial(next, before, RebuildPurpose.Preview,
                 Land: PreviewLanding.Of,
-                Saved: state => _previewReturn ??= state,
+                Saved: _trial.PlaceSaved,
                 Done: _ =>
                 {
                     DebugLogger.Log($"[Theme] previewing {themeId}");
-                    _previewIdle.Start(Environment.TickCount64);
+                    _trial.PreviewShown(Environment.TickCount64);
                     StartThemeClock();
                 },
-                FallbackState: () => _previewReturn));
+                FallbackState: () => _trial.Return));
             if (block == ShellRebuildBlock.None) return null;
-            if (first) EndPreviewState();
+            _trial.PreviewNotBuilt(first);
+            if (first) ThemePreview.End();
             return ShellPage.BlockText(block);
         }
 
         /// <summary>
-        /// Leave (the dialog, or two minutes without a press): the theme drawn before built again, the player back where
-        /// the preview began (the theme's page). When the shell can't be built now, Leave from the dialog says why; the
-        /// timeout tries again at the clock's next look.
+        /// Leave (the dialog, two minutes without a press, Scarlett in front again after another window): the theme drawn
+        /// before built again, the player back where the preview began (the theme's page). When the shell can't be built
+        /// now, Leave from the dialog says why; the others try again at the clock's next look.
         /// </summary>
         private void LeavePreview(bool timedOut)
         {
-            if (!ThemePreview.Active || _beforePreview is not { } before) return;
+            if (_trial.Stage != TrialStage.Previewing) return;
             var block = CanRebuildShell();
             if (block != ShellRebuildBlock.None)
             {
                 if (!timedOut) ShellPageControl.ShowPreviewToast(ShellPage.BlockText(block), NoticeKind.Error);
                 return;
             }
-            var back = _previewReturn;
-            DebugLogger.Log($"[Theme] leaving the preview of {ThemePreview.PreviewingId}{(timedOut ? " after two minutes without a press" : "")}");
-            EndPreviewState();
-            RebuildShell(before.ThemeId, new ThemeTrial(before, before, Land: state => back ?? state, FallbackState: () => back));
+            bool afterElsewhere = _trial.LeaveWhenInFront;
+            DebugLogger.Log($"[Theme] leaving the preview of {ThemePreview.PreviewingId}{(afterElsewhere ? " (Scarlett is in front again after another window)" : timedOut ? " after two minutes without a press" : "")}");
+            var exit = _trial.Leave()!;
+            ThemePreview.End();
+            string name = ActiveTheme.NameOf(exit.Draw.ThemeId);
+            RebuildShell(exit.Draw.ThemeId, new ThemeTrial(exit.Draw, exit.Draw, RebuildPurpose.Preview,
+                Land: state => exit.Land ?? state,
+                Done: page => { if (afterElsewhere) page.ShowPreviewToast(L10n.Format("WentBackToTheme0", name), NoticeKind.Info); },
+                FallbackState: () => exit.Land));
         }
 
         /// <summary>
@@ -162,25 +160,29 @@ namespace Scarlett
         /// </summary>
         private void ApplyPreview()
         {
-            if (ThemePreview.PreviewingId is not { } id || _beforePreview is not { } before) return;
+            if (ThemePreview.PreviewingId is not { } id || _trial.Stage != TrialStage.Previewing) return;
             if (ActiveTheme.Store.Propose(id) != StoreResult.Done)
             {
                 ShellPageControl.ShowPreviewToast(L10n.Get("ThemeNotApplied"), NoticeKind.Error);
                 return;
             }
             string name = ThemePreview.PreviewingName;
-            var back = _previewReturn;
             DebugLogger.Log($"[Theme] {id} applied from its preview; asking to keep it");
-            EndPreviewState();
-            AskToKeep(id, name, before, back);
+            ThemePreview.End();
+            _trial.ApplyPreview(id, name, Environment.TickCount64);
+            ShowKeepPrompt();
         }
 
-        /// <summary>The preview is over: the gate off, the bar down, nothing kept of it.</summary>
-        private void EndPreviewState()
+        /// <summary>
+        /// The menu button over a game, during a preview: Scarlett comes to the front on Home instead of a menu opening
+        /// over the game, and the preview ends there (ThemeTrialFlow.BackToScarlett). False with no preview on.
+        /// </summary>
+        private bool BackToScarlettFromPreview()
         {
-            ThemePreview.End();
-            _beforePreview = null;
-            _previewReturn = null;
+            if (!_trial.BackToScarlett()) return false;
+            DebugLogger.Log("[Theme] the menu button during a preview: back to Scarlett, where the preview ends");
+            App.ForceForeground();
+            return true;
         }
 
         // ── The Keep theme prompt ────────────────────────────────────────
@@ -192,7 +194,7 @@ namespace Scarlett
         /// </summary>
         private string? ProposeTheme(string themeId)
         {
-            if (ThemePreview.Active || _keep != null) return ShellPage.BlockText(ShellRebuildBlock.Rebuilding);
+            if (!_trial.CanPropose) return ShellPage.BlockText(ShellRebuildBlock.Rebuilding);
             var block = CanRebuildShell();
             if (block != ShellRebuildBlock.None)
             {
@@ -202,74 +204,77 @@ namespace Scarlett
             var (next, why) = CheckTheme(themeId);
             if (next == null) return why;
 
-            ActiveTheme.FinishStartEarly();
+            ActiveTheme.SetStartAside();
             if (ActiveTheme.Store.Propose(themeId) != StoreResult.Done) return L10n.Get("ThemeNotApplied");
             var before = ActiveTheme.Start;
-            string name = ActiveTheme.NameOf(themeId);
-            ShellState? back = null;
-            block = RebuildShell(themeId, new ThemeTrial(next, before,
-                Saved: state => back = state,
-                Done: _ => AskToKeep(themeId, name, before, back)));
+            _trial.Proposing(themeId, ActiveTheme.NameOf(themeId), before);
+            block = RebuildShell(themeId, new ThemeTrial(next, before, RebuildPurpose.KeepPrompt,
+                Saved: _trial.PlaceSaved,
+                Done: _ =>
+                {
+                    _trial.Ask(Environment.TickCount64);
+                    ShowKeepPrompt();
+                }));
             if (block == ShellRebuildBlock.None)
             {
                 DebugLogger.Log($"[Theme] {themeId} pending; building the shell in it");
                 return null;
             }
+            _trial.Abandon();
             ActiveTheme.Store.GoBack();
             return ShellPage.BlockText(block);
         }
 
         /// <summary>The prompt up, the cursor on Keep, the countdown started.</summary>
-        private void AskToKeep(string themeId, string name, ThemeStartState previous, ShellState? back)
+        private void ShowKeepPrompt()
         {
-            var clock = new KeepPromptClock();
-            clock.Start(Environment.TickCount64);
-            _keep = new KeepAsk(themeId, name, previous, back, clock);
-            ShellPageControl.ShowKeepPrompt(name, clock.SecondsLeft, KeepTheme, () => GoBackFromKeep(timedOut: false));
+            ShellPageControl.ShowKeepPrompt(_trial.AskingName, _trial.SecondsLeft, KeepTheme, () => GoBackFromKeep(timedOut: false));
             StartThemeClock();
         }
 
         /// <summary>Keep: the theme pending becomes the selection, and a short toast says so. A failed write goes back.</summary>
         private void KeepTheme()
         {
-            if (_keep is not { } ask) return;
+            if (_trial.Stage != TrialStage.Asking) return;
+            string id = _trial.AskingId!, name = _trial.AskingName;
             var result = ActiveTheme.Store.Keep();
-            DebugLogger.Log($"[Theme] {ask.ThemeId} kept: {result}");
+            DebugLogger.Log($"[Theme] {id} kept: {result}");
             if (result != StoreResult.Done)
             {
                 ShellPageControl.ShowPreviewToast(L10n.Get("ThemeNotApplied"), NoticeKind.Error);
                 GoBackFromKeep(timedOut: false);
                 return;
             }
-            _keep = null;
+            _trial.Kept();
             ShellPageControl.CloseKeepPrompt();
-            ShellPageControl.ShowPreviewToast(L10n.Format("ThemeKept0", ask.Name), NoticeKind.Info);
+            ShellPageControl.ShowPreviewToast(L10n.Format("ThemeKept0", name), NoticeKind.Info);
             ShellPageControl.RefreshThemeSettings();
         }
 
         /// <summary>
         /// Go back (the button, B, Esc) or the countdown at 0: the pending entry dropped, the theme drawn before built
-        /// again, the player back on the theme's page; after the countdown a toast names the theme gone back to. When the
+        /// again, the player back where the trial began; after the countdown a toast names the theme gone back to. When the
         /// shell can't be built now, the button says why and the prompt stays; the countdown tries again at the next look.
         /// </summary>
         private void GoBackFromKeep(bool timedOut)
         {
-            if (_keep is not { } ask) return;
+            if (_trial.Stage != TrialStage.Asking) return;
             var block = CanRebuildShell();
             if (block != ShellRebuildBlock.None)
             {
                 if (!timedOut) ShellPageControl.ShowPreviewToast(ShellPage.BlockText(block), NoticeKind.Error);
                 return;
             }
-            _keep = null;
+            string id = _trial.AskingId!;
+            var exit = _trial.GoBack(timedOut)!;
             ShellPageControl.CloseKeepPrompt();
-            var result = ActiveTheme.Store.GoBack();
-            string previousName = ActiveTheme.NameOf(ask.Previous.ThemeId);
-            DebugLogger.Log($"[Theme] {ask.ThemeId} not kept{(timedOut ? " (the countdown ran out)" : "")}: {result}; back to {ask.Previous.ThemeId}");
-            RebuildShell(ask.Previous.ThemeId, new ThemeTrial(ask.Previous, ask.Previous,
-                Land: state => ask.Return ?? state,
-                Done: page => { if (timedOut) page.ShowPreviewToast(L10n.Format("WentBackToTheme0", previousName), NoticeKind.Info); },
-                FallbackState: () => ask.Return));
+            var result = exit.DropPending ? ActiveTheme.Store.GoBack() : StoreResult.Done;
+            string previousName = ActiveTheme.NameOf(exit.Draw.ThemeId);
+            DebugLogger.Log($"[Theme] {id} not kept{(timedOut ? " (the countdown ran out)" : "")}: {result}; back to {exit.Draw.ThemeId}");
+            RebuildShell(exit.Draw.ThemeId, new ThemeTrial(exit.Draw, exit.Draw, RebuildPurpose.KeepPrompt,
+                Land: state => exit.Land ?? state,
+                Done: page => { if (exit.SayWentBack) page.ShowPreviewToast(L10n.Format("WentBackToTheme0", previousName), NoticeKind.Info); },
+                FallbackState: () => exit.Land));
         }
 
         /// <summary>
@@ -279,12 +284,9 @@ namespace Scarlett
         /// </summary>
         private void AbandonThemeTrial()
         {
-            if (_keep != null)
-            {
-                _keep = null;
-                ShellPageControl.CloseKeepPrompt();
-            }
-            if (ThemePreview.Active) EndPreviewState();
+            if (_trial.Stage == TrialStage.Asking) ShellPageControl.CloseKeepPrompt();
+            _trial.Abandon();
+            ThemePreview.End();
             try
             {
                 if (ActiveTheme.Store.PendingId != null) ActiveTheme.Store.GoBack();
@@ -311,26 +313,20 @@ namespace Scarlett
             _themeClock.Start();
         }
 
-        /// <summary>
-        /// A few times a second while a preview or the prompt is up: the prompt's countdown, which Scarlett's sleep and a
-        /// sleep under it pause, or the preview's two minutes, which any input, a sleep and a wake start again.
-        /// </summary>
+        /// <summary>A few times a second while a trial is on: what the flow asks for (ThemeTrialFlow.Look).</summary>
         private void LookAtThemeClock()
         {
-            long now = Environment.TickCount64;
-            bool asleep = Services.Sleep.SleepCoordinator.Active;
             bool input = UserActivity.InputSince(_themeClockLooked);
             _themeClockLooked = Stopwatch.GetTimestamp();
-            if (_keep is { } ask)
+            int pid = GameSession.ForegroundProcessId;
+            bool elsewhere = !_launcherInFront && pid != 0 && pid != Environment.ProcessId;
+            switch (_trial.Look(Environment.TickCount64, input, Services.Sleep.SleepCoordinator.Active, _launcherInFront, elsewhere))
             {
-                if (ask.Clock.Look(now, asleep)) ShellPageControl.ShowKeepSeconds(ask.Clock.SecondsLeft);
-                if (ask.Clock.Expired) GoBackFromKeep(timedOut: true);
+                case TrialTick.ShowSeconds: ShellPageControl.ShowKeepSeconds(_trial.SecondsLeft); break;
+                case TrialTick.GoBack: GoBackFromKeep(timedOut: true); break;
+                case TrialTick.LeavePreview: LeavePreview(timedOut: true); break;
+                case TrialTick.Stop: _themeClock?.Stop(); break;
             }
-            else if (ThemePreview.Active)
-            {
-                if (_previewIdle.Look(now, input, asleep)) LeavePreview(timedOut: true);
-            }
-            else _themeClock?.Stop();
         }
     }
 }

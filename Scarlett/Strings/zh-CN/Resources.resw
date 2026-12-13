@@ -9179,4 +9179,12 @@ X / Y · X / Y
     <value>已返回 {0}。</value>
     <comment>MainWindow.Preview.cs — notification when the Keep theme prompt's countdown ran out; {0} is the name of the theme gone back to</comment>
   </data>
+  <data name="PreviewNotShownRestarted0" xml:space="preserve">
+    <value>无法显示预览，因此 Scarlett 已使用 {0} 重新启动。</value>
+    <comment>Toast after start-up: showing a theme preview (or leaving it) failed and Scarlett restarted; {0} is the name of the theme in use again</comment>
+  </data>
+  <data name="ThemeNotAppliedRestarted0" xml:space="preserve">
+    <value>无法应用该主题，因此 Scarlett 已使用 {0} 重新启动。</value>
+    <comment>Toast after start-up: building the shell for the Keep theme prompt (or going back from it) failed and Scarlett restarted; {0} is the name of the theme in use again</comment>
+  </data>
 </root>

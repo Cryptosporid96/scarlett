@@ -461,7 +461,7 @@ namespace Scarlett.Surfaces
                 };
                 Grid.SetColumnSpan(resume, Math.Max(1, tiles.Count));
                 grid.Children.Add(resume);
-                AddItem(resume, 0, 0, () => _model.Run(GameMenuViewModel.Resume));
+                ByPress(AddItem(resume, 0, 0, () => _model.Run(GameMenuViewModel.Resume)));
             }
 
             for (int i = 0; i < tiles.Count; i++)
@@ -485,7 +485,7 @@ namespace Scarlett.Surfaces
                 Grid.SetRow(tile, 1);
                 Grid.SetColumn(tile, i);
                 grid.Children.Add(tile);
-                AddItem(tile, 1, i, () => _model.Run(id)).Idle = Paint(MenuTileEdge);
+                ByPress(AddItem(tile, 1, i, () => _model.Run(id))).Idle = Paint(MenuTileEdge);
             }
             return grid;
         }
@@ -540,7 +540,7 @@ namespace Scarlett.Surfaces
                 MenuItem item;
                 if (row.State == QuickRowState.Suspended)
                 {
-                    item = AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.SwitchTo, key));
+                    item = ByPress(AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.SwitchTo, key)));
                     if (QuickResume.Games.FirstOrDefault(x => x.Key == key) is { } frozen)
                     {
                         item.X = () => AskKillSuspended(frozen);
@@ -549,7 +549,7 @@ namespace Scarlett.Surfaces
                 }
                 else
                 {
-                    item = AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.SwitchToRunning, key));
+                    item = ByPress(AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.SwitchToRunning, key)));
                     if (game != null)
                     {
                         item.X = () => AskCloseRunning(game);
@@ -584,7 +584,7 @@ namespace Scarlett.Surfaces
                 var el = QuickListRow(row, game, compact: true);
                 list.Children.Add(el);
                 var key = row.Id;
-                AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key)).Idle = MenuBrush(MenuTileEdge);
+                ByPress(AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key))).Idle = MenuBrush(MenuTileEdge);
             }
             return list;
         }
@@ -605,7 +605,7 @@ namespace Scarlett.Surfaces
                 strip.Children.Add(el);
                 var key = row.Id;
                 // No outline at rest: the icon stands on its own; the focus ring still comes with the cursor.
-                AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key));
+                ByPress(AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key)));
             }
             var scroller = QuickAppsScroller(strip);
             var part = new StackPanel { Spacing = QuickTileGap, Children = { QuickListHeading(MenuText("Apps"), closeHint: false), scroller } };

@@ -89,6 +89,15 @@ namespace Scarlett.Surfaces.Themes
             return true;
         }
 
+        /// <summary>
+        /// Whether a press on a list's row changes something, so a preview holds it back. A row without an action of its own
+        /// steps its value when it has one; in a settings list every row's action changes something, but for one that opens
+        /// a page or one marked as changing nothing (a theme's Preview, so another theme can be previewed from a preview).
+        /// Plain lists' actions (panels, pickers) are gated where they lead.
+        /// </summary>
+        public static bool RowChanges(bool invoke, bool adjust, bool settingsRows, bool opensPage, bool changesNothing) =>
+            invoke ? settingsRows && !opensPage && !changesNothing : adjust;
+
         /// <summary>The launcher now shows this theme without applying it.</summary>
         public static void Begin(string themeId, string name)
         {

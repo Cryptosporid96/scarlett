@@ -69,6 +69,8 @@ namespace Scarlett.Surfaces
             public Border El = null!;
             public int Row, Col;
             public Action? Activate;
+            /// <summary>Runs a model action, which asks the theme preview's gate itself (Press): Home and Resume go on during a preview.</summary>
+            public bool AsksItself;
             public Action<int>? Adjust;
             public Action<JsonObject>? Update;
             /// <summary>Y: close (for a suspended game's card).</summary>
@@ -1793,7 +1795,7 @@ namespace Scarlett.Surfaces
         {
             // A theme preview shows the card but holds back every change made from it, plugin tabs' rows too: none of
             // their handlers is called (docs/theme-packages.md, section 4).
-            if (ThemePreview.Holds(PreviewGate.QuickAccessChange)) return;
+            if (!item.AsksItself && ThemePreview.Holds(PreviewGate.QuickAccessChange)) return;
             if (item.Grab) { SetMenuGrab(item); return; }
             if (item.Activate != null) item.Activate();
             else item.Adjust?.Invoke(+1);
@@ -3192,6 +3194,13 @@ namespace Scarlett.Surfaces
             if (_model.Tab == MenuTab.Plugin) RefreshPluginValues();
         }
 
+        /// <summary>An item whose action is a model action (<see cref="Press"/>), which asks the theme preview's gate itself.</summary>
+        private static MenuItem ByPress(MenuItem item)
+        {
+            item.AsksItself = true;
+            return item;
+        }
+
         private MenuItem AddItem(Border el, int row, int col, Action? activate = null, Action<int>? adjust = null, Action<JsonObject>? update = null)
         {
             el.BorderThickness = Shape.FocusRingThicknessLarge;
@@ -3305,7 +3314,7 @@ namespace Scarlett.Surfaces
             };
             Grid.SetColumnSpan(resume, 3);
             actions.Children.Add(resume);
-            AddItem(resume, 0, 0, () => _model.Run(GameMenuViewModel.Resume));
+            ByPress(AddItem(resume, 0, 0, () => _model.Run(GameMenuViewModel.Resume)));
             // The buttons after Resume, as the model lists them (GameMenuEntries.Actions).
             var defs = _model.Actions.Where(id => id != GameMenuViewModel.Resume)
                 .Select(id => (GameActionLook(id).Glyph, GameActionLook(id).Label, Act: (Action)(() => _model.Run(id)))).ToArray();
@@ -3328,7 +3337,7 @@ namespace Scarlett.Surfaces
                 Grid.SetRow(tile, 1);
                 Grid.SetColumn(tile, i);
                 actions.Children.Add(tile);
-                AddItem(tile, 1, i, d.Act).Idle = Paint(MenuTileEdge);
+                ByPress(AddItem(tile, 1, i, d.Act)).Idle = Paint(MenuTileEdge);
             }
             Grid.SetRow(actions, 1);
             main.Children.Add(actions);

@@ -274,20 +274,21 @@ namespace Scarlett.Tests
             Store().Select("example.midnight");
             string index = File.ReadAllText(Path.Combine(_root, ThemeIndex.FileName));
 
-            // Each start ends during a preview of Scarlett Default, the marker cleared early as the preview began.
+            // Each start ends during a preview of Scarlett Default, the start set aside as the preview began.
             for (int i = 0; i < 4; i++)
             {
-                Assert.Equal(new StartPlan("example.midnight", null), Store().BeginStart());
-                Store().ShellInteractive();
+                var start = Store();
+                Assert.Equal(new StartPlan("example.midnight", null), start.BeginStart());
+                start.SetStartAside();
             }
             Assert.Equal(index, File.ReadAllText(Path.Combine(_root, ThemeIndex.FileName)));
             Assert.Equal("example.midnight", Store().SelectedId);
         }
 
         [Fact]
-        public void WithoutTheEarlyClearATrialInTheFirstSecondsWouldCountAgainstTheThemeSelected()
+        public void WithoutSettingTheStartAsideATrialInTheFirstSecondsWouldCountAgainstTheThemeSelected()
         {
-            // What FinishStartEarly prevents: two starts in a row that end in a preview before the ten seconds were up
+            // What SetStartAside prevents: two starts in a row that end in a preview before the ten seconds were up
             // would make the theme selected (which started properly) fall back.
             Install("example.midnight");
             Store().Select("example.midnight");

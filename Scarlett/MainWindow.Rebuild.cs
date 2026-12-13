@@ -8,6 +8,7 @@ using Scarlett.Models;
 using Scarlett.Pages;
 using Scarlett.Services;
 using Scarlett.Surfaces;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -222,8 +223,9 @@ namespace Scarlett
                 ShellPageControl.ShowShellToast(L10n.Get("ThemeNotApplied"));
                 return;
             }
-            ShellStateFile.Write(ActiveTheme.ShellStateFilePath, state ?? new ShellState { ThemeId = previous.ThemeId }, previous.ThemeId);
-            DebugLogger.Log($"[Theme] restarting to apply {themeId} (drawn before: {previous.ThemeId})");
+            var purpose = trial?.Purpose ?? RebuildPurpose.Apply;
+            ShellStateFile.Write(ActiveTheme.ShellStateFilePath, state ?? new ShellState { ThemeId = previous.ThemeId }, previous.ThemeId, purpose);
+            DebugLogger.Log($"[Theme] restarting after the rebuild for {themeId} failed ({purpose}; drawn before: {previous.ThemeId})");
             App.RestartApp();
         }
 
@@ -279,12 +281,16 @@ namespace Scarlett
         // ── After a restart ──────────────────────────────────────────────
 
         /// <summary>The state a failed rebuild left before restarting, read once and deleted (null when there is none).</summary>
-        private static ShellState? TakeSavedShellState()
+        private ShellState? TakeSavedShellState()
         {
             if (ShellStateFile.Take(ActiveTheme.ShellStateFilePath) is not { } saved) return null;
-            DebugLogger.Log($"[Theme] restarted after a failed rebuild (drawn before: {saved.PreviousThemeId}); putting the player back");
+            DebugLogger.Log($"[Theme] restarted after a failed rebuild ({saved.Purpose}; drawn before: {saved.PreviousThemeId}); putting the player back");
+            _restartNote = (saved.Purpose, saved.PreviousThemeId);
             return saved.State;
         }
+
+        /// <summary>What the failed rebuild before this start was for, and the theme drawn before it: what RestoreSavedShellState says.</summary>
+        private (RebuildPurpose Purpose, string PreviousThemeId)? _restartNote;
 
         /// <summary>The first time the shell shows after such a restart: the player is put back and told why Scarlett restarted.</summary>
         private void RestoreSavedShellState()
@@ -293,7 +299,9 @@ namespace Scarlett
             _session.RestoreAtStart = null;
             var missed = ShellPageControl.RestoreState(state);
             if (missed.Count > 0) DebugLogger.Log("[Theme] not put back after the restart: " + string.Join(", ", missed));
-            ShellPageControl.ShowShellToast(L10n.Get("ThemeAppliedAfterRestart"));
+            var (purpose, previousId) = _restartNote ?? (RebuildPurpose.Apply, ActiveTheme.InUseId);
+            _restartNote = null;
+            ShellPageControl.ShowShellToast(L10n.Format(ThemeTrialFlow.RestartNoteKey(purpose), ActiveTheme.NameOf(previousId)));
         }
 
         // ── The leak check ───────────────────────────────────────────────

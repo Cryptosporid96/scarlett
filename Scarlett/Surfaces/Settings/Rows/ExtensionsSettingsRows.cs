@@ -212,6 +212,8 @@ namespace Scarlett.Surfaces
                 {
                     Label = L10n.Get("PreviewTheme"), Glyph = GlyphPreview, Detail = L10n.Get("PreviewThemeDescription"),
                     Blocked = () => HealthText(entry),
+                    // Moving to another theme during a preview: the row shows, it changes nothing.
+                    ChangesNothing = true,
                     Invoke = () => Preview(entry),
                 });
                 rows.Add(new()
@@ -537,6 +539,8 @@ namespace Scarlett.Surfaces
                 {
                     Label = L10n.Get("PreviewTheme"), Glyph = GlyphPreview, Detail = L10n.Get("PreviewThemeDescription"),
                     Blocked = () => HealthText(entry),
+                    // Moving to another theme during a preview: the row shows, it changes nothing.
+                    ChangesNothing = true,
                     Invoke = () => Preview(entry),
                 });
             rows.AddRange(new PadRow[]

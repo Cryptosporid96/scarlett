@@ -25,6 +25,12 @@ namespace Scarlett.Surfaces.Themes
         /// </summary>
         public static Action? Abandon { get; set; }
 
+        /// <summary>Whether a preview or the Keep theme prompt is on (ThemeTrialFlow.Busy): nothing may close Scarlett then.</summary>
+        public static Func<bool>? Busy { get; set; }
+
+        /// <summary>A preview or the Keep theme prompt is on: the automatic update waits, as it would close Scarlett.</summary>
+        public static bool TrialOn => Busy?.Invoke() == true;
+
         /// <summary>Apply and Reset theme: the theme pending, the shell built in it, and the Keep theme prompt. Null, or why it couldn't.</summary>
         public static string? Propose(string themeId) => Proposer is { } propose ? propose(themeId) : "No shell to apply the theme in.";
     }

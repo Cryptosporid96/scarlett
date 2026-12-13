@@ -46,27 +46,22 @@ namespace Scarlett.Extensions
         /// <summary>Puts a state saved before a rebuild back (the rebuild failed and the previous theme is drawn again).</summary>
         public static void UseAgain(ThemeStartState state) => Start = state;
 
-        private static bool _startFinishedEarly;
-
         /// <summary>
-        /// A theme other than this start's is about to be drawn (a preview, or Apply with the Keep theme prompt) before the
-        /// shell's ten seconds are up: the player has used the shell, so this start finished, and its marker goes now. A
-        /// crash while the other theme is on screen is then counted against no theme: not against the theme previewed or
-        /// pending, which the marker never names, nor against the one selected, which started properly. UI thread; one
-        /// small file deleted, once.
+        /// A theme other than this start's is about to be drawn (a preview, or Apply with the Keep theme prompt): this
+        /// start is set aside (<see cref="ThemeStore.SetStartAside"/>). The marker keeps the unfinished starts from before
+        /// it, and a crash while the other theme is on screen counts against no theme: not against the theme previewed or
+        /// pending, which the marker never names, nor against this start's. UI thread; one small file written, once.
         /// </summary>
-        public static void FinishStartEarly()
+        public static void SetStartAside()
         {
-            if (!Start.Marked || _startFinishedEarly) return;
-            _startFinishedEarly = true;
+            if (!Start.Marked) return;
             try
             {
-                Store.ShellInteractive();
-                DebugLogger.Log("[Themes] start marker cleared early: another theme is drawn before the ten seconds were up");
+                Store.SetStartAside();
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                DebugLogger.Log("[Themes] start marker not cleared early: " + e.Message);
+                DebugLogger.Log("[Themes] start not set aside: " + e.Message);
             }
         }
 
