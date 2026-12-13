@@ -98,6 +98,12 @@ namespace Scarlett.Services.Power
         public TimeSpan Enforce => TimeSpan.FromSeconds(15);
         public bool Busy => false;
 
+        /// <summary>
+        /// The limit asked for is not what the chip runs at: the firmware doesn't take it, or a recovery is under way
+        /// (<see cref="LegionLimitRecovery.Uncertain"/>).
+        /// </summary>
+        public bool LimitUncertain => !_preview && _recovery.Uncertain;
+
         /// <summary>Scarlett controls the device, but the helper it needs is an older Scarlett's or missing: the handoff should run again.</summary>
         public bool HelperOutdated => !_preview && PowerService.ScarlettControl
             && (LegionLink.Kind is LegionLinkKind.OldHelper or LegionLinkKind.None || (LegionLink.Kind == LegionLinkKind.Helper && LegionLink.HelperBehind));
@@ -267,51 +273,52 @@ namespace Scarlett.Services.Power
         private void Write(int watts, PowerSource source, bool verify)
         {
             ReadCaps(source);
-            int target = LegionModel.Clamp(watts, _maxWatts, _range);
+            var wanted = Wanted(watts);
+            int target = wanted.Target;
             if (target != watts && !verify) DebugLogger.Log($"[Lenovo] {watts} W is outside the firmware's range {PowerService.SourceName(source)}: writing {target} W");
-            if (_sourceWritten is { } before && before != source) _recovery.Urgent("the power source changed");
+            if (_sourceWritten is { } before && before != source) _recovery.PowerSourceChanged();
             _sourceWritten = source;
-            // Lenovo's Quiet, Balanced and Performance with their sustained watts, lowest first.
+            // Every write of a recovery takes the limit wanted at that moment; null once none is wanted any more.
+            var result = _recovery.Put(target, wanted.Fallback, verify, rangeKnown: _range != null,
+                newest: () => PowerService.ScarlettControl && _last is { } last ? ((int Target, uint Fallback)?)Wanted(last.Watts) : null,
+                restartHelper: LegionLink.Kind == LegionLinkKind.Helper ? new Func<bool>(LegionLink.RestartHelper) : null);
+            if (result.Wrote) _unconfirmed.Sent(watts, answered: result.Answered);
+            var followUp = LegionLimitRecovery.FollowUp(result, wanted: PowerService.ScarlettControl && _last != null);
+            if (followUp.Forget)
+            {
+                // Power was given back, or control changed, while the recovery ran: that limit no longer stands.
+                _recovery.Reset();
+                ClearNotApplied();
+                DebugLogger.Log("[Lenovo] no limit is wanted any more: the recovery stops");
+                return;
+            }
+            if (followUp.CheckFan) LegionFirmware.CheckFullSpeed(result.Full);
+            // The mode Scarlett switched from is where giving power back returns to: never the recovery's own.
+            if (followUp.ModeBefore is uint modeBefore) _modeBefore ??= modeBefore;
+            // Only a limit read back as taken counts as applied: an unconfirmed rewrite every 15 s kept restarting
+            // LimitHold's settle time, so the limit check never gave a verdict.
+            if (followUp.Applied) PowerService.MarkApplied();
+            // Also when no mode was switched: a fan choice owed since Scarlett took control (_fanAgain) is written here.
+            if (result.Outcome == LimitOutcome.Held) FanAgain(followUp.FanAgain, followUp.FanWhy);
+            if (followUp.Cleared) ClearNotApplied();
+            if (followUp.Refused)
+                PowerService.SetLimitNotApplied(new LimitRefusal(result.Target, (int?)result.Spl, (int?)result.Sppt, (int?)result.Fppt,
+                    result.FallbackMode is uint mode ? LegionPowerLevelRules.ModeName(mode) : null), result.Announce);
+            // NoAnswer and Unsettled: the next check writes again.
+        }
+
+        /// <summary>
+        /// A limit as written here: fitted to the model's and the firmware's range, with Lenovo's mode nearest at or below
+        /// it (Quiet, Balanced and Performance with their sustained watts, lowest first). Firmware queue.
+        /// </summary>
+        private (int Target, uint Fallback) Wanted(int watts)
+        {
+            int target = LegionModel.Clamp(watts, _maxWatts, _range);
             var presets = Presets;
             uint fallback = presets.Length == 3
                 ? LegionLimitRecovery.FallbackFor(target, presets[0].Watts, presets[1].Watts, presets[2].Watts)
                 : LenovoFirmware.ModeBalanced;
-            var result = _recovery.Put(target, fallback, verify,
-                superseded: () => !PowerService.ScarlettControl || _last is not { } wanted || wanted.Watts != watts || wanted.Source != source,
-                restartHelper: LegionLink.Kind == LegionLinkKind.Helper ? new Func<bool>(LegionLink.RestartHelper) : null);
-            if (result.Wrote) _unconfirmed.Sent(watts, answered: result.Answered);
-            switch (result.Outcome)
-            {
-                case LimitOutcome.Held when !result.Wrote:
-                    // A check found the limit in place.
-                    LegionFirmware.CheckFullSpeed(result.Full);
-                    FanAgain(switched: false, "Scarlett took control");
-                    ClearNotApplied();
-                    return;
-                case LimitOutcome.Held:
-                {
-                    bool switched = result.Was is uint was && was != LenovoFirmware.ModeCustom;
-                    // The mode Scarlett switched from is where giving power back returns to: not the recovery's own.
-                    if (switched && !result.OwnMode && result.Was is >= LenovoFirmware.ModeQuiet and <= LenovoFirmware.ModePerformance) _modeBefore ??= result.Was;
-                    // Only a limit read back as taken counts as applied: an unconfirmed rewrite every 15 s kept restarting
-                    // LimitHold's settle time, so the limit check never gave a verdict.
-                    PowerService.MarkApplied();
-                    FanAgain(switched || result.EnteredCustom, switched && !result.OwnMode ? $"mode {result.Was} → Custom"
-                        : result.EnteredCustom ? "Custom mode was entered again" : "Scarlett took control");
-                    ClearNotApplied();
-                    return;
-                }
-                case LimitOutcome.NotApplied:
-                    // Power was given back, or control changed, while the recovery ran: that limit no longer stands.
-                    if (!PowerService.ScarlettControl || _last is null) { _recovery.Reset(); return; }
-                    PowerService.SetLimitNotApplied(new LimitRefusal(target, (int?)result.Spl, (int?)result.Sppt, (int?)result.Fppt,
-                        result.FallbackMode is uint mode ? LegionPowerLevelRules.ModeName(mode) : null), result.Announce);
-                    return;
-                case LimitOutcome.Superseded:
-                    DebugLogger.Log($"[Lenovo] {target} W: another limit was asked for meanwhile; left to that one");
-                    return;
-                // NoAnswer and Unsettled: the next check writes again.
-            }
+            return (target, fallback);
         }
 
         /// <summary>The limit is in force (or none is wanted): the Power card's notice goes.</summary>

@@ -915,6 +915,12 @@ namespace Scarlett.Services.Power
         /// <summary>The firmware isn't taking the limit (a Legion Go after a resume from hibernate): for the Power card. Null while it does.</summary>
         internal static LimitRefusal? LimitNotApplied { get; private set; }
 
+        /// <summary>
+        /// The limit asked for is not what the chip runs at right now (a Legion Go's firmware doesn't take it, or a recovery
+        /// is under way). For a way that moves the limit (Dynamic, Battery life): hold while true. Any thread.
+        /// </summary>
+        internal static bool LimitUncertain => Backend?.LimitUncertain ?? false;
+
         /// <summary>The limit was found not applied, once per episode (UI thread): for a notification.</summary>
         internal static event Action<LimitRefusal>? LimitRefused;
 
@@ -925,14 +931,17 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// The backend's finding, from any thread: null when the limit is applied again or no longer wanted. Taken on the
         /// UI thread, as the limit check's verdicts are, in the order the findings were handed in; the same finding again
-        /// changes nothing unless it is to be announced.
+        /// changes nothing unless it is to be announced. Only a finding that appears, goes, or names another mode is logged
+        /// and raises <see cref="Changed"/>: one that differs only in watts or in the limits read replaces it quietly, since
+        /// a limit can move every 2 s and everything listening would redraw at each move.
         /// </summary>
         internal static void SetLimitNotApplied(LimitRefusal? refusal, bool announce)
         {
             void Set()
             {
-                bool changed = !Equals(refusal, LimitNotApplied);
+                var had = LimitNotApplied;
                 LimitNotApplied = refusal;
+                bool changed = (had == null) != (refusal == null) || (had != null && refusal != null && had.Mode != refusal.Mode);
                 if (changed)
                 {
                     DebugLogger.Log(refusal is { } r
