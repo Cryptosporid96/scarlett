@@ -281,6 +281,14 @@ namespace Scarlett.Models
         public string? GamePresetApplied { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public PresetValues? GamePresetNormal { get; set; }
+        /// <summary>
+        /// A switch to <see cref="GamePresetApplied"/> (a preset, or null: the normal settings back) was started and hasn't
+        /// finished: set before the first setting is written, cleared after the last. Found set as Scarlett starts (it was
+        /// closed or ended during the write), the switch is written once more rather than taken as done, and
+        /// <see cref="GamePresetNormal"/> is kept until then either way. Missing in older settings: false.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool GamePresetUnfinished { get; set; }
         /// <summary>Performance overlay drawn over games: off / minimal / row / compact / full.</summary>
         public string OverlayStyle { get; set; } = "off";
         /// <summary>top-left / top / top-right / bottom-left / bottom-right.</summary>

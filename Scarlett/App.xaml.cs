@@ -248,6 +248,8 @@ namespace Scarlett
         public static void ExitApp()
         {
             DebugLogger.Log("[App] exit");
+            // Also when there is no window yet (the switch to Xbox mode from the desktop): a clean exit either way.
+            SafeStart.EndRun("Scarlett closed");
             try { _window?.ShutDown(); } catch { }
             XboxMode.StopWatching();
             Environment.Exit(0);
@@ -263,6 +265,9 @@ namespace Scarlett
         public static void RestartApp(string arguments)
         {
             DebugLogger.Log($"[App] restart{(arguments.Length > 0 ? " with " + arguments : "")}");
+            // Before Windows starts the new instance, which reads the marker: a restart Scarlett asked for (a language, a
+            // theme rebuild, safe mode) is a clean exit.
+            SafeStart.EndRun(arguments.Length > 0 ? "restarting with " + arguments : "restarting");
             try { _window?.ShutDown(); } catch { }
             XboxMode.StopWatching();
             // Only returns if Windows couldn't restart Scarlett; quit then, as switching to desktop does.

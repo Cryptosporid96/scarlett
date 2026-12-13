@@ -162,6 +162,12 @@ namespace Scarlett.Services
             AllyLighting.Reapply("controller reset");
         }
 
+        /// <summary>
+        /// A safe start was lifted (SafeStart; UI thread): the chip is written for the window in front now, as at start,
+        /// rather than at the next change of context or the next upkeep.
+        /// </summary>
+        internal static void WriteAfterSafeStart() => _instance?.RefreshContext(force: true);
+
         private Game? _chipGame;
         private bool _chipInGame;
         /// <summary>The chip was last written with the back paddles typing for desktop controls (see <see cref="DesktopPaddle"/>).</summary>
@@ -202,7 +208,9 @@ namespace Scarlett.Services
         /// </summary>
         private void ApplyChip(Game? game, bool inGame, bool force = false)
         {
-            if (_exited) return;
+            // A safe start (SafeStart): the chip keeps what the run before wrote. Nothing is recorded as written either,
+            // so the paddles' keep-back (which needs it) stays off; the write at exit is skipped too (RestoreChipForExit).
+            if (_exited || SafeStart.Active) return;
             if (!force && inGame == _chipInGame && game?.Key == _chipGame?.Key) return;
             _chipGame = game; _chipInGame = inGame; _chipAt = DateTime.UtcNow;
             // Triggers: the game's own (or the default) while it's in front; the default everywhere else.
@@ -710,7 +718,7 @@ namespace Scarlett.Services
         /// </summary>
         private void RestoreChipForExit()
         {
-            if (!HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons
+            if (SafeStart.Active || !HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons
                 || (!_chipDesktop && !_silenceWanted && !_silenceWritten && !BackButtons.Any(b => UsesSentinel(null, b)))) return;
             var snapshot = AllyController.Remappable.Concat(BackButtons).Distinct().ToDictionary(id => id, id =>
             {

@@ -49,7 +49,8 @@ namespace Scarlett.Services
         {
             try
             {
-                if (!Supported) return false;
+                // Held with the rings on a safe start (SafeStart).
+                if (!Supported || SafeStart.Active) return false;
                 if (AllyLighting.HeldBy() is { } held)
                 {
                     DebugLogger.Log($"[Lighting] Xbox button light not written ({why}): {held.Name} has the lights");
