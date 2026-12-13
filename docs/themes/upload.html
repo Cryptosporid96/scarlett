@@ -19,8 +19,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/make.css">
 <link rel="stylesheet" href="../assets/store.css">
+<link rel="stylesheet" href="../assets/upload.css">
+<script src="../assets/upload-check.js" defer></script>
+<script src="../assets/upload.js" defer></script>
 </head>
-<body>
+<body data-service="">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="bar">
   <a class="brand" href="../"><img src="../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
@@ -32,25 +35,109 @@
   <p class="crumb"><a href="./">Themes</a> / Upload</p>
   <article class="prose">
     <h1>Upload <em>your theme.</em></h1>
-    <p class="lede">Send your theme to the Scarlett catalogue. It is checked the way Scarlett checks it, a person looks at it, and then it is listed here for every player.</p>
+    <p class="lede" id="soon">Uploading opens soon. You will pick your theme file and a screenshot or two here, sign in with Discord, and send. Scarlett’s own checker reads it, a person looks at it, and then it is listed in the gallery.</p>
+    <p class="lede" id="lede" hidden>Send your theme to the Scarlett catalogue. It is checked the way Scarlett checks it, a person looks at it, and then it is listed here for every player.</p>
+    <p class="small-link" id="testers" hidden><a id="tester-sign-in" href="#">Sign in</a> (for testers)</p>
+    <p class="up-note" id="note" role="status" hidden></p>
 
     <h2 id="need">What you need</h2>
     <ul>
-      <li><strong>Your theme, as a ZIP.</strong> Add <code>.zip</code> to the end of your <code>.scarlett-theme</code> file’s name, or zip the theme’s folder: either works, and the catalogue packs it properly for you. GitHub’s form only takes file types it knows, and it doesn’t know <code>.scarlett-theme</code>.</li>
+      <li><strong>Your theme file.</strong> The <code>.scarlett-theme</code> file, or the theme’s folder as a ZIP.</li>
       <li><strong>One to five screenshots</strong> of the theme in Scarlett. PNG or JPEG, at least 640 pixels wide. The first one becomes the picture in the gallery.</li>
-      <li><strong>A GitHub account.</strong> The upload is a form on GitHub, and your account is what lets you send updates to your own theme later. An account is free.</li>
+      <li><strong>A Discord account.</strong> You sign in with it here, and it is what lets you send new versions of your theme later.</li>
     </ul>
     <p>The name, the maker and the description shown in the gallery come from your theme’s <code>manifest.json</code>, so get them right there first. <a href="../make/themes/package.html">Package and manifest</a> has every key.</p>
 
-    <h2 id="steps">How it goes</h2>
-    <ol class="steps">
-      <li><h3>Open the form and drop your files in</h3><p>Drag the ZIP into the first box and the screenshots into the second. Pick up to four tags, and tick the boxes at the end.</p></li>
-      <li><h3>The checks run</h3><p>A few minutes later a comment on your submission says what the checker found, in the same words Scarlett uses. If something is wrong, fix the theme and edit your submission with the new file: the checks run again.</p></li>
-      <li><h3>A person looks at it</h3><p>Once the checks pass, someone from Scarlett looks at the screenshots and the text. Most themes need nothing more. If something has to change, you’ll hear about it in the same place.</p></li>
+    <section class="upload" id="upload" aria-labelledby="send" hidden>
+      <h2 id="send">Send it</h2>
+      <p class="loading" id="loading">Getting the upload ready…</p>
+
+      <div id="unavailable" hidden>
+        <p>Uploading is unavailable right now. Nothing was sent; your files are still on your device. Try again in a little while.</p>
+        <div class="acts"><button type="button" class="btn" id="retry">Try again</button></div>
+        <p class="after">If it stays like this, say so on the <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a>.</p>
+      </div>
+
+      <div id="signed-out" hidden>
+        <div class="acts"><a class="btn primary" id="sign-in" href="#">Sign in with Discord</a></div>
+        <p class="after" id="shares"></p>
+      </div>
+
+      <div id="signed-in" hidden>
+        <p class="who"><span>Signed in as <strong id="who"></strong></span><span id="left"></span><button type="button" class="linkish" id="sign-out">Sign out</button></p>
+
+        <div class="status" id="status" hidden>
+          <h3 id="status-title" tabindex="-1">Your uploads</h3>
+          <p class="sr" id="news" aria-live="polite"></p>
+          <ul class="subs" id="subs"></ul>
+          <div class="acts" id="another-row" hidden><button type="button" class="btn" id="another">Send another theme</button></div>
+        </div>
+
+        <form class="send" id="form" novalidate>
+          <p class="after">Sending a new version? Use the same Discord account and a higher version number in <code>manifest.json</code>.</p>
+          <p class="note warn" id="again" hidden></p>
+          <div class="field">
+            <label for="theme-file">Theme file</label>
+            <p class="hint" id="theme-hint">A <code>.scarlett-theme</code> file, or the theme’s folder as a <code>.zip</code>.</p>
+            <input type="file" id="theme-file" accept=".scarlett-theme,.zip" aria-describedby="theme-hint">
+          </div>
+          <div class="field">
+            <label for="shots">Screenshots</label>
+            <p class="hint" id="shots-hint">One to five pictures of Scarlett with your theme on, PNG or JPEG, at least 640 pixels wide. The first is the one the gallery shows. Not needed if you only want the theme checked.</p>
+            <input type="file" id="shots" accept="image/png,image/jpeg" multiple aria-describedby="shots-hint">
+          </div>
+          <fieldset class="field">
+            <legend>Tags</legend>
+            <p class="hint">Up to four that fit.</p>
+            <div class="tagpick" id="tagpick">
+              <label><input type="checkbox" name="tag" value="dark">dark</label>
+              <label><input type="checkbox" name="tag" value="light">light</label>
+              <label><input type="checkbox" name="tag" value="colorful">colorful</label>
+              <label><input type="checkbox" name="tag" value="minimal">minimal</label>
+              <label><input type="checkbox" name="tag" value="blades">blades</label>
+              <label><input type="checkbox" name="tag" value="layout">layout</label>
+              <label><input type="checkbox" name="tag" value="high-contrast">high-contrast</label>
+              <label><input type="checkbox" name="tag" value="retro">retro</label>
+              <label><input type="checkbox" name="tag" value="tv">tv</label>
+            </div>
+          </fieldset>
+          <div class="field">
+            <label for="source">Source link <span class="opt">(optional)</span></label>
+            <p class="hint" id="source-hint">Where the theme’s files live, if you keep them somewhere public.</p>
+            <input type="url" id="source" placeholder="https://" maxlength="200" autocomplete="url" aria-describedby="source-hint">
+          </div>
+          <fieldset class="field">
+            <legend>Only check</legend>
+            <p class="hint">Tick this to have the theme checked without sending it in. Untick it later to send it.</p>
+            <label class="tick"><input type="checkbox" id="only">Only check it, don’t submit yet</label>
+          </fieldset>
+          <fieldset class="field" id="confirm">
+            <legend>Confirm</legend>
+            <p class="hint">Needed to send it. Not needed for a check.</p>
+            <label class="tick"><input type="checkbox" id="c-own">I made this theme, or I have the right to share it.</label>
+            <label class="tick"><input type="checkbox" id="c-names">It uses no other company’s name, logo or artwork.</label>
+            <label class="tick"><input type="checkbox" id="c-rules">I have read the catalogue’s rules (RULES.md) and agree that the theme is shared under CC BY 4.0.</label>
+            <p class="hint"><a href="https://github.com/Eltarras/scarlett-catalogue/blob/main/RULES.md">Read the rules</a></p>
+          </fieldset>
+          <div class="acts"><button type="submit" class="btn primary" id="go">Check and send</button></div>
+        </form>
+
+        <div class="result" id="result" hidden>
+          <h3 id="result-title" tabindex="-1"></h3>
+          <div id="result-body"></div>
+        </div>
+        <p class="progress" id="progress" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <h2 id="steps" class="when-open" hidden>How it goes</h2>
+    <ol class="steps when-open" hidden>
+      <li><h3>Sign in and pick your files</h3><p>Pick the theme file and the screenshots, up to four tags, and tick the boxes. A quick check in your browser says straight away if something is plainly wrong.</p></li>
+      <li><h3>The checks run</h3><p>A few minutes later this page says what Scarlett’s checker found, in the same words Scarlett uses. If something is wrong, fix the theme and send the corrected file.</p></li>
+      <li><h3>A person looks at it</h3><p>Once the checks pass, someone from Scarlett looks at the screenshots and the text. Most themes need nothing more.</p></li>
       <li><h3>It is listed</h3><p>Your theme appears in the gallery with its own page and download button.</p></li>
     </ol>
-    <div class="acts"><a class="btn primary" href="https://github.com/Eltarras/scarlett-catalogue/issues/new?template=submit-theme.yml">Open the upload form</a><a class="btn" href="https://github.com/Eltarras/scarlett-catalogue/blob/main/RULES.md">Read the rules</a></div>
-    <p class="after">Not ready to send it? Tick <strong>Only check it</strong> on the form and you get the checker’s report without submitting anything.</p>
+    <p class="after when-open" hidden>Not ready to send it? Tick <strong>Only check it</strong> and you get the checker’s report without sending anything in.</p>
 
     <h2 id="rules">The rules in short</h2>
     <ul>
@@ -60,14 +147,15 @@
       <li><strong>Shared under CC BY 4.0.</strong> Every theme in the catalogue has the same licence: others may use and change it as long as they credit you.</li>
       <li><strong>Screenshots may show game covers.</strong> That is how Scarlett looks in use.</li>
     </ul>
-    <p>The <a href="https://github.com/Eltarras/scarlett-catalogue/blob/main/RULES.md">catalogue’s rules</a> are the full text, and they are what you agree to on the form.</p>
+    <p>The <a href="https://github.com/Eltarras/scarlett-catalogue/blob/main/RULES.md">catalogue’s rules</a> are the full text, and they are what you agree to when you send a theme.</p>
+    <p id="until">Until then, show your theme on the <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a>.</p>
 
-    <h2 id="updates">Updates and taking a theme down</h2>
-    <p>To release an update, keep the theme’s <code>id</code>, raise its <code>version</code> and upload it the same way, from the same GitHub account. The new version replaces the old one in the gallery once it has been checked.</p>
-    <p>To take your theme down, <a href="https://github.com/Eltarras/scarlett-catalogue/issues/new?template=withdraw.yml">ask for it to be withdrawn</a>. It leaves the gallery; copies players already installed keep working.</p>
+    <h2 id="updates" class="when-open" hidden>New versions and taking a theme down</h2>
+    <p class="when-open" hidden>To send a new version, keep the theme’s <code>id</code>, raise its <code>version</code> and upload it here with the same Discord account. The new version replaces the old one in the gallery once it has been checked.</p>
+    <p class="when-open" hidden>To take a theme out of the gallery, ask on the <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a> for now.</p>
 
-    <h2 id="help">Stuck?</h2>
-    <p><a href="../make/themes/check-and-share.html">Check, fix and share</a> explains each thing the checker can say. For anything else, ask in the <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a>.</p>
+    <h2 id="help" class="when-open" hidden>Stuck?</h2>
+    <p class="when-open" hidden><a href="../make/themes/check-and-share.html">Check, fix and share</a> explains each thing the checker can say. For anything else, ask in the <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a>.</p>
   </article>
 </main>
 
