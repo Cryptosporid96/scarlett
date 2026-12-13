@@ -66,14 +66,25 @@ namespace Scarlett.Tests
         [Fact]
         public void ThePageStaysUnseenUntilItsStateWasKnownOnAHandheldLegion()
         {
-            // Off a Legion Go the page never applies: seen at once, known or not.
-            Assert.True(R.SeenWhenDone(legion: false, livingRoom: false, known: false));
-            Assert.True(R.SeenWhenDone(legion: false, livingRoom: true, known: false));
+            // Off a Legion Go the page never applies: seen at once, whatever else.
+            Assert.True(R.SeenWhenDone(legion: false, livingRoom: false, known: false, wanted: false, shown: false));
+            Assert.True(R.SeenWhenDone(legion: false, livingRoom: true, known: false, wanted: true, shown: false));
             // The screen closed before the check at start answered: offered after the next update.
-            Assert.False(R.SeenWhenDone(legion: true, livingRoom: false, known: false));
-            Assert.True(R.SeenWhenDone(legion: true, livingRoom: false, known: true));
+            Assert.False(R.SeenWhenDone(legion: true, livingRoom: false, known: false, wanted: false, shown: false));
+            // Known and not wanted (the tasks are set up): nothing to offer, seen.
+            Assert.True(R.SeenWhenDone(legion: true, livingRoom: false, known: true, wanted: false, shown: false));
             // Docked as a console the page never showed, whatever is known.
-            Assert.False(R.SeenWhenDone(legion: true, livingRoom: true, known: true));
+            Assert.False(R.SeenWhenDone(legion: true, livingRoom: true, known: true, wanted: false, shown: false));
+        }
+
+        [Fact]
+        public void AWantedPageIsOnlySeenOnceItWasShown()
+        {
+            // The answer came after the player had passed the page's place: wanted, never on screen.
+            Assert.False(R.SeenWhenDone(legion: true, livingRoom: false, known: true, wanted: true, shown: false));
+            Assert.True(R.SeenWhenDone(legion: true, livingRoom: false, known: true, wanted: true, shown: true));
+            // Shown and set up there: no longer wanted, seen.
+            Assert.True(R.SeenWhenDone(legion: true, livingRoom: false, known: true, wanted: false, shown: true));
         }
     }
 }

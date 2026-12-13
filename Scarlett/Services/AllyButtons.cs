@@ -316,9 +316,11 @@ namespace Scarlett.Services
 
         /// <summary>
         /// A button report from a Legion controller: note when, and say so when the controller is new or back after a
-        /// silence. Back in a mode with an XInput gamepad (Xbox mode: <see cref="Devices.LegionSleepFacts.Gamepad"/>), it is
-        /// also reported to Quick Resume as the built-in controller arriving: Windows.Gaming.Input has gone silent after a
-        /// wake on a Go 2, while these reports still came.
+        /// silence. A new device in a mode with an XInput gamepad (Xbox mode: <see cref="Devices.LegionSleepFacts.Gamepad"/>)
+        /// is also reported to Quick Resume as the built-in controller arriving: Windows.Gaming.Input has gone silent
+        /// after a wake on a Go 2, while these reports still came. Only a new device: the controller comes back from a
+        /// sleep or a mode change under a new handle, while a report after a silence is the same device still there (six
+        /// of those against 105 new devices in two days of a Go 2's log, which reports all the time, not on change).
         /// </summary>
         private static void LegionReported(IntPtr device, Power.LegionControllerKind kind, bool newDevice)
         {
@@ -327,7 +329,7 @@ namespace Scarlett.Services
             _legionLastReport = now;
             if (!back) return;
             DebugLogger.Log($"[AllyButtons] Legion: the controller reports{(newDevice ? "" : " again")}");
-            if (Devices.LegionControllerReports.ParsePath(DeviceName(device)) is { } ids && Devices.LegionSleepFacts.Gamepad(kind).Matches(ids.Vid, ids.Pid))
+            if (newDevice && Devices.LegionControllerReports.ParsePath(DeviceName(device)) is { } ids && Devices.LegionSleepFacts.Gamepad(kind).Matches(ids.Vid, ids.Pid))
                 QuickResume.OnBuiltInControllerBack();
             try { LegionControllerSeen?.Invoke(); }
             catch (Exception ex) { DebugLogger.Log($"[AllyButtons] Legion: controller seen handler failed: {ex.Message}"); }

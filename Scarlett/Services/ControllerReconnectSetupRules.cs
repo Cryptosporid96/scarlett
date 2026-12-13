@@ -41,11 +41,13 @@ namespace Scarlett.Services
 
         /// <summary>
         /// When the update screen is done, the page counts as offered for good: always off a Legion Go (it never applies
-        /// there); on one, only when the tasks' state was known while the device was used as a handheld. Otherwise the
-        /// screen closed before the check at start had answered, or the device was docked as a console, and the page
-        /// stays to be offered after the next update.
+        /// there); on one, only when the tasks' state was known while the device was used as a handheld, and the page
+        /// was then either not wanted (the tasks are set up, or can't be) or really shown. Otherwise the screen closed
+        /// before the check at start had answered, the answer came after the player had passed the page's place, or the
+        /// device was docked as a console, and the page stays to be offered after the next update.
         /// </summary>
-        public static bool SeenWhenDone(bool legion, bool livingRoom, bool known) => !legion || (!livingRoom && known);
+        public static bool SeenWhenDone(bool legion, bool livingRoom, bool known, bool wanted, bool shown) =>
+            !legion || (!livingRoom && known && (!wanted || shown));
 
         /// <summary>The update screen stops reading: the tasks were found (that never changes back on its own), or it has read long enough.</summary>
         public static bool StopReading(bool tasksInstalled, int readings) => tasksInstalled || readings >= MostReadings;

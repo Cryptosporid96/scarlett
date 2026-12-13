@@ -2096,6 +2096,42 @@
     <value>Experimental en este dispositivo. Aquí solo Solo gamepad vuelve a conectar el mando. Con Mando completo no se apaga ni se enciende nada, así que un juego que estaba congelado durante el reposo puede no responder al mando.</value>
     <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>
   </data>
+  <data name="LegionReconnectTitle" xml:space="preserve">
+    <value>Recupera el mando tras el reposo</value>
+    <comment>FeatureSteps.Legion.cs: update screen page title, the Gamepad only set-up on a Legion Go</comment>
+  </data>
+  <data name="LegionReconnectBody" xml:space="preserve">
+    <value>Después del reposo de este dispositivo, un juego que estaba congelado puede dejar de responder al mando. Scarlett puede apagar y encender el gamepad en Windows para que el juego vea que vuelve.</value>
+    <comment>FeatureSteps.Legion.cs: update screen page body; a frozen game is one Quick Resume holds</comment>
+  </data>
+  <data name="LegionReconnectWhat" xml:space="preserve">
+    <value>Solo el gamepad</value>
+    <comment>FeatureSteps.Legion.cs: benefit heading</comment>
+  </data>
+  <data name="LegionReconnectWhatDescription" xml:space="preserve">
+    <value>Los botones Legion L y Legion R, los botones traseros y el panel táctil no se ven afectados.</value>
+    <comment>FeatureSteps.Legion.cs: benefit text; Legion L and Legion R are button names, not translated</comment>
+  </data>
+  <data name="LegionReconnectExperimental" xml:space="preserve">
+    <value>Esto es experimental en este dispositivo.</value>
+    <comment>FeatureSteps.Legion.cs: muted line under the benefits</comment>
+  </data>
+  <data name="LegionReconnectApprovePrompt" xml:space="preserve">
+    <value>Aprueba la solicitud de administrador para que Scarlett pueda apagar y encender el gamepad…</value>
+    <comment>FeatureSteps.Legion.cs: hint while the admin prompt of the Gamepad only set-up is up</comment>
+  </data>
+  <data name="LegionReconnectLater" xml:space="preserve">
+    <value>Puedes configurarlo más tarde en {0} eligiendo {1}.</value>
+    <comment>FeatureSteps.Legion.cs: hint; {0} is the Settings place (Settings → Sleep → Controller reconnect after sleep), {1} is the Gamepad only choice</comment>
+  </data>
+  <data name="LegionReconnectDeclined" xml:space="preserve">
+    <value>No se configuró nada. Puedes configurarlo más tarde en {0} eligiendo {1}.</value>
+    <comment>FeatureSteps.Legion.cs: hint after the admin prompt was declined; {0} is the Settings place, {1} is the Gamepad only choice</comment>
+  </data>
+  <data name="LegionReconnectNoGamepad" xml:space="preserve">
+    <value>Scarlett no encontró el gamepad. Comprueba que los mandos estén acoplados o conectados y no estén en modo FPS, y vuelve a intentarlo.</value>
+    <comment>FeatureSteps.Legion.cs: hint when the set-up found no gamepad; the Legion Go's controllers can be detached, and FPS mode hides the gamepad</comment>
+  </data>
   <data name="EnhancedSleepNeedsApprovalHandheld" xml:space="preserve">
     <value>En este dispositivo, activarlo pide a Windows aprobación de administrador una vez, para que Scarlett pueda seguir el botón de encendido. Hasta entonces el botón de encendido funciona como en Windows.</value>
     <comment>FeatureSteps.cs — on the Enhanced sleep page of setup on a handheld other than the ROG Ally (the Legion Go line-up); EnhancedSleepNeedsApproval with "this handheld"</comment>
@@ -3024,41 +3060,5 @@
   <data name="NetworkWithVpn" xml:space="preserve">
     <value>{0}, VPN</value>
     <comment>NetworkIndicator.cs: what a screen reader calls the network icon while a VPN is connected; {0} is the connection, such as "Wi-Fi"</comment>
-  </data>
-  <data name="LegionReconnectTitle" xml:space="preserve">
-    <value>Recupera el mando tras el reposo</value>
-    <comment>FeatureSteps.Legion.cs: update screen page title, the Gamepad only set-up on a Legion Go</comment>
-  </data>
-  <data name="LegionReconnectBody" xml:space="preserve">
-    <value>Después del reposo de este dispositivo, un juego que estaba congelado puede dejar de responder al mando. Scarlett puede apagar y encender el gamepad en Windows para que el juego vea que vuelve.</value>
-    <comment>FeatureSteps.Legion.cs: update screen page body; a frozen game is one Quick Resume holds</comment>
-  </data>
-  <data name="LegionReconnectWhat" xml:space="preserve">
-    <value>Solo el gamepad</value>
-    <comment>FeatureSteps.Legion.cs: benefit heading</comment>
-  </data>
-  <data name="LegionReconnectWhatDescription" xml:space="preserve">
-    <value>Los botones Legion L y Legion R, los botones traseros y el panel táctil no se ven afectados.</value>
-    <comment>FeatureSteps.Legion.cs: benefit text; Legion L and Legion R are button names, not translated</comment>
-  </data>
-  <data name="LegionReconnectExperimental" xml:space="preserve">
-    <value>Esto es experimental en este dispositivo.</value>
-    <comment>FeatureSteps.Legion.cs: muted line under the benefits</comment>
-  </data>
-  <data name="LegionReconnectApprovePrompt" xml:space="preserve">
-    <value>Aprueba la solicitud de administrador para que Scarlett pueda apagar y encender el gamepad…</value>
-    <comment>FeatureSteps.Legion.cs: hint while the admin prompt of the Gamepad only set-up is up</comment>
-  </data>
-  <data name="LegionReconnectLater" xml:space="preserve">
-    <value>Puedes configurarlo más tarde en {0} eligiendo {1}.</value>
-    <comment>FeatureSteps.Legion.cs: hint; {0} is the Settings place (Settings → Sleep → Controller reconnect after sleep), {1} is the Gamepad only choice</comment>
-  </data>
-  <data name="LegionReconnectDeclined" xml:space="preserve">
-    <value>No se configuró nada. Puedes configurarlo más tarde en {0} eligiendo {1}.</value>
-    <comment>FeatureSteps.Legion.cs: hint after the admin prompt was declined; {0} is the Settings place, {1} is the Gamepad only choice</comment>
-  </data>
-  <data name="LegionReconnectNoGamepad" xml:space="preserve">
-    <value>Scarlett no encontró el gamepad. Comprueba que los mandos estén acoplados o conectados y no estén en modo FPS, y vuelve a intentarlo.</value>
-    <comment>FeatureSteps.Legion.cs: hint when the set-up found no gamepad; the Legion Go's controllers can be detached, and FPS mode hides the gamepad</comment>
   </data>
 </root>

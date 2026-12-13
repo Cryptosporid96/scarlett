@@ -41,8 +41,10 @@ namespace Scarlett.Services.Devices
 
         private readonly LegionWindowsGamepad _gamepad;
         private readonly LegionSwitchOnRetry _retry = new();
-        // One switch at a time: a retry must not run into TurnOff or TurnOn.
+        // One switch at a time: a retry must not run into TurnOff, TurnOn or StartRestart.
         private readonly object _switch = new();
+        // Why the last look did nothing, so the same reason is logged once and not at every notice. Under _switch.
+        private string _lastSkip = "";
 
         private LegionControllerPower(LegionControllerKind kind) => _gamepad = new LegionWindowsGamepad(LegionSleepFacts.Gamepad(kind));
 
@@ -135,6 +137,7 @@ namespace Scarlett.Services.Devices
                 else
                 {
                     _retry.SwitchOnFailed();
+                    _lastSkip = "";
                     DebugLogger.Log("[Legion] the gamepad didn't come back on; trying again when the controller is back in Xbox mode (or at the next start)");
                 }
             }
@@ -147,14 +150,25 @@ namespace Scarlett.Services.Devices
         /// <summary>
         /// Quick Resume's reconnect (a restart of the gamepad's interface). Unlike the switch-off it doesn't need Enhanced
         /// sleep: a game frozen by a game switch misses the controller going and coming back at any sleep, Windows' own
-        /// included, and only a reconnect while it runs brings Steam Input back in it.
+        /// included, and only a reconnect while it runs brings Steam Input back in it. One switch at a time
+        /// (<see cref="_switch"/>: it waits for a switch-on try that is running), and never while the gamepad is marked
+        /// off: a restart does nothing for a disabled interface, and the switch-on still to come (TurnOn, or the retry)
+        /// is the reconnect the game gets. Blocks.
         /// </summary>
         public bool StartRestart()
         {
-            DebugLogger.Log("[Legion] restarting the gamepad (its USB interface restarted in Windows)");
-            bool started = GamepadRestart.Start();
-            DebugLogger.Log(started ? "[Legion] gamepad restart started" : "[Legion] gamepad restart didn't start");
-            return started;
+            lock (_switch)
+            {
+                if (IsOff)
+                {
+                    DebugLogger.Log("[Legion] gamepad not restarted: it is switched off, and switching it on is what brings it back");
+                    return false;
+                }
+                DebugLogger.Log("[Legion] restarting the gamepad (its USB interface restarted in Windows)");
+                bool started = GamepadRestart.Start();
+                DebugLogger.Log(started ? "[Legion] gamepad restart started" : "[Legion] gamepad restart didn't start");
+                return started;
+            }
         }
 
         /// <summary>
@@ -183,6 +197,7 @@ namespace Scarlett.Services.Devices
                             step = _retry.Next(TimeSpan.FromMilliseconds(Environment.TickCount64), IsOff, LegionHid.AnyPresent(_gamepad.Ids));
                             if (step.Kind == LegionSwitchOnRetry.Kind.Try)
                             {
+                                _lastSkip = "";
                                 DebugLogger.Log($"[Legion] the controller is in Xbox mode: switching the gamepad on again (try {_retry.Tries} of {LegionSwitchOnRetry.MaxTries})");
                                 bool on = false;
                                 try { on = GamepadRestart.SwitchOn(); }
@@ -195,7 +210,11 @@ namespace Scarlett.Services.Devices
                             }
                         }
                         if (step.Kind == LegionSwitchOnRetry.Kind.Skip && step.Why.Length > 0)
-                            DebugLogger.Log($"[Legion] not switching the gamepad on again yet: {step.Why}");
+                        {
+                            bool said;
+                            lock (_switch) { said = _lastSkip == step.Why; _lastSkip = step.Why; }
+                            if (!said) DebugLogger.Log($"[Legion] not switching the gamepad on again yet: {step.Why}");
+                        }
                         if (step.Kind != LegionSwitchOnRetry.Kind.Wait) break;
                         await Task.Delay(step.Wait);
                     }

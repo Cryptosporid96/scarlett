@@ -114,6 +114,41 @@ namespace Scarlett.Tests
             Assert.Equal(ControllerReturnRules.Return.Reconnect, ControllerReturnRules.Decide(false, false, TimeSpan.FromMilliseconds(380)));
         }
 
+        // ── Whose controller Steam opened ───────────────────────────────
+
+        private const string TypeBuiltIn = "  type: 17ef 61eb";
+        private const string TypeOther = "  type: 2dc8 310b";
+        private static bool Go2(ushort vid, ushort pid) => vid == 0x17EF && pid == 0x61EB;
+
+        [Fact]
+        public void TheDeviceSteamFoundIsReadFromItsTypeLine()
+        {
+            Assert.Equal(((ushort)0x17EF, (ushort)0x61EB), SteamInputLogLines.FoundDevice(TypeBuiltIn));
+            Assert.Equal(((ushort)0x2DC8, (ushort)0x310B), SteamInputLogLines.FoundDevice(TypeOther + "\r"));
+            Assert.Null(SteamInputLogLines.FoundDevice(Found));
+            Assert.Null(SteamInputLogLines.FoundDevice("  path: sdl://17"));
+            Assert.Null(SteamInputLogLines.FoundDevice("[2026-12-13 18:40:25] SDL Mapping for 17ef/61eb: 0300fa67"));
+        }
+
+        [Fact]
+        public void AnotherControllersOpeningIsNotTheBuiltInOneBack()
+        {
+            Assert.True(SteamInputLogLines.ShowsOpened(Lines(Found, TypeBuiltIn, DeviceOpened, PollOn), Go2));
+            Assert.False(SteamInputLogLines.ShowsOpened(Lines(Found, TypeOther, DeviceOpened, PollOn), Go2));
+            // The other pad first, then the built-in one: the built-in one's opening counts.
+            Assert.True(SteamInputLogLines.ShowsOpened(Lines(Found, TypeOther, DeviceOpened, PollOn, Found, TypeBuiltIn, DeviceOpened, PollOn), Go2));
+            Assert.False(SteamInputLogLines.ShowsOpened(Lines(Found, TypeBuiltIn, DeviceOpened, Found, TypeOther, DeviceOpened, PollOn), Go2));
+            // No device named before it (the mark fell in between): nothing says whose it is, so it counts.
+            Assert.True(SteamInputLogLines.ShowsOpened(Lines(DeviceOpened, PollOn), Go2));
+            // Without a check every opening counts, as before.
+            Assert.True(SteamInputLogLines.ShowsOpened(Lines(Found, TypeOther, DeviceOpened, PollOn)));
+            // The opening that wasn't counted is named, for the log.
+            Assert.False(SteamInputLogLines.ShowsOpened(Lines(Found, TypeOther, DeviceOpened, PollOn), Go2, out var other));
+            Assert.Equal(((ushort)0x2DC8, (ushort)0x310B), other);
+            Assert.True(SteamInputLogLines.ShowsOpened(Lines(Found, TypeBuiltIn, DeviceOpened, PollOn), Go2, out other));
+            Assert.Null(other);
+        }
+
         // ── A Legion's switch-on tried again ────────────────────────────
 
         private static TimeSpan At(double seconds) => TimeSpan.FromSeconds(seconds);

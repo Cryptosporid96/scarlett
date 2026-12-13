@@ -153,6 +153,13 @@ namespace Scarlett.Services
             catch (Exception ex) { DebugLogger.Log($"[QuickResume] could not identify a changed gamepad: {ex.Message}"); return false; }
         }
 
+        /// <summary>USB ids of the handheld's own gamepad (never throws): for Steam's log, where another pad's opening doesn't count.</summary>
+        private static bool IsBuiltInIds(ushort vendorId, ushort productId)
+        {
+            try { return Handheld.IsBuiltInGamepad(vendorId, productId) || Handheld.Current.ControllerConfig?.IsBuiltInGamepad(vendorId, productId) == true; }
+            catch { return true; }
+        }
+
         private static void MarkMissedDevices(bool reconnect)
         {
             foreach (var key in Snapshot().Select(s => s.Key))
@@ -752,7 +759,7 @@ namespace Scarlett.Services
                     // short standby it does, about a second after wake, and the reset only made it connect two more times.
                     bool inFront = SawArrival();
                     // Steam's log is only read when needed: it moves the mark ReconnectController follows Steam from.
-                    bool steamOpened = !inFront && steamLog?.OpenedSinceMark() == true;
+                    bool steamOpened = !inFront && steamLog?.OpenedSinceMark(IsBuiltInIds) == true;
                     TimeSpan? arrivalBeforeThaw = _lastBuiltInReturn != 0 ? Stopwatch.GetElapsedTime(_lastBuiltInReturn, thawAt) : null;
                     switch (ControllerReturnRules.Decide(inFront, steamOpened, arrivalBeforeThaw))
                     {

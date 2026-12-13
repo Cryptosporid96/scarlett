@@ -79,6 +79,7 @@ namespace Scarlett.Pages
             _sleepGuide = null;
             StopWatchingControllerReconnect();
             _reconnectKnown = false;
+            _reconnectShown = false;
             _reconnectReadings = _reconnectWithoutTasks = 0;
         }
 
@@ -531,6 +532,8 @@ namespace Scarlett.Pages
         private bool _reconnectRunning;
         /// <summary>The gamepad tasks' state has settled since the screen opened (ControllerReconnectSetupRules.Known).</summary>
         private bool _reconnectKnown;
+        /// <summary>The page was put on screen since the screen opened.</summary>
+        private bool _reconnectShown;
         /// <summary>Readings taken since the screen opened, and readings in a row with the gamepad found and no tasks.</summary>
         private int _reconnectReadings, _reconnectWithoutTasks;
         /// <summary>Whether the page was wanted at the last reading, so the pages are counted again only when that changes.</summary>
@@ -559,13 +562,14 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// The update screen may record the page as offered (ControllerReconnectSetupRules.SeenWhenDone): always off a
-        /// Legion Go; on one, only once the tasks' state was read here with the device used as a handheld.
+        /// Legion Go; on one, only once the tasks' state was read here with the device used as a handheld, and the page
+        /// was shown if it was wanted.
         /// </summary>
         internal bool LegionControllerReconnectSettled
         {
             get
             {
-                try { return ControllerReconnectSetupRules.SeenWhenDone(IsLegion, _host.LivingRoom, _reconnectKnown); }
+                try { return ControllerReconnectSetupRules.SeenWhenDone(IsLegion, _host.LivingRoom, _reconnectKnown, WantsLegionControllerReconnect, _reconnectShown); }
                 catch { return true; }
             }
         }
@@ -637,6 +641,7 @@ namespace Scarlett.Pages
         /// </summary>
         private UIElement RenderLegionControllerReconnect()
         {
+            _reconnectShown = true;
             var page = Heading(L10n.Get("LegionReconnectTitle"), L10n.Get("LegionReconnectBody"));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("LegionReconnectWhat"), L10n.Get("LegionReconnectWhatDescription")));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("PanelOffApproval"), L10n.Get("PanelOffApprovalDescription")));

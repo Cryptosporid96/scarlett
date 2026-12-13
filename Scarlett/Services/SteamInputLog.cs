@@ -34,9 +34,17 @@ namespace Scarlett.Services
         /// returns about a second after wake, when Scarlett has already unfrozen the game). Activation lines don't count:
         /// the resume itself brings the game to the front, and Steam writes one at every focus change. Steam's log can
         /// trail the real arrival by a moment, so the caller weighs this against its own sighting
-        /// (<see cref="ControllerReturnRules"/>). Moves the mark.
+        /// (<see cref="ControllerReturnRules"/>). With <paramref name="builtIn"/> (USB vendor and product), an opening of
+        /// some other controller doesn't count. Moves the mark.
         /// </summary>
-        public bool OpenedSinceMark() => SteamInputLogLines.ShowsOpened(ReadNew());
+        public bool OpenedSinceMark(Func<ushort, ushort, bool>? builtIn = null)
+        {
+            bool opened = SteamInputLogLines.ShowsOpened(ReadNew(), builtIn, out var other);
+            // Said, so a built-in controller Steam names by other ids than Scarlett knows shows up in one read of the log.
+            if (!opened && other is { } ids)
+                DebugLogger.Log($"[QuickResume] Steam opened controller {ids.Vid:x4}:{ids.Pid:x4} since the mark: not the built-in one, so not counted as it coming back");
+            return opened;
+        }
 
         public enum Outcome
         {
