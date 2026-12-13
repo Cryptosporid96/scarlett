@@ -20,6 +20,7 @@ namespace Scarlett.Services.Power
         internal const double MaxGap = 3;
 
         private int _limit;
+        private string? _game;
         private double? _overSince, _underSince, _lastReading;
 
         /// <summary>The game presents over the limit in force: the driver's limit doesn't act on it.</summary>
@@ -28,11 +29,13 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// One look: <paramref name="seconds"/> on any steady clock, the limit in force (0: none) and the game's frame
         /// rate (null: no reading). True when this look started "not limiting" (for the caller's log line).
+        /// <paramref name="game"/> is whose frames these are: what was seen of one game says nothing about another,
+        /// so another key starts over, also on a look with no reading.
         /// </summary>
-        internal bool Look(double seconds, int limit, int? fps)
+        internal bool Look(double seconds, int limit, int? fps, string? game = null)
         {
             if (limit <= 0) { Reset(); return false; }
-            if (limit != _limit) { Reset(); _limit = limit; }
+            if (limit != _limit || game != _game) { Reset(); _limit = limit; _game = game; }
             if (fps is not int rate) return false;
             if (_lastReading is double last && seconds - last > MaxGap) _overSince = _underSince = null;
             _lastReading = seconds;
@@ -61,6 +64,7 @@ namespace Scarlett.Services.Power
         {
             NotLimiting = false;
             _limit = 0;
+            _game = null;
             _overSince = _underSince = _lastReading = null;
         }
     }
