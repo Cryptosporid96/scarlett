@@ -223,6 +223,23 @@ namespace Scarlett.Services.Devices
             DebugLogger.Log($"[Legion] controller configuration: {line}");
         }
 
+        /// <summary>
+        /// Some HID interface of a controller with these USB ids is present in Windows. On a Go or Go 2 the product id
+        /// says the mode, so with <see cref="LegionSleepFacts.Gamepad"/>'s ids this says the controller is in Xbox mode
+        /// even while its XInput gamepad is switched off (the vendor collection, interface 2, stays). A few milliseconds;
+        /// opens nothing. Never throws.
+        /// </summary>
+        internal static bool AnyPresent(GamepadInterfaceIds ids)
+        {
+            try
+            {
+                foreach (var path in DevicePaths())
+                    if (LegionControllerReports.ParsePath(path) is { } found && ids.Matches(found.Vid, found.Pid)) return true;
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Legion] couldn't list the controller's HID interfaces: {ex.Message}"); }
+            return false;
+        }
+
         private static IEnumerable<string> DevicePaths()
         {
             HidD_GetHidGuid(out var guid);

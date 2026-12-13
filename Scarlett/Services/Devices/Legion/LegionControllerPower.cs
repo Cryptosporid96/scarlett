@@ -2,6 +2,7 @@ using Scarlett.Services.Power;
 using Scarlett.Services.Sleep;
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using Windows.Gaming.Input;
 
 namespace Scarlett.Services.Devices
@@ -16,10 +17,14 @@ namespace Scarlett.Services.Devices
     /// interface 0 on a Go 2), the way Device Manager does, through tasks set up once with one admin prompt (Settings →
     /// Quick Resume, Controller reconnect after sleep, Gamepad only). The interface Legion L / R, the back buttons, the
     /// touchpad switch and the back-button remap use stays on. Without the tasks nothing is switched (<see cref="TurnOff"/>
-    /// says false), as there is no chip switch to fall back on. Nothing is ever written to the controller's firmware.
-    /// Safety: the switch-off only runs while Enhanced sleep is on (<see cref="PowerButtonService.Enabled"/>), as does
-    /// Quick Resume's restart. A flag file is written before the switch-off, so a crash midway is undone by
-    /// <see cref="TurnOn"/> at the next start (SleepCoordinator.Init); the switch-on task also runs at every sign-in.
+    /// says false), as there is no chip switch to fall back on (<see cref="IControllerPower.HasWholeSwitch"/> stays false).
+    /// Nothing is ever written to the controller's firmware.
+    /// Safety: the switch-off only runs while Enhanced sleep is on (<see cref="PowerButtonService.Enabled"/>); Quick
+    /// Resume's restart (<see cref="StartRestart"/>) does not need it. A flag file is written before the switch-off, so a
+    /// crash midway is undone by <see cref="TurnOn"/> at the next start (SleepCoordinator.Init); the switch-on task also
+    /// runs at every sign-in. A switch-on that fails (the controller in another mode, or not back yet right after a wake)
+    /// is tried again in this run when Windows says devices changed and the controller is in Xbox mode
+    /// (<see cref="DevicesChanged"/>, <see cref="LegionSwitchOnRetry"/>), rather than only at the next start.
     /// Every step is logged with [Legion].
     /// </summary>
     internal sealed class LegionControllerPower : IControllerPower
@@ -28,10 +33,18 @@ namespace Scarlett.Services.Devices
 
         private static readonly LegionControllerPower Detachable = new(LegionControllerKind.Detachable), BuiltIn = new(LegionControllerKind.BuiltIn);
 
-        /// <summary>The model's controller. Holds no state of its own: the flag file and GamepadRestart's tasks are it.</summary>
+        /// <summary>
+        /// The model's controller. Its state is the flag file and GamepadRestart's tasks, but for the switch-on retry,
+        /// which lasts only this run.
+        /// </summary>
         internal static LegionControllerPower For(LegionModel model) => model.Controller == LegionControllerKind.Detachable ? Detachable : BuiltIn;
 
         private readonly LegionWindowsGamepad _gamepad;
+        private readonly LegionSwitchOnRetry _retry = new();
+        // One switch at a time: a retry must not run into TurnOff, TurnOn or StartRestart.
+        private readonly object _switch = new();
+        // Why the last look did nothing, so the same reason is logged once and not at every notice. Under _switch.
+        private string _lastSkip = "";
 
         private LegionControllerPower(LegionControllerKind kind) => _gamepad = new LegionWindowsGamepad(LegionSleepFacts.Gamepad(kind));
 
@@ -53,25 +66,29 @@ namespace Scarlett.Services.Devices
             {
                 if (!PowerButtonService.Enabled) { DebugLogger.Log("[Legion] controller left on: Enhanced sleep is off"); return false; }
                 if (!GamepadRestart.Installed) { DebugLogger.Log("[Legion] controller left on: Gamepad only isn't set up, and there is no other switch on this device"); return false; }
-                if (!_gamepad.GamepadPresent()) { DebugLogger.Log("[Legion] controller left on: its XInput gamepad isn't there"); return false; }
-                // First: a crash mid-switch still turns it back on at the next start.
-                try { File.WriteAllText(StateFile, "gamepad"); }
-                catch (Exception ex) { DebugLogger.Log($"[Legion] controller left on (flag not written): {ex.Message}"); return false; }
-                DebugLogger.Log("[Legion] switching the gamepad off (its USB interface disabled in Windows)");
-                bool off = false;
-                try { off = GamepadRestart.SwitchOff(); }
-                finally
+                lock (_switch)
                 {
-                    // Not off (or the switch threw): never leave it half switched; on again at once.
-                    if (!off)
+                    if (!_gamepad.GamepadPresent()) { DebugLogger.Log("[Legion] controller left on: its XInput gamepad isn't there"); return false; }
+                    // Meant to be off from here: a switch-on that failed earlier is not tried again.
+                    _retry.SwitchingOff();
+                    // First: a crash mid-switch still turns it back on at the next start.
+                    try { File.WriteAllText(StateFile, "gamepad"); }
+                    catch (Exception ex) { DebugLogger.Log($"[Legion] controller left on (flag not written): {ex.Message}"); return false; }
+                    DebugLogger.Log("[Legion] switching the gamepad off (its USB interface disabled in Windows)");
+                    bool off = false;
+                    try { off = GamepadRestart.SwitchOff(); }
+                    finally
                     {
-                        DebugLogger.Log("[Legion] the gamepad didn't switch off; switching it on again");
-                        if (GamepadRestart.SwitchOn()) ClearFlag();
-                        else DebugLogger.Log("[Legion] the gamepad didn't come back on; trying again next start");
+                        // Not off (or the switch threw): never leave it half switched; on again at once.
+                        if (!off)
+                        {
+                            DebugLogger.Log("[Legion] the gamepad didn't switch off; switching it on again");
+                            SwitchOn();
+                        }
                     }
+                    if (off) DebugLogger.Log("[Legion] gamepad off");
+                    return off;
                 }
-                if (off) DebugLogger.Log("[Legion] gamepad off");
-                return off;
             }
             catch (Exception ex)
             {
@@ -83,6 +100,7 @@ namespace Scarlett.Services.Devices
         /// <summary>
         /// Undo <see cref="TurnOff"/>, from this run or one that crashed (the flag file says so). Does nothing when the
         /// flag isn't there: a gamepad left off by a run that ended some other way is switched on by the sign-in task.
+        /// When the switch-on fails it is tried again once the controller is back in Xbox mode (<see cref="DevicesChanged"/>).
         /// Nothing to write again afterwards (the controller's own settings were never touched), so
         /// <paramref name="post"/> isn't needed.
         /// </summary>
@@ -91,28 +109,119 @@ namespace Scarlett.Services.Devices
             try
             {
                 if (!IsOff) return;
-                DebugLogger.Log("[Legion] switching the gamepad on (its USB interface enabled in Windows)");
-                if (GamepadRestart.SwitchOn())
+                lock (_switch)
                 {
-                    ClearFlag();
-                    DebugLogger.Log("[Legion] gamepad on");
+                    if (!IsOff) return;
+                    DebugLogger.Log("[Legion] switching the gamepad on (its USB interface enabled in Windows)");
+                    if (SwitchOn()) DebugLogger.Log("[Legion] gamepad on");
                 }
-                else DebugLogger.Log("[Legion] the gamepad didn't come back on; trying again next start");
             }
             catch (Exception ex) { DebugLogger.Log($"[Legion] switching the gamepad on failed: {ex.Message}"); }
+        }
+
+        /// <summary>
+        /// Switch the gamepad on (not a retry) and clear the flag when it worked; when it didn't, the retry starts over.
+        /// Under <see cref="_switch"/>. Blocks.
+        /// </summary>
+        private bool SwitchOn()
+        {
+            bool on = false;
+            try { on = GamepadRestart.SwitchOn(); }
+            finally
+            {
+                if (on)
+                {
+                    ClearFlag();
+                    _retry.SwitchedOn();
+                }
+                else
+                {
+                    _retry.SwitchOnFailed();
+                    _lastSkip = "";
+                    DebugLogger.Log("[Legion] the gamepad didn't come back on; trying again when the controller is back in Xbox mode (or at the next start)");
+                }
+            }
+            return on;
         }
 
         public bool RestartTasksAvailable => GamepadRestart.Available;
         public bool RestartTasksInstalled => GamepadRestart.Installed;
 
-        /// <summary>Quick Resume's reconnect (a restart of the gamepad's interface): only while Enhanced sleep is on, as the switch-off.</summary>
+        /// <summary>
+        /// Quick Resume's reconnect (a restart of the gamepad's interface). Unlike the switch-off it doesn't need Enhanced
+        /// sleep: a game frozen by a game switch misses the controller going and coming back at any sleep, Windows' own
+        /// included, and only a reconnect while it runs brings Steam Input back in it. One switch at a time
+        /// (<see cref="_switch"/>: it waits for a switch-on try that is running), and never while the gamepad is marked
+        /// off: a restart does nothing for a disabled interface, and the switch-on still to come (TurnOn, or the retry)
+        /// is the reconnect the game gets. Blocks.
+        /// </summary>
         public bool StartRestart()
         {
-            if (!PowerButtonService.Enabled) { DebugLogger.Log("[Legion] gamepad not restarted: Enhanced sleep is off"); return false; }
-            DebugLogger.Log("[Legion] restarting the gamepad (its USB interface restarted in Windows)");
-            bool started = GamepadRestart.Start();
-            DebugLogger.Log(started ? "[Legion] gamepad restart started" : "[Legion] gamepad restart didn't start");
-            return started;
+            lock (_switch)
+            {
+                if (IsOff)
+                {
+                    DebugLogger.Log("[Legion] gamepad not restarted: it is switched off, and switching it on is what brings it back");
+                    return false;
+                }
+                DebugLogger.Log("[Legion] restarting the gamepad (its USB interface restarted in Windows)");
+                bool started = GamepadRestart.Start();
+                DebugLogger.Log(started ? "[Legion] gamepad restart started" : "[Legion] gamepad restart didn't start");
+                return started;
+            }
+        }
+
+        /// <summary>
+        /// Windows said devices changed (any thread; returns at once). After a failed switch-on, a look is queued: it
+        /// switches the gamepad on again when the controller is in Xbox mode (<see cref="LegionSwitchOnRetry"/> decides).
+        /// </summary>
+        public void DevicesChanged()
+        {
+            if (!_retry.Notice()) return;
+            _ = Task.Run(RetryAsync);
+        }
+
+        /// <summary>One look, and another for each notice that came while it ran (<see cref="LegionSwitchOnRetry.LookEnded"/>).</summary>
+        private async Task RetryAsync()
+        {
+            do
+            {
+                try
+                {
+                    while (true)
+                    {
+                        LegionSwitchOnRetry.Step step;
+                        lock (_switch)
+                        {
+                            // Checked under the lock, so a TurnOff or TurnOn that just ran is seen.
+                            step = _retry.Next(TimeSpan.FromMilliseconds(Environment.TickCount64), IsOff, LegionHid.AnyPresent(_gamepad.Ids));
+                            if (step.Kind == LegionSwitchOnRetry.Kind.Try)
+                            {
+                                _lastSkip = "";
+                                DebugLogger.Log($"[Legion] the controller is in Xbox mode: switching the gamepad on again (try {_retry.Tries} of {LegionSwitchOnRetry.MaxTries})");
+                                bool on = false;
+                                try { on = GamepadRestart.SwitchOn(); }
+                                finally
+                                {
+                                    _retry.Tried(on);
+                                    if (on) ClearFlag();
+                                    DebugLogger.Log(on ? "[Legion] gamepad on" : $"[Legion] the gamepad didn't come back on (try {_retry.Tries} of {LegionSwitchOnRetry.MaxTries})");
+                                }
+                            }
+                        }
+                        if (step.Kind == LegionSwitchOnRetry.Kind.Skip && step.Why.Length > 0)
+                        {
+                            bool said;
+                            lock (_switch) { said = _lastSkip == step.Why; _lastSkip = step.Why; }
+                            if (!said) DebugLogger.Log($"[Legion] not switching the gamepad on again yet: {step.Why}");
+                        }
+                        if (step.Kind != LegionSwitchOnRetry.Kind.Wait) break;
+                        await Task.Delay(step.Wait);
+                    }
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Legion] trying the gamepad on again failed: {ex.Message}"); }
+            }
+            while (_retry.LookEnded());
         }
 
         public IWindowsGamepad? WindowsGamepad => _gamepad;

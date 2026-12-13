@@ -6216,8 +6216,44 @@
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
-    <value>Eksperimental di perangkat ini. Di sini, hanya opsi Hanya gamepad yang menonaktifkan lalu mengaktifkan ulang kontroler, dan hanya saat Tidur Lanjutan aktif; dengan Seluruh kontroler, kontroler tetap aktif.</value>
-    <comment>QuickResumeSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>
+    <value>Eksperimental di perangkat ini. Di sini, hanya opsi Hanya gamepad yang menyambungkan ulang kontroler. Dengan Seluruh kontroler, tidak ada yang dinonaktifkan, sehingga game yang dibekukan selama tidur mungkin tidak merespons kontroler.</value>
+    <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>
+  </data>
+  <data name="LegionReconnectTitle" xml:space="preserve">
+    <value>Kontroler kembali setelah tidur</value>
+    <comment>FeatureSteps.Legion.cs: update screen page title, the Gamepad only set-up on a Legion Go</comment>
+  </data>
+  <data name="LegionReconnectBody" xml:space="preserve">
+    <value>Setelah perangkat ini tidur, game yang dibekukan bisa berhenti merespons kontroler. Scarlett dapat menonaktifkan lalu mengaktifkan ulang gamepad di Windows agar game melihatnya tersambung kembali.</value>
+    <comment>FeatureSteps.Legion.cs: update screen page body; a frozen game is one Quick Resume holds</comment>
+  </data>
+  <data name="LegionReconnectWhat" xml:space="preserve">
+    <value>Hanya gamepad</value>
+    <comment>FeatureSteps.Legion.cs: benefit heading</comment>
+  </data>
+  <data name="LegionReconnectWhatDescription" xml:space="preserve">
+    <value>Tombol Legion L dan Legion R, tombol belakang, dan touchpad tidak terpengaruh.</value>
+    <comment>FeatureSteps.Legion.cs: benefit text; Legion L and Legion R are button names, not translated</comment>
+  </data>
+  <data name="LegionReconnectExperimental" xml:space="preserve">
+    <value>Fitur ini eksperimental di perangkat ini.</value>
+    <comment>FeatureSteps.Legion.cs: muted line under the benefits</comment>
+  </data>
+  <data name="LegionReconnectApprovePrompt" xml:space="preserve">
+    <value>Setujui permintaan admin agar Scarlett dapat menonaktifkan lalu mengaktifkan ulang gamepad…</value>
+    <comment>FeatureSteps.Legion.cs: hint while the admin prompt of the Gamepad only set-up is up</comment>
+  </data>
+  <data name="LegionReconnectLater" xml:space="preserve">
+    <value>Anda dapat menyiapkannya nanti di {0} dengan memilih {1}.</value>
+    <comment>FeatureSteps.Legion.cs: hint; {0} is the Settings place (Settings → Sleep → Controller reconnect after sleep), {1} is the Gamepad only choice</comment>
+  </data>
+  <data name="LegionReconnectDeclined" xml:space="preserve">
+    <value>Tidak ada yang disiapkan. Anda dapat menyiapkannya nanti di {0} dengan memilih {1}.</value>
+    <comment>FeatureSteps.Legion.cs: hint after the admin prompt was declined; {0} is the Settings place, {1} is the Gamepad only choice</comment>
+  </data>
+  <data name="LegionReconnectNoGamepad" xml:space="preserve">
+    <value>Scarlett tidak menemukan gamepad. Pastikan kontroler terpasang atau tersambung dan tidak dalam mode FPS, lalu coba lagi.</value>
+    <comment>FeatureSteps.Legion.cs: hint when the set-up found no gamepad; the Legion Go's controllers can be detached, and FPS mode hides the gamepad</comment>
   </data>
   <data name="EnhancedSleepNeedsApprovalHandheld" xml:space="preserve">
     <value>Di perangkat genggam ini, mengaktifkannya meminta persetujuan administrator dari Windows satu kali, agar Scarlett bisa mengikuti tombol daya. Sampai saat itu tombol daya bekerja seperti biasa di Windows.</value>

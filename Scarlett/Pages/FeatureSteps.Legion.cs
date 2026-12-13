@@ -25,6 +25,9 @@ namespace Scarlett.Pages
     //  3. Enhanced sleep, walked through as the setup guide over Settings does it (EnhancedSleepGuide): the approval
     //     where it is still needed, then the first press of the power button, which Windows still sleeps on, ticked
     //     off as each happens. Hibernate follows (WantsHibernate), with Adaptive suggested.
+    //  4. (0.2.7, after the sleep pages and the screen-off set-up) Gamepad only: the one-time set-up that lets Scarlett
+    //     switch only the gamepad, the only switch there is on a Legion Go, so a game frozen through a sleep gets its
+    //     controller back.
     internal sealed partial class FeatureSteps
     {
         /// <summary>A Legion Go, Go 2 or Go S.</summary>
@@ -74,6 +77,10 @@ namespace Scarlett.Pages
             _legionSleepReady = !preview && settings.EnhancedSleep && SleepButtonOwned();
             _legionSleepStarted = false;
             _sleepGuide = null;
+            StopWatchingControllerReconnect();
+            _reconnectKnown = false;
+            _reconnectShown = false;
+            _reconnectReadings = _reconnectWithoutTasks = 0;
         }
 
         /// <summary>Enhanced sleep has the power button, or has heard it before and takes it as soon as its daemon starts.</summary>
@@ -518,6 +525,175 @@ namespace Scarlett.Pages
         {
             if (_preview) DebugLogger.Log($"{_log} dev preview: Enhanced sleep left as it was");
             else SaveEnhancedSleep();
+        }
+
+        // ── Gamepad only (0.2.7) ────────────────────────────────────────
+
+        private bool _reconnectRunning;
+        /// <summary>The gamepad tasks' state has settled since the screen opened (ControllerReconnectSetupRules.Known).</summary>
+        private bool _reconnectKnown;
+        /// <summary>The page was put on screen since the screen opened.</summary>
+        private bool _reconnectShown;
+        /// <summary>Readings taken since the screen opened, and readings in a row with the gamepad found and no tasks.</summary>
+        private int _reconnectReadings, _reconnectWithoutTasks;
+        /// <summary>Whether the page was wanted at the last reading, so the pages are counted again only when that changes.</summary>
+        private bool _reconnectWanted;
+        private DispatcherQueueTimer? _reconnectTimer;
+
+        /// <summary>A Legion Go used as a handheld, with a controller Scarlett can switch.</summary>
+        internal bool LegionControllerReconnectCanRun(bool livingRoom)
+        {
+            try { return ControllerReconnectSetupRules.CanRun(IsLegion, livingRoom, Handheld.Current.ControllerPower != null); }
+            catch { return false; }
+        }
+
+        /// <summary>
+        /// The tasks can be set up here and aren't, once that is known (<see cref="WatchControllerReconnect"/>). Always in
+        /// the dev preview.
+        /// </summary>
+        internal bool WantsLegionControllerReconnect
+        {
+            get
+            {
+                var (available, installed) = ReconnectTasks();
+                return ControllerReconnectSetupRules.AskOnUpdate(IsLegion, _host.LivingRoom, available, installed, _reconnectKnown, _preview);
+            }
+        }
+
+        /// <summary>
+        /// The update screen may record the page as offered (ControllerReconnectSetupRules.SeenWhenDone): always off a
+        /// Legion Go; on one, only once the tasks' state was read here with the device used as a handheld, and the page
+        /// was shown if it was wanted.
+        /// </summary>
+        internal bool LegionControllerReconnectSettled
+        {
+            get
+            {
+                try { return ControllerReconnectSetupRules.SeenWhenDone(IsLegion, _host.LivingRoom, _reconnectKnown, WantsLegionControllerReconnect, _reconnectShown); }
+                catch { return true; }
+            }
+        }
+
+        /// <summary>Where the gamepad tasks stand as far as is known now (both false while the check at start is still running).</summary>
+        private (bool Available, bool Installed) ReconnectTasks()
+        {
+            try
+            {
+                var power = Handheld.Current.ControllerPower;
+                return (power?.RestartTasksAvailable == true, power?.RestartTasksInstalled == true);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"{_log} couldn't tell where the gamepad set-up stands: {ex.Message}");
+                return (false, false);
+            }
+        }
+
+        /// <summary>
+        /// The tasks are looked for in the background at start (GamepadRestart.Init), and nothing says when that is done:
+        /// read their state twice a second for a short while, and count the pages again whenever the answer changes, so
+        /// the page comes once the state is known. Only on a Legion Go, never in setup or the dev preview (which always
+        /// has the page). Call on the UI thread when the screen opens.
+        /// </summary>
+        private void WatchControllerReconnect()
+        {
+            StopWatchingControllerReconnect();
+            if (_setup || _preview || !IsLegion) return;
+            var ui = DispatcherQueue.GetForCurrentThread();
+            if (ui == null) return;
+            _reconnectReadings = _reconnectWithoutTasks = 0;
+            _reconnectWanted = WantsLegionControllerReconnect;
+            _reconnectTimer = ui.CreateTimer();
+            _reconnectTimer.Interval = TimeSpan.FromMilliseconds(ControllerReconnectSetupRules.ReadIntervalMs);
+            _reconnectTimer.Tick += (_, _) => ReadControllerReconnect();
+            _reconnectTimer.Start();
+        }
+
+        private void StopWatchingControllerReconnect()
+        {
+            _reconnectTimer?.Stop();
+            _reconnectTimer = null;
+        }
+
+        private void ReadControllerReconnect()
+        {
+            var (available, installed) = ReconnectTasks();
+            _reconnectReadings++;
+            _reconnectWithoutTasks = available && !installed ? _reconnectWithoutTasks + 1 : 0;
+            if (ControllerReconnectSetupRules.Known(installed, _reconnectWithoutTasks)) _reconnectKnown = true;
+            bool wanted = WantsLegionControllerReconnect;
+            if (wanted != _reconnectWanted)
+            {
+                _reconnectWanted = wanted;
+                DebugLogger.Log($"{_log} Legion Go gamepad set-up: {(wanted ? "not set up, page offered" : "page not wanted")}");
+                _host.PagesChanged();
+            }
+            if (ControllerReconnectSetupRules.StopReading(installed, _reconnectReadings)) StopWatchingControllerReconnect();
+        }
+
+        /// <summary>Where the setting is, for the hints: Settings → Sleep → Controller reconnect after sleep.</summary>
+        private static string ControllerReconnectPlace() => SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("Sleep"), L10n.Get("ControllerReconnect"));
+
+        /// <summary>
+        /// What goes wrong after a sleep, what Scarlett does about it, what it leaves alone, and the one approval. Set up
+        /// now runs the set-up here (its admin prompt); done goes on to the next page, anything else stays and says why.
+        /// Not now leaves the controller as it is.
+        /// </summary>
+        private UIElement RenderLegionControllerReconnect()
+        {
+            _reconnectShown = true;
+            var page = Heading(L10n.Get("LegionReconnectTitle"), L10n.Get("LegionReconnectBody"));
+            page.Children.Add(OnboardingPage.Benefit(L10n.Get("LegionReconnectWhat"), L10n.Get("LegionReconnectWhatDescription")));
+            page.Children.Add(OnboardingPage.Benefit(L10n.Get("PanelOffApproval"), L10n.Get("PanelOffApprovalDescription")));
+            page.Children.Add(OnboardingPage.Text(L10n.Get("LegionReconnectExperimental"), TypeRamp.Body, OnboardingPage.Muted));
+
+            var setUp = _host.AddAction(L10n.Get("SetUpNow"), () => _ = SetUpControllerReconnectAsync(), primary: true);
+            _host.AddAction(L10n.Get("NotNow"), () =>
+            {
+                if (_reconnectRunning) return;
+                DebugLogger.Log($"{_log} Legion Go gamepad set-up: not now");
+                _host.Next();
+            });
+            _host.InitialFocus = setUp;
+            _host.AddBack();
+            _host.SetHint(_reconnectRunning ? L10n.Get("LegionReconnectApprovePrompt")
+                : L10n.Format("LegionReconnectLater", ControllerReconnectPlace(), L10n.Get("GamepadOnly")));
+            return OnboardingPage.Split(page, ShellPreview.QuickResumeRow(suspended: true));
+        }
+
+        private async Task SetUpControllerReconnectAsync()
+        {
+            if (_reconnectRunning) return;
+            _reconnectRunning = true;
+            try
+            {
+                if (_preview)
+                {
+                    // Only ever seen by a developer: never an admin prompt from a preview.
+                    DebugLogger.Log($"{_log} dev preview: would ask for admin to set up the gamepad tasks");
+                    _host.Next();
+                    return;
+                }
+                _host.SetHint(L10n.Get("LegionReconnectApprovePrompt"));
+                DebugLogger.Log($"{_log} Legion Go gamepad set-up: asking for admin");
+                var result = await GamepadRestart.SetUpAsync();
+                DebugLogger.Log($"{_log} Legion Go gamepad set-up: {result}");
+                if (!_host.IsOnScreen(LegionControllerReconnectId)) return;
+                switch (result)
+                {
+                    case GamepadRestart.SetupResult.Done: _host.Next(); break;
+                    case GamepadRestart.SetupResult.Declined:
+                        _host.SetHint(L10n.Format("LegionReconnectDeclined", ControllerReconnectPlace(), L10n.Get("GamepadOnly"))); break;
+                    case GamepadRestart.SetupResult.NoGamepad: _host.SetHint(L10n.Get("LegionReconnectNoGamepad")); break;
+                    default: _host.SetHint(L10n.Get("CouldntSetUpTheGamepadRestart")); break;
+                }
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"{_log} Legion Go gamepad set-up crashed: {ex.Message}");
+                if (_host.IsOnScreen(LegionControllerReconnectId)) _host.SetHint(L10n.Get("CouldntSetUpTheGamepadRestart"));
+            }
+            finally { _reconnectRunning = false; }
         }
     }
 }

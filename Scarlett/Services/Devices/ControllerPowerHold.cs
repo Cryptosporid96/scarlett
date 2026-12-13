@@ -119,6 +119,24 @@ namespace Scarlett.Services.Devices
 
         public IWindowsGamepad? WindowsGamepad => Inner.WindowsGamepad;
         public string? RestartNoteKey => Inner.RestartNoteKey;
+        public bool HasWholeSwitch => Inner.HasWholeSwitch;
+
+        public bool ReconnectWhole()
+        {
+            if (ControllerPowerHold.Active)
+            {
+                DebugLogger.Log("[ExternalController] built-in controller not reconnected: held off for another controller");
+                return false;
+            }
+            return Inner.ReconnectWhole();
+        }
+
+        /// <summary>Nothing while the hold is on: the device's own follow-up (a Legion's switch-on retry) would bring the built-in back.</summary>
+        public void DevicesChanged()
+        {
+            if (ControllerPowerHold.Active) return;
+            Inner.DevicesChanged();
+        }
     }
 
     /// <summary>A handheld as it is, but for its controller switch, which goes through the hold (<see cref="HeldControllerPower"/>).</summary>

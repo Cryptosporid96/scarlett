@@ -7795,8 +7795,44 @@
     <comment>SleepSettingsRows.cs, FeatureSteps.cs — under Enhanced sleep on a device where it is experimental (the Legion Go line-up)</comment>
   </data>
   <data name="ControllerReconnectLegionNote" xml:space="preserve">
-    <value>Experimental on this device. Only Gamepad only switches the controller here, and only while Enhanced sleep is on; with Whole controller it stays on.</value>
-    <comment>QuickResumeSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>
+    <value>Experimental on this device. Only Gamepad only reconnects the controller here. With Whole controller nothing is switched, so a game that was frozen through a sleep may not respond to the controller.</value>
+    <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go, which has no switch for the whole controller; "Gamepad only" and "Whole controller" are its choices</comment>
+  </data>
+  <data name="LegionReconnectTitle" xml:space="preserve">
+    <value>Get the controller back after sleep</value>
+    <comment>FeatureSteps.Legion.cs: update screen page title, the Gamepad only set-up on a Legion Go</comment>
+  </data>
+  <data name="LegionReconnectBody" xml:space="preserve">
+    <value>After this device sleeps, a game that was frozen can stop responding to the controller. Scarlett can switch the gamepad off and on in Windows, so the game sees it come back.</value>
+    <comment>FeatureSteps.Legion.cs: update screen page body; a frozen game is one Quick Resume holds</comment>
+  </data>
+  <data name="LegionReconnectWhat" xml:space="preserve">
+    <value>Only the gamepad</value>
+    <comment>FeatureSteps.Legion.cs: benefit heading</comment>
+  </data>
+  <data name="LegionReconnectWhatDescription" xml:space="preserve">
+    <value>The Legion L and Legion R buttons, the back buttons and the touchpad are not affected.</value>
+    <comment>FeatureSteps.Legion.cs: benefit text; Legion L and Legion R are button names, not translated</comment>
+  </data>
+  <data name="LegionReconnectExperimental" xml:space="preserve">
+    <value>This is experimental on this device.</value>
+    <comment>FeatureSteps.Legion.cs: muted line under the benefits</comment>
+  </data>
+  <data name="LegionReconnectApprovePrompt" xml:space="preserve">
+    <value>Approve the admin prompt to let Scarlett switch the gamepad…</value>
+    <comment>FeatureSteps.Legion.cs: hint while the admin prompt of the Gamepad only set-up is up</comment>
+  </data>
+  <data name="LegionReconnectLater" xml:space="preserve">
+    <value>You can set it up later in {0} by choosing {1}.</value>
+    <comment>FeatureSteps.Legion.cs: hint; {0} is the Settings place (Settings → Sleep → Controller reconnect after sleep), {1} is the Gamepad only choice</comment>
+  </data>
+  <data name="LegionReconnectDeclined" xml:space="preserve">
+    <value>Nothing was set up. You can set it up later in {0} by choosing {1}.</value>
+    <comment>FeatureSteps.Legion.cs: hint after the admin prompt was declined; {0} is the Settings place, {1} is the Gamepad only choice</comment>
+  </data>
+  <data name="LegionReconnectNoGamepad" xml:space="preserve">
+    <value>Scarlett couldn't find the gamepad. Make sure the controllers are attached or connected and not in FPS mode, then try again.</value>
+    <comment>FeatureSteps.Legion.cs: hint when the set-up found no gamepad; the Legion Go's controllers can be detached, and FPS mode hides the gamepad</comment>
   </data>
   <data name="EnhancedSleepNeedsApprovalHandheld" xml:space="preserve">
     <value>On this handheld, turning it on asks Windows once for administrator approval, so Scarlett can follow the power button. Until then the power button works the normal Windows way.</value>

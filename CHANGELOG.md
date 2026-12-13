@@ -7,6 +7,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## 0.2.7 (2026-12-14)
 
+- **Frozen Steam games get the controller back after sleep on a Legion Go.** After a sleep, a Steam game that Quick
+  Resume had frozen stopped responding to the controller on a Legion Go 2 until the controller was switched to FPS
+  mode and back. There were two causes. Scarlett misread Steam's controller log: Steam writes the same line every time
+  a game takes the focus, and Scarlett took that line as the controller having come back while the game ran, so it
+  skipped the reconnect. It now goes by the line that says Steam opened the controller, and doesn't trust that one
+  either when it saw the controller arrive up to 3 seconds before the game was unfrozen. This check is shared, so it
+  changes on the ROG Ally as well. And on a Legion Go the only way to reconnect the controller is the Gamepad only
+  set-up (Settings → Sleep → Controller reconnect after sleep), which was only offered in Settings and only ran with
+  Enhanced sleep on. The update screen now offers it on a Legion Go (one admin approval), the reconnect no longer
+  needs Enhanced sleep, a gamepad that didn't switch back on is tried again when the controller returns instead of at
+  the next start, and the setting's note says that Whole controller switches nothing on this device. Not yet tried on
+  a device.
 - **Themes can be browsed and installed from Scarlett's catalogue.** Settings → Appearance → Themes has a Browse themes
   page: the catalogue's themes as picture tiles, three across, each with its name, its maker and a mark for one that is
   installed, has an update, or needs a newer Scarlett. A theme's page shows its screenshots and one row, Install and

@@ -152,6 +152,20 @@ namespace Scarlett.Services.Devices
         /// differently on this device; null for none.
         /// </summary>
         string? RestartNoteKey => null;
+        /// <summary>
+        /// The device can disconnect and reconnect its whole controller without the gamepad tasks (the Ally's chip
+        /// switch). Quick Resume falls back on it when the tasks aren't set up or the gamepad didn't come back.
+        /// </summary>
+        bool HasWholeSwitch => false;
+        /// <summary>
+        /// Disconnect the whole controller and connect it again, once (<see cref="HasWholeSwitch"/>). Blocks for about a
+        /// second. True when the controller went off and came back.
+        /// </summary>
+        bool ReconnectWhole() => false;
+        /// <summary>
+        /// Windows said devices changed (any thread). Must return at once: a device with work to do then queues it.
+        /// </summary>
+        void DevicesChanged() { }
     }
 
     /// <summary>
