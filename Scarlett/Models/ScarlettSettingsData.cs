@@ -205,6 +205,11 @@ namespace Scarlett.Models
         public System.DateTime? DriversCheckedAt { get; set; }
         /// <summary>Drivers already announced with a toast (DriverPackage.Key), so each is mentioned once.</summary>
         public List<string> DriversAnnounced { get; set; } = new();
+        /// <summary>
+        /// Theme catalogue notices already given ("id@version" for an update, "blocked:id" for a block of the theme in
+        /// use), so each is said once; the latest 50 (CatalogueNotices.Remember).
+        /// </summary>
+        public List<string> ThemeNoticesAnnounced { get; set; } = new();
         public bool Sounds { get; set; } = true;
         public int RecentCount { get; set; } = 10;
         public List<string> DisabledSources { get; set; } = new();

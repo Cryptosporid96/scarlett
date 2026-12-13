@@ -35,17 +35,25 @@ namespace Scarlett.Controls
     /// <summary>
     /// How a <see cref="CoverItem"/> is drawn: <see cref="Cover"/>, its art filling a card (with its name on the card while
     /// there is none); <see cref="Icon"/>, an icon alone (<see cref="Metrics.CoverGrid.IconSize"/>) with its name under it,
-    /// on no card, and no glow.
+    /// on no card, and no glow; <see cref="Captioned"/>, one card with its art on top and a caption under it (its name, a
+    /// quiet line and a short mark at the right), the caption <see cref="Metrics.CoverGrid.CaptionHeight"/> high
+    /// (<see cref="CoverGrid.CaptionHeight"/>).
     /// </summary>
-    public enum CoverTileShape { Cover, Icon }
+    public enum CoverTileShape { Cover, Icon, Captioned }
 
     /// <summary>Picks a tile's template by its shape (<see cref="CoverItem.Shape"/>).</summary>
     public sealed partial class CoverTemplateSelector : DataTemplateSelector
     {
         public DataTemplate Cover { get; set; } = null!;
         public DataTemplate Icon { get; set; } = null!;
+        public DataTemplate Captioned { get; set; } = null!;
 
-        protected override DataTemplate SelectTemplateCore(object item) => item is CoverItem { Shape: CoverTileShape.Icon } ? Icon : Cover;
+        protected override DataTemplate SelectTemplateCore(object item) => item switch
+        {
+            CoverItem { Shape: CoverTileShape.Icon } => Icon,
+            CoverItem { Shape: CoverTileShape.Captioned } => Captioned,
+            _ => Cover,
+        };
 
         protected override DataTemplate SelectTemplateCore(object item, DependencyObject container) => SelectTemplateCore(item);
     }
@@ -61,6 +69,15 @@ namespace Scarlett.Controls
         public string Title { get; init; } = "";
         /// <summary>How the tile is drawn: a cover (the default) or an icon with its name under it.</summary>
         public CoverTileShape Shape { get; init; }
+        /// <summary>A captioned tile: the quiet line under its name ("By Ada"); empty for none.</summary>
+        public string Byline { get; init; } = "";
+        /// <summary>A captioned tile: the short mark at the right of its caption ("Installed"); empty for none.</summary>
+        public string Mark { get; init; } = "";
+        public Visibility BylineVisibility => Byline.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        /// <summary>A captioned tile's caption, under its art.</summary>
+        public double CaptionHeight => Metrics.CoverGrid.CaptionHeight;
+        /// <summary>Room at the caption's sides, as wide as a card's insets.</summary>
+        public Thickness CaptionPadding => new(Metrics.CoverGrid.CardInsets, 0, Metrics.CoverGrid.CardInsets, 0);
         /// <summary>An icon tile's icon, square.</summary>
         public double IconSize => Metrics.CoverGrid.IconSize;
         /// <summary>Inside the focus ring, all round (half the card insets on each side).</summary>
@@ -210,6 +227,21 @@ namespace Scarlett.Controls
         /// </summary>
         public bool WidensWithScreen { get; set; }
         private int _designColumns = 6;
+        private double _captionHeight;
+        /// <summary>
+        /// Tiles of a set shape (<see cref="SetAspectColumns"/>) with a caption under their art (<see cref="CoverTileShape.Captioned"/>):
+        /// the caption's height, added to each tile's. 0 (the default): the tile is its art alone.
+        /// </summary>
+        public double CaptionHeight
+        {
+            get => _captionHeight;
+            set
+            {
+                if (_captionHeight == value) return;
+                _captionHeight = value;
+                if (_artAspectRatio > 0) SizeAspectColumns(ActualWidth);
+            }
+        }
         /// <summary>The least tile width SetColumns asked for; 0 for tiles of a set shape (SetAspectColumns).</summary>
         private double _minItemWidth = 150;
         public int Index { get; private set; }
@@ -481,7 +513,7 @@ namespace Scarlett.Controls
             double cellWidth = Math.Floor((width - Layout.MinColumnSpacing * (Columns - 1)) / Columns);
             if (cellWidth <= CardInsets) return;
             Layout.MinItemWidth = cellWidth;
-            Layout.MinItemHeight = (cellWidth - CardInsets) / _artAspectRatio + CardInsets;
+            Layout.MinItemHeight = (cellWidth - CardInsets) / _artAspectRatio + CardInsets + _captionHeight;
         }
 
         /// <summary>
@@ -645,9 +677,10 @@ namespace Scarlett.Controls
             _glowPool.Push(glow);
         }
 
-        // Tiles with a glyph, icon-shaped tiles and cartridges (drawn on a clear background) get none.
+        // Tiles with a glyph, icon-shaped tiles and cartridges (drawn on a clear background) get none. A captioned tile's
+        // glow takes its art's colour and lies behind the whole card, caption included.
         private static string? GlowArt(CoverItem item) =>
-            item.Artwork != null && item.Icon.Length == 0 && item.Cartridge == null && item.Shape == CoverTileShape.Cover ? item.ArtPath : null;
+            item.Artwork != null && item.Icon.Length == 0 && item.Cartridge == null && item.Shape is CoverTileShape.Cover or CoverTileShape.Captioned ? item.ArtPath : null;
 
         // Games that aren't installed keep their glow at rest.
         private bool GlowFocused(CoverItem item) => _ringVisible && _active && item.Opacity >= 1;

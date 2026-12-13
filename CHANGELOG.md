@@ -7,6 +7,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## 0.2.7 (2026-12-13)
 
+- **Themes can be browsed and installed from Scarlett's catalogue.** Settings → Appearance → Themes has a Browse themes
+  page: the catalogue's themes as picture tiles, three across, each with its name, its maker and a mark for one that is
+  installed, has an update, or needs a newer Scarlett. A theme's page shows its screenshots and one row, Install and
+  preview, which downloads the theme, checks it against the catalogue's size and SHA-256 and then as a hand-imported
+  file is checked, installs it and goes straight into its preview. A theme installed from the catalogue says "From the
+  Scarlett catalogue", gets an Update row when a newer version is listed, and is mentioned once in a notice; nothing
+  updates by itself. Updating the theme in use asks to keep it, as Apply does, and goes back to the version before
+  unless it is kept. B stops a download. A theme the catalogue blocks as broken or harmful isn't listed, can't be
+  imported by hand, and says so on its page, with Reset theme there while it is in use. Requests carry nothing that
+  identifies the device or the player, and the catalogue is asked in the background only while an imported theme is
+  installed. Until the first theme is published there, the catalogue's two sample themes are listed, each marked
+  Sample. Not yet tried on a device.
 - **Scarlett no longer crashes as Windows closes it.** When Windows closed Scarlett (an update installing over it,
   signing out, restarting or shutting down), Scarlett stopped its services and then went on running for a moment
   with its window already gone. Timers and queued work that ran in that moment could fail, and Windows recorded a
