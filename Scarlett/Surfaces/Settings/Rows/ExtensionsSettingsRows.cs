@@ -97,6 +97,7 @@ namespace Scarlett.Surfaces
         /// <summary>The Themes group (appearance.theme).</summary>
         private PadRow[] ThemeRows()
         {
+            LoadCatalogueForRows();
             var entries = Entries();
             var rows = new List<PadRow> { PadRow.Section(L10n.Get("Themes")) };
             foreach (var entry in entries)
@@ -257,7 +258,7 @@ namespace Scarlett.Surfaces
                 rows.Add(new()
                 {
                     Label = L10n.Format("UpdateTo0", update.Version), Glyph = GlyphUpdate, PreviewDetail = update.Description,
-                    Invoke = () => UpdateFromCatalogue(update, new PageLife(page), () =>
+                    Invoke = () => UpdateFromCatalogue(update, new PageLife(page, Settings), () =>
                     {
                         if (EntryOf(entry.Id) is { } changed) FillThemePage(page, changed);
                     }),
