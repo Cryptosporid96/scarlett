@@ -413,6 +413,15 @@ namespace Scarlett.Pages
             Lifetime.On(() => QuickResume.Changed += quickResumeChanged, () => QuickResume.Changed -= quickResumeChanged, "QuickResume.Changed");
             Action powerChanged = () => DispatcherQueue.TryEnqueue(_homeSurface.RefreshQuickResume);
             Lifetime.On(() => PowerService.Changed += powerChanged, () => PowerService.Changed -= powerChanged, "PowerService.Changed");
+            // The firmware doesn't take the power limit (a Legion Go after a resume from hibernate): said once per episode.
+            Action<LimitRefusal> limitRefused = refusal =>
+            {
+                string text = refusal.Mode != null
+                    ? L10n.Format("LimitNotAppliedToast01", refusal.Watts, refusal.Mode)
+                    : L10n.Format("LimitNotAppliedToast0", refusal.Watts);
+                DispatcherQueue.TryEnqueue(() => ShowToast(text, NoticeKind.Error));
+            };
+            Lifetime.On(() => PowerService.LimitRefused += limitRefused, () => PowerService.LimitRefused -= limitRefused, "PowerService.LimitRefused");
             if (first) Services.Downloads.DownloadManager.Init(DispatcherQueue);
             SteamCommunity.RenewSession = _signIn.RenewSteamSessionAsync;
             Lifetime.Defer(() => SteamCommunity.RenewSession = null, "SteamCommunity.RenewSession");

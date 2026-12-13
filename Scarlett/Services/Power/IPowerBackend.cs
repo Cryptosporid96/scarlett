@@ -61,6 +61,13 @@ namespace Scarlett.Services.Power
         /// </summary>
         bool WritePending => false;
 
+        /// <summary>
+        /// False while the last limit asked for was not read back as written (no answer from the helper, or a read-back
+        /// that differs and is tried again at the next check). A way of control judges nothing then: the frame rate read
+        /// may be another limit's. True where the backend can't tell.
+        /// </summary>
+        bool LimitConfirmed => true;
+
         /// <summary>Give the limits back to the firmware or the maker's software.</summary>
         void Restore();
 
@@ -89,5 +96,9 @@ namespace Scarlett.Services.Power
         /// choosing Scarlett again runs the handoff again, which renews it. Only the Legion Go has such a helper.
         /// </summary>
         bool HelperOutdated => false;
+
+        /// <summary>The limit asked for is not what the chip runs at right now (the firmware didn't take it, or a recovery is
+        /// under way): whoever steers by the limit should hold. False where the backend can't tell.</summary>
+        bool LimitUncertain => false;
     }
 }

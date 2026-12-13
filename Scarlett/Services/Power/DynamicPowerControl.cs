@@ -388,14 +388,10 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// Whether the chip is not at the limit asked for right now (a Legion Go's firmware that drops limit writes after
-        /// a resume from hibernate, or the recovery from that under way). While true the ways hold, with the reason in
-        /// the log, and read nothing.
-        ///
-        /// SEAM FOR PR #250 (legion-limit-recovery), which adds PowerService.LimitUncertain: until that is in main this
-        /// is always false. When both are in one tree, the body becomes <c>PowerService.LimitUncertain</c> and nothing
-        /// else changes: everything that holds the way is already built on this.
+        /// a resume from hibernate, or the recovery from that under way: PowerService.LimitUncertain). While true the ways
+        /// hold, with the reason in the log, and read nothing.
         /// </summary>
-        private static bool LimitUncertain => false;
+        private static bool LimitUncertain => PowerService.LimitUncertain;
 
         /// <summary>
         /// The timer's tick (UI thread): start one sample, unless the last is still being read, the way no longer runs,

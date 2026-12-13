@@ -809,11 +809,12 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// Whether <paramref name="chosen"/>, the limit a way last chose, is in force and has stood long enough at
         /// <paramref name="at"/> for the frame rate read then to be its own (PowerWays.MayDecide). Not while the backend
-        /// is still applying it: a plan switch under way, or a write the helper has not confirmed (after which
-        /// MarkApplied starts the time over). UI thread.
+        /// is still applying it: a plan switch under way, or a write the helper has not answered (after a read-back as
+        /// written MarkApplied starts the time over), and not after a write that was not read back as written, until a
+        /// later check finds the limit in place. UI thread.
         /// </summary>
         internal static bool DynamicLimitStands(int chosen, DateTime at) =>
-            Backend is { Busy: false, WritePending: false }
+            Backend is { Busy: false, WritePending: false, LimitConfirmed: true }
             && PowerWays.MayDecide(chosen, _applied, at - _limitSince, DynamicSettle);
 
         /// <summary>When the limit in force was last written or confirmed (UI thread): readings from before it are the old limit's.</summary>
@@ -1044,6 +1045,57 @@ namespace Scarlett.Services.Power
         /// to say. Null until then, after a window where it held, and when the limit changes.
         /// </summary>
         internal static LimitVerdict? LimitNotHolding { get; private set; }
+
+        /// <summary>The firmware isn't taking the limit (a Legion Go after a resume from hibernate): for the Power card. Null while it does.</summary>
+        internal static LimitRefusal? LimitNotApplied { get; private set; }
+
+        /// <summary>
+        /// The limit asked for is not what the chip runs at right now (a Legion Go's firmware doesn't take it, or a recovery
+        /// is under way). For a way that moves the limit (Dynamic, Battery life): hold while true. Any thread.
+        /// </summary>
+        internal static bool LimitUncertain => Backend?.LimitUncertain ?? false;
+
+        /// <summary>The limit was found not applied, once per episode (UI thread): for a notification.</summary>
+        internal static event Action<LimitRefusal>? LimitRefused;
+
+        /// <summary>The finding last handed to <see cref="SetLimitNotApplied"/>, before the UI thread has taken it. Under <see cref="RefusalGate"/>.</summary>
+        private static LimitRefusal? _refusalAsked;
+        private static readonly object RefusalGate = new();
+
+        /// <summary>
+        /// The backend's finding, from any thread: null when the limit is applied again or no longer wanted. Taken on the
+        /// UI thread, as the limit check's verdicts are, in the order the findings were handed in; the same finding again
+        /// changes nothing unless it is to be announced. Only a finding that appears, goes, or names another mode is logged
+        /// and raises <see cref="Changed"/>: one that differs only in watts or in the limits read replaces it quietly, since
+        /// a limit can move every 2 s and everything listening would redraw at each move.
+        /// </summary>
+        internal static void SetLimitNotApplied(LimitRefusal? refusal, bool announce)
+        {
+            void Set()
+            {
+                var had = LimitNotApplied;
+                LimitNotApplied = refusal;
+                bool changed = (had == null) != (refusal == null) || (had != null && refusal != null && had.Mode != refusal.Mode);
+                if (changed)
+                {
+                    DebugLogger.Log(refusal is { } r
+                        ? $"[Power] the {r.Watts} W limit is not applied: the firmware reads {r.Sustained?.ToString() ?? "?"}/{r.SlowBoost?.ToString() ?? "?"}/{r.FastBoost?.ToString() ?? "?"} W, "
+                            + (r.Mode != null ? $"the maker's {r.Mode} mode is in force" : "the maker's mode couldn't be set either")
+                        : "[Power] the limit is applied again");
+                    Changed?.Invoke();
+                }
+                if (announce && refusal != null) LimitRefused?.Invoke(refusal);
+            }
+            // Compared with the last finding handed in, not the one the UI thread has taken so far, and queued under the
+            // lock: a clear that follows a finding still on its way is not dropped, and they arrive in order.
+            lock (RefusalGate)
+            {
+                if (Equals(refusal, _refusalAsked) && !(announce && refusal != null)) return;
+                _refusalAsked = refusal;
+                if (_gameDispatcher is { } ui) ui.TryEnqueue(Set);
+                else Set();
+            }
+        }
 
         /// <summary>
         /// Every 2 s (UI thread): whether the limit written is held, on the Allys and the Legion Go line-up while Scarlett
