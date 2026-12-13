@@ -9,7 +9,7 @@ namespace Scarlett.Plugins
     /// </summary>
     internal static class PluginLimits
     {
-        /// <summary>A UI callback's time: Quick access must never wait long on a plugin.</summary>
+        /// <summary>A UI callback's time (rows, games, onAction, onChange, onShow, onHide, onRun): a screen must never wait long on a plugin.</summary>
         public static readonly TimeSpan UiBudget = TimeSpan.FromMilliseconds(250);
 
         /// <summary>Everything else's time: loading the script, events, timers, fetch results.</summary>
@@ -60,6 +60,12 @@ namespace Scarlett.Plugins
         public const int TabsPerPlugin = 2, RowsPerTab = 64;
 
         public static readonly TimeSpan RefreshGap = TimeSpan.FromMilliseconds(250);
+
+        /// <summary>A plugin's Settings pages (rows a page as a tab's), and the ≡ Options rows it adds.</summary>
+        public const int PagesPerPlugin = 1, ActionsPerPlugin = 4;
+
+        /// <summary>Home shelves per plugin and the games a shelf shows; Library collections per plugin and the games one lists.</summary>
+        public const int ShelvesPerPlugin = 1, ShelfGames = 24, CollectionsPerPlugin = 2, CollectionGames = 500;
 
         /// <summary>The largest script, and the largest file of any other kind a plugin may hold.</summary>
         public const int ScriptBytes = 512 * 1024, FileBytes = 256 * 1024;

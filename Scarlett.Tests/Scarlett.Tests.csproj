@@ -219,6 +219,8 @@
     <Compile Include="../Scarlett/Plugins/PluginRows.cs" Link="Plugins/PluginRows.cs" />
     <Compile Include="../Scarlett/Plugins/PluginFetch.cs" Link="Plugins/PluginFetch.cs" />
     <Compile Include="../Scarlett/Plugins/QuickAccessTabs.cs" Link="Plugins/QuickAccessTabs.cs" />
+    <Compile Include="../Scarlett/Plugins/PluginPoints.cs" Link="Plugins/PluginPoints.cs" />
+    <Compile Include="../Scarlett/Plugins/PluginLibrary.cs" Link="Plugins/PluginLibrary.cs" />
     <Compile Include="../Scarlett/Plugins/PluginRuntime.cs" Link="Plugins/PluginRuntime.cs" />
     <EmbeddedResource Include="../Scarlett/Plugins/PluginApi.js" LogicalName="Scarlett.PluginApi.js" Link="Plugins/PluginApi.js" />
     <Compile Include="../Scarlett/Surfaces/Recovery/RecoveryHold.cs" Link="Surfaces/RecoveryHold.cs" />

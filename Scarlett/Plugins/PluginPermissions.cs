@@ -3,13 +3,14 @@ using System.Collections.Generic;
 
 namespace Scarlett.Plugins
 {
-    /// <summary>When a permission opens to plugins (docs/plugins.md, "Steps"): now, or with a later step.</summary>
-    internal enum PermissionStep { Open = 1, Contributions = 2, Hooks = 3 }
+    /// <summary>The step of docs/plugins.md ("Steps") a permission opens with.</summary>
+    internal enum PermissionStep { Runtime = 1, Contributions = 2, Hooks = 3 }
 
     /// <summary>One permission a manifest can ask for: its stable name and the step it opens with.</summary>
     internal sealed record PluginPermission(string Name, PermissionStep Step)
     {
-        public bool IsOpen => Step == PermissionStep.Open;
+        /// <summary>Plugins can ask for it in this Scarlett: its step is built.</summary>
+        public bool IsOpen => Step <= PluginPermissions.OpenStep;
     }
 
     /// <summary>
@@ -19,20 +20,35 @@ namespace Scarlett.Plugins
     /// </summary>
     internal static class PluginPermissions
     {
-        /// <summary>The game events, with the game as GameInfo; later also reading the library.</summary>
+        /// <summary>The last step built: its permissions and those of the steps before it are open.</summary>
+        public const PermissionStep OpenStep = PermissionStep.Contributions;
+
+        /// <summary>The game events, with the game as GameInfo, and reading the library.</summary>
         public const string LibraryRead = "library.read";
 
         /// <summary>Adding tabs to Quick access.</summary>
         public const string QuickAccessTab = "quickaccess.tab";
 
+        /// <summary>A page of its own in Settings, opened from its entry in Settings → Plugins.</summary>
+        public const string SettingsPage = "settings.page";
+
+        /// <summary>Rows in a game's ≡ Options.</summary>
+        public const string GameAction = "game.action";
+
+        /// <summary>A shelf of games on Home.</summary>
+        public const string HomeShelf = "home.shelf";
+
+        /// <summary>Collections of games in the Library.</summary>
+        public const string LibraryCollection = "library.collection";
+
         public static readonly IReadOnlyList<PluginPermission> All = new PluginPermission[]
         {
-            new(LibraryRead, PermissionStep.Open),
-            new(QuickAccessTab, PermissionStep.Open),
-            new("settings.page", PermissionStep.Contributions),
-            new("game.action", PermissionStep.Contributions),
-            new("home.shelf", PermissionStep.Contributions),
-            new("library.collection", PermissionStep.Contributions),
+            new(LibraryRead, PermissionStep.Runtime),
+            new(QuickAccessTab, PermissionStep.Runtime),
+            new(SettingsPage, PermissionStep.Contributions),
+            new(GameAction, PermissionStep.Contributions),
+            new(HomeShelf, PermissionStep.Contributions),
+            new(LibraryCollection, PermissionStep.Contributions),
             new("hook.library", PermissionStep.Hooks),
             new("hook.launch", PermissionStep.Hooks),
             new("hook.settings", PermissionStep.Hooks),

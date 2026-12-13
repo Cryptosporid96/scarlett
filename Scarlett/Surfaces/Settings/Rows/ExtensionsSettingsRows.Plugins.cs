@@ -15,9 +15,10 @@ namespace Scarlett.Surfaces
     /// <summary>
     /// Settings → Plugins (docs/plugins.md): each installed plugin with whether it is on, Import a plugin,
     /// and a page for each plugin with what it may do, the sites it reaches, its last error and the time it used this
-    /// session, Turn on / off, Go back to version and Remove. Turning a plugin on shows the approval page first; the
-    /// approval is kept against the version's hash (PluginStore). Every change goes through the session's
-    /// <see cref="PluginHost"/>, which starts and stops the plugin with it.
+    /// session, Turn on / off, Go back to version and Remove; and, while a plugin that added one runs, Open settings, its
+    /// own page drawn from its rows. Turning a plugin on shows the approval page first; the approval is kept against the
+    /// version's hash (PluginStore). Every change goes through the session's <see cref="PluginHost"/>, which starts and
+    /// stops the plugin with it.
     /// </summary>
     internal sealed partial class ExtensionsSettingsRows
     {
@@ -28,6 +29,9 @@ namespace Scarlett.Surfaces
 
         /// <summary>The plugin's page opened last, kept up to date while it shows.</summary>
         private (PadPanel Page, string Id)? _pluginPage;
+
+        /// <summary>A plugin's own Settings page while it shows: its panel and the rows it is drawn from.</summary>
+        private (PadPanel Panel, QuickAccessTab Rows)? _ownPage;
 
         /// <summary>Where the plugin page shown has its Turn on / Turn off row, so a refill can keep the focus on it.</summary>
         private int _pluginToggleAt = -1;
@@ -42,6 +46,9 @@ namespace Scarlett.Surfaces
         private void OnPluginsChanged()
         {
             if (Settings.Active == null) return;
+            // A plugin's own page goes with the plugin: turned off, removed, updated or struck out.
+            if (_ownPage is { } own && Settings.Active.ActivePage == own.Panel && _plugins.Page(own.Rows.Head.PluginId) != own.Rows)
+                own.Panel.Back?.Invoke();
             if (_pluginPage is { } shown && Settings.Active.ActivePage == shown.Page)
             {
                 if (_plugins.Store.Find(shown.Id) is { } plugin) FillPluginPage(shown.Page, plugin, KeepFocus(shown.Page));
@@ -121,6 +128,13 @@ namespace Scarlett.Surfaces
             rows.Add(new() { Label = L10n.Get("ThemeStatus"), Glyph = "", Fact = true,
                 Value = () => _plugins.Store.Find(id) is { } p ? State(p) : "" });
 
+            // Its own page, while it runs: the plugin adds it as it starts.
+            if (_plugins.Page(id) is { } own)
+                rows.Add(new()
+                {
+                    Label = L10n.Get("PluginOpenSettings"), Glyph = own.Head.Glyph, OpensPage = true, Detail = own.Head.Title,
+                    Invoke = () => OpenOwnPage(id),
+                });
             int toggleAt = rows.Count;
             if (plugin.Enabled && plugin.Current.Approved)
                 rows.Add(new() { Label = L10n.Get("PluginTurnOff"), Glyph = GlyphOff, Invoke = () => TurnOff(id) });
@@ -176,8 +190,96 @@ namespace Scarlett.Surfaces
         {
             PluginPermissions.LibraryRead => L10n.Get("PermissionLibraryRead"),
             PluginPermissions.QuickAccessTab => L10n.Get("PermissionQuickAccessTab"),
+            PluginPermissions.SettingsPage => L10n.Get("PermissionSettingsPage"),
+            PluginPermissions.GameAction => L10n.Get("PermissionGameAction"),
+            PluginPermissions.HomeShelf => L10n.Get("PermissionHomeShelf"),
+            PluginPermissions.LibraryCollection => L10n.Get("PermissionLibraryCollection"),
             _ => permission,
         };
+
+        // ── A plugin's own page ──────────────────────────────────────────────
+
+        /// <summary>
+        /// The plugin's own page (settings.page), drawn with Settings' own rows from the rows it last gave, or "Loading"
+        /// the first time: opening never waits on the plugin, which is asked for fresh rows as the page comes on and after
+        /// each action or change. Values change in place; rows of another shape draw the page again.
+        /// </summary>
+        private void OpenOwnPage(string id)
+        {
+            if (_plugins.Page(id) is not { } rows || _plugins.Store.Find(id) is not { } plugin) return;
+            var panel = new PadPanel(PanelSide.Full, plugin.Name, rows.Head.Title, settingsRows: true);
+            panel.List.SetRows(OwnRows(rows));
+            void OnRows(bool reshaped)
+            {
+                if (_ownPage?.Panel != panel) return;
+                if (!reshaped)
+                {
+                    panel.List.RefreshValues();
+                    return;
+                }
+                int focus = panel.List.Index;
+                panel.List.SetRows(OwnRows(rows), Math.Max(0, focus));
+            }
+            void OnClosed()
+            {
+                if (_ownPage?.Panel != panel) return;
+                _ownPage = null;
+                panel.Closed -= OnClosed;
+                rows.Changed -= OnRows;
+                rows.Shown(false);
+            }
+            rows.Changed += OnRows;
+            panel.Closed += OnClosed;
+            _ownPage = (panel, rows);
+            Settings.OpenPage(panel, rows.Head.Title, plugin.Name);
+            rows.Shown(true);
+        }
+
+        /// <summary>
+        /// The plugin's rows as Settings draws them: a heading as a section, a text or a value as a fact, a toggle as a
+        /// switch, a choice as a picker, a slider as a stepper with its bar, a button as an action. Each reads the row's
+        /// value as the plugin last gave it, by its place (a change of shape draws the page again).
+        /// </summary>
+        private static List<PadRow> OwnRows(QuickAccessTab page)
+        {
+            var list = new List<PadRow>();
+            var rows = page.Rows;
+            if (rows == null || rows.Count == 0)
+            {
+                list.Add(new() { Label = L10n.Get(rows == null ? "PluginTabLoading" : "PluginTabEmpty"), Fact = true });
+                return list;
+            }
+            for (int i = 0; i < rows.Count; i++)
+            {
+                int at = i;
+                PluginRow Now() => page.Rows is { } now && at < now.Count ? now[at] : rows[at];
+                var r = rows[i];
+                string rowId = r.Id ?? "";
+                list.Add(r.Type switch
+                {
+                    PluginRowType.Heading => PadRow.Section(r.Text!),
+                    PluginRowType.Text => new PadRow { Label = r.Text!, Fact = true },
+                    PluginRowType.Value => new PadRow { Label = r.Label!, Fact = true, Value = () => Now().Text ?? "" },
+                    PluginRowType.Toggle => new PadRow
+                    {
+                        Label = r.Label!, Detail = r.Detail, IsOn = () => Now().IsOn, Adjust = _ => page.Change(rowId, Now().IsOn ? 0 : 1),
+                    },
+                    PluginRowType.Choice => new PadRow
+                    {
+                        Label = r.Label!, Detail = r.Detail, Options = r.Options, Selected = () => (int)Now().Number,
+                        Choose = index => page.Change(rowId, index),
+                    },
+                    PluginRowType.Slider => new PadRow
+                    {
+                        Label = r.Label!, Detail = r.Detail, Stepper = true, Value = () => Scarlett.Plugins.PluginRows.Format(Now()),
+                        Adjust = dir => page.Change(rowId, Now().Number + dir * r.Step),
+                        Fraction = () => r.Max > r.Min ? (Now().Number - r.Min) / (r.Max - r.Min) : 0,
+                    },
+                    _ => new PadRow { Label = r.Label!, Detail = r.Detail, Invoke = () => page.Press(rowId) },
+                });
+            }
+            return list;
+        }
 
         // ── Turning on: the approval page ────────────────────────────────────
 

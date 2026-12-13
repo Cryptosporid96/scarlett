@@ -146,6 +146,29 @@ namespace Scarlett.Surfaces
         private HomeRowRing? _ring;
         private HomeRowMotion? _rowMotion;
         private (HomeRowMotion.Part? Last, HomeRowMotion.Part? First, double Width) _labelsAt;
+
+        /// <summary>Where each group of the row after the first starts (a gap goes before it): Quick Resume's end, each plugin shelf's start.</summary>
+        private int[] _groupStarts = Array.Empty<int>();
+
+        /// <summary>
+        /// With plugins' shelves in the row, each group's label and the tiles it spans, and how it was last bound to them
+        /// (bound again only when that changes). Empty otherwise: Quick Resume's two labels go as they always have.
+        /// </summary>
+        private RowLabel[] _rowLabels = Array.Empty<RowLabel>();
+
+        /// <summary>The labels of plugins' shelves over the row, made as needed and kept.</summary>
+        private readonly List<TextBlock> _shelfLabels = new();
+
+        /// <summary>A group's label in the row: its element, its first and last tile, and the binding last made.</summary>
+        private sealed class RowLabel
+        {
+            public required FrameworkElement Element;
+            public required int First, Last;
+            public (HomeRowMotion.Part? First, HomeRowMotion.Part? Last, double Width, int How) Bound;
+        }
+
+        /// <summary>Plugins: their shelves join the row, and Home asks them for fresh lists when it comes on screen.</summary>
+        private readonly Plugins.PluginHost _plugins;
         /// <summary>Screen pixels per effective pixel: tiles the compositor draws are sized to whole pixels, as XAML sizes its own.</summary>
         private double _scale = 1;
         private bool _heroOnA;
@@ -180,14 +203,17 @@ namespace Scarlett.Surfaces
         private bool _rowAway;
         private bool _dockSizeHooked;
 
-        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, ContributionRegistry registry, HomeParts ui)
+        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, ContributionRegistry registry, HomeParts ui, Plugins.PluginHost plugins)
         {
             _host = host;
+            _plugins = plugins;
             _feed = feed;
             _friends = friends;
             _ui = ui;
-            // Home's own shelves (home.shelf); the model and the strip ask the registry which of them show.
+            // Home's own shelves (home.shelf); the model and the strip ask the registry which of them show. Plugins' shelves are
+            // on the same point (the session's registry keeps them across a rebuild); the row follows when they change.
             HomeShelves.Register(registry);
+            host.Lifetime.On(() => plugins.ShelvesChanged += Build, () => plugins.ShelvesChanged -= Build, "PluginHost.ShelvesChanged");
             _model = new HomeViewModel(HomeFeed.QuickResumeGames, () => LibraryService.Recent, () => SettingsStore.Data.RecentCount,
                 () => HomeFeed.Placement, registry, g => _ = PlayByStateAsync(g), CloseGameWithWarning, SuspendFromHome, host.OpenLibrary);
 
@@ -435,6 +461,8 @@ namespace Scarlett.Surfaces
                 UpdateHero();
                 RefreshStripRing();
                 LayoutHomeRow();
+                // Plugins' shelves show the games they last gave; each plugin is asked for a fresh list in the background.
+                _plugins.ShowLists(Plugins.PluginListKind.Shelf);
                 Presented?.Invoke();
             }
             else
@@ -1176,7 +1204,6 @@ namespace Scarlett.Surfaces
             _scale = RowHost.XamlRoot?.RasterizationScale ?? 1;
             UpdateRowRing();
 
-            bool grouped = _model.QuickResumeInRow > 0;
             bool rowHasCursor = _host.HasFocus(this);
             double right = 0, focusLeft = 0, focusWidth = 0;
             for (int i = 0; i < _tiles.Count; i++)
@@ -1184,7 +1211,7 @@ namespace Scarlett.Surfaces
                 var tile = _tiles[i];
                 tile.Compact = TileSize(tile, focused: false);
                 tile.Expanded = TileSize(tile, focused: true);
-                if (grouped && i == _model.QuickResumeInRow) right += GroupGap;
+                right += GapBefore(i);
                 double width = i == _model.Index && rowHasCursor ? tile.Expanded.Width : tile.Compact.Width;
                 if (i == _model.Index) { focusLeft = right; focusWidth = width; }
                 right += width + TileGap;
@@ -1229,7 +1256,7 @@ namespace Scarlett.Surfaces
                 var tile = _tiles[i];
                 motion.Shape(tile.Part, tile.Compact.Width, tile.Expanded.Width - tile.Compact.Width,
                     tile.Compact.Height, tile.Expanded.Height - tile.Compact.Height,
-                    i == 0 ? 0 : TileGap + (inRow > 0 && i == inRow ? GroupGap : 0),
+                    i == 0 ? 0 : TileGap + GapBefore(i),
                     tile.Cartridge?.Overhang(1) ?? 0, tile.Cartridge == null ? 0 : CartridgeLift);
                 double to = i == index && rowHasCursor ? 1 : 0;
                 if (tile.Cartridge != null) LayCartridge(tile);
@@ -1281,7 +1308,8 @@ namespace Scarlett.Surfaces
                 _ringScroll = _scrollTarget;
             }
 
-            if (inRow > 0 && inRow < _tiles.Count && _qrLabel != null && _jumpLabel != null)
+            if (_rowLabels.Length > 0) BindRowLabels(motion);
+            else if (inRow > 0 && inRow < _tiles.Count && _qrLabel != null && _jumpLabel != null)
             {
                 var labels = (_tiles[inRow - 1].Part, _tiles[inRow].Part, _qrLabel.ActualWidth);
                 if (labels != _labelsAt)
@@ -1330,11 +1358,10 @@ namespace Scarlett.Surfaces
         private Rect FocusBounds(int index, bool now)
         {
             double x = RowLeft;
-            int inRow = _model.QuickResumeInRow;
             for (int i = 0; i <= index && i < _tiles.Count; i++)
             {
                 var tile = _tiles[i];
-                if (i > 0) x += TileGap + (inRow > 0 && i == inRow ? GroupGap : 0);
+                if (i > 0) x += TileGap + GapBefore(i);
                 double focus = now ? tile.Focus.Now : tile.Focus.To;
                 double width = tile.Compact.Width + (tile.Expanded.Width - tile.Compact.Width) * focus;
                 double height = tile.Compact.Height + (tile.Expanded.Height - tile.Compact.Height) * focus;
@@ -1421,6 +1448,9 @@ namespace Scarlett.Surfaces
         private bool StripVisible => _qrCards.Count > 0;
 
         private static double GroupGap => Metrics.HomeRow.GroupGap;
+
+        /// <summary>The extra gap before tile <paramref name="i"/>: a group's gap where one starts, none elsewhere.</summary>
+        private double GapBefore(int i) => i > 0 && Array.IndexOf(_groupStarts, i) >= 0 ? GroupGap : 0;
         private StackPanel? _qrLabel;
         private TextBlock? _jumpLabel;
 
@@ -1456,15 +1486,15 @@ namespace Scarlett.Surfaces
             };
         }
 
-        /// <summary>Standalone heading; the grouped row draws its own labels when Quick Resume shares it.</summary>
+        /// <summary>Standalone heading; the grouped row draws its own labels when Quick Resume or a plugin's shelf shares it.</summary>
         public void UpdateJumpLabel() =>
-            JumpLabel.Visibility = SettingsStore.Data.MinimalHomeUi || _model.QuickResumeInRow > 0 || (!DockLayout && !RowLayout && _qrCards.Count > 0)
+            JumpLabel.Visibility = SettingsStore.Data.MinimalHomeUi || _model.Grouped || (!DockLayout && !RowLayout && _qrCards.Count > 0)
                 ? Visibility.Collapsed : Visibility.Visible;
 
         /// <summary>Show the two section headings above the covers in Row layout.</summary>
         private void UpdateGroupDecor()
         {
-            bool on = _model.QuickResumeInRow > 0;
+            bool on = _model.Grouped;
             if (_qrLabel == null)
             {
                 var heading = new SolidColorBrush(Palette.TextSecondary);
@@ -1486,11 +1516,89 @@ namespace Scarlett.Surfaces
                 RowLabels.Children.Add(_qrLabel);
                 _qrLabel.SizeChanged += (_, _) => LayoutHomeRow();
                 RowLabels.Children.Add(_jumpLabel);
+                // Its width matters when it leads the row (a plugin's shelf follows the games played last).
+                _jumpLabel.SizeChanged += (_, _) => { if (_rowLabels.Length > 0) LayoutHomeRow(); };
             }
             var vis = on ? Visibility.Visible : Visibility.Collapsed;
             _qrLabel.Visibility = _jumpLabel!.Visibility = vis;
+            PlaceShelfGroups();
             UpdateJumpLabel();
             RowHost.Height = on ? 258 : 232;
+        }
+
+        /// <summary>
+        /// The row's groups after the tiles are built: where each starts (for the gaps) and, with plugins' shelves in the
+        /// row, each group's label and the tiles it spans. Quick Resume's group leads, then the games played last ("Jump
+        /// back in", left out when there are none), then each shelf under its own title. Without a plugin's shelf the
+        /// row is grouped as it always was: Quick Resume's end is the one group start, and its two labels go by
+        /// <see cref="MoveHomeRow"/>'s own binding.
+        /// </summary>
+        private void PlaceShelfGroups()
+        {
+            int inRow = _model.QuickResumeInRow;
+            var shelves = _model.ShelfGroups;
+            foreach (var label in _rowLabels) label.Element.Visibility = Visibility.Collapsed;
+            _labelsAt = default;
+            if (shelves.Count == 0)
+            {
+                _groupStarts = inRow > 0 ? new[] { inRow } : Array.Empty<int>();
+                _rowLabels = Array.Empty<RowLabel>();
+                if (_qrLabel != null) _qrLabel.Visibility = inRow > 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (_jumpLabel != null) _jumpLabel.Visibility = inRow > 0 ? Visibility.Visible : Visibility.Collapsed;
+                return;
+            }
+            var labels = new List<RowLabel>();
+            if (inRow > 0) labels.Add(new RowLabel { Element = _qrLabel!, First = 0, Last = inRow - 1 });
+            int recentEnd = shelves[0].Start;
+            if (recentEnd > inRow) labels.Add(new RowLabel { Element = _jumpLabel!, First = inRow, Last = recentEnd - 1 });
+            for (int i = 0; i < shelves.Count; i++)
+            {
+                if (i == _shelfLabels.Count)
+                {
+                    var made = new TextBlock
+                    {
+                        FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = new SolidColorBrush(Palette.TextSecondary),
+                        IsHitTestVisible = false, MaxWidth = 320, TextTrimming = TextTrimming.CharacterEllipsis,
+                    };
+                    made.SizeChanged += (_, _) => LayoutHomeRow();
+                    RowLabels.Children.Add(made);
+                    _shelfLabels.Add(made);
+                }
+                var shelf = shelves[i];
+                _shelfLabels[i].Text = shelf.Title;
+                labels.Add(new RowLabel { Element = _shelfLabels[i], First = shelf.Start, Last = shelf.Start + shelf.Count - 1 });
+            }
+            for (int i = shelves.Count; i < _shelfLabels.Count; i++) _shelfLabels[i].Visibility = Visibility.Collapsed;
+            foreach (var label in labels) label.Element.Visibility = Visibility.Visible;
+            if (_qrLabel != null && inRow == 0) _qrLabel.Visibility = Visibility.Collapsed;
+            if (_jumpLabel != null && recentEnd <= inRow) _jumpLabel.Visibility = Visibility.Collapsed;
+            _rowLabels = labels.ToArray();
+            _groupStarts = labels.Where(l => l.First > 0).Select(l => l.First).ToArray();
+        }
+
+        /// <summary>
+        /// Binds each group's label to its tiles, where that changed: the first group's stays at the row's start while its
+        /// tiles are in view and leaves with its last (Lead), the last group's rides over its first tile until it reaches
+        /// the row's start and stays there (Trail), and each between rides over its first tile, stays at the start, and
+        /// leaves with its last (Between). Nothing is made on a press where nothing moved.
+        /// </summary>
+        private void BindRowLabels(HomeRowMotion motion)
+        {
+            for (int i = 0; i < _rowLabels.Length; i++)
+            {
+                var label = _rowLabels[i];
+                if (label.Last >= _tiles.Count) continue;
+                int how = i == _rowLabels.Length - 1 ? 2 : i == 0 ? 0 : 1;
+                var bound = (_tiles[label.First].Part, _tiles[label.Last].Part, label.Element.ActualWidth, how);
+                if (bound == label.Bound) continue;
+                label.Bound = bound;
+                switch (how)
+                {
+                    case 0: motion.Lead(label.Element, bound.Item2, bound.Item3); break;
+                    case 1: motion.Between(label.Element, bound.Item1, bound.Item2, bound.Item3); break;
+                    default: motion.Trail(label.Element, bound.Item1); break;
+                }
+            }
         }
 
         /// <summary>Rebuild the strip and the hero button (game started/closed, suspended/resumed).</summary>
@@ -1981,6 +2089,7 @@ namespace Scarlett.Surfaces
             }
             _tiles.Clear();
             _labelsAt = default;
+            foreach (var label in _rowLabels) label.Bound = default;
             _rowSnap = true;
             ForgetHero();
             FitHero();

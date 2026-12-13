@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "kind": "plugin",
+  "apiVersion": 1,
+  "id": "example.recently-played",
+  "name": "Recently Played",
+  "version": "1.0.0",
+  "author": "Scarlett",
+  "description": "A Home shelf of the games you played lately, with the ones you pin first, and a Pinned collection in the Library.",
+  "main": "main.js",
+  "permissions": ["library.read", "settings.page", "game.action", "home.shelf", "library.collection"],
+  "network": []
+}

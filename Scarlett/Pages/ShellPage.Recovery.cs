@@ -62,6 +62,20 @@ namespace Scarlett.Pages
                 DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => ShowToast(NotUsedText(notUsed.Id, notUsed.Why), NoticeKind.Error));
         }
 
+        /// <summary>
+        /// Each time the shell reads whether it is in front: the start marker hears it, so a start that began behind a
+        /// game (Scarlett started again after a crash, or by Xbox mode, while the game kept the screen) doesn't count
+        /// against the theme until Scarlett comes to the front. Only once the shell is shown (<see cref="Activate"/>):
+        /// before that the window shows nothing of the theme. No window in front at all is no answer either way: Windows
+        /// reports that for a moment while it hands Scarlett the foreground, and a start in front must keep counting.
+        /// </summary>
+        private void NoteStartInFront()
+        {
+            if (!_shellActive) return;
+            if (LauncherIsActive) ActiveTheme.ShellInFront(true);
+            else if (LaunchMonitor.Foreground != IntPtr.Zero) ActiveTheme.ShellInFront(false);
+        }
+
         /// <summary>What the toast says about a picked theme this start doesn't draw.</summary>
         internal static string NotUsedText(string id, ThemeStartNote why)
         {

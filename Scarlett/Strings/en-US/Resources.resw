@@ -8760,12 +8760,32 @@
     <comment>Under a site a plugin reaches written as *.example.com</comment>
   </data>
   <data name="PermissionLibraryRead" xml:space="preserve">
-    <value>See which game starts, ends, is suspended or resumed, and its play time</value>
+    <value>See your games and their play time, and which game starts, ends, is suspended or resumed</value>
     <comment>The library.read permission in words</comment>
   </data>
   <data name="PermissionQuickAccessTab" xml:space="preserve">
     <value>Add tabs to Quick access</value>
     <comment>The quickaccess.tab permission in words</comment>
+  </data>
+  <data name="PermissionSettingsPage" xml:space="preserve">
+    <value>Add a page of its own to Settings</value>
+    <comment>The settings.page permission in words</comment>
+  </data>
+  <data name="PermissionGameAction" xml:space="preserve">
+    <value>Add actions to a game’s ≡ Options</value>
+    <comment>The game.action permission in words</comment>
+  </data>
+  <data name="PermissionHomeShelf" xml:space="preserve">
+    <value>Add a shelf of games to Home</value>
+    <comment>The home.shelf permission in words</comment>
+  </data>
+  <data name="PermissionLibraryCollection" xml:space="preserve">
+    <value>Add collections of games to the Library</value>
+    <comment>The library.collection permission in words</comment>
+  </data>
+  <data name="PluginOpenSettings" xml:space="preserve">
+    <value>Open settings</value>
+    <comment>Settings → Plugins → a plugin: opens the page the plugin added to Settings</comment>
   </data>
   <data name="PluginThisSession" xml:space="preserve">
     <value>Since Scarlett started</value>
@@ -9330,26 +9350,6 @@
   <data name="NoPlugins" xml:space="preserve">
     <value>None</value>
     <comment>ExtensionsSettingsRows.cs — summary of the Plugins category with no plugin installed</comment>
-  </data>
-  <data name="PermissionSettingsPage" xml:space="preserve">
-    <value>Add a page of its own to Settings</value>
-    <comment>The settings.page permission in words</comment>
-  </data>
-  <data name="PermissionGameAction" xml:space="preserve">
-    <value>Add actions to a game’s ≡ Options</value>
-    <comment>The game.action permission in words</comment>
-  </data>
-  <data name="PermissionHomeShelf" xml:space="preserve">
-    <value>Add a shelf of games to Home</value>
-    <comment>The home.shelf permission in words</comment>
-  </data>
-  <data name="PermissionLibraryCollection" xml:space="preserve">
-    <value>Add collections of games to the Library</value>
-    <comment>The library.collection permission in words</comment>
-  </data>
-  <data name="PluginOpenSettings" xml:space="preserve">
-    <value>Open settings</value>
-    <comment>Settings → Plugins → a plugin: opens the page the plugin added to Settings</comment>
   </data>
   <data name="GameDetailsAndArt" xml:space="preserve">
     <value>Game details and art</value>
