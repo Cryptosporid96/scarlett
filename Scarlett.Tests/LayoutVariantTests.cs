@@ -20,7 +20,7 @@ namespace Scarlett.Tests
         private static IPackageFiles? Find(string id) => id switch
         {
             ThemeLoader.DefaultId => new FolderPackageFiles(LayoutCatalogTests.DefaultPackageFolder()),
-            DevId => new FolderPackageFiles(Path.Combine(Path.GetDirectoryName(LayoutCatalogTests.DefaultPackageFolder())!, DevId)),
+            DevId => new FolderPackageFiles(LayoutCatalogTests.ListFixtureFolder()),
             _ => null,
         };
 
@@ -125,7 +125,7 @@ namespace Scarlett.Tests
                   "default": { "type": "grid" },
                   "tv": { "type": "gird" } } }
                 """, new List<LayoutProblem>());
-            var problems = LayoutValidator.ValidateLayout(layout!, Array.Empty<string>());
+            var problems = LayoutGenericTests.WithoutUnplacedActions(LayoutValidator.ValidateLayout(layout!, Array.Empty<string>()));
             Assert.Contains(problems, p => p.IsError && p.Path.StartsWith("$.variants.tv", StringComparison.Ordinal));
             Assert.DoesNotContain(problems, p => p.IsError && p.Path.StartsWith("$.variants.default", StringComparison.Ordinal));
         }

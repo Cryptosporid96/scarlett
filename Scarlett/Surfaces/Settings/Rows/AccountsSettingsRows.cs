@@ -48,8 +48,8 @@ namespace Scarlett.Surfaces
                     Value = () => d.LinkedSteamId == null ? L10n.Get("NotLinked") : L10n.Get("Linked"), Invoke = _signIn.OpenSteamSignIn },
                 new() { Label = L10n.Get("XboxFriends"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("XboxFriendsDescription"),
-                    Value = () => !XboxFriends.Available ? L10n.Get("ComingSoon") : XboxFriends.SignedIn ? XboxFriends.Gamertag ?? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"),
-                    Invoke = () => { if (XboxFriends.Available) _signIn.OpenXboxSignIn(); } },
+                    Value = () => XboxFriends.SignedIn ? XboxFriends.Gamertag ?? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"),
+                    Invoke = _signIn.OpenXboxSignIn },
                 new() { Label = L10n.Get("OpenXboxApp"), Glyph = "",
                     Detail = L10n.Get("OpenXboxAppDescription"),
                     Invoke = OpenXboxApp },
@@ -58,7 +58,7 @@ namespace Scarlett.Surfaces
             ];
         }
 
-        /// <summary>The keys for artwork and prices (accounts.apiKeys).</summary>
+        /// <summary>The keys for artwork and prices (accounts.apiKeys). Library → Game details and art points here for the SteamGridDB key.</summary>
         private PadRow[] ApiKeyRows()
         {
             var d = SettingsStore.Data;

@@ -26,10 +26,10 @@ namespace Scarlett.Pages
     public sealed partial class OnboardingPage : UserControl, IFeatureStepHost
     {
         private static readonly Uri SteamGridDbPreferences = new("https://www.steamgriddb.com/profile/preferences/api");
-        internal static readonly SolidColorBrush Muted = new(Palette.TextSecondary);
-        internal static readonly SolidColorBrush White = new(Palette.TextStrong);
-        private static readonly SolidColorBrush SurfaceBrush = new(Palette.LightAt(Theming.Opacity.Fill));
-        internal static readonly SolidColorBrush Outline = new(Palette.Alpha(Palette.OverlayLight, 0x47));
+        internal static SolidColorBrush Muted => Palette.SharedPaint(Palette.TextSecondary);
+        internal static SolidColorBrush White => Palette.SharedPaint(Palette.TextStrong);
+        private static SolidColorBrush SurfaceBrush => Palette.SharedPaint(Palette.LightAt(Theming.Opacity.Fill));
+        internal static SolidColorBrush Outline => Palette.SharedPaint(Palette.Alpha(Palette.OverlayLight, 0x47));
         // The background gradient for x:Bind in this page and UpdatePage (XAML can't reach a nested token class). Its end
         // has a trace of the accent, so both pages set the stops again when the colors change (FollowColors).
         public static Windows.UI.Color GradientStart => Palette.Onboarding.GradientStart;

@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check, fix and share | Scarlett themes</title>
+<meta name="description" content="Check a Scarlett theme with theme-check, read its messages, get back from a broken theme, and share, update or remove a theme.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/make/themes/check-and-share.html">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/make/themes/check-and-share.html">
+<meta property="og:title" content="Check, fix and share | Scarlett themes">
+<meta property="og:description" content="Check a Scarlett theme with theme-check, read its messages, get back from a broken theme, and share, update or remove a theme.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/make.css">
+<script src="../../assets/make.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Guide"><a href="../">Start here</a><a href="../themes/" data-part="Themes">Themes</a><a href="../plugins/" data-part="Plugins">Plugins</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<div class="doc">
+  <details class="side" id="side"><summary>All pages</summary><div class="list"><ul class="all"><li><a href="../">Every page of the guide</a></li></ul></div></details>
+
+  <main id="main" data-toc="deep">
+    <article class="prose">
+      <p class="label">Themes</p>
+      <h1>Check, fix and share</h1>
+      <p class="lede">Use the checker and your editor to find mistakes before Scarlett does, know what each kind of mistake costs, get back from a theme that went wrong, and share and update a theme.</p>
+      <p class="for">For Scarlett 0.2.6</p>
+
+      <h2 id="the-checker">The checker</h2>
+      <p><code>theme-check</code> is a small program in Scarlett's source code. It uses Scarlett's own code to read a theme, so it finds exactly what Scarlett's import finds, and it packs a theme folder into a <code>.scarlett-theme</code> file.</p>
+
+      <h3 id="install-the-checker">Set it up</h3>
+      <ol>
+        <li>Install the <a href="https://dotnet.microsoft.com/download/dotnet/9.0">.NET 9 SDK</a>.</li>
+        <li>Get Scarlett's source: <code>git clone https://github.com/Eltarras/scarlett.git</code>, or <strong>Code → Download ZIP</strong> on <a href="https://github.com/Eltarras/scarlett">Scarlett's GitHub page</a> and unzip it.</li>
+        <li>Open a terminal in that folder and run the checker once with <code>--help</code>. The first run builds it and downloads one package it needs from NuGet, so be online.</li>
+      </ol>
+      <pre><code class="lang-sh">cd C:\scarlett
+dotnet run --project tools/theme-check -- --help</code></pre>
+      <p>Everything after <code>--</code> goes to the checker. Use the source from the same Scarlett version your players have: the checker holds a theme to the rules of the code it was built from. To check against 0.2.6 exactly, use the <code>v0.2.6</code> tag (<code>git checkout v0.2.6</code>, or download that release's source code).</p>
+
+      <h3 id="commands">Commands</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>-- &lt;folder&gt;</code></td><td>Checks the theme in the folder, as an import will.</td></tr>
+          <tr><td><code>-- &lt;file.scarlett-theme&gt;</code></td><td>Checks a packed theme as Scarlett's import does: the file itself first, then the theme in it.</td></tr>
+          <tr><td><code>-- pack &lt;folder&gt;</code></td><td>Checks the theme, then writes it as <code>&lt;id&gt;.scarlett-theme</code> in the folder you ran the command in.</td></tr>
+          <tr><td><code>-- pack &lt;folder&gt; --out &lt;file&gt;</code></td><td>The same, written to the file you name.</td></tr>
+          <tr><td><code>-- schemas &lt;folder&gt;</code></td><td>Writes the four JSON Schemas for a theme's files into the folder (<a href="#editor-help">Editor help</a>).</td></tr>
+        </tbody>
+      </table></div>
+      <p>A full command looks like this:</p>
+      <pre><code class="lang-sh">dotnet run --project tools/theme-check -- pack C:\Themes\example.first-theme --out C:\Themes\example.first-theme.scarlett-theme</code></pre>
+      <p>The same program also checks and packs plugins; see <a href="../plugins/debug-and-share.html">Debug and share</a>.</p>
+
+      <h3 id="reading-the-output">Reading its output</h3>
+      <p>Each problem is one line: the file, the place in the file as a JSON path, <code>error</code> or <code>warning</code>, and a sentence saying what is wrong and what to change. A file of a base theme is named with the base's ID in front, such as <code>scarlett.default/layouts/home.json</code>. After the problems comes one line with the theme's name, ID and version and the count:</p>
+      <pre><code>manifest.json: $.homepage: warning: "homepage" isn't a field of a theme's manifest.json, so it is ignored.
+theme.json: $.colors.textSecundary: error: "textSecundary" isn't a color token. Did you mean "textSecondary"?
+My first theme (example.first-theme 1.0.0): 1 error, 1 warning.</code></pre>
+      <p>With no problems the last line is <code>My first theme (example.first-theme 1.0.0): no problems.</code></p>
+      <p><code>pack</code> prints the same, then:</p>
+      <ul>
+        <li>a line <code>&lt;file&gt;: left out: &lt;why&gt;</code> for each file in the folder it doesn't pack. It packs <code>manifest.json</code>, <code>theme.json</code>, every file <code>theme.json</code> names, and any <code>.txt</code> or <code>.md</code> file (a readme or a licence). Files and folders whose names start with a dot are passed over without a word.</li>
+        <li><code>Packed 3 files into C:\Themes\example.first-theme.scarlett-theme, which passes an import's checks.</code> when it worked. The packer opens the file it wrote and checks it again as an import would, and keeps it only if that finds no error.</li>
+        <li><code>Not packed: fix the errors first.</code> when the theme has an error. Nothing is written.</li>
+      </ul>
+      <p>The packer writes the files in a fixed order with a fixed date, so packing the same files always gives exactly the same <code>.scarlett-theme</code>. Scarlett tells versions apart by the file's contents, so importing a file packed again from unchanged files says <strong>This theme is already installed</strong>.</p>
+
+      <h3 id="exit-codes">Exit codes</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Code</th><th>Means</th></tr></thead>
+        <tbody>
+          <tr><td><code>0</code></td><td>No errors. Warnings are allowed. For <code>pack</code>, the file was written.</td></tr>
+          <tr><td><code>1</code></td><td>The theme has errors (for <code>pack</code>: nothing was packed).</td></tr>
+          <tr><td><code>2</code></td><td>The checker couldn't do what was asked: the command was wrong, there is no folder or file at that path, or a file couldn't be read or written.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="editor-help">Editor help</h2>
+      <p>Scarlett publishes a JSON Schema for each kind of file in a theme. An editor that reads them (Visual Studio Code does, with no extension) underlines a misspelled key, a wrong value or a missing field as you type, and suggests the keys and values a file can have. Point each file at its schema with a <code>"$schema"</code> key at the top. Scarlett skips this key in all four kinds of file.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>File</th><th>First key</th></tr></thead>
+        <tbody>
+          <tr><td><code>manifest.json</code></td><td><code>"$schema": "https://eltarras.github.io/scarlett/theme-schema/manifest.schema.json"</code></td></tr>
+          <tr><td><code>theme.json</code></td><td><code>"$schema": "https://eltarras.github.io/scarlett/theme-schema/theme.schema.json"</code></td></tr>
+          <tr><td>a layout file</td><td><code>"$schema": "https://eltarras.github.io/scarlett/theme-schema/layout.schema.json"</code></td></tr>
+          <tr><td>a template file</td><td><code>"$schema": "https://eltarras.github.io/scarlett/theme-schema/template.schema.json"</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>To work offline, write the schemas next to your theme with <code>dotnet run --project tools/theme-check -- schemas C:\Themes\schemas</code> and point <code>$schema</code> at the files there with a path relative to each file (from <code>C:\Themes\example.first-theme\theme.json</code>, that is <code>"../schemas/theme.schema.json"</code>). Keep that folder outside the theme's folder.</p>
+      <p>A schema catches most mistakes, but not all: it can't work out a contrast ratio, follow a file name to the file, or walk the cursor through a layout. The checker does all of that, so run it before you pack.</p>
+
+      <h2 id="errors-and-warnings">Errors and warnings</h2>
+      <p>A <strong>warning</strong> never stops anything. It is something Scarlett ignores, such as a key it doesn't know (so a theme written for a newer Scarlett still works in an older one, without its new parts) or a file nothing uses.</p>
+      <p>An <strong>error</strong> stops the theme from being installed: an import refuses a theme with any error. So a theme you install has none when it goes in.</p>
+
+      <h3 id="what-each-mistake-costs">What each mistake costs</h3>
+      <p>Scarlett checks an installed theme again each time it starts and each time a theme is applied, with the rules of the Scarlett version that is running. When a later Scarlett is stricter than the one a theme was made for, an installed theme can find itself with an error. Then the error costs only what it is in:</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Where the error is</th><th>What it costs</th></tr></thead>
+        <tbody>
+          <tr><td><code>manifest.json</code>; <code>theme.json</code> outside its token sections, <code>layouts</code> and <code>templates</code>; the base (missing, or not an official theme)</td><td>The whole theme. Scarlett Default is used for this start and the theme stays selected. A notice says <strong>My first theme can’t be used, so Scarlett Default is in use for now.</strong></td></tr>
+          <tr><td>A theme written for a newer Scarlett (a higher <code>apiVersion</code> or <code>schemaVersion</code>)</td><td>The whole theme, the same way. The notice says <strong>My first theme needs a newer Scarlett, so Scarlett Default is in use for now.</strong> and the theme's row says <strong>Needs a newer Scarlett</strong>.</td></tr>
+          <tr><td>A layout file, or its entry under <code>layouts</code> in <code>theme.json</code></td><td>That screen: it is drawn with Scarlett Default's layout. The rest of the theme is used.</td></tr>
+          <tr><td>A template file, or its entry under <code>templates</code></td><td>Each screen whose layout draws that template: drawn with Scarlett Default's layout.</td></tr>
+          <tr><td>A token: a name that isn't a token of its section, or a value of the wrong kind</td><td>That token: it keeps its base's value, in the end Scarlett Default's.</td></tr>
+          <tr><td>A check that can only be made on the device (below)</td><td>For the frame (<code>shell</code>) and Home: that screen is drawn again with Scarlett Default's layout. For any other screen: nothing, the theme's layout stays. Either way the reason is written to Scarlett's log.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="checks-on-the-device">Checks only the device can make</h3>
+      <p>Some things can't be known until a screen is drawn at its real size. The first time Scarlett draws a theme's own layout for a screen, it measures it: every button the screen needs (Play, Close, the Library and so on) must be on the screen and take room, and in a layout where the cursor moves by position, the cursor must be able to reach each of them. When the frame or Home fails, Scarlett draws that screen again with Scarlett Default's layout; when another screen fails, its layout stays as it is. Either way the problem goes to the log. The checker can't make this check, so look at every screen you lay out on a device, and on a living-room PC too if your layout has a <code>tv</code> variant.</p>
+
+      <h2 id="common-messages">The most common messages</h2>
+      <p>These are messages as Scarlett and the checker write them, with an example filled in where they name something.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Message</th><th>Kind</th><th>What to do</th></tr></thead>
+        <tbody>
+          <tr><td>The file can't be read as JSON near line 12, or it nests deeper than 64 levels. Fix the JSON and try again.</td><td>error</td><td>Look just before the line it names. JSON is strict: no comments, no comma after the last item, double quotes only, and a comma between items.</td></tr>
+          <tr><td>"colours" isn't a token section this version of Scarlett reads, so it is ignored. The sections are "colors", "type", "radii", "durations", "measures".</td><td>warning</td><td>A misspelled section: none of its colors is used. Write <code>colors</code>.</td></tr>
+          <tr><td>"textSecundary" isn't a color token. Did you mean "textSecondary"?</td><td>error</td><td>Use the name it suggests, or look the token up in <a href="tokens.html">Design tokens</a>. A name of another section's token says which section it belongs in.</td></tr>
+          <tr><td>A color token's value is "#RRGGBB" or "#AARRGGBB", not "#12345".</td><td>error</td><td>Write a color as <code>#</code> and six hex digits, or eight with the opacity first.</td></tr>
+          <tr><td>"focusRing" on "background" has a contrast of 1.33:1, and it needs at least 3:1 so Settings and the way back from a theme stay readable. Make one lighter or the other darker.</td><td>error</td><td>Change either color. The pairs and their minimums are in <a href="tokens.html#contrast">Design tokens</a> and in <a href="first-theme.html#write-theme-json">Your first theme</a>.</td></tr>
+          <tr><td>The "id" must be a lowercase reverse-DNS name, such as "example.midnight".</td><td>error</td><td>Lowercase letters and digits, hyphens between them, at least two parts joined by dots.</td></tr>
+          <tr><td>IDs starting "scarlett." belong to Scarlett's own themes. Use a name of your own, such as "example.midnight".</td><td>error</td><td>Usually from a copy of an official theme's manifest. Give it your own ID.</td></tr>
+          <tr><td>The manifest doesn't name its theme definition. Add "theme": "theme.json".</td><td>error</td><td>Add the key it says.</td></tr>
+          <tr><td>theme.json doesn't say which theme API it is written for. Add "apiVersion": 1.</td><td>error</td><td>Add the key it says to <code>theme.json</code> (the manifest has one too).</td></tr>
+          <tr><td>The package has no file "layouts/shell.json".</td><td>error</td><td>A file <code>theme.json</code> names isn't there. Check its path and name. Paths are relative to the theme's folder, with forward slashes. Named <code>manifest.json</code>, it means the file isn't at the top of the package.</td></tr>
+          <tr><td>theme.json names this file as the layout for "shell", but it lays out "home". Make the two agree.</td><td>error</td><td>The key under <code>layouts</code> and the file's own <code>surface</code> must be the same screen.</td></tr>
+          <tr><td>An imported theme builds only on an official theme, such as "scarlett.default", so it keeps working when other themes are removed or updated. Copy what it needs from "example.other" into it instead.</td><td>error</td><td>Set <code>base</code> to <code>scarlett.default</code> or <code>scarlett.blades</code>, or leave it out.</td></tr>
+          <tr><td>"name" appears twice here. Keep one; the later one is used.</td><td>error</td><td>Delete one of the two.</td></tr>
+          <tr><td>Nothing in theme.json names this file, so Scarlett never uses it. Name it there, or leave it out of the theme.</td><td>warning</td><td>A JSON file, picture or font in the package that nothing uses. The packer leaves such files out, so you see this when you check a file packed another way.</td></tr>
+          <tr><td>The theme file isn't a ZIP archive, or it is damaged.</td><td>error</td><td>The <code>.scarlett-theme</code> itself can't be read. Pack it again.</td></tr>
+        </tbody>
+      </table></div>
+      <p><a href="layouts.html">Layouts</a>, <a href="nodes.html">Node reference</a> and <a href="screens.html">Screen reference</a> explain the messages about layout files.</p>
+
+      <h2 id="problems-in-scarlett">Where Scarlett shows problems</h2>
+      <ul>
+        <li><strong>The import page.</strong> When a theme can't be imported, Scarlett says <strong>This theme can't be imported</strong> and lists its problems, errors first: each is the message, with <strong>Error in</strong> or <strong>Warning in</strong> and the file and field under it (for example <strong>Error in theme.json, colors.focusRing</strong>). It shows the first 20 and says how many more there are.</li>
+        <li><strong>The theme's page.</strong> Every theme's page in Settings → Extensions lists its problems the same way, under <strong>Problems</strong>, as Scarlett finds them now. A theme that can't be used says <strong>Can't be used: 1 problem</strong> (or the number) under its name in the list, and Apply won't apply it.</li>
+        <li><strong>Scarlett's log.</strong> Scarlett writes a log in every version, including the ones players install: <code>LaunchTrace.log</code>, in <code>%LOCALAPPDATA%\Packages\</code>, in Scarlett's package folder (its name starts with <code>Scarlett_</code>), under <code>LocalCache\Local\Scarlett\</code> (<a href="../plugins/debug-and-share.html#log">Debug and share</a> has a command that opens the folder). Lines about themes start with <code>[Themes]</code>, <code>[Theme]</code> or <code>[Layout]</code>, and the checks made on the device are only there. At 1 MB the log moves to <code>LaunchTrace.old.log</code> and starts again.</li>
+      </ul>
+
+      <h2 id="getting-back">Getting back from a broken theme</h2>
+      <p>A theme that installs can still look wrong, or Scarlett can fail with it. There are several ways back, from the gentlest to the strongest.</p>
+      <h3 id="notice-at-start">The notice at start</h3>
+      <p>When the theme that is selected can't be used, Scarlett starts with Scarlett Default and says so in a notice. The theme stays selected and installed; its row in Settings says <strong>Selected, not in use</strong> and why.</p>
+      <h3 id="screen-by-screen">Screen by screen</h3>
+      <p>A screen whose layout can't be used is drawn with Scarlett Default's layout while the rest of the theme stays (<a href="#what-each-mistake-costs">What each mistake costs</a>).</p>
+      <h3 id="two-failed-starts">Two starts that don't finish</h3>
+      <p>A start counts as finished once Scarlett has been on screen for ten seconds. When two starts in a row with the same theme end before that, the next start drops the theme by itself: it selects the theme that was selected before it (if it is still installed) or Scarlett Default, and says <strong>My first theme didn’t start properly twice in a row, so Scarlett Default is in use now.</strong> The theme's row says <strong>Didn’t start properly twice in a row</strong>. It stays installed, so you can apply it again.</p>
+      <div class="note warn"><strong>Careful</strong><p>Closing Scarlett twice within ten seconds of it starting counts too. If you restart Scarlett quickly and often while you test, leave it on screen for ten seconds each time.</p></div>
+      <h3 id="reset-theme">Reset theme</h3>
+      <p><strong>Settings → Extensions → Reset theme</strong> switches to Scarlett Default at once. It is there whenever a theme other than Scarlett Default is selected. The theme stays installed.</p>
+      <h3 id="controller-hold">Hold View and Menu</h3>
+      <p>If you can't read Settings or can't get to it, hold <kbd>View</kbd> and <kbd>Menu</kbd> together for three seconds anywhere in Scarlett. The <strong>Theme recovery</strong> panel opens, drawn by Scarlett itself, with <strong>Reset theme</strong> and <strong>Cancel</strong>. Reset theme selects Scarlett Default and switches to it. The hold works while Scarlett is the app on screen, and not while Scarlett's menu or Quick access is over a game, a game is starting, a control switch is running or the device is going to sleep. The two presses still do what they always do at first; the panel closes whatever they opened.</p>
+      <h3 id="safe-mode">Safe mode</h3>
+      <p><strong>Settings → Extensions → Restart in safe mode</strong> asks <strong>Restart Scarlett in safe mode?</strong> and restarts Scarlett with Scarlett Default, whatever theme is selected, without changing the selection. Plugins don't start in safe mode. In 0.2.6 this row is the way into safe mode.</p>
+      <p>Safe mode opens on its own page, <strong>Scarlett started in safe mode</strong>, with these choices:</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Choice</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Reset theme</strong></td><td>Use Scarlett Default from now on. The theme stays installed. Shown when a theme other than Scarlett Default is selected.</td></tr>
+          <tr><td><strong>Remove the theme</strong></td><td>Delete the selected theme and use Scarlett Default. Asks first; it can't be undone. Shown for an imported theme.</td></tr>
+          <tr><td><strong>Continue in safe mode</strong></td><td>Until Scarlett closes. Nothing is changed. <kbd>B</kbd> does the same.</td></tr>
+          <tr><td><strong>Restart normally</strong></td><td>Start Scarlett again with the selected theme. Asks first if a game is running or frozen in Quick Resume.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="packing">Packing</h2>
+      <p>A <code>.scarlett-theme</code> is a ZIP file of the theme's folder, with <code>manifest.json</code> at the top, not inside another folder. The checker's <code>pack</code> command makes one that is sure to pass Scarlett's checks: it packs only the files that belong in a theme, checks the result again as an import, and keeps it only if it passes.</p>
+      <p>Any other tool that writes a plain ZIP works too, and Scarlett's import checks the file just the same. Two things go wrong most often:</p>
+      <ul>
+        <li><strong>The folder was zipped, not its contents.</strong> The import says <code>The package has no file "manifest.json".</code> Zip the files inside the theme's folder.</li>
+        <li><strong>The names inside use backslashes.</strong> Windows PowerShell 5.1's <code>Compress-Archive</code> writes <code>layouts\shell.json</code>, and the import says <code>This name leads outside the theme's folder. Names are relative, with forward slashes and no "..".</code> Use <code>tar.exe</code> or File Explorer's <strong>Send to</strong> → <strong>Compressed (zipped) folder</strong> instead.</li>
+      </ul>
+      <p>The commands for Windows and for a Mac are in <a href="package.html#archive">Package and manifest</a>.</p>
+      <p>The limits a package is held to (its size, how many files, how deep, which kinds of file) are in <a href="package.html">Package and manifest</a>.</p>
+
+      <h2 id="sharing">Sharing a theme</h2>
+      <p>A theme is a file, so you can share it the way you share any file. The <a href="../../themes/">theme gallery</a> lists themes for every player. <a href="../../themes/upload.html">Upload a theme</a> says how yours gets there: it is checked with the same checker as on this page, a person looks at it, and it gets a page of its own with a download button. The <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a> is a good place to show it too.</p>
+      <p>Tell players how to install it:</p>
+      <ol>
+        <li>Copy the <code>.scarlett-theme</code> file to the device, into the Downloads folder.</li>
+        <li>In Scarlett, open <strong>Settings → Extensions → Import a theme</strong> and choose the file, or open the file in File Explorer.</li>
+        <li>Choose <strong>Install</strong>, then <strong>Apply</strong>.</li>
+      </ol>
+      <p>Players see your <code>name</code>, your <code>author</code> as <strong>Made by</strong>, your <code>description</code>, the version, and what the theme changes (<strong>Screens</strong>, <strong>Templates</strong>, <strong>Colors and sizes</strong>). Every imported theme says <strong>Publisher not verified</strong>: Scarlett has no way to know who made a file. Only the two official themes say <strong>Official</strong>.</p>
+      <p>The file's name doesn't matter to Scarlett, as long as it ends in <code>.scarlett-theme</code>; what identifies the theme is the <code>id</code> inside. A readme or a licence (<code>.txt</code> or <code>.md</code>) in the theme's folder goes into the package too.</p>
+
+      <h2 id="releasing-an-update">Releasing an update</h2>
+      <ul>
+        <li><strong>Keep the <code>id</code>.</strong> A different ID is a different theme: players would have both, side by side.</li>
+        <li><strong>Raise the <code>version</code>.</strong> Scarlett compares versions part by part between the dots, numbers as numbers, so <code>1.10.0</code> is newer than <code>1.9.2</code>. Any text is accepted, but numbers like these are what players expect.</li>
+        <li>Pack and share the new file. A player who imports it sees <strong>Another version of a theme you have</strong>, with the new <strong>Version</strong> and their <strong>Installed version</strong>, and <strong>Replace version 1.0.0 with 1.1.0</strong>. A file with a lower version says <strong>Older than the version you have</strong>, and can still be installed.</li>
+        <li>When the theme is the one in use, installing the new version offers <strong>Restart now</strong>: the new version shows once Scarlett has started again. Otherwise the player applies it as before.</li>
+        <li>The version the player had is kept, so they can go back.</li>
+      </ul>
+
+      <h2 id="going-back-a-version">Going back a version</h2>
+      <p>Scarlett keeps two versions of each imported theme: the current one and the one before it. Installing a third deletes the oldest. While a previous version is kept, the theme's page has <strong>Go back to version 1.0.0</strong> (with that version's number). It asks first. For the theme in use it switches straight away, without a restart; otherwise Scarlett says <strong>My first theme is back to version 1.0.0</strong>. The version left behind is kept in turn, so going back twice returns to where you started. Importing the previous version's file again does the same as going back.</p>
+
+      <h2 id="removing">Removing a theme</h2>
+      <p>A theme's page has <strong>Remove</strong> for every imported theme. It asks first and says it can't be undone: both kept versions are deleted. Removing the theme in use switches to Scarlett Default straight away. The official themes can't be removed. Safe mode's page can also remove the selected theme.</p>
+    </article>
+    <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>

@@ -3,9 +3,10 @@
 Status: written 2026-12-11 as a plan for discussion; the owner agreed with every recommendation on 2026-12-12. Steps 1 to 7 are built (see Progress). It fills in phase 5 of
 [modular-architecture.md](modular-architecture.md#phase-5-theme-packages) and follows what
 [extension-design.md](extension-design.md) and [layout-renderer.md](layout-renderer.md) already decided: themes are
-data only and run no code, the first theme release supports full layout reskins of every screen, extensions are
-local imports only (no in-app catalog), Scarlett Default is a theme package like any other, and nothing on the
-controller reaches a development layout. Plans carry no version or date targets.
+data only and run no code, the first theme release supports full layout reskins of every screen, extensions were
+local imports only (no in-app catalog; since then themes can also come from Scarlett's online catalogue, see
+[Browse themes](#browse-themes), and every one is checked as a hand import is), Scarlett Default is a theme package like
+any other, and nothing on the controller reaches a development layout. Plans carry no version or date targets.
 
 Phase 5 is the first phase players see. It ends when a player can import a `.scarlett-theme`, look at it, apply it,
 get back from a broken one with only a controller, and choose between Scarlett Default and a second official theme
@@ -24,7 +25,7 @@ From reading the code on main (1086e10) and the phase 4 progress in layout-rende
 | Limits | `LayoutLimits`: depth 12, 400 nodes a variant, 60 a template, 30 list items, 512 KiB a file, JSON depth 64, base chain 4, `ApiVersion` and `SchemaVersion` both exactly 1. | Archive limits are new. The loader accepts exactly one API version; phase 5 has to say how a newer Scarlett reads an older theme. |
 | Validator | `LayoutValidator`: unknown nodes, surfaces, feeds, actions, templates and tokens, parts on the wrong surface, duplicate IDs, moves to nothing, Required actions out of reach, the limits. Reports by file and JSON path with a sentence the author can act on. | Shared by import, start-up, the CLI and author mode. Phase 5 adds contrast, asset and reserved-ID checks. |
 | Tokens | `TokenValues.From` reads a theme's sections into numbers. `PackageTokens.Apply` (in `Layout/Rendering/LayoutTokens.cs`) applies only the accent family and the highlight, through `Appearance.UseThemeColors`, which wins over the player's own choices while set; every other token is logged as not applied. The statics (`Palette`, `TypeRamp`, `Shape`, `Motion`, `Metrics`) have `internal set`, and about 300 places in code and every `x:Bind` read them once, when an element is built. `TokenResources` puts a few values into the application's resources at start; only its four shared brushes follow changes. | Changing anything but the accent family means building the views again. Phase 4 step 4 part C (not started) applies every token at start-up. |
-| Bundled packages | `Scarlett/Themes/scarlett.default/` (manifest, `theme.json` with six built-in templates and no token values, `layouts/shell.json`, `layouts/home.json`), embedded as `Scarlett.Themes.scarlett.default/…`; Blades (`Scarlett/Themes/scarlett.blades/`, its frame only) as `Scarlett.Themes.scarlett.blades/…`. `scarlett.dev.list-home` is embedded in Debug builds only. | The official catalog is these resources. |
+| Bundled packages | `Scarlett/Themes/scarlett.default/` (manifest, `theme.json` with six built-in templates and no token values, `layouts/shell.json`, `layouts/home.json`), embedded as `Scarlett.Themes.scarlett.default/…`; Blades (`Scarlett/Themes/scarlett.blades/`, its frame only) as `Scarlett.Themes.scarlett.blades/…`. No development package ships, Debug builds included: the list Home (`scarlett.dev.list-home`) is a test fixture in `Scarlett.Tests/Fixtures/Themes/`. | The official catalog is these resources. |
 | Drawing | `ShellArrangement.Arrange` draws the frame once in `ShellPage`'s constructor and loads Scarlett Default once (`ArrangedShell.ScarlettDefault`); `HomeArrangement.Arrange` draws Home from the same load; `RenderedLayout.Dispose` gives parts back their XAML places. Phase 4 steps 5 to 10 add the other screens. | Every arrangement has to take the active theme from one place instead of the embedded Scarlett Default. |
 | Development switch | Debug only: `DevPreview` reads `dev-theme` in LocalState and watches it; `ShellPage.DevTheme.cs` applies it at start and on F9 or a change to the file. Only Home is redrawn, the cursor is saved by region and focus ID and put back; the frame is always Scarlett Default's. | The proof that a layout can be swapped live. It stays a developer tool; nothing on the controller reaches it. |
 | Settings | A category is a `settings.category` contribution and its rows `settings.rows` groups, registered by a class under `Scarlett/Surfaces/Settings/Rows/` (`SettingsRowsBase.AddCategory(id, rail, hub, head)` and `AddRows`). Rail order today: Home 0 … System 1000, Updates and about 1100; hub: Home 0 … System 1100, Updates 1200. A row is a `PadRow` (label, value, detail, `Preview` drawn beside it, `OpensPage`, `Invoke`). `Saved(name)` saves and publishes `setting.changed`. | The Themes page is one more rows class. |
@@ -32,7 +33,7 @@ From reading the code on main (1086e10) and the phase 4 progress in layout-rende
 | Start-up | `Program.Main` handles the power button daemon, `DevPreview.Load`, single instance by `AppInstance.FindOrRegisterForKey`, redirecting a second launch, and protocol links (`scarlett:`, `windows.gaming:`). No command-line switches. `App.RestartApp` restarts through `AppInstance.Restart("")` (the language change uses it). | `--safe-mode` and opening a `.scarlett-theme` file go here. |
 | Overlay (HUD) | `OverlayService` is Scarlett's own Win32 window drawn with GDI+: `Palette.Accent` read at every paint, the rest (`callout`, `overlayLight`, `shade`, `text`, the HUD's metric colours) captured once in static fields. | In-process, so it can read the tokens directly once those fields are read per paint. |
 | Command Center widget | A UWP app in Game Bar that compiles `Theming/Palette.cs` and `Theming/SharedTokens.cs` itself. `CommandCenterBridge` writes `state.json` to the publisher cache folder `ScarlettShared`; it carries the player's accent and highlight **choice IDs**, which the widget resolves with `Palette.ApplyChoices`. | The widget never sees a theme today, not even the development theme's accent. Phase 5 sends it resolved values. |
-| Home tile presets | `HomeTheme` presets picked by `HomeTileStyle` in Settings → Home. Scarlett Default's `home-tile` template is `builtIn` and drawn by the row's code. | Kept as they are; a theme that replaces `home-tile` takes the row over (below). |
+| Home tile presets | `HomeTheme` presets picked by `HomeTileStyle` in Settings → Appearance (the Tile style row). Scarlett Default's `home-tile` template is `builtIn` and drawn by the row's code. | Kept as they are; a theme that replaces `home-tile` takes the row over (below). |
 
 ## The design
 
@@ -122,14 +123,19 @@ An imported theme may build on either. theme-check bundles both, as the app does
 
 ### 2. The Themes page in Settings
 
-The docs put it at **Settings → Extensions → Themes** in both Settings layouts. In phase 5 Extensions is a category
-of its own (`ExtensionsSettingsRows`, ID `extensions`) after System in the rail (order 1050) and after System among
-the hub's tiles (1150), with one group of rows, `extensions.themes`; phase 6 adds its Plugins group below it.
+The docs put it at **Settings → Extensions → Themes** in both Settings layouts. In phase 5 Extensions was a category
+of its own (`ExtensionsSettingsRows`, ID `extensions`) after System, with one group of rows, `extensions.themes`; phase 6
+added its Plugins group below it. Since then the themes are **Settings → Appearance → Themes**: the first group,
+`appearance.theme`, of the Appearance category (ID `appearance`, second in both layouts, rail and hub order 25), which
+also holds the colours, Home's look and the layouts (`AppearanceSettingsRows`); the plugins are a category of their own,
+Settings → Plugins (ID `plugins`, rail 1050, hub 1150), and Restart in safe mode is at the end of Settings → System.
+`ExtensionsSettingsRows` still registers the themes' group and the Plugins category.
 
 | Row | Shows | A |
 | --- | --- | --- |
 | Section: Themes | | |
 | One per theme, official first, then imported by name | Name; value "In use" or the version; detail: author, Official or Publisher not verified, and "Needs a newer Scarlett" or "Can't be used: N problems" when so. Beside it (`Preview`): the theme's `preview` picture, otherwise a schematic of where its shell layout puts the navigation, content and hints, drawn like `SettingsHub.Schematic`. | Opens the theme's page |
+| Browse themes | "Themes from the Scarlett catalogue" | Opens the catalogue's grid ([Browse themes](#browse-themes)) |
 | Import a theme | "From a .scarlett-theme file" | Opens the file browser |
 | Reset theme | Only while a theme other than Scarlett Default is in use | Applies Scarlett Default, with the Keep theme prompt |
 | Theme authoring | A switch, decision 7 | |
@@ -138,7 +144,8 @@ the hub's tiles (1150), with one group of rows, `extensions.themes`; phase 6 add
 problems the validator found (errors first, each as file, field and sentence), and these rows: **Preview**, **Apply**
 (not shown for the theme in use), **Export a copy**, **Go back to version X** (when a previous version is kept; asks
 first), **Remove** (imported themes only; asks first, says it can't be undone; removing the theme in use applies
-Scarlett Default first).
+Scarlett Default first; a theme that comes with Scarlett says "Comes with Scarlett, so it can't be removed." in its
+place).
 
 **Import by file.** The controller-friendly file browser that adding games and Change program already use
 (`AddGamePanels`), filtered to `.scarlett-theme` and opening in Downloads; touch and mouse work as on every page. Opening
@@ -152,9 +159,81 @@ The page is reached from Settings in the launcher. Opened from Settings over a g
 theme rows still show, but Preview, Apply and Import say "Go back to Scarlett to change the theme", because a rebuild
 over a running game's menu is not worth the risk.
 
-**Home's tile style.** While the theme in use replaces the `home-tile` template, Settings → Home's Tile style row says
+**Home's tile style.** While the theme in use replaces the `home-tile` template, Settings → Appearance's Tile style row says
 "Set by the theme" and is disabled; the saved `HomeTileStyle` is kept for when a theme without one returns.
 Theme-supplied presets for that picker (extension-design.md) wait for a theme that needs them.
+
+#### Browse themes
+
+**Where and how it looks.** Settings → Appearance → Themes → **Browse themes**, above Import a theme. A full page inside
+Settings (B goes back to the Themes rows) with the catalogue's themes as picture tiles, three across at the handheld size,
+drawn by the Library's grid (`CoverGrid`, its captioned tile): each a 16:10 picture (the entry's thumb, or its first
+screenshot) with the name under it, "By …" below that, and one mark at the right: Installed, Update, or the Scarlett
+version it needs ("Needs 0.2.8"); a theme this Scarlett can't use is drawn dimmed. A opens a theme's page. Its first row,
+with the cursor on it, is the one main action: **Install and preview**, **Update to X**, **Installed** (the theme's own
+page) or, for a theme that needs a newer Scarlett, the same row blocked with that reason. The row has no line under it
+but what it is doing ("Downloading Midnight · 40%") or why it can't. The facts follow: version, maker, "From the Scarlett
+catalogue", and what it changes, in words on one line ("Colors and sizes", "Screens · Colors and sizes"; no counts,
+nothing for what it leaves alone). The description and the screenshots show in the side pane; Y steps through the
+pictures. The grid fills at once from the copy saved on the device, then asks the
+catalogue and fills again only when what it shows changed. With nothing saved and the catalogue out of reach it says so,
+and Y (or a button, by touch) asks again. The decisions are `CataloguePage` (tested); the rows are
+`ExtensionsSettingsRows.Browse.cs`; the catalogue itself is `ThemeCatalogue` under `Scarlett/Extensions/Catalogue/`.
+
+**Samples.** The catalogue's sample themes (the theme guide's examples) are listed only until the first real theme is
+listed; while they are, each is marked "Sample" on its tile and on its page.
+
+**What is checked.** Only HTTPS to the one origin, `https://eltarras.github.io/scarlett-catalogue/`, with no redirects
+followed and no address the index gives that leaves it. A theme's file must have the size and SHA-256 the index lists
+for it; then it goes through the same check as a hand-imported file (`ThemeStore.Check`, which treats every archive as
+hostile), and its ID and version must be the entry's. Only then is it installed, as an import is, and the preview starts.
+Pictures are kept in the catalogue's cache only when their SHA-256 matches the index and their header says they are a
+still WebP no larger than 4096 pixels a side (read from the header, before anything decodes them). Text from the index
+is capped in length and shown as plain text.
+
+The origin is fixed in the build (`CatalogueRules.Origin`). Because redirects are refused, moving the catalogue's site
+to another address (a custom domain on the Pages site, which makes the old address answer with a redirect) takes Browse
+themes offline for every Scarlett already installed: the index address has to change in a Scarlett release that is out
+before any such move.
+
+**While it downloads.** The toast says the theme is downloading and how far it is, in steps of ten percent. B stops the
+download and nothing is installed. Once the unpacking has begun it finishes (it can't be half done), the theme is
+installed, and the preview starts only if the theme's page is still open. Choosing Install or Update while another is
+still going says so. Nothing in Browse reads a file, hashes or parses on the UI thread: the saved index, the pictures'
+cache and the downloads are all handled away from it (`ThemeCatalogue`).
+
+**Updates.** An update is offered only for an installed copy that came from the catalogue (its file's hash is one the
+index lists for that ID, now or earlier): an **Update to X** row on the theme's page, "Update to X available" under its
+row in the list, a notice once per version ("Midnight 2.0.0 is available in Settings → Appearance", while update messages
+are on) and the dot on Settings. Nothing updates by itself. A theme from the catalogue says "From the Scarlett catalogue"
+in place of "Publisher not verified".
+
+Updating the theme in use is a change of what is on screen, so it goes the way Apply does: the shell is built again in
+the new version and the Keep theme prompt asks, with its countdown. The new version is installed *on trial*
+(`ThemeStore.Install` with `onTrial`, noted as `trial` in the store's index) only once the shell can be built again and
+just before it is, so when it can't be built now (a game starting, the menu over a game) nothing is installed and the
+toast says why. Keep makes it the theme's version for good. Go back, the countdown reaching 0, Reset theme, or Scarlett
+closing before an answer make the version before current again (`ThemeStore.GoBack`, `Select` and `BeginStart` roll a
+trial back), so a version the player never kept can't take over at the next start. The version not kept stays on the
+device as the theme's other version, and the update is offered again.
+
+**Blocks.** The index can block a theme by ID or by file hash, as broken, malicious or withdrawn. A broken or malicious
+one isn't listed, can't be imported by hand (the import page says "Blocked by the Scarlett catalogue" and has no Install
+row; a hand import asks the catalogue for its index first when none was fetched lately, waiting four seconds at most,
+and goes on with what the device holds when the catalogue is out of reach), and when installed its page says so, with **Reset theme** under it while it is in use, and its row in the list says
+it is blocked. A notice says it once when the theme in use is blocked, whatever the update messages. Scarlett never
+switches the theme by itself. A withdrawn theme is only said to be "No longer in the catalogue".
+
+**Privacy.** Requests carry no identifier of the device or the player (a plain "Scarlett" user agent, no cookies) and
+nothing about what is installed. The catalogue is asked when Browse themes is opened (at most every six hours unless the
+player asks again), when a theme file is imported by hand (the same public index, by the same six-hour rule; nothing
+about the file is sent), and, in the background beside the update check, only while an imported theme is installed: a
+device with only the official themes never contacts it unless the player opens Browse themes or imports a theme.
+
+**For development.** Debug builds only: a file named `dev-catalogue` in LocalState holding `offline` makes every request
+fail; holding the full path of a folder, it serves the catalogue from there (`<folder>\v1\index.json` for the index, and
+any other allowed address from the same relative path under the folder, never outside it). The catalogue's folder is
+then `Catalogue-dev`, so a pretended index never mixes with a real one. Release builds have no such switch.
 
 ### 3. Applying a theme while Scarlett runs
 
@@ -213,6 +292,31 @@ drawn by Scarlett above every overlay and never by the theme, says "Previewing <
 View opens Scarlett's own dialog: **Apply** (goes on to the Keep theme prompt), **Keep looking**, **Leave** (rebuilds
 the previous theme and returns to the theme's page). Two minutes without a press leaves the preview.
 
+As built (step 8): the preview starts on Home. While the bar shows, the shell is drawn a little smaller below it,
+laid out at its full size (`ThemePreview.BelowBar`), so the theme's own spacing shows as it is; Scarlett's background
+fills the strips beside it, and toasts sit below the bar. View opens the dialog when it is let go having been pressed on its own (so View
+held with ≡ for the recovery panel never opens it); V on a keyboard or a tap on the bar opens it too. A wake from sleep
+counts as a press, and sleep pauses the Keep prompt's countdown. Quick access over Home opens, but its rows' changes
+are held back; its Game tab and lists run actions that ask the gate one by one, so Home and Resume go on. A theme's
+Preview rows change nothing, so another theme can be previewed from a preview. Apply from the dialog proposes the
+theme without a second rebuild (the preview already shows it) and goes straight to the Keep prompt. The automatic
+update waits while a preview or the prompt is on, and neither a preview nor a theme change begins while Scarlett's
+update is downloading ("Wait for Scarlett's update"). Touch, mouse and keyboard are read from Windows' last-input
+time at each look and counted by the time moving on, as it comes up to a second late and dated when it happened.
+Preview on the theme being previewed opens its dialog. Input counts toward the two minutes only while Scarlett is in
+front: any of its own windows, Quick access over Home included. When a library game comes to the front during a
+preview, the preview ends as soon as Scarlett is in front again ("Went back to <name>"), leaving the player where they
+came back to (the dialog's Leave and the two minutes go back to the theme's page); another program for a while
+(Quick Settings, Game Bar, a maker's overlay, a pop-up) doesn't end it. The menu button over a game brings Scarlett to
+the front instead of opening the menu, and Task View, Game Bar and Task Manager go on while Scarlett is behind. The gate is
+`ThemePreview.Holds(PreviewGate)` (`Surfaces/Themes/ThemePreview.cs`), called where each action begins;
+`ThemePreviewGateTests` lists every entry point and fails if one stops asking. Not held back: what Scarlett does on its
+own (the automatic per-game power profile, the charge limit, lighting, background settings writes, plugin timers and
+events) and device shortcuts that stay inside Scarlett (a screenshot, a recording, the touch keyboard, sleep, Quick
+access); desktop controls are always held back, Task View, Game Bar (the shortcut and the Command Center button) and
+Task Manager while Scarlett is in front. A theme for the store starts a preview with `ThemePreview.Start(id)` once
+`ImportFile(path)` has installed it.
+
 ### 5. The Keep theme prompt
 
 After Apply (from the theme's page, from the preview, after import, or Reset theme) the shell is rebuilt in the new
@@ -234,14 +338,16 @@ start-up stages). A theme that is missing, unreadable, fails validation or needs
 Default for this start, keeps the selection (an update of Scarlett or of the theme may fix it), and says so in a
 toast and on the theme's row. Before building the shell Scarlett writes a start marker naming the theme; it is
 cleared once the shell has been interactive for ten seconds. A start that finds the marker from two starts in a row
-uses the previous theme, or Scarlett Default, and tells the player why.
+uses the previous theme, or Scarlett Default, and tells the player why. A start whose shell comes up behind another
+window (Scarlett started again while a game kept the screen) doesn't count until Scarlett comes to the front.
 
 **`--safe-mode`.** `Program.Main` reads it before anything else that depends on the theme. Safe mode starts with
 Scarlett Default whatever the index says, loads no imported theme, and opens a compiled page: "Scarlett started in
 safe mode" with **Reset theme** (select Scarlett Default; the theme stays installed), **Remove the theme**, **Continue
 in safe mode** (this session only) and **Restart normally**. A second launch with `--safe-mode` while Scarlett runs is
 redirected as now; the running instance restarts itself in safe mode. `App.RestartApp` gains the arguments to pass,
-and Settings → Extensions gets **Restart in safe mode** (phase 6 renames it **Restart with extensions disabled**).
+and Settings → Extensions gets **Restart in safe mode** (phase 6 renames it **Restart with extensions disabled**). The
+row is now at the end of Settings → System.
 
 **With only a controller** (decision 5): holding View and ≡ together for three seconds anywhere in the launcher opens
 the compiled recovery panel, with **Reset theme** and **Cancel**. Both buttons stay global under every layout (a
@@ -367,16 +473,18 @@ against the device buttons' holds, as the risks table says.
 | --- | --- | --- | --- |
 | 1 | How Apply takes effect | A new shell in the same window, feeds kept, everything else rebuilt and restored by ID (section 3), about as long as the shell takes to build at start-up, with a restart as the fallback. Preview and author reload need this. | Restart Scarlett, as the language change does: proven and simple, but a few seconds each time, the Store and Game Pass catalogues fetched again, and Preview and hot reload would each cost a restart. |
 | 2 | What Preview shows | The player's own library, with every action that leaves Scarlett or changes something held back (section 4). It shows how their games look in the theme. | A made-up demo library, as extension-design.md describes: nothing of the player's on screen, but a demo source is needed behind every feed (the Store and Game Pass are live catalogues) and demo artwork must ship. |
-| 3 | A theme's colours and the player's colour choices | A theme that sets an accent adds a **Theme** entry to Settings → System → Accent colour and selects it when applied; the player can pick another and that wins. The highlight stays the player's unless they pick Theme there too. Later revised: each theme keeps its own highlight and background picks (`Theming/ThemeColorPicks.cs`, saved by theme id; the old single highlight became Scarlett Default's), and a theme the player picked nothing for shows its own colour wherever it gives one (Theme for the highlight and the background family alike), Scarlett's defaults elsewhere. The accent stays one pick for every theme (`AccentColor`), and applying, resetting or going back to a theme no longer changes it: picked as Theme, each theme that gives an accent shows its own, and one that doesn't shows Scarlett's. (A build in between kept an accent for each theme too; its picks become the one pick on load, the selected theme's first, then Scarlett Default's.) The background is a choice of its own: Theme, Scarlett's dark greys or one of five dark tints (`Theming/BackgroundChoice.cs`; a tint's divider and border sit on brighter steps than Scarlett's own, so outlines stay easy to see), set over the theme's values when the shell is built, so choosing one builds the shell again. | The theme's colours always win while it is in use (how the development switch behaves today), or the player's always win and themes can't set the accent family. |
+| 3 | A theme's colours and the player's colour choices | A theme that sets an accent adds a **Theme** entry to Settings → Appearance → Accent colour and selects it when applied; the player can pick another and that wins. The highlight stays the player's unless they pick Theme there too. Later revised: each theme keeps its own highlight and background picks (`Theming/ThemeColorPicks.cs`, saved by theme id; the old single highlight became Scarlett Default's), and a theme the player picked nothing for shows its own colour wherever it gives one (Theme for the highlight and the background family alike), Scarlett's defaults elsewhere. The accent stays one pick for every theme (`AccentColor`), and applying, resetting or going back to a theme no longer changes it: picked as Theme, each theme that gives an accent shows its own, and one that doesn't shows Scarlett's. (A build in between kept an accent for each theme too; its picks become the one pick on load, the selected theme's first, then Scarlett Default's.) The background is a choice of its own: Theme, Scarlett's dark greys or one of five dark tints (`Theming/BackgroundChoice.cs`; a tint's divider and border sit on brighter steps than Scarlett's own, so outlines stay easy to see), set over the theme's values when the shell is built, so choosing one builds the shell again. | The theme's colours always win while it is in use (how the development switch behaves today), or the player's always win and themes can't set the accent family. |
 | 4 | Assets in the first release | Pictures (PNG, JPEG) and fonts (TTF, OTF), with the limits in section 1. Sounds later, with a playback path of their own. | JSON only: the smallest import surface, but no wallpaper, frame art or typeface, so themes differ less. Or sounds too now. |
 | 5 | The controller route to Reset theme | Hold View and ≡ together for three seconds anywhere in the launcher: Scarlett's own recovery panel, no restart. Checked against the device button maps' holds first. | Only at start-up (hold a button while Scarlett starts), or only the automatic fallback and the Keep theme prompt. |
 | 6 | How the Themes page looks | Drawn in the active theme like every Settings page, protected by the contrast check, the Keep theme prompt and the recovery panel. | Always in Scarlett Default's look, as modular-architecture.md's surface table says ("Scarlett-only"): safer, but a second copy of the Settings rows' drawing kept apart from the tokens. |
 | 7 | Tools for theme authors in release builds | A **Theme authoring** switch on the Themes page: folder themes in Documents, reload on save, problems on screen. | Only the validator program and re-importing; hot reload stays in DevPreview (Debug builds), as modular-architecture.md has it, which community authors don't run. |
 | 8 | The Keep theme prompt's timing | 15 seconds, cursor on **Keep**. The prompt is Scarlett's own, so the cursor always works there. | 30 seconds with the cursor on **Go back**, so a player who looks away is never left with a theme they didn't confirm. |
 
-Not listed because the docs decide them: data only, full reskins, local imports only, the index apart from the
+Not listed because the docs decide them: data only, full reskins, local imports only (since joined by
+[Browse themes](#browse-themes)), the index apart from the
 settings file, reserved `scarlett.*` IDs, Scarlett Default always available, rollback to the previous version, the
-category being Settings → Extensions.
+category being Settings → Extensions (since moved: the themes are under Settings → Appearance, the plugins under
+Settings → Plugins).
 
 ## Where the docs disagree with each other or with the code
 
@@ -575,3 +683,21 @@ The design above follows the code where they differ.
   nothing has been seen on screen; the build and tests pass (tests for the state round trip, the state file, the rule
   and the lifetime), but no rebuild has run in the VM or on a device, so the picture, the fade, focus after a rebuild,
   the leak check's numbers and the fallback restart are untried.
+- **Step 8, Preview and the Keep theme prompt** (branch `theme-preview`). `Surfaces/Themes/ThemePreview.cs` is the
+  gate (`PreviewGate`, `Holds`, `Start`, `RowChanges`). `Surfaces/Themes/ThemeTrialFlow.cs` (free of WinUI, tested)
+  holds the decisions: which stage follows which event (none, previewing, asking), what each way out draws and where it
+  lands, the two minutes (`PreviewIdle`) and the 15 s countdown (`KeepPromptClock`), and what the restart after a failed
+  rebuild says. `MainWindow.Preview.cs` carries them out on the rebuild of step 7 (the rebuild calls, the store's
+  writes, a 250 ms clock). `Surfaces/Themes/PreviewScreens.cs` holds the page's `PreviewBar`, `PreviewDialog` and
+  `KeepThemePrompt`, drawn from `RecoveryLook` on layers 90000 and 95000, below the recovery panel;
+  `ShellPage.Preview.cs` only wires them to the page's root, controller reader and input chain. Apply, Reset theme and
+  import's Apply go through `ThemeChange.Propose`: the theme is selected as pending (`ThemeStore.Propose`), this start
+  is set aside (`ThemeStore.SetStartAside`: the marker keeps the unfinished starts before it, and a crash meanwhile
+  counts against no theme; it is set aside once the pending entry is written), and the next start after a crash takes
+  the previous theme. A preview's or a prompt's
+  rebuild that fails and restarts Scarlett says so at the next start (`ShellStateFile` keeps the purpose; Leave's and
+  Go back's rebuilds have the plain text). Verified in
+  the VM (Debug, ARM64): Scarlett Default ↔ Blades, both Settings layouts — the bar, the dialog, Apply, the prompt
+  counting down and going back on its own, each rebuild about 250 ms. Not tried: a device, a game coming to the front
+  during a preview, a theme that draws badly, the recovery hold during a preview, sleep during the prompt, a crash with
+  the prompt up.

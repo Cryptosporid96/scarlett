@@ -24,6 +24,14 @@ namespace Scarlett.Services
         private static bool _tried;
         private static Snapshot? _cached;
         private static DateTime _cachedAt;
+        private static int _frameLimitSeen;
+
+        /// <summary>
+        /// The frame rate limit as last read from or written to the driver (0: off), without asking the driver again:
+        /// for a check that runs often (FrameLimitCheck). 0 until something read it this run (a game change or a change
+        /// in Scarlett writes it, the menu reads it).
+        /// </summary>
+        public static int FrameLimitSeen => System.Threading.Volatile.Read(ref _frameLimitSeen);
 
         [StructLayout(LayoutKind.Sequential)] private struct IntRange { public int Min, Max, Step; }
 
@@ -40,8 +48,25 @@ namespace Scarlett.Services
                 if (_cached != null && DateTime.UtcNow - _cachedAt < TimeSpan.FromSeconds(5)) return _cached;
                 _cached = new Snapshot(Rsr(null, null), Fsr4(null), FrameGen(null), Sharpening(null, null), FrameRateTarget(null, null));
                 _cachedAt = DateTime.UtcNow;
-                return _cached;
+                return _shown = _cached;
             }
+        }
+
+        // The last state read, for Shown: kept through changes (a change clears _cached only).
+        private static volatile Snapshot? _shown;
+        private static readonly Snapshot Unknown = new(None, None, None, None, NoLimit);
+
+        /// <summary>
+        /// The state to show on the UI thread (menu tiles and rows): <see cref="Read"/>, except while another thread holds
+        /// the driver for a change (a game preset written on its worker, a frame rate limit), when it is the last state
+        /// read rather than a wait on that change. Its end is shown by what follows it (GamePresets.Changed,
+        /// <see cref="Changed"/>). Not for deciding a change: that reads with <see cref="Read"/>.
+        /// </summary>
+        public static Snapshot Shown()
+        {
+            if (!System.Threading.Monitor.TryEnter(Gate)) return _shown ?? Unknown;
+            try { return Read(); }
+            finally { System.Threading.Monitor.Exit(Gate); }
         }
 
         public static string? SetRsr(bool? on, int? sharpness) => Change(() => Rsr(on, sharpness).Supported, "RSR");
@@ -59,6 +84,21 @@ namespace Scarlett.Services
         /// </summary>
         private static bool _refused;
 
+        /// <summary>AMD Software is being started for changes the driver turned down (<see cref="RetryWithAmdSoftware"/>).</summary>
+        public static event Action<string>? AmdSoftwareStarting;
+
+        /// <summary>A change retried once AMD Software was started: its name, and the error if it still didn't take.</summary>
+        public static event Action<string, string?>? Retried;
+
+        /// <summary>The driver's values may have changed outside a Set call (a retry): menus showing them read again.</summary>
+        public static event Action? Changed;
+
+        // Changes waiting for AMD Software to start, by name: the newest of each is tried again.
+        private static readonly System.Collections.Generic.Dictionary<string, (Func<bool> Apply, bool Report)> Waiting = new();
+        private static bool _starting;
+        private static DateTime _startFailedAt = DateTime.MinValue;
+        private static readonly TimeSpan StartBackoff = TimeSpan.FromMinutes(10);
+
         private static string? Change(Func<bool> apply, string name, bool reportRefused = true)
         {
             lock (Gate)
@@ -67,8 +107,64 @@ namespace Scarlett.Services
                 bool supported = apply();
                 _cached = null;
                 if (!supported) return $"This device's graphics driver doesn't support {name}";
-                return reportRefused && _refused ? $"The graphics driver didn't change {name}. Try it in AMD Software." : null;
+                if (!_refused) return null;
+                // Some drivers only take the change through AMD Software's service (the Legion Go 2's): started without a
+                // window, the change is tried once more in the background, and Retried says how it went.
+                if (RetryWithAmdSoftware(apply, name, reportRefused)) return null;
+                return reportRefused ? Refused(name) : null;
             }
+        }
+
+        private static string Refused(string name) => $"The graphics driver didn't change {name}. Try it in AMD Software.";
+
+        /// <summary>Under <see cref="Gate"/>. True when the change will be tried again once AMD Software runs.</summary>
+        private static bool RetryWithAmdSoftware(Func<bool> apply, string name, bool report)
+        {
+            if (_starting) { Waiting[name] = (apply, report); return true; }
+            if (AmdSoftware.ServiceRunning)
+            {
+                DebugLogger.Log($"[AMD] {name} turned down with AMD Software's service running");
+                return false;
+            }
+            if (DateTime.UtcNow - _startFailedAt < StartBackoff) return false; // it didn't start a moment ago: not again yet
+            if (AmdSoftware.Installed(out _) == AmdSoftware.Install.None)
+            {
+                DebugLogger.Log($"[AMD] {name} turned down; AMD Software isn't installed to start");
+                return false;
+            }
+            DebugLogger.Log($"[AMD] {name} turned down without AMD Software's service: starting it");
+            Waiting[name] = (apply, report);
+            _starting = true;
+            if (report) AmdSoftwareStarting?.Invoke(name);
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                bool up = false;
+                try { up = AmdSoftware.StartQuietly(); }
+                catch (Exception ex) { DebugLogger.Log($"[AMD] starting AMD Software: {ex.Message}"); }
+                var results = new System.Collections.Generic.List<(string Name, string? Error)>();
+                lock (Gate)
+                {
+                    if (!up) _startFailedAt = DateTime.UtcNow;
+                    foreach (var (what, (again, shown)) in Waiting)
+                    {
+                        string? error = Refused(what);
+                        if (up)
+                        {
+                            _refused = false;
+                            bool supported = again();
+                            error = !supported ? $"This device's graphics driver doesn't support {what}" : _refused ? Refused(what) : null;
+                            DebugLogger.Log($"[AMD] {what} again with AMD Software running: {(error == null ? "taken" : "turned down")}");
+                        }
+                        if (shown) results.Add((what, error));
+                    }
+                    Waiting.Clear();
+                    _starting = false;
+                    _cached = null;
+                }
+                foreach (var (what, error) in results) Retried?.Invoke(what, error);
+                Changed?.Invoke();
+            });
+            return true;
         }
 
         // ── ADLX ────────────────────────────────────────────────────────
@@ -76,7 +172,8 @@ namespace Scarlett.Services
         private static bool Init()
         {
             if (_system != IntPtr.Zero) return true;
-            if (_tried) return false;
+            // A safe start (SafeStart): ADLX isn't loaded, so every feature reads as unsupported this run.
+            if (_tried || SafeStart.Active) return false;
             _tried = true;
             try
             {
@@ -246,6 +343,7 @@ namespace Scarlett.Services
                 int current = 0;
                 ((delegate* unmanaged<IntPtr, byte*, int>)v[4])(frtc, &enabled);
                 ((delegate* unmanaged<IntPtr, int*, int>)v[6])(frtc, &current);
+                System.Threading.Volatile.Write(ref _frameLimitSeen, enabled != 0 ? current : 0);
                 return new FrameRate(true, enabled != 0, current, range.Min, range.Max);
             }
             catch (Exception ex) { DebugLogger.Log($"[AMD] frame rate limit: {ex.Message}"); return NoLimit; }

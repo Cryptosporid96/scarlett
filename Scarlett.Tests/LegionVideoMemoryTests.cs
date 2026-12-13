@@ -34,11 +34,12 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void VideoMemoryCameWithProtocolFive()
+        public void VideoMemoryCameWithProtocolSix()
         {
-            Assert.Equal(5, LegionHelperProtocol.VideoMemoryVersion);
+            Assert.Equal(6, LegionHelperProtocol.VideoMemoryVersion);
             Assert.True(LegionHelperProtocol.Version >= LegionHelperProtocol.VideoMemoryVersion);
             Assert.True(LegionHelperProtocol.VideoMemoryVersion > LegionHelperProtocol.LightVersion);
+            Assert.True(LegionHelperProtocol.VideoMemoryVersion > LegionHelperProtocol.LowFloorVersion);
         }
 
         [Fact]

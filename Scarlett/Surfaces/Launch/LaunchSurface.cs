@@ -6,6 +6,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -110,6 +111,8 @@ namespace Scarlett.Surfaces
         {
             var g = _gamePage.LaunchGame;
             if (g == null || _launching) return;
+            // A theme preview starts, wakes or returns to nothing: the page stays as it is (docs/theme-packages.md, section 4).
+            if (ThemePreview.Holds(HomeFeed.RunState(g) == GameRunState.Closed ? PreviewGate.Launch : PreviewGate.Resume)) return;
             // What is listed as running or suspended but has ended since is dropped first: it starts as usual then.
             HomeFeed.ConfirmOpen();
             if (QuickResume.IsSuspended(g.Key)) { await _host.ResumeSuspendedAsync(g); return; }
@@ -265,12 +268,15 @@ namespace Scarlett.Surfaces
                                 if (_loadingSurface?.IsOnScreen == true)
                                 {
                                     LaunchMonitor.KeepLoadingAboveCover(_loadingSurface.Handle);
+                                    _host.KeepQuickMenuOnTop();
                                     continue;
                                 }
                                 RestoreLoadingPage();
                                 SetMainLoadingTopmost(hwnd);
                             }
                             LaunchMonitor.KeepLoadingAboveCover(hwnd);
+                            // Quick access opened over the loading screen stays above it as it is raised again.
+                            _host.KeepQuickMenuOnTop();
                             var foreground = LaunchMonitor.Foreground;
                             if (LaunchMonitor.IsCloaked(hwnd) && monitor.OtherWindows.Contains(foreground) && coveredBy.Add(foreground))
                             {

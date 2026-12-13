@@ -185,11 +185,15 @@ namespace Scarlett.Tests
                 FrameLimit: true, GamePreset: true, DesktopControls: true);
             // Every tile the card can have, the ones only added to its board last (it draws its board, PickBoard).
             // Game preset is not among them: it is the switch above the board (GameMenuEntries.ShowsPresetSwitch).
-            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "desk", "hz", "res", "sharp", "draw", "charge", "ovpos", "winset" },
+            // The touch keyboard's tile comes last: beside a game or app there is always something to type into.
+            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "desk", "hz", "res", "sharp", "draw", "charge", "ovpos", "winset", "keyboard" },
                 model.PickTiles(device, GameMenuViewModel.QuickContext));
             // With the radios: Wi-Fi, Bluetooth and airplane mode before Windows Settings.
-            Assert.Equal(new[] { "ovpos", "wifi", "bt", "plane", "winset" },
-                model.PickTiles(device with { Wifi = true, Bluetooth = true }, GameMenuViewModel.QuickContext).TakeLast(5));
+            Assert.Equal(new[] { "ovpos", "wifi", "bt", "plane", "winset", "keyboard" },
+                model.PickTiles(device with { Wifi = true, Bluetooth = true }, GameMenuViewModel.QuickContext).TakeLast(6));
+            // With a recording device and Windows' captures on: Microphone before it and Record after.
+            Assert.Equal(new[] { "winset", "mic", "keyboard", "record" },
+                model.PickTiles(device with { Microphone = true, Capture = true }, GameMenuViewModel.QuickContext).TakeLast(4));
             // The full menu's Game tab keeps its own.
             Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf" }, model.PickTiles(device));
         }
@@ -198,11 +202,11 @@ namespace Scarlett.Tests
         public void CommandCenterLeavesOutWhatDoesNotApply()
         {
             // No power control: no frame rate limit (the Performance tab's rows are in its power card).
-            Assert.Equal(new[] { "vol", "ov", "desk", "hz", "res", "ovpos", "winset" }, GameMenuViewModel.TilesFor(
+            Assert.Equal(new[] { "vol", "ov", "desk", "hz", "res", "ovpos", "winset", "keyboard" }, GameMenuViewModel.TilesFor(
                 new GameMenuDevice(Power: false, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: false, FrameGen: false,
                     FrameLimit: true, GamePreset: true, DesktopControls: true, CpuBoost: true, FanMode: true), GameMenuViewModel.QuickContext));
             // No game in front, no frame rate limit in the driver, nothing for desktop controls.
-            Assert.Equal(new[] { "power", "vol", "ov", "hz", "res", "draw", "charge", "ovpos", "winset" }, GameMenuViewModel.TilesFor(
+            Assert.Equal(new[] { "power", "vol", "ov", "hz", "res", "draw", "charge", "ovpos", "winset", "keyboard" }, GameMenuViewModel.TilesFor(
                 new GameMenuDevice(Power: true, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: false, FrameGen: false), GameMenuViewModel.QuickContext));
         }
 
@@ -955,6 +959,90 @@ namespace Scarlett.Tests
             Assert.Equal(MenuTab.System, model.Tab);
             Assert.Null(model.PluginTab);
             Assert.Equal(4, model.StripCount);
+        }
+
+        private static GameMenuViewModel Arranged(List<string> plugins, QuickTabArrangement arrangement) =>
+            new(() => Array.Empty<SuspendedGame>(), () => null, () => true, (_, _) => { },
+                pluginTabs: _ => plugins.ToList(), arrangement: () => arrangement);
+
+        [Fact]
+        public void TheBumpersWalkThePlayersOrderWithPluginTabsAmongTheBuiltInOnes()
+        {
+            var plugins = new List<string> { "example.timer/session", "example.notes/notes" };
+            var model = Arranged(plugins, new QuickTabArrangement(
+                new[] { "example.timer/session", "game", "system", "performance" }, new[] { "controller" }));
+            model.OpenOverGame("steam:a");
+            // Achievements wasn't saved: it goes after Game, as by default. Controller is hidden; the new plugin tab is last.
+            Assert.Equal(new[] { "example.timer/session", "game", "achievements", "system", "performance", "example.notes/notes" }, model.Strip);
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Achievements, MenuTab.System, MenuTab.Performance }, model.Tabs);
+            Assert.Equal(new[] { "example.timer/session", "example.notes/notes" }, model.PluginTabs);
+            Assert.Equal(MenuTab.Game, model.Tab);
+            Assert.Equal(1, model.TabIndex);
+            Assert.True(model.IsShowing(1));
+
+            Assert.True(model.Run(GameMenuViewModel.PreviousTab));
+            Assert.Equal("example.timer/session", model.PluginTab);
+            Assert.Equal(0, model.TabIndex);
+            Assert.True(model.Run(GameMenuViewModel.PreviousTab));
+            Assert.Equal("example.notes/notes", model.PluginTab);
+            Assert.Equal(5, model.TabIndex);
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal(MenuTab.Achievements, model.Tab);
+            Assert.Null(model.PluginTab);
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal(MenuTab.System, model.Tab);
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal(MenuTab.Performance, model.Tab);
+            Assert.Equal(4, model.TabIndex);
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal("example.notes/notes", model.PluginTab);
+            // A hidden tab can't be selected.
+            Assert.False(model.Run(GameMenuViewModel.SelectTab, MenuTab.Controller));
+        }
+
+        [Fact]
+        public void AHiddenTabIsntOpenedOnTheStripsFirstIsInstead()
+        {
+            var model = Arranged(new List<string>(), new QuickTabArrangement(null, new[] { "controller" }));
+            model.OpenOverHome(MenuTab.Controller);
+            Assert.Equal(MenuTab.Game, model.Tab);
+            Assert.Equal(new[] { "game", "performance", "system" }, model.Strip);
+            // By key: the asked one when the strip has it, else the strip's first, a plugin tab's too.
+            Assert.Equal("example.timer/session", GameMenuViewModel.TabToOpen(new[] { "example.timer/session", "performance" }, "controller"));
+            Assert.Equal("performance", GameMenuViewModel.TabToOpen(new[] { "example.timer/session", "performance" }, "performance"));
+            Assert.Equal("game", GameMenuViewModel.TabToOpen(Array.Empty<string>(), "game"));
+            // A plugin tab first in the order: the menu still opens on the Game tab it asks for.
+            var first = Arranged(new List<string> { "example.timer/session" }, new QuickTabArrangement(new[] { "example.timer/session", "game" }, null));
+            first.OpenQuick("steam:a", fullMenu: true);
+            Assert.Equal(MenuTab.Game, first.Tab);
+            Assert.Equal(1, first.TabIndex);
+        }
+
+        [Fact]
+        public void APluginTabThatGoesWhileShowingGivesWayToTheTabBeforeIt()
+        {
+            var plugins = new List<string> { "example.timer/session", "example.notes/notes" };
+            var model = Arranged(plugins, new QuickTabArrangement(
+                new[] { "game", "example.timer/session", "performance", "example.notes/notes", "controller", "system" }, null));
+            model.OpenOverHome(null);
+            Assert.True(model.Run(GameMenuViewModel.SelectTab, "example.notes/notes"));
+            Assert.Equal(3, model.TabIndex);
+            plugins.Remove("example.notes/notes");
+            Assert.True(model.RefreshPluginTabs());
+            Assert.Equal(MenuTab.Performance, model.Tab);
+            Assert.Null(model.PluginTab);
+            Assert.True(model.Run(GameMenuViewModel.SelectTab, "example.timer/session"));
+            plugins.Clear();
+            Assert.True(model.RefreshPluginTabs());
+            Assert.Equal(MenuTab.Game, model.Tab);
+            Assert.Equal(new[] { "game", "performance", "controller", "system" }, model.Strip);
+            // Back again: in its saved place.
+            plugins.Add("example.notes/notes");
+            Assert.True(model.RefreshPluginTabs());
+            Assert.Equal(new[] { "game", "performance", "example.notes/notes", "controller", "system" }, model.Strip);
+            Assert.Equal(MenuTab.Game, model.Tab);
         }
 
         [Fact]

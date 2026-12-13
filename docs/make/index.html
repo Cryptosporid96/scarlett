@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make themes and plugins for Scarlett</title>
+<meta name="description" content="Guides and references for making your own Scarlett themes and plugins: your first theme, design tokens, layouts, the plugin API, packing and sharing.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/make/">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/make/">
+<meta property="og:title" content="Make themes and plugins for Scarlett">
+<meta property="og:description" content="Guides and references for making your own Scarlett themes and plugins: your first theme, design tokens, layouts, the plugin API, packing and sharing.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/make.css">
+<script src="../assets/make.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Guide"><a href="./" class="cur" aria-current="true">Start here</a><a href="themes/" data-part="Themes">Themes</a><a href="plugins/" data-part="Plugins">Plugins</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<div class="doc">
+  <details class="side" id="side"><summary>All pages</summary><div class="list"><ul class="all"><li><a href="#pages">Every page of the guide</a></li></ul></div></details>
+
+  <main id="main">
+    <article class="prose">
+      <p class="label">Make</p>
+      <h1>Make Scarlett <em>your own.</em></h1>
+      <p class="lede">Scarlett can be changed in two ways. A theme changes how it looks and where things sit. A plugin adds something new for it to do. This guide takes you from an empty folder to a file you can share.</p>
+      <p class="for">For Scarlett 0.2.6</p>
+
+      <h2 id="which">Theme or plugin?</h2>
+      <ul class="cards">
+        <li><a class="card" href="themes/"><p class="label">Themes</p><h3>Change how Scarlett looks</h3><p>Colors, text sizes, corners and speeds, and the arrangement of every screen: where the tabs, the game art and the buttons sit. A theme is a set of JSON files. It runs no code.</p></a></li>
+        <li><a class="card" href="plugins/"><p class="label">Plugins</p><h3>Add something new</h3><p>A small JavaScript program that adds its own tab to Quick access, reacts when a game starts or the device sleeps, and can fetch from sites it names. It runs in a sandbox.</p></a></li>
+      </ul>
+      <p>If you want Scarlett to look different, make a theme. If you want it to show or do something it doesn’t, make a plugin. The two don’t depend on each other, and a plugin’s tab follows whatever theme is in use.</p>
+
+      <h2 id="need">What you need</h2>
+      <ul>
+        <li><strong>Scarlett 0.2.6 or later</strong> on a Windows 11 handheld or PC, to try what you make. Themes and plugins are imported in <strong>Settings → Extensions</strong>.</li>
+        <li><strong>A text editor.</strong> Any will do. One that understands JSON Schema, such as Visual Studio Code, completes names as you type and underlines mistakes in a theme’s files.</li>
+        <li><strong>The checker</strong>, for finding mistakes before Scarlett does and for packing your folder into a file. It is a small command-line program in Scarlett’s source, and needs the free .NET 9 SDK. The first-theme and first-plugin pages show how to get it.</li>
+      </ul>
+      <p>You don’t need to know how Scarlett is built, and you don’t need its source open to follow the guides. Some JSON is enough for a theme. A plugin needs some JavaScript.</p>
+
+      <h2 id="start">Start with a walk-through</h2>
+      <ul class="cards">
+        <li><a class="card" href="themes/first-theme.html"><h3>Your first theme</h3><p>Write two files, pick your colors, and see them in Scarlett. Then move part of a screen.</p></a></li>
+        <li><a class="card" href="plugins/first-plugin.html"><h3>Your first plugin</h3><p>A manifest, a script, and your own tab in Quick access.</p></a></li>
+      </ul>
+
+      <h2 id="pages">Every page</h2>
+      <h3 id="pages-themes">Themes</h3>
+      <div class="scroll"><table>
+        <tbody>
+          <tr><th scope="row"><a href="themes/">What a theme can change</a></th><td>What themes can and can’t do, the two built-in themes, and how a theme builds on one of them.</td></tr>
+          <tr><th scope="row"><a href="themes/first-theme.html">Your first theme</a></th><td>From an empty folder to your theme running in Scarlett.</td></tr>
+          <tr><th scope="row"><a href="themes/package.html">Package and manifest</a></th><td>The folder, <code>manifest.json</code> and <code>theme.json</code> key by key, IDs, versions and limits.</td></tr>
+          <tr><th scope="row"><a href="themes/tokens.html">Design tokens</a></th><td>Every color, size, corner, speed and measure a theme can set, with its default.</td></tr>
+          <tr><th scope="row"><a href="themes/layouts.html">Layouts</a></th><td>How a layout file arranges a screen: nodes, placement, conditions, the cursor’s moves, templates.</td></tr>
+          <tr><th scope="row"><a href="themes/nodes.html">Node reference</a></th><td>Every node type and every property it takes.</td></tr>
+          <tr><th scope="row"><a href="themes/screens.html">Screen reference</a></th><td>Every screen a theme can lay out: its parts, its lists, its actions and what it must keep.</td></tr>
+          <tr><th scope="row"><a href="themes/check-and-share.html">Check, fix and share</a></th><td>The checker, what each mistake costs, getting back from a broken theme, packing and updates.</td></tr>
+        </tbody>
+      </table></div>
+      <h3 id="pages-plugins">Plugins</h3>
+      <div class="scroll"><table>
+        <tbody>
+          <tr><th scope="row"><a href="plugins/">What a plugin can do</a></th><td>What plugins can and can’t do in this version, and how players turn one on.</td></tr>
+          <tr><th scope="row"><a href="plugins/first-plugin.html">Your first plugin</a></th><td>From an empty folder to your tab in Quick access.</td></tr>
+          <tr><th scope="row"><a href="plugins/package.html">Package and permissions</a></th><td>The folder, <code>manifest.json</code> key by key, permissions and the list of sites.</td></tr>
+          <tr><th scope="row"><a href="plugins/api.html">Runtime and API</a></th><td>The JavaScript sandbox, its limits, and everything on the <code>scarlett</code> object.</td></tr>
+          <tr><th scope="row"><a href="plugins/debug-and-share.html">Debug and share</a></th><td>Where errors show, what turns a plugin off, packing and updates.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="sharing">Sharing what you make</h2>
+      <p>A finished theme is one <code>.scarlett-theme</code> file and a finished plugin is one <code>.scarlett-plugin</code> file. Players import the file in Settings → Extensions, or open it from File Explorer. Share the file wherever you like. A finished theme can also be listed in the <a href="../themes/">theme gallery</a>: <a href="../themes/upload.html">Upload a theme</a> says how, and every theme is checked before it appears. Plugins aren't listed there yet. The <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a> is a good place to post yours and to ask questions.</p>
+      <p>Scarlett checks every file it imports and tells players that the publisher isn’t verified. A theme can’t run code, and a plugin runs only after the player has read and approved what it asks for.</p>
+
+      <h2 id="versions">Versions</h2>
+      <p>These pages describe Scarlett 0.2.6. Themes and plugins are new, and both will grow. Every theme and plugin says which version of the format it was written for (<code>apiVersion</code>, which is 1 today), and a Scarlett that meets a file written for a newer format says that the file needs a newer Scarlett instead of guessing.</p>
+      <div class="note soon"><strong>Coming in the next release</strong><p>Settings is being rearranged. These pages give the places as they are in 0.2.6: themes and plugins under Settings → <strong>Extensions</strong>, and the color choices under Settings → <strong>System</strong> → <strong>Colors</strong>. In the next release the themes and the color choices are under Settings → <strong>Appearance</strong>, the plugins have their own page, Settings → <strong>Plugins</strong>, and <strong>Restart in safe mode</strong> is at the end of Settings → <strong>System</strong>.</p></div>
+    </article>
+    <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>

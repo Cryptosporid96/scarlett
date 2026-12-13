@@ -156,7 +156,7 @@ variants (by screen shape) can be added later without breaking a layout that has
             "up": { "id": "buttons", "when": { "feed": "home.on-game" } }, "down": "row", "back": "row" },
           { "type": "part", "name": "home.jumpLabel", "margin": [64, 0, 0, 0] },
           { "type": "carousel", "id": "row", "height": 232, "items": "home.games", "selected": "home.selected",
-            "previous": "home.previous", "next": "home.next", "activate": "home.open", "y": "home.close", "tile": "home-tile",
+            "previous": "home.previous", "next": "home.next", "activate": "home.open", "x": "home.close", "y": "home.suspend", "tile": "home-tile",
             "up": ["strip", { "id": "buttons", "when": { "feed": "home.on-game" } }] } ] },
         { "type": "part", "name": "home.empty", "align": "center" }
       ]
@@ -169,7 +169,7 @@ This is the package's `layouts/home.json` (`Scarlett/Themes/scarlett.default/`),
 ShellPage.xaml had: the `layer` is `HomeView`'s single cell, with the Quick Resume panel, the hero, the bottom stack
 and the empty text back to front. Quick Resume is two parts, the strip and the panel (the dock); each shows itself
 only when the player's Quick Resume setting picks it, so the layout places both and needs no `when`. The hero's
-buttons carry `home.open`, `home.close` and `home.library` themselves (A on the Full library tile opens the
+buttons carry `home.open`, `home.close`, `home.suspend` and `home.library` themselves (A on the Full library tile opens the
 Library), and each Quick Resume part carries Quick Resume's actions. The parts keep their own look in the XAML (the
 source pill's and the title box's heights among it: Home's code sizes the title box itself on a short screen); what
 placed them is now the layout's.
@@ -518,7 +518,7 @@ other two. The rows and the preview are one part now, the page (`settings.page`,
 and spacing, the preview's column still set to nothing by the code for a wide page), so a column as wide as the rail
 (236 and 18 of margin) gives the page exactly the room it had.
 
-- Settings has two layouts chosen by a setting (System → Settings layout), and a view is built for one of them: the
+- Settings has two layouts chosen by a setting (Appearance → Settings layout), and a view is built for one of them: the
   rail (`settings.rail`, the categories in a column beside the page) or the hub (`settings.hub`, the categories as
   tiles, in the page's place and over it, shown until a category is opened). Like Quick Resume's strip and dock, each
   shows only in its own layout, so the layout places both and needs no `when`: in the other layout Settings hands the
@@ -607,8 +607,8 @@ from the game page's, because it is arranged differently and a part belongs to o
     { "type": "part", "name": "quickaccess.foot", "row": 3, "margin": [0, 12, 0, 0] } ] } } }
 ```
 
-- **The full menu** (`layouts/gamemenu.json`) is the top bar (layout A, the default of Settings → System → Menu
-  layout). `gamemenu.tabs` is the whole bar: the band, the pause chip, LB, the tabs' icons with their dot, RB, and the
+- **The full menu** (`layouts/gamemenu.json`) is the top bar (layout A, the default of Settings → Appearance →
+  Menu layout). `gamemenu.tabs` is the whole bar: the band, the pause chip, LB, the tabs' icons with their dot, RB, and the
   battery and time; `gamemenu.page` is the tab's contents with the hints in a footer row under them. The bar keeps the
   `gameMenu.topBarHeight` token as its own height and the page the `gameMenu.footerHeight` row, so the layout's rows are
   `auto` and `*` and the tokens go on working (a layout could name them as measure tokens now, but Scarlett Default's
@@ -1065,7 +1065,7 @@ Scarlett. Import, ZIP handling, the theme picker and recovery are phase 5 and fo
   from Scarlett Default) that loads, validates, resolves and passes the screen's own `Check`; otherwise Scarlett
   Default's, from the shell's load, with a warning naming the theme's file when the theme's own failed; and the screen's
   arrangement draws its last resort when neither can be used. The log line says which: `[Layout] library from
-  scarlett.dev.list-home: … ms`. Without a theme it is the screen's own resolve on Scarlett Default and nothing else, so
+  scarlett.blades: … ms`. Without a theme it is the screen's own resolve on Scarlett Default and nothing else, so
   the same files are read and the same work done as before: one embedded load of Scarlett Default at start-up, and no
   other package. With a theme the package is loaded once (it was loaded twice before, for the tokens and for the
   frame and Home) and each screen with a layout of its own resolves it once more than Scarlett Default's.
@@ -1116,7 +1116,7 @@ written from it in step 11 is [theme-authoring.md](theme-authoring.md). In short
 | `spacer` | no | no | |
 | `button` | yes (its content) | yes | `activate`, `x`, `y`, `menu`, `text`, `radius` (the highlight's ring follows it) |
 | `template` | no | no | `data` (a feed); the template is its `name` |
-| `carousel` | no | yes | `items`, `selected`, `tile`, `spacing`, `focusScale`, `previous`, `next`, `activate`, `x`, `y`, `menu`. On Home with `items` `home.games` (or none) it is Home's own row (`LayoutCatalog.IsHomeRow`), with only Home's values: `selected` `home.selected`, `previous` `home.previous`, `next` `home.next`, `activate` `home.open`, `y` `home.close`, `tile` `home-tile`; anything else is an error that says it isn't available yet. Anywhere else it is drawn from its `tile` (a template from JSON whose root gives its `width`) on a feed of items (`LayoutCatalog.FeedItems`: games, store games or friends, section 4), `spacing` apart, with the surface's own actions, which must take nothing or its item (section 4); `focusScale` is the row's only. A feed that isn't one of items is an error that names those of the surface, or says it has none |
+| `carousel` | no | yes | `items`, `selected`, `tile`, `spacing`, `focusScale`, `previous`, `next`, `activate`, `x`, `y`, `menu`. On Home with `items` `home.games` (or none) it is Home's own row (`LayoutCatalog.IsHomeRow`), with only Home's values: `selected` `home.selected`, `previous` `home.previous`, `next` `home.next`, `activate` `home.open`, `x` `home.close`, `y` `home.suspend`, `tile` `home-tile`; anything else is an error that says it isn't available yet. Anywhere else it is drawn from its `tile` (a template from JSON whose root gives its `width`) on a feed of items (`LayoutCatalog.FeedItems`: games, store games or friends, section 4), `spacing` apart, with the surface's own actions, which must take nothing or its item (section 4); `focusScale` is the row's only. A feed that isn't one of items is an error that names those of the surface, or says it has none |
 | `coverGrid` | no | yes | `items`, `selected`, `tile`, `activate`, `x`, `y`, `menu`. For now only on the Library, as its grid: `items` `library.tiles`, `activate` `library.open`, `x` `library.sort.set`; anything else is an error |
 | `shelves` | no | yes | `items`, `tile`, `activate`, `x`, `y`, `menu`. For now only the Store's and Game Pass's own, as their shelves: on the Store `items` `store.sections`, `activate` `store.open`; on Game Pass `items` `gamepass.shelves`, `activate` `gamepass.open`, `x` `gamepass.all` |
 | `list` | no | yes | `items` (a feed of items, section 4), `selected` (a place), `itemTemplate` (a template from JSON), `orientation`, `spacing`, `cursor` (`glide` or `snap`: how the cursor travels along it; left out, the theme's `listCursor`), `previous`, `next`, `activate`, `x`, `y`, `menu`, and a `trailing` node drawn after the items and picked when `selected` equals the item count (Home's Full library place). At most `LayoutLimits.MaxListItems` (30) items are drawn; there is no virtualisation yet |
@@ -1291,11 +1291,11 @@ unaffected. In phase 4 the only way to switch is a development file, for the pro
 
 As built in step 3 (Debug builds only; `DevPreview`, `ShellPage.DevTheme.cs`):
 
-- **`dev-theme`** in LocalState names a bundled package (`scarlett.dev.list-home`) to apply at start; empty or
+- **`dev-theme`** in LocalState names a bundled package (`scarlett.blades`) to apply at start; empty or
   `scarlett.default` means Scarlett Default. A name that isn't a bundled package is logged and ignored. Without the
   file nothing below exists: no key and no watcher.
 - **Two ways to switch** while Scarlett runs, both only while the file exists: F9 on a keyboard, which goes back and
-  forth between Scarlett Default and the file's package (the list Home when the file names Scarlett Default); and
+  forth between Scarlett Default and the file's package (Blades when the file names Scarlett Default); and
   writing another name into the file, which is watched. There is no controller combination: one was tried in step 3
   (holding LT and RT and pressing X on Home) and taken out, so nothing on the controller reaches a development layout.
 - **What a switch does.** While the cursor is on Home it saves the region the cursor is on (its ID) and the game it is
@@ -1335,8 +1335,8 @@ else inherited from Scarlett Default. To pass, both layouts must:
 
 This is the first point where a reskin can be seen on the Ally.
 
-The package as written (`Scarlett/Themes/scarlett.dev.list-home/`, embedded in Debug builds only and never offered to
-players; the tests read it from the repository):
+The package as written (embedded in Debug builds until it was taken out of the app; it now lives with the tests only,
+as `Scarlett.Tests/Fixtures/Themes/scarlett.dev.list-home/`, which no build carries or offers):
 
 - `theme.json`: base `scarlett.default`, an amber accent family (`accent`, `accentMuted`, `accentDim`; the highlight
   stays the player's), the templates `game-list-row`, `game-details-pane`, `game-carousel-tile` and
@@ -1571,8 +1571,8 @@ built.
   are gone, as are LINQ and repeated tables on the load path. Part B (the development theme and the switch) is next.
 - **Step 3, part B: the proof** (branch `layout-proof`). Nothing a player sees or does changes under Scarlett Default:
   without a `dev-theme` file Home's path is today's, with a null check per press (`HandleInput`, `RefreshFocus`) and one
-  per rebuild, logo load and dock fit. The development package `scarlett.dev.list-home` (section 10) is embedded in
-  Debug builds only. `HomeArrangement` draws Home from any bundled package (`ArrangeTheme`, `HomeLayout.BuildTheme`,
+  per rebuild, logo load and dock fit. The development package `scarlett.dev.list-home` (section 10) was embedded in
+  Debug builds only (since taken out of the app: it is a test fixture now). `HomeArrangement` draws Home from any bundled package (`ArrangeTheme`, `HomeLayout.BuildTheme`,
   `HomeLayout.CheckOther`: a layout other than Scarlett Default's needs exactly one place for its games, and no hero
   stack), falling back to Scarlett Default. `HomeCursor` (replaced by the focus manager in step 4, part B) maps a
   layout's regions onto the shell's zones and decides each press a region can't use; `HomeSurface` uses it only under

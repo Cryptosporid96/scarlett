@@ -770,7 +770,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
-    <value>A aparência dos jogos no Início. Você pode mudar depois em Configurações → Início.</value>
+    <value>A aparência dos jogos no Início. Você pode mudar depois em Configurações → Aparência.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="HowItWorks" xml:space="preserve">
@@ -1169,14 +1169,6 @@
     <value>Abre as notas da versão no GitHub.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="WindowsAndAsusDriverUpdates" xml:space="preserve">
-    <value>Atualizações do Windows e de drivers ASUS</value>
-    <comment>ShellPage.SettingsRows.cs: a row in Settings → Updates and about on a ROG Ally, shown as "Coming soon"</comment>
-  </data>
-  <data name="WindowsAndAsusDriverUpdatesDescription" xml:space="preserve">
-    <value>Verifique e instale atualizações do Windows e drivers e firmware da ASUS pelo Scarlett. Até lá, use o Windows Update e o Armoury Crate ou MyASUS.</value>
-    <comment>ShellPage.SettingsRows.cs</comment>
-  </data>
   <data name="OpenXboxApp" xml:space="preserve">
     <value>Abrir app Xbox</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -1322,7 +1314,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="PowerDrawNow" xml:space="preserve">
-    <value>Consumo atual</value>
+    <value>Consumo do dispositivo inteiro</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="PowerDrawNowDescription" xml:space="preserve">
@@ -3371,9 +3363,9 @@ Menu · M    Exibir · V</value>
     <value>Silencioso {0} W · Desempenho {1} W · Turbo {2} W · Manual</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
-    <value>7–35 W (alterar muda para Manual)</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+  <data name="ManualPowerLimitRange01" xml:space="preserve">
+    <value>{0}–{1} W (alterar muda para Manual)</value>
+    <comment>GameMenuSurface.cs: {0} and {1} are this model's lowest and highest manual power limit, in watts</comment>
   </data>
   <data name="PowerPluggedIn" xml:space="preserve">
     <value>Energia · na tomada</value>
@@ -3436,8 +3428,11 @@ Menu · M    Exibir · V</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
-    <value>Com a predefinição do jogo ativada, este jogo mantém o próprio limite. Desativada, usa o normal. Um limite menor economiza bateria e reduz o calor.</value>
+    <value>Com a predefinição do jogo ativada, este jogo mantém o próprio limite. Desativada, usa o normal. Um limite menor economiza bateria e reduz o calor. Funciona em jogos em tela cheia exclusiva. Em outros jogos, use o limite de FPS do próprio jogo.</value>
     <comment>GameMenuSurface.cs</comment>
+  </data>
+  <data name="FrameLimitNotLimiting" xml:space="preserve">
+    <value>Não está limitando este jogo</value>
   </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
     <value>Escalar este jogo</value>
@@ -3975,7 +3970,7 @@ Menu · M    Exibir · V</value>
     <comment>Services/OverlayService.cs</comment>
   </data>
   <data name="StandardGamepadLayoutChooseAHandheld" xml:space="preserve">
-    <value>Layout de gamepad padrão. Escolha um modelo portátil nas configurações de dispositivo.</value>
+    <value>Layout de gamepad padrão. Escolha um modelo portátil em Configurações → Sistema → Perfil do dispositivo.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="AutoShowsAGamepadWhenOneIsConnected" xml:space="preserve">
@@ -5126,6 +5121,10 @@ Menu · M    Exibir · V</value>
     <value>Entre primeiro na Epic Games nas Configurações</value>
     <comment>Uninstaller.cs</comment>
   </data>
+  <data name="UninstallItInTheEpicGamesLauncher" xml:space="preserve">
+    <value>Desinstale-o pelo Epic Games Launcher</value>
+    <comment>Uninstaller.cs: after "Couldn't uninstall {game}: ". The new Epic launcher installed the game, so only it can uninstall it.</comment>
+  </data>
   <data name="TheGameSPackageWasnTFound" xml:space="preserve">
     <value>O pacote do jogo não foi encontrado</value>
     <comment>Uninstaller.cs</comment>
@@ -5608,7 +5607,7 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="SettingsLayoutLater" xml:space="preserve">
     <value>Você pode mudar isso depois em {0}.</value>
-    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → System → Settings layout"</comment>
+    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → Appearance → Settings layout"</comment>
   </data>
   <data name="AllSettings" xml:space="preserve">
     <value>Todas as configurações</value>
@@ -7150,8 +7149,8 @@ Menu · M    Exibir · V</value>
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBarExperimental: what the switch does</comment>
   </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
-    <value>{0}: continua com o Windows e abre a Game Bar até que o driver de controle que o esconde do Windows seja configurado. Configurar isso pelo Scarlett virá no futuro.</value>
-    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBarExperimental on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
+    <value>{0}: continua com o Windows e abre a Game Bar até que o driver de controle que o esconde do Windows seja configurado.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBarExperimental on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide</comment>
   </data>
   <data name="DeviceButtons" xml:space="preserve">
     <value>Botões do dispositivo</value>
@@ -7326,7 +7325,7 @@ Menu · M    Exibir · V</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="NowDrawing0" xml:space="preserve">
-    <value>Consumindo {0} W</value>
+    <value>O dispositivo inteiro consome {0} W</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="PerformanceShort" xml:space="preserve">
@@ -7486,11 +7485,11 @@ Menu · M    Exibir · V</value>
     <comment>A color choice</comment>
   </data>
   <data name="UpdateColorsBody" xml:space="preserve">
-    <value>O Scarlett agora usa as mesmas cores do Windows e da experiência em tela cheia do Xbox. Escolha a cor de destaque e o realce do item em que o controle está. Ambos também ficam em Configurações → Sistema → Cores.</value>
+    <value>O Scarlett agora usa as mesmas cores do Windows e da experiência em tela cheia do Xbox. Escolha a cor de destaque e o realce do item em que o controle está. Ambos também ficam em Configurações → Aparência → Cores.</value>
     <comment>FeatureSteps.cs — Colors page after the update</comment>
   </data>
   <data name="SetupColorsBody" xml:space="preserve">
-    <value>Escolha a cor de destaque do Scarlett e o realce do item em que o controle está. Ambos também ficam em Configurações → Sistema → Cores.</value>
+    <value>Escolha a cor de destaque do Scarlett e o realce do item em que o controle está. Ambos também ficam em Configurações → Aparência → Cores.</value>
     <comment>FeatureSteps.cs — Colors page in first-run setup</comment>
   </data>
   <data name="ColorsAccentDetail" xml:space="preserve">
@@ -7895,7 +7894,7 @@ Menu · M    Exibir · V</value>
     <value>ASUS</value>
   </data>
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
-    <value>Experimental. O que Silencioso, Desempenho e Turbo usam. Lenovo: os modos Silencioso, Equilibrado e Desempenho da própria Lenovo, com a ventoinha deles. ASUS: 13, 17 e 25 W, como no ROG Ally. Altere um nível abaixo para definir os watts dele. Os níveis da Lenovo também mudam a cor do botão liga/desliga; os da ASUS e os alterados mostram roxo.</value>
+    <value>Experimental. O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Cada nível fica exatamente nos seus watts, sem picos acima deles, no modo Personalizado da Lenovo com o seu modo de ventoinha. Altere um nível abaixo para definir os watts dele. O botão liga/desliga fica roxo.</value>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (alterado)</value>
@@ -7905,24 +7904,6 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="ResetPowerLevelsDescription" xml:space="preserve">
     <value>Volta todos os níveis aos watts da predefinição</value>
-  </data>
-  <data name="LegionLevelLenovoQuiet" xml:space="preserve">
-    <value>Usa o modo Silencioso da Lenovo</value>
-  </data>
-  <data name="LegionLevelLenovoBalanced" xml:space="preserve">
-    <value>Usa o modo Equilibrado da Lenovo</value>
-  </data>
-  <data name="LegionLevelLenovoPerformance" xml:space="preserve">
-    <value>Usa o modo Desempenho da Lenovo</value>
-  </data>
-  <data name="LegionLevelCustom" xml:space="preserve">
-    <value>Usa o modo Personalizado da Lenovo com estes watts</value>
-  </data>
-  <data name="LegionFanSetByLenovo" xml:space="preserve">
-    <value>Definido pela Lenovo</value>
-  </data>
-  <data name="LegionFanSetByLenovoNote" xml:space="preserve">
-    <value>O modo da Lenovo para este nível de energia controla a ventoinha. Seu modo da ventoinha volta quando um nível usa os próprios watts.</value>
   </data>
   <data name="PowerButtonLight" xml:space="preserve">
     <value>Luz do botão liga/desliga</value>
@@ -8097,10 +8078,6 @@ Menu · M    Exibir · V</value>
     <value>Metadados do LaunchBox atualizados · {0} jogos</value>
     <comment>LibrarySettingsRows.cs — success toast; {0} is the number of indexed games</comment>
   </data>
-  <data name="Metadata" xml:space="preserve">
-    <value>Metadados</value>
-    <comment>LibrarySettingsRows.cs — Settings → Library section for optional game metadata sources</comment>
-  </data>
   <data name="UpdateLaunchBoxMetadata" xml:space="preserve">
     <value>Atualizar banco de dados do LaunchBox</value>
     <comment>LibrarySettingsRows.cs — Settings → Library action to download and index Metadata.zip</comment>
@@ -8181,16 +8158,13 @@ Menu · M    Exibir · V</value>
     <value>O que Silencioso, Desempenho e Turbo usam no menu no jogo, no Command Center e com LT / RT. Experimental.</value>
   </data>
   <data name="LegionPowerLevelsLenovoChoice" xml:space="preserve">
-    <value>Os próprios modos Silencioso, Equilibrado e Desempenho da Lenovo, como no Legion Space.</value>
+    <value>Os watts dos próprios modos Silencioso, Equilibrado e Desempenho da Lenovo.</value>
   </data>
   <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
     <value>13, 17 e 25 W, como no ROG Ally.</value>
   </data>
-  <data name="LegionPowerLevelsLenovoPreview" xml:space="preserve">
-    <value>O firmware da Lenovo controla a ventoinha em cada modo, e a cor do botão liga/desliga mostra o modo, como com o Legion Space.</value>
-  </data>
-  <data name="LegionPowerLevelsAsusPreview" xml:space="preserve">
-    <value>Funcionam no modo Personalizado da Lenovo com os watts do Scarlett. O botão liga/desliga fica roxo.</value>
+  <data name="LegionPowerLevelsPreview" xml:space="preserve">
+    <value>Cada nível fica exatamente nestes watts, sem picos acima deles, no modo Personalizado da Lenovo com o seu modo de ventoinha. O botão liga/desliga fica roxo.</value>
   </data>
   <data name="LegionPowerLevelsLater" xml:space="preserve">
     <value>Você pode mudar isso depois, e definir os watts de cada nível, em {0}.</value>
@@ -8206,6 +8180,34 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="Extensions" xml:space="preserve">
     <value>Extensões</value>
+  </data>
+  <data name="Appearance" xml:space="preserve">
+    <value>Aparência</value>
+    <comment>AppearanceSettingsRows.cs, FeatureSteps.cs — Settings category name: the themes, colours, the look of Home, the interface size and the layouts</comment>
+  </data>
+  <data name="TileStyle" xml:space="preserve">
+    <value>Estilo dos blocos</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance → Home: wide, square or portrait tiles on Home</comment>
+  </data>
+  <data name="LayoutAndSize" xml:space="preserve">
+    <value>Layout e tamanho</value>
+    <comment>AppearanceSettingsRows.cs — Settings → Appearance: section heading over Interface size, Settings layout and Menu layout</comment>
+  </data>
+  <data name="OfficialThemeCantBeRemoved" xml:space="preserve">
+    <value>Vem com o Scarlett, por isso não pode ser removido.</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: on the page of a theme that comes with Scarlett, in place of Remove</comment>
+  </data>
+  <data name="PluginsOn0" xml:space="preserve">
+    <value>{0} ativados</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category; {0} is how many plugins are on</comment>
+  </data>
+  <data name="NoPlugins" xml:space="preserve">
+    <value>Nenhum</value>
+    <comment>ExtensionsSettingsRows.cs — summary of the Plugins category with no plugin installed</comment>
+  </data>
+  <data name="Plugins" xml:space="preserve">
+    <value>Plugins</value>
+    <comment>ExtensionsSettingsRows.Plugins.cs — Settings category name, and the title of a plugin's page</comment>
   </data>
   <data name="ThemeInUse0" xml:space="preserve">
     <value>Tema: {0}</value>
@@ -8357,6 +8359,9 @@ Menu · M    Exibir · V</value>
   <data name="ThemeFellBackToast" xml:space="preserve">
     <value>{0} não iniciou direito duas vezes seguidas, então {1} está em uso agora.</value>
   </data>
+  <data name="SafeStartNotice" xml:space="preserve">
+    <value>O Scarlett reiniciou duas vezes enquanto {0} estava em execução, então alguns recursos no jogo estão pausados até você fechar {0}.</value>
+  </data>
   <data name="ThemeCantBeUsedToast" xml:space="preserve">
     <value>{0} não pode ser usado, então Scarlett Default está em uso por enquanto.</value>
   </data>
@@ -8449,6 +8454,9 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="ThemeApplyWaitSignIn" xml:space="preserve">
     <value>Termine de entrar na conta e depois aplique o tema.</value>
+  </data>
+  <data name="ThemeApplyWaitUpdate" xml:space="preserve">
+    <value>Aguarde a atualização do Scarlett e depois experimente o tema.</value>
   </data>
   <data name="ThemeApplyNotNow" xml:space="preserve">
     <value>Não é possível aplicar o tema agora. Tente de novo em instantes.</value>
@@ -8581,5 +8589,346 @@ Menu · M    Exibir · V</value>
   <data name="GamesCloseWithoutSaving0" xml:space="preserve">
     <value>{0} fecham sem salvar. Tudo desde o último salvamento será perdido.</value>
     <comment>Added to a device restart question when several games run or are frozen; {0} is their names, comma separated</comment>
+  </data>
+  <data name="Limit0Device1" xml:space="preserve">
+    <value>Limite {0} W · dispositivo {1} W</value>
+  </data>
+  <data name="LimitNotHoldingApu01" xml:space="preserve">
+    <value>O firmware não está mantendo o limite de {0} W: a APU consumiu em média {1} W nos últimos 30 segundos.</value>
+  </data>
+  <data name="LimitNotHoldingDevice01" xml:space="preserve">
+    <value>O firmware não está mantendo o limite de {0} W: o dispositivo inteiro consumiu em média {1} W nos últimos 30 segundos.</value>
+  </data>
+  <data name="LimitNotAppliedMode01" xml:space="preserve">
+    <value>O firmware não está aplicando o limite de {0} W. O modo {1} da Lenovo fica em uso até que ele aplique, e o Scarlett continua tentando. Reiniciar o dispositivo pode resolver.</value>
+  </data>
+  <data name="LimitNotApplied0123" xml:space="preserve">
+    <value>O firmware não está aplicando o limite de {0} W: ele lê {1}/{2}/{3} W. O Scarlett continua tentando. Reiniciar o dispositivo pode resolver.</value>
+  </data>
+  <data name="LimitNotAppliedToast01" xml:space="preserve">
+    <value>O limite de energia de {0} W não está sendo aplicado. O modo {1} da Lenovo está em uso por enquanto.</value>
+  </data>
+  <data name="LimitNotAppliedToast0" xml:space="preserve">
+    <value>O limite de energia de {0} W não está sendo aplicado.</value>
+  </data>
+  <data name="PermissionLibraryRead" xml:space="preserve">
+    <value>Ver seus jogos e o tempo de jogo deles, e qual jogo inicia, termina, é suspenso ou retomado</value>
+    <comment>The library.read permission in words</comment>
+  </data>
+  <data name="PermissionSettingsPage" xml:space="preserve">
+    <value>Adicionar uma página própria às Configurações</value>
+    <comment>The settings.page permission in words</comment>
+  </data>
+  <data name="PermissionGameAction" xml:space="preserve">
+    <value>Adicionar ações às ≡ Opções de um jogo</value>
+    <comment>The game.action permission in words</comment>
+  </data>
+  <data name="PermissionHomeShelf" xml:space="preserve">
+    <value>Adicionar uma prateleira de jogos ao Início</value>
+    <comment>The home.shelf permission in words</comment>
+  </data>
+  <data name="PermissionLibraryCollection" xml:space="preserve">
+    <value>Adicionar coleções de jogos à biblioteca</value>
+    <comment>The library.collection permission in words</comment>
+  </data>
+  <data name="PluginOpenSettings" xml:space="preserve">
+    <value>Abrir configurações</value>
+    <comment>Settings → Plugins → a plugin: opens the page the plugin added to Settings</comment>
+  </data>
+  <data name="GameDetailsAndArt" xml:space="preserve">
+    <value>Detalhes e artes dos jogos</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library: section heading over LaunchBox metadata and the SteamGridDB key (was "Metadata")</comment>
+  </data>
+  <data name="SteamGridDBKeyInAccountsDescription" xml:space="preserve">
+    <value>Opcional. Adiciona capas, banners e logos da comunidade às artes das lojas. A chave fica em Contas, junto com as outras chaves de API; isto leva você até lá.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Game details and art: under the SteamGridDB API key row, which opens Settings → Accounts → API keys</comment>
+  </data>
+  <data name="LanguageAndSound" xml:space="preserve">
+    <value>Idioma e som</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over Language and Navigation sounds</comment>
+  </data>
+  <data name="StartUp" xml:space="preserve">
+    <value>Inicialização</value>
+    <comment>SystemSettingsRows.cs — Settings → System: section heading over starting at sign-in, Scarlett is the home app and Launcher display</comment>
+  </data>
+  <data name="Lights" xml:space="preserve">
+    <value>Luzes</value>
+    <comment>StickLightingSettingsRows.cs, SystemSettingsRows.cs — Settings → System: section heading over stick lighting, the Xbox button light and the power button light</comment>
+  </data>
+  <data name="Troubleshooting" xml:space="preserve">
+    <value>Solução de problemas</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about: section heading over Recent log and Repair Scarlett</comment>
+  </data>
+  <data name="RecentLogDescription" xml:space="preserve">
+    <value>As entradas mais recentes do log do Scarlett, das mais novas para as mais antigas, para copiar em um relatório de bug.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Recent log</comment>
+  </data>
+  <data name="RepairScarlettDescription" xml:space="preserve">
+    <value>Baixa o instalador verificado mais recente e instala o Scarlett de novo. A instalação pergunta antes de substituir arquivos.</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about → Troubleshooting: under Repair Scarlett</comment>
+  </data>
+  <data name="ArrangeTabs" xml:space="preserve">
+    <value>Organizar abas</value>
+    <comment>Settings → In game — row that opens the tab order page, its title, and the row at the foot of the menu's System tab</comment>
+  </data>
+  <data name="ArrangeTabsDescription" xml:space="preserve">
+    <value>Coloque as abas do Acesso rápido na ordem que preferir e oculte as que você não usa. O menu completo segue a mesma ordem.</value>
+    <comment>Settings → In game — under ArrangeTabs, and the page's description</comment>
+  </data>
+  <data name="TabAlwaysShown" xml:space="preserve">
+    <value>Sempre visível.</value>
+    <comment>Settings → In game → Arrange tabs — under the Game and System tabs, which can't be hidden</comment>
+  </data>
+  <data name="TabFromPlugin0" xml:space="preserve">
+    <value>De {0}</value>
+    <comment>Settings → In game → Arrange tabs — under a plugin's tab; {0} is the plugin's name</comment>
+  </data>
+  <data name="TabPluginNotRunning" xml:space="preserve">
+    <value>O plugin dela está desativado ou não instalado. A aba mantém o lugar e volta quando o plugin for ativado de novo.</value>
+    <comment>Settings → In game → Arrange tabs — under a remembered plugin tab whose plugin is off or removed</comment>
+  </data>
+  <data name="AtLeast0TabsStayShown" xml:space="preserve">
+    <value>Pelo menos {0} abas continuam visíveis.</value>
+    <comment>Settings → In game → Arrange tabs — notification when X would hide one tab too many; {0} is the number (4)</comment>
+  </data>
+  <data name="ResetOrder" xml:space="preserve">
+    <value>Redefinir ordem</value>
+    <comment>Settings → In game → Arrange tabs — Y hint and touch button: Scarlett's own tab order, every tab shown</comment>
+  </data>
+  <data name="ResetTabOrderQuestion" xml:space="preserve">
+    <value>Redefinir a ordem das abas?</value>
+    <comment>Settings → In game → Arrange tabs — asked before ResetOrder</comment>
+  </data>
+  <data name="PickUp" xml:space="preserve">
+    <value>Pegar</value>
+    <comment>Settings → In game → Arrange tabs — A hint: pick the tab up to move it</comment>
+  </data>
+  <data name="PutDown" xml:space="preserve">
+    <value>Soltar</value>
+    <comment>Settings → In game → Arrange tabs — A hint while a tab is picked up: leave it where it is now</comment>
+  </data>
+  <data name="TabPutBack" xml:space="preserve">
+    <value>Devolver</value>
+    <comment>Settings → In game → Arrange tabs — B hint while a tab is picked up: return it where it was</comment>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Mostrar</value>
+    <comment>Settings → In game → Arrange tabs — X hint on a hidden tab (Hide on a shown one)</comment>
+  </data>
+  <data name="Microphone" xml:space="preserve">
+    <value>Microfone</value>
+    <comment>GameMenuSurface.ActionTiles.cs — Command Center tile name: the default recording device, On or Muted; A mutes it or turns it back on</comment>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Silenciado</value>
+    <comment>GameMenuSurface.ActionTiles.cs — the Microphone tile's value while the microphone is muted (it says On otherwise)</comment>
+  </data>
+  <data name="Keyboard" xml:space="preserve">
+    <value>Teclado</value>
+    <comment>GameMenuSurface.ActionTiles.cs — Command Center tile name: A opens or closes the touch keyboard for the game or app in front; keep it short</comment>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Gravar</value>
+    <comment>GameMenuSurface.ActionTiles.cs — Command Center tile name: A starts a video recording of the game or app in front with Windows' own recorder, or stops the one running; keep it short</comment>
+  </data>
+  <data name="RecordStartOrStop" xml:space="preserve">
+    <value>Iniciar ou parar</value>
+    <comment>GameMenuSurface.ActionTiles.cs — the Record tile's value: what A does (Windows doesn't say whether a recording is running); keep it short</comment>
+  </data>
+  <data name="NotWhilePreviewing" xml:space="preserve">
+    <value>Não durante a pré-visualização de um tema.</value>
+    <comment>ThemePreview — notification when an action (a launch, a setting, a power change...) is held back while a theme is previewed</comment>
+  </data>
+  <data name="PreviewTheme" xml:space="preserve">
+    <value>Pré-visualizar</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme's page (and after installing one), shows the whole launcher in the theme without applying it</comment>
+  </data>
+  <data name="PreviewThemeDescription" xml:space="preserve">
+    <value>Veja o launcher inteiro com este tema antes de aplicá-lo</value>
+    <comment>ExtensionsSettingsRows.cs — the line under Preview on a theme's page</comment>
+  </data>
+  <data name="PreviewingTheme0" xml:space="preserve">
+    <value>Pré-visualizando {0}</value>
+    <comment>PreviewBar / PreviewDialog — the theme preview's bar along the top edge, and its dialog's title; {0} is the theme's name</comment>
+  </data>
+  <data name="PreviewBarHint" xml:space="preserve">
+    <value>Exibir: aplicar ou sair</value>
+    <comment>PreviewBar — the right end of the theme preview's bar: pressing View opens a dialog to apply the theme or leave the preview</comment>
+  </data>
+  <data name="PreviewDialogBody" xml:space="preserve">
+    <value>Explore à vontade. Nada muda até você aplicar.</value>
+    <comment>PreviewDialog — the theme preview's dialog (View during a preview), under its title</comment>
+  </data>
+  <data name="PreviewApplyDetail" xml:space="preserve">
+    <value>Use este tema. Você ainda pode voltar.</value>
+    <comment>PreviewDialog — the line under Apply in the theme preview's dialog; a 'Keep this theme?' prompt follows</comment>
+  </data>
+  <data name="PreviewKeepLooking" xml:space="preserve">
+    <value>Continuar olhando</value>
+    <comment>PreviewDialog — closes the theme preview's dialog and goes on previewing</comment>
+  </data>
+  <data name="PreviewLeave" xml:space="preserve">
+    <value>Sair</value>
+    <comment>PreviewDialog — ends the theme preview</comment>
+  </data>
+  <data name="PreviewLeaveDetail" xml:space="preserve">
+    <value>Voltar ao tema que você usa agora</value>
+    <comment>PreviewDialog — the line under Leave: the launcher goes back to the theme in use, on the theme's page in Settings</comment>
+  </data>
+  <data name="KeepTheme0" xml:space="preserve">
+    <value>Manter {0}?</value>
+    <comment>KeepThemePrompt — the prompt after applying a theme; {0} is the theme's name</comment>
+  </data>
+  <data name="GoingBackIn0" xml:space="preserve">
+    <value>Voltando em {0} s</value>
+    <comment>KeepThemePrompt — the countdown under the prompt's title; {0} is the seconds left (15 down to 1)</comment>
+  </data>
+  <data name="KeepThemeKeep" xml:space="preserve">
+    <value>Manter</value>
+    <comment>KeepThemePrompt — keeps the theme just applied</comment>
+  </data>
+  <data name="KeepThemeGoBack" xml:space="preserve">
+    <value>Voltar</value>
+    <comment>KeepThemePrompt — goes back to the theme used before</comment>
+  </data>
+  <data name="ThemeKept0" xml:space="preserve">
+    <value>{0} agora é o seu tema.</value>
+    <comment>MainWindow.Preview.cs — notification after Keep on the Keep theme prompt; {0} is the theme's name</comment>
+  </data>
+  <data name="WentBackToTheme0" xml:space="preserve">
+    <value>Voltou para {0}.</value>
+    <comment>MainWindow.Preview.cs — notification when the Keep theme prompt's countdown ran out; {0} is the name of the theme gone back to</comment>
+  </data>
+  <data name="PreviewNotShownRestarted0" xml:space="preserve">
+    <value>Não foi possível mostrar a prévia, então o Scarlett reiniciou com {0}.</value>
+    <comment>Toast after start-up: showing a theme preview failed and Scarlett restarted; {0} is the name of the theme in use again</comment>
+  </data>
+  <data name="ThemeNotAppliedRestarted0" xml:space="preserve">
+    <value>Não foi possível aplicar o tema, então o Scarlett reiniciou com {0}.</value>
+    <comment>Toast after start-up: building the shell for the Keep theme prompt failed and Scarlett restarted; {0} is the name of the theme in use again</comment>
+  </data>
+  <data name="NetworkWithVpn" xml:space="preserve">
+    <value>{0}, VPN</value>
+    <comment>NetworkIndicator.cs: what a screen reader calls the network icon while a VPN is connected; {0} is the connection, such as "Wi-Fi"</comment>
+  </data>
+  <data name="BrowseThemes" xml:space="preserve">
+    <value>Explorar temas</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: the row and page title of the catalogue's themes</comment>
+  </data>
+  <data name="BrowseThemesDescription" xml:space="preserve">
+    <value>Temas do catálogo do Scarlett</value>
+    <comment>ExtensionsSettingsRows.cs — the line under Browse themes</comment>
+  </data>
+  <data name="CatalogueLoading" xml:space="preserve">
+    <value>Carregando o catálogo…</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes while the catalogue is first being read, and the notification while it is asked again</comment>
+  </data>
+  <data name="CatalogueEmpty" xml:space="preserve">
+    <value>Ainda não há temas no catálogo</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue lists no theme</comment>
+  </data>
+  <data name="CatalogueOffline" xml:space="preserve">
+    <value>Não foi possível acessar o catálogo. Pressione Y para tentar de novo</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes when the catalogue couldn't be reached and nothing is saved; Y is the controller button</comment>
+  </data>
+  <data name="CatalogueTryAgain" xml:space="preserve">
+    <value>Tentar de novo</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes: the button hint and touch button that ask the catalogue again</comment>
+  </data>
+  <data name="ThemeMarkInstalled" xml:space="preserve">
+    <value>Instalado</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes: short mark on a theme's tile, and the row on its page, when it is installed</comment>
+  </data>
+  <data name="ThemeMarkUpdate" xml:space="preserve">
+    <value>Atualização</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes: short mark on a theme's tile when a newer version is available</comment>
+  </data>
+  <data name="ThemeMarkNeeds0" xml:space="preserve">
+    <value>Requer {0}</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes: short mark on a tile; {0} is the Scarlett version needed, such as 0.2.8</comment>
+  </data>
+  <data name="ThemeSample" xml:space="preserve">
+    <value>Exemplo</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes: a sample theme, on its tile after the author and as a fact on its page</comment>
+  </data>
+  <data name="ThemeSampleDetail" xml:space="preserve">
+    <value>Um exemplo do guia de temas do Scarlett</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — Browse themes: what a sample theme is, on its page</comment>
+  </data>
+  <data name="FromTheCatalogue" xml:space="preserve">
+    <value>Do catálogo do Scarlett</value>
+    <comment>ExtensionsSettingsRows.cs — a theme's publisher when it comes from Scarlett's online catalogue</comment>
+  </data>
+  <data name="NeedsScarlett0" xml:space="preserve">
+    <value>Requer Scarlett {0}</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — a catalogue theme's page; {0} is the Scarlett version it needs, such as 0.2.8</comment>
+  </data>
+  <data name="InstallAndPreview" xml:space="preserve">
+    <value>Instalar e pré-visualizar</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — a catalogue theme's page: download, install and preview the theme</comment>
+  </data>
+  <data name="UpdateTo0" xml:space="preserve">
+    <value>Atualizar para {0}</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — a theme's page: install the newer version from the catalogue; {0} is the version</comment>
+  </data>
+  <data name="NextPicture" xml:space="preserve">
+    <value>Próxima imagem</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — a catalogue theme's page: show the next screenshot (Y)</comment>
+  </data>
+  <data name="CatalogueUnreachable" xml:space="preserve">
+    <value>Não foi possível acessar o catálogo</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — notification when a theme couldn't be downloaded</comment>
+  </data>
+  <data name="CatalogueFileNotListed" xml:space="preserve">
+    <value>Este arquivo não é o que o catálogo indica</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — notification when a downloaded theme isn't the file the catalogue lists</comment>
+  </data>
+  <data name="ThemeUpdatedTo01" xml:space="preserve">
+    <value>{0} atualizado para {1}</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — notification; {0} is the theme's name, {1} the version</comment>
+  </data>
+  <data name="Downloading01Percent" xml:space="preserve">
+    <value>Baixando {0} · {1}%</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — notification while a theme downloads; {0} is the theme's name, {1} how much has arrived, in percent</comment>
+  </data>
+  <data name="ThemeStillInstalling" xml:space="preserve">
+    <value>Outro tema ainda está sendo instalado</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — notification when Install or Update is chosen while another theme is still downloading or installing</comment>
+  </data>
+  <data name="ThemeChangesScreens" xml:space="preserve">
+    <value>Telas</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — a catalogue theme's page, the Changes row: it lays out screens of its own; the parts that apply are joined with " · "</comment>
+  </data>
+  <data name="ThemeChangesTemplates" xml:space="preserve">
+    <value>Modelos</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — a catalogue theme's page, the Changes row: it has templates of its own; the parts that apply are joined with " · "</comment>
+  </data>
+  <data name="ThemeChangesValues" xml:space="preserve">
+    <value>Cores e tamanhos</value>
+    <comment>ExtensionsSettingsRows.Browse.cs — a catalogue theme's page, the Changes row: it sets colors, sizes and other values; the parts that apply are joined with " · "</comment>
+  </data>
+  <data name="UpdateTo0Available" xml:space="preserve">
+    <value>Atualização para {0} disponível</value>
+    <comment>ExtensionsSettingsRows.cs — the line under a theme in the Themes list; {0} is the version</comment>
+  </data>
+  <data name="BlockedByCatalogue" xml:space="preserve">
+    <value>Bloqueado pelo catálogo do Scarlett</value>
+    <comment>ExtensionsSettingsRows.cs — a theme the Scarlett catalogue blocks as broken or harmful</comment>
+  </data>
+  <data name="NoLongerInCatalogue" xml:space="preserve">
+    <value>Não está mais no catálogo</value>
+    <comment>ExtensionsSettingsRows.cs — a theme's page: the catalogue withdrew the theme</comment>
+  </data>
+  <data name="ThemeUpdateAvailable01" xml:space="preserve">
+    <value>{0} {1} está disponível em Configurações → Aparência</value>
+    <comment>CatalogueAnnouncer.cs — notification; {0} is the theme's name, {1} the new version</comment>
+  </data>
+  <data name="ThemeUpdatesAvailable0" xml:space="preserve">
+    <value>{0} atualizações de temas estão disponíveis em Configurações → Aparência</value>
+    <comment>CatalogueAnnouncer.cs — notification; {0} is how many themes have an update</comment>
+  </data>
+  <data name="ThemeBlockedNotice0" xml:space="preserve">
+    <value>{0} foi bloqueado pelo catálogo do Scarlett. Redefina o tema em Configurações → Aparência.</value>
+    <comment>CatalogueAnnouncer.cs — notification; {0} is the name of the theme in use</comment>
   </data>
 </root>

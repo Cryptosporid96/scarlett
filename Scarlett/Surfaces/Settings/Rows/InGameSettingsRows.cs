@@ -1,5 +1,6 @@
 using Scarlett.Controls;
 using Scarlett.Models;
+using Scarlett.Plugins;
 using Scarlett.Services;
 using System.Collections.Generic;
 
@@ -7,11 +8,17 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// Settings → In game: the in-game menu, whether it pauses the game, and on a living-room PC the button that opens it;
-    /// then Quick access in place of Game Bar.
+    /// then Quick access in place of Game Bar, and the page that arranges the tabs (InGameSettingsRows.Tabs.cs).
     /// </summary>
-    internal sealed class InGameSettingsRows : SettingsRowsBase
+    internal sealed partial class InGameSettingsRows : SettingsRowsBase
     {
-        public InGameSettingsRows(SettingsRowsContext context) : base(context) { }
+        private readonly PluginHost _plugins;
+
+        /// <param name="plugins">The session's plugins, whose Quick access tabs the Arrange tabs page lists with the menu's own.</param>
+        public InGameSettingsRows(SettingsRowsContext context, PluginHost plugins) : base(context)
+        {
+            _plugins = plugins;
+        }
 
         public override void Register()
         {
@@ -68,6 +75,9 @@ namespace Scarlett.Surfaces
                         d.QuickAccessReplacesGameBar = !d.QuickAccessReplacesGameBar;
                         Saved(nameof(d.QuickAccessReplacesGameBar));
                     } },
+                new() { Label = L10n.Get("ArrangeTabs"), Glyph = GameMenuSurface.QuickTabsGlyph, OpensPage = true,
+                    Detail = L10n.Get("ArrangeTabsDescription"),
+                    Invoke = OpenTabsPage },
             };
         }
 

@@ -14,6 +14,8 @@ namespace Scarlett.Services.Power
         string OemSoftware { get; }
         /// <summary>Highest limit (W) this model supports.</summary>
         int MaxWatts { get; }
+        /// <summary>Lowest limit (W) this model takes in normal use, on the power source in use now.</summary>
+        int MinWatts { get; }
         /// <summary>The maker's own modes and the limit each stands for, lowest first.</summary>
         (string Name, int Watts)[] Presets { get; }
         /// <summary>How often an unchanged limit is checked or written again.</summary>
@@ -25,14 +27,14 @@ namespace Scarlett.Services.Power
         string? Unavailable();
 
         /// <summary>
-        /// Whether download mode's dark override may go below <see cref="PowerService.MinWatts"/> here (down to
+        /// Whether download mode's dark override may go below <see cref="PowerService.StandardMinWatts"/> here (down to
         /// Sleep.DarkLimit.Lowest). Only where Scarlett writes the firmware's limits itself and lower values are known to be taken.
         /// </summary>
         bool LowerDarkLimit { get; }
 
         /// <summary>
         /// Make the device run at this limit. <paramref name="changed"/> is false for the periodic re-check of the same limit.
-        /// <paramref name="floor"/> is the lowest limit that may be written: <see cref="PowerService.MinWatts"/>, lower only
+        /// <paramref name="floor"/> is the lowest limit that may be written: this model's <see cref="MinWatts"/>, lower only
         /// for the dark override on a backend with <see cref="LowerDarkLimit"/>.
         /// </summary>
         void Apply(int watts, PowerSource source, bool changed, int floor);
@@ -43,6 +45,13 @@ namespace Scarlett.Services.Power
         /// device with power levels of its own (Devices.IPowerLevels) runs a level differently; the others write the watts.
         /// </summary>
         void Apply(int watts, PowerSource source, bool changed, int floor, string? level) => Apply(watts, source, changed, floor);
+
+        /// <summary>
+        /// The write of the limit last handed to <see cref="Apply(int, PowerSource, bool, int)"/>: done once it is written
+        /// or given up on, and already done when none is under way. Scarlett waits on it for a moment as it closes
+        /// (<see cref="PowerService.WaitForWrite"/>), so a limit asked for on the way out isn't lost to the exit.
+        /// </summary>
+        Task PendingWrite => Task.CompletedTask;
 
         /// <summary>Give the limits back to the firmware or the maker's software.</summary>
         void Restore();
@@ -72,5 +81,9 @@ namespace Scarlett.Services.Power
         /// choosing Scarlett again runs the handoff again, which renews it. Only the Legion Go has such a helper.
         /// </summary>
         bool HelperOutdated => false;
+
+        /// <summary>The limit asked for is not what the chip runs at right now (the firmware didn't take it, or a recovery is
+        /// under way): whoever steers by the limit should hold. False where the backend can't tell.</summary>
+        bool LimitUncertain => false;
     }
 }

@@ -66,7 +66,7 @@ namespace Scarlett.Extensions
             if (!string.IsNullOrEmpty(devTheme) && devTheme != ThemeLoader.DefaultId) return Development(devTheme, bundled);
 
             var themes = store();
-            if (themes.IndexState == IndexState.Missing || (themes.SelectedId == ThemeLoader.DefaultId && themes.PendingId == null))
+            if (themes.IndexState == IndexState.Missing || (themes.SelectedId == ThemeLoader.DefaultId && themes.PendingId == null && themes.TrialId == null))
                 return ThemeStartState.ScarlettDefault;
 
             var plan = themes.BeginStart();
@@ -91,10 +91,16 @@ namespace Scarlett.Extensions
         /// loaded and validated again, or Scarlett Default when it is Scarlett Default or can't be used (with why, for the
         /// theme's row and a toast, as at start). No start marker is written: the rebuild isn't a start.
         /// </summary>
-        public static ThemeStartState ForRebuild(ThemeStore store, string id)
+        public static ThemeStartState ForRebuild(ThemeStore store, string id) =>
+            id == ThemeLoader.DefaultId ? ThemeStartState.ScarlettDefault : ForRebuild(id, store.Load(id));
+
+        /// <summary>
+        /// The same, from a load already made (the theme preview and Apply load the theme first, so a theme that can't be
+        /// used stops them before anything is torn down): the theme with this ID, or Scarlett Default with why.
+        /// </summary>
+        public static ThemeStartState ForRebuild(string id, ThemeLoadResult loaded)
         {
             if (id == ThemeLoader.DefaultId) return ThemeStartState.ScarlettDefault;
-            var loaded = store.Load(id);
             if (loaded.Theme != null && !loaded.Rejected) return new ThemeStartState(id, loaded, null, ThemeStartNote.None, false);
             DebugLogger.Log($"[Themes] {id} can't be used ({loaded.Problems.Count} problem{(loaded.Problems.Count == 1 ? "" : "s")}); Scarlett Default drawn");
             return new ThemeStartState(ThemeLoader.DefaultId, null, id,

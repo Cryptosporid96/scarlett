@@ -26,7 +26,8 @@ namespace Scarlett.Pages
             SignInOpen: _signIn.Busy,
             MenuOverGame: GameMenuOverGame || QuickMenuOpen,
             Asleep: Services.Sleep.SleepCoordinator.Active,
-            Rebuilding: false);
+            Rebuilding: false,
+            Updating: _installingUpdate);
 
         /// <summary>The sentence a toast says for a rebuild that can't happen now.</summary>
         internal static string BlockText(ShellRebuildBlock block) => block switch
@@ -35,6 +36,7 @@ namespace Scarlett.Pages
             ShellRebuildBlock.MenuOverGame => L10n.Get("ThemeApplyCloseMenu"),
             ShellRebuildBlock.ControlSwitch => L10n.Get("ThemeApplyWaitSwitch"),
             ShellRebuildBlock.SignIn => L10n.Get("ThemeApplyWaitSignIn"),
+            ShellRebuildBlock.Updating => L10n.Get("ThemeApplyWaitUpdate"),
             _ => L10n.Get("ThemeApplyNotNow"),
         };
 
@@ -99,7 +101,7 @@ namespace Scarlett.Pages
             {
                 var where = open.Where();
                 settings = new SettingsState(where.Id, where.Row, where.InCategory, new Dictionary<string, string>(where.Rows),
-                    _extensionsSettings?.ThemePageShowing);
+                    _extensionsSettings?.ThemePageShowing, _extensionsSettings?.BrowseShowing);
             }
             return new ShellState
             {
@@ -131,10 +133,11 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// Tears this page down before a new one takes its place: the controller stopped first (two pages listening would
-        /// double every press), panels, the tour, the toast and the recovery panel closed, the loading screen's and the
-        /// menu's own windows closed, then every subscription, timer and static callback the page and its screens hold
-        /// released through <see cref="Lifetime"/>, every rendered layout disposed, and Scarlett's own contributions taken
-        /// out of the session's registry so the next page registers them again. Returns how many releases failed.
+        /// double every press), panels, the tour, the toast, the recovery panel and the theme preview's screens closed,
+        /// the loading screen's and the menu's own windows closed, then every subscription, timer and static callback the
+        /// page and its screens hold released through <see cref="Lifetime"/>, every rendered layout disposed, and
+        /// Scarlett's own contributions taken out of the session's registry so the next page registers them again.
+        /// Returns how many releases failed.
         /// </summary>
         internal int TearDown()
         {
@@ -142,8 +145,10 @@ namespace Scarlett.Pages
             _input.Pressed -= OnPad;
             _input.RecoveryHeld -= OpenRecoveryPanel;
             _input.RecoveryHoldAllowed = null;
+            _input.ViewReleasedAlone -= OnViewAlone;
             _input.Dispose();
             _recoveryCard?.Close();
+            _preview?.Close();
             _notice.Hide();
             // A trailer playing in the media viewer stops with it; the page itself goes with the old view.
             if (_gamePage.Viewer.IsOpen) _gamePage.Viewer.Close();
@@ -211,7 +216,10 @@ namespace Scarlett.Pages
 
             if (state.Settings is { } settings)
             {
-                OpenSettingsAt(new Controls.SettingsView.Position(settings.Category, settings.Row, settings.InCategory, settings.Rows));
+                // A theme's page and Browse themes are opened over Appearance, the themes' category, whatever was saved under it.
+                string? category = settings.ThemePage != null || settings.Browse != null ? SettingsViewModel.AppearanceId : settings.Category;
+                OpenSettingsAt(new Controls.SettingsView.Position(category, settings.Row, settings.InCategory, settings.Rows));
+                if (settings.Browse is { } browse && ActiveSettings != null) _extensionsSettings?.ShowBrowse(browse);
                 if (settings.ThemePage is { } theme && ActiveSettings != null) _extensionsSettings?.ShowThemePage(theme);
             }
             UpdateFooter();

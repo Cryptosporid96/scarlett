@@ -25,13 +25,6 @@ namespace Scarlett.Services.Devices
         string? UnsupportedReasonKey { get; }
         /// <summary>The resource key of the line under the row that says what the choices do on this device.</summary>
         string DescriptionKey => "FanModeDescription";
-        /// <summary>
-        /// The device's own mode runs the fan for now (a Legion Go's level in one of Lenovo's modes): the choice is kept and
-        /// written once it no longer does. A resource key that says so, or null while the choice is in force.
-        /// </summary>
-        string? HeldReasonKey => null;
-        /// <summary>The resource key of the short value shown in place of the choice while <see cref="HeldReasonKey"/> is set.</summary>
-        string HeldValueKey => "FanModeAutomatic";
     }
 
     /// <summary>

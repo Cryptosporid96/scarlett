@@ -14,10 +14,11 @@ using Windows.ApplicationModel;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → System: the colours, then the device (its profile, the language, sizes and layouts, the power button
-    /// light where Scarlett can switch it, how Scarlett starts and how to leave it), a group of rows each; stick lighting
-    /// follows them (<see cref="StickLightingSettingsRows"/>).
-    /// The Language page opens inside Settings.
+    /// Settings → System: the device and its profile, the language and the navigation sounds, how Scarlett starts, the
+    /// lights (the stick lighting and the Xbox button light, from <see cref="StickLightingSettingsRows"/>, then the power
+    /// button light where Scarlett can switch it), the Windows Settings app, then safe mode and how to leave Scarlett, a
+    /// group of rows each. The colours, the interface size and the layouts are under Appearance
+    /// (<see cref="AppearanceSettingsRows"/>). The Language page opens inside Settings.
     /// </summary>
     internal sealed class SystemSettingsRows : SettingsRowsBase
     {
@@ -34,8 +35,13 @@ namespace Scarlett.Surfaces
         public override void Register()
         {
             AddCategory(SettingsViewModel.SystemId, rail: 1000, hub: 1100, () => new(L10n.Get("System"), "\uE713", SystemSummary));
-            AddRows("system.colors", SettingsViewModel.SystemId, 0, ColorRows);
             AddRows("system.device", SettingsViewModel.SystemId, 100, DeviceRows);
+            AddRows("system.languageAndSound", SettingsViewModel.SystemId, 200, LanguageAndSoundRows);
+            AddRows("system.startUp", SettingsViewModel.SystemId, 300, StartUpRows);
+            // system.stickLighting (400), the Lights' stick lighting and Xbox button light, is StickLightingSettingsRows'.
+            AddRows("system.powerLight", SettingsViewModel.SystemId, 450, PowerLightRows);
+            AddRows("system.windows", SettingsViewModel.SystemId, 500, WindowsRows);
+            AddRows("system.end", SettingsViewModel.SystemId, 600, EndRows);
         }
 
         /// <summary>
@@ -50,63 +56,13 @@ namespace Scarlett.Surfaces
             return !hadStartup && DeviceProfile.IsLivingRoom;
         }
 
-        /// <summary>
-        /// The accent, highlight and background colours (system.colors): the accent one pick for every theme, the
-        /// highlight and background the theme in use's own (ThemeColorPicks). While the theme in use gives one of them,
-        /// its row offers a Theme entry first (decision 3, ThemeColorChoice).
-        /// </summary>
-        private PadRow[] ColorRows()
-        {
-            string[] accents = ColorChoices.AccentOptions(), highlights = ColorChoices.HighlightOptions(), backgrounds = ColorChoices.BackgroundOptions();
-            return
-            [
-                // Colors: applied at once everywhere (Appearance), so stepping through them with ←/→ shows each one.
-                PadRow.Section(L10n.Get("Colors")),
-                new() { Label = L10n.Get("AccentColor"), Glyph = "\uE790", Detail = L10n.Get("AccentColorDescription"),
-                    Options = accents.Select(ColorChoices.Name).ToArray(),
-                    Selected = () => ColorChoices.IndexOf(accents, Appearance.Accent, Palette.WindowsAccentChoice),
-                    Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight),
-                    PreviewOption = i => ColorSample.Create(accents[i], Appearance.Highlight),
-                    Choose = i => Appearance.Choose(accent: accents[i]) },
-                new() { Label = L10n.Get("HighlightColor"), Glyph = "\uE7E6", Detail = L10n.Get("HighlightColorDescription"),
-                    Options = highlights.Select(ColorChoices.Name).ToArray(),
-                    Selected = () => ColorChoices.IndexOf(highlights, Appearance.Highlight, Palette.WhiteHighlight),
-                    Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight),
-                    PreviewOption = i => ColorSample.Create(Appearance.Accent, highlights[i]),
-                    Choose = i => Appearance.Choose(highlight: highlights[i]) },
-                // The background is read as screens are built, so a choice builds the shell again: a choice list, so that
-                // stepping through it doesn't build it for every one on the way.
-                new() { Label = L10n.Get("BackgroundColor"), Glyph = "\uE771", Detail = L10n.Get("BackgroundColorDescription"),
-                    Options = backgrounds.Select(ColorChoices.Name).ToArray(), ChoiceList = true,
-                    Selected = () => ColorChoices.IndexOf(backgrounds, Appearance.Background, BackgroundChoice.Scarlett),
-                    Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight, Appearance.Background),
-                    PreviewOption = i => ColorSample.Create(Appearance.Accent, Appearance.Highlight, backgrounds[i]),
-                    Choose = i => ChooseBackground(backgrounds[i]) },
-            ];
-        }
-
-        /// <summary>
-        /// Saves the background for the theme in use and builds the shell again in that theme, as Apply theme does, so it
-        /// shows everywhere; the player stays on this row. When the shell can't be built now, nothing is saved and a toast
-        /// says why.
-        /// </summary>
-        private void ChooseBackground(string background)
-        {
-            string? why = Host.ApplyTheme(ActiveTheme.InUseId, () =>
-            {
-                Appearance.ChooseBackground(background);
-                return null;
-            });
-            if (why != null) Host.ShowToast(why, NoticeKind.Error);
-        }
-
-        /// <summary>The device, the language, sizes and layouts, starting at sign-in, and leaving for the desktop (system.device).</summary>
+        /// <summary>The hardware Scarlett found, and the device profile it goes by (system.device).</summary>
         private PadRow[] DeviceRows()
         {
             var d = SettingsStore.Data;
             var detectedDevice = DeviceProfile.Detected;
-            var rows = new List<PadRow>
-            {
+            return
+            [
                 PadRow.Section(L10n.Get("Device")),
                 new() { Label = L10n.Get("HardwareDetected"), Glyph = "", Fact = true,
                     Value = () => detectedDevice?.DisplayName ?? AllyModel.Unrecognized?.Name ?? L10n.Get("OtherWindowsPC") },
@@ -124,27 +80,33 @@ namespace Scarlett.Surfaces
                         // Categories and rows follow the profile (living-room rows, power, hold shortcuts, the controller).
                         Settings.Rebuild();
                     } },
+            ];
+        }
+
+        /// <summary>Scarlett's language and its navigation sounds (system.languageAndSound).</summary>
+        private PadRow[] LanguageAndSoundRows()
+        {
+            var d = SettingsStore.Data;
+            return
+            [
+                PadRow.Section(L10n.Get("LanguageAndSound")),
                 new() { Label = L10n.Get("Language"), Glyph = "", OpensPage = true, Detail = L10n.Get("LanguageDescription"),
                     Value = () => AppLanguage.Override is { Length: > 0 } tag ? AppLanguage.Name(tag) : L10n.Get("WindowsDefaultLanguage"),
                     Invoke = OpenLanguagePage },
-                new() { Label = L10n.Get("InterfaceSize"), Glyph = "",
-                    Detail = InterfaceScale.Fits(App.MainHwnd) ? L10n.Get("InterfaceSizeLivingRoomDescription") : L10n.Get("InterfaceSizeDescription"),
-                    Value = () => $"{d.InterfaceSize}%", Stepper = true,
-                    Adjust = dir => { d.InterfaceSize = InterfaceScale.Step(d.InterfaceSize, dir); Saved(nameof(d.InterfaceSize)); } },
-                new() { Label = L10n.Get("SettingsLayout"), Glyph = "", Detail = L10n.Get("SettingsLayoutDescription"),
-                    Options = new[] { L10n.Get("Sidebar"), L10n.Get("Tiles") },
-                    Selected = () => SettingsSurface.HubLayout ? 1 : 0,
-                    Preview = () => SettingsHub.Schematic(SettingsSurface.HubLayout),
-                    PreviewOption = i => SettingsHub.Schematic(i == 1),
-                    Choose = i => Settings.SetLayout(i == 1) },
-                new() { Label = L10n.Get("MenuLayout"), Glyph = "\uE8A9", Detail = L10n.Get("MenuLayoutDescription"),
-                    Options = new[] { L10n.Get("TopBar"), L10n.Get("SideRail") },
-                    Selected = () => GameMenuSurface.GameMenuRailLayout ? 1 : 0,
-                    Preview = () => GameMenuSchematic.Draw(GameMenuSurface.GameMenuRailLayout),
-                    PreviewOption = i => GameMenuSchematic.Draw(i == 1),
-                    Choose = i => GameMenuSurface.SaveGameMenuLayout(i == 1 ? MenuLayout.SideRail : MenuLayout.TopBar) },
                 new() { Label = L10n.Get("NavigationSounds"), Glyph = "", Detail = L10n.Get("NavigationSoundsDescription"),
                     IsOn = () => d.Sounds, Adjust = _ => { d.Sounds = !d.Sounds; Saved(nameof(d.Sounds)); } },
+            ];
+        }
+
+        /// <summary>
+        /// How Scarlett starts: at sign-in (Xbox mode, or Scarlett itself on a living-room PC), whether it is the home app,
+        /// and on a living-room PC the display it opens on (system.startUp).
+        /// </summary>
+        private PadRow[] StartUpRows()
+        {
+            var rows = new List<PadRow>
+            {
+                PadRow.Section(L10n.Get("StartUp")),
                 DeviceProfile.IsLivingRoom
                     ? new() { Label = L10n.Get("StartScarlettAtSignIn"), Glyph = "",
                         Detail = L10n.Get("StartScarlettAtSignInDescription"), Enabled = _livingRoomStartup != null,
@@ -154,10 +116,7 @@ namespace Scarlett.Surfaces
                         IsOn = () => StartupToXboxMode, Adjust = _ => StartupToXboxMode = !StartupToXboxMode },
                 new() { Label = L10n.Get("ScarlettIsTheHomeApp"), Glyph = "", Fact = true, Detail = L10n.Get("ScarlettIsTheHomeAppDescription"),
                     Value = () => XboxMode.IsScarlettHomeApp ? L10n.Get("Yes") : L10n.Get("No") },
-                DesktopModeRow(),
             };
-            // Before the desktop mode row, which stays last of the device's own.
-            if (PowerLightRow() is { } powerLight) rows.Insert(rows.Count - 1, powerLight);
             // The living-room Quick Settings page, opened from here too.
             if (DeviceProfile.IsLivingRoom)
                 rows.Add(new() { Label = L10n.Get("LauncherDisplay"), Glyph = "", OpensPage = true,
@@ -165,6 +124,27 @@ namespace Scarlett.Surfaces
                     Value = _livingRoom.LauncherDisplayName, Invoke = _livingRoom.OpenLauncherDisplays });
             return rows.ToArray();
         }
+
+        /// <summary>
+        /// The power button light, last of the Lights (system.powerLight), after the stick lighting and the Xbox button light
+        /// (<see cref="StickLightingSettingsRows"/>), whose group has the Lights heading where it shows.
+        /// </summary>
+        private PadRow[] PowerLightRows()
+        {
+            if (PowerLightRow() is not { } powerLight) return [];
+            return StickLightingSettingsRows.HasLights ? [powerLight] : [PadRow.Section(L10n.Get("Lights")), powerLight];
+        }
+
+        /// <summary>The Windows Settings app, over Scarlett (system.windows).</summary>
+        private PadRow[] WindowsRows() =>
+        [
+            PadRow.Section(L10n.Get("Windows")),
+            new() { Label = L10n.Get("WindowsSettings"), Glyph = "", Detail = L10n.Get("WindowsSettingsDescription"),
+                Invoke = () => Host.OpenUri("ms-settings:") },
+        ];
+
+        /// <summary>Last: restart in safe mode, and leave for the desktop (system.end).</summary>
+        private PadRow[] EndRows() => [SafeModeRow(), DesktopModeRow()];
 
         /// <summary>
         /// The power button light on or off, where the device has one Scarlett can switch (a Legion Go's): the switch shows
@@ -193,6 +173,16 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
+        /// Restart in safe mode: Scarlett starts with Scarlett Default without changing the selection, and with plugins off,
+        /// to fix or remove a theme (docs/theme-packages.md, step 6).
+        /// </summary>
+        private PadRow SafeModeRow() => new()
+        {
+            Label = L10n.Get("RestartInSafeMode"), Glyph = "", Detail = L10n.Get("RestartInSafeModeDetail"),
+            Invoke = () => Host.ConfirmRestart(L10n.Get("RestartInSafeModeQuestion"), L10n.Get("RestartNow"), ActiveTheme.RestartInSafeMode),
+        };
+
+        /// <summary>
         /// Switch to desktop mode: Scarlett leaves Xbox mode and stays in the background for Quick access (DesktopMode).
         /// Where it can't (a living-room PC, the dev modes: DesktopModeRules.PowerRow) the row only ever closed Scarlett,
         /// and is named Close Scarlett. Settings is in Scarlett's window, so it is never seen in desktop mode itself.
@@ -203,12 +193,8 @@ namespace Scarlett.Surfaces
             : new PadRow { Label = L10n.Get("SwitchToDesktopMode"), Glyph = "\uE7F4", OpensPage = true, Detail = L10n.Get("DesktopModeKeepsScarlettRunning2"),
                 Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), Host.ExitToDesktop) };
 
-        /// <summary>"ROG Ally X · 100%".</summary>
-        private static string SystemSummary()
-        {
-            var d = SettingsStore.Data;
-            return $"{DeviceProfile.Get(d.DeviceProfile).DisplayName} · {d.InterfaceSize}%";
-        }
+        /// <summary>"ROG Ally X".</summary>
+        private static string SystemSummary() => DeviceProfile.Get(SettingsStore.Data.DeviceProfile).DisplayName;
 
         private static bool StartupToXboxMode
         {

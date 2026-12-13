@@ -261,6 +261,185 @@ namespace Scarlett.Tests
             Assert.Null(store.PendingId);
         }
 
+        // ── An update of the theme in use, on trial ──────────────────────────
+
+        private const string Id = "example.midnight", OldAccent = "#E0313B", NewAccent = "#3060E0";
+
+        private static StoreResult InstallOnTrial(ThemeStore store, byte[] archive) => store.Install(Check(store, archive), onTrial: true);
+
+        /// <summary>Version 1.0.0 installed and selected, then 2.0.0 (another accent) installed on trial: an update of the theme in use.</summary>
+        private ThemeStore UpdatedOnTrial()
+        {
+            var store = Store();
+            Assert.Equal(StoreResult.Done, Install(store, Theme(version: "1.0.0", accent: OldAccent)));
+            Assert.Equal(StoreResult.Done, store.Select(Id));
+            Assert.Equal(StoreResult.Done, InstallOnTrial(store, Theme(version: "2.0.0", accent: NewAccent)));
+            return store;
+        }
+
+        private static (string Current, string? Previous) Versions(ThemeStore store) =>
+            (store.Index.Themes[Id].Current.Version, store.Index.Themes[Id].Previous?.Version);
+
+        [Fact]
+        public void AnUpdateOnTrialIsCurrentWithTheOldVersionKept()
+        {
+            var store = UpdatedOnTrial();
+            Assert.Equal(Id, store.TrialId);
+            Assert.Equal(("2.0.0", "1.0.0"), Versions(store));
+            Assert.Equal(NewAccent, store.Load(Id).Theme!.Tokens["colors"]["accent"].Text);
+            // Written in the same commit: a store opened afresh sees the trial.
+            Assert.Equal(Id, Store().TrialId);
+        }
+
+        [Fact]
+        public void GoingBackFromAnUpdateOnTrialMakesTheOldVersionCurrentAgain()
+        {
+            var store = UpdatedOnTrial();
+            Assert.Equal(StoreResult.Done, store.Propose(Id));
+
+            Assert.Equal(StoreResult.Done, store.GoBack());
+
+            Assert.Equal(("1.0.0", "2.0.0"), Versions(store));
+            Assert.Null(store.TrialId);
+            Assert.Null(store.PendingId);
+            Assert.Equal(Id, store.SelectedId);
+            Assert.Equal(OldAccent, store.Load(Id).Theme!.Tokens["colors"]["accent"].Text);
+            Assert.Equal(("1.0.0", "2.0.0"), Versions(Store()));
+            Assert.Equal(StoreResult.NothingPending, store.GoBack());
+        }
+
+        [Fact]
+        public void GoingBackWithATrialAndNothingPendingStillRollsBack()
+        {
+            // The install went through but the pending entry was never written (the new version couldn't be used).
+            var store = UpdatedOnTrial();
+            Assert.Equal(StoreResult.Done, store.GoBack());
+            Assert.Equal(("1.0.0", "2.0.0"), Versions(store));
+            Assert.Null(store.TrialId);
+        }
+
+        [Fact]
+        public void KeepingAnUpdateOnTrialKeepsTheNewVersion()
+        {
+            var store = UpdatedOnTrial();
+            store.Propose(Id);
+
+            Assert.Equal(StoreResult.Done, store.Keep());
+
+            Assert.Equal(("2.0.0", "1.0.0"), Versions(store));
+            Assert.Null(store.TrialId);
+            Assert.Null(Store().Index.Trial);
+            Assert.Equal(Id, store.SelectedId);
+            Assert.Equal(NewAccent, store.Load(Id).Theme!.Tokens["colors"]["accent"].Text);
+        }
+
+        [Fact]
+        public void AStartAfterAnUpdateNeverKeptGoesBackToTheOldVersion()
+        {
+            var store = UpdatedOnTrial();
+            store.Propose(Id);
+
+            var restarted = Store();
+            Assert.Equal(new StartPlan(Id, null), restarted.BeginStart());
+
+            Assert.Equal(("1.0.0", "2.0.0"), Versions(restarted));
+            Assert.Null(restarted.TrialId);
+            Assert.Null(restarted.PendingId);
+            Assert.Equal(OldAccent, restarted.Load(Id).Theme!.Tokens["colors"]["accent"].Text);
+            Assert.Null(Store().Index.Trial);
+        }
+
+        [Fact]
+        public void SelectingAnotherThemeEndsATrialByRollingBack()
+        {
+            var store = UpdatedOnTrial();
+            store.Propose(Id);
+
+            Assert.Equal(StoreResult.Done, store.Select(ThemeLoader.DefaultId));
+
+            Assert.Equal(("1.0.0", "2.0.0"), Versions(store));
+            Assert.Null(store.TrialId);
+            Assert.Null(store.PendingId);
+            Assert.Equal(ThemeLoader.DefaultId, store.SelectedId);
+        }
+
+        [Fact]
+        public void ANewThemeInstalledOnTrialIsNotOnTrial()
+        {
+            var store = Store();
+            Assert.Equal(StoreResult.Done, InstallOnTrial(store, Theme()));
+            Assert.Null(store.TrialId);
+            Assert.Null(store.Index.Trial);
+        }
+
+        [Fact]
+        public void InstallingAnotherVersionNotOnTrialEndsTheTrialWithItKept()
+        {
+            var store = UpdatedOnTrial();
+            Assert.Equal(StoreResult.Done, Install(store, Theme(version: "3.0.0")));
+            Assert.Null(store.TrialId);
+            Assert.Equal(("3.0.0", "2.0.0"), Versions(store));
+        }
+
+        [Fact]
+        public void TheKeptPreviousVersionInstalledOnTrialIsATrialToo()
+        {
+            var store = UpdatedOnTrial();
+            store.Propose(Id);
+            store.Keep();
+
+            // 1.0.0 is the version kept before 2.0.0: the swap is on trial, and going back swaps again.
+            Assert.Equal(StoreResult.Done, InstallOnTrial(store, Theme(version: "1.0.0", accent: OldAccent)));
+            Assert.Equal(Id, store.TrialId);
+            Assert.Equal(("1.0.0", "2.0.0"), Versions(store));
+            Assert.Equal(StoreResult.Done, store.GoBack());
+            Assert.Equal(("2.0.0", "1.0.0"), Versions(store));
+            Assert.Null(store.TrialId);
+        }
+
+        [Fact]
+        public void RemovingOrRollingBackTheThemeOnTrialEndsTheTrial()
+        {
+            var store = UpdatedOnTrial();
+            Assert.Equal(StoreResult.Done, store.RollBack(Id));
+            Assert.Null(store.TrialId);
+            Assert.Equal(("1.0.0", "2.0.0"), Versions(store));
+
+            Assert.Equal(StoreResult.Done, InstallOnTrial(store, Theme(version: "3.0.0")));
+            Assert.Equal(Id, store.TrialId);
+            Assert.Equal(StoreResult.Done, store.Remove(Id));
+            Assert.Null(store.Index.Trial);
+        }
+
+        private static readonly string HashA = new('a', 64), HashB = new('b', 64);
+
+        [Fact]
+        public void TheIndexKeepsItsTrial()
+        {
+            var theme = new InstalledTheme(Id, "Midnight", new InstalledVersion("2-bbbbbbbb", "2", HashB, DateTimeOffset.MinValue),
+                new InstalledVersion("1-aaaaaaaa", "1", HashA, DateTimeOffset.MinValue));
+            var index = ThemeIndex.Empty.With(theme) with { Selected = Id, Pending = Id, Trial = Id };
+
+            var read = ThemeIndex.Parse(index.ToBytes())!;
+
+            Assert.Equal((Id, Id, Id), (read.Selected, read.Pending, read.Trial));
+            Assert.Equal(theme, read.Themes[Id]);
+            Assert.Null(ThemeIndex.Parse(ThemeIndex.Empty.With(theme).ToBytes())!.Trial);
+        }
+
+        [Theory]
+        [InlineData("example.gone")]
+        [InlineData("example.single")]
+        public void TheIndexDropsATrialWithNothingToGoBackTo(string trial)
+        {
+            var read = ThemeIndex.Parse(Encoding.UTF8.GetBytes($$"""
+                { "format": 1, "trial": "{{trial}}", "themes": {
+                  "example.single": { "name": "S", "current": { "folder": "1-aaaaaaaa", "version": "1", "hash": "{{HashA}}" } } } }
+                """))!;
+            Assert.Contains("example.single", read.Themes.Keys);
+            Assert.Null(read.Trial);
+        }
+
         // ── A damaged or missing index ───────────────────────────────────────
 
         [Theory]
@@ -417,6 +596,120 @@ namespace Scarlett.Tests
                 Assert.Equal(new StartPlan("example.midnight", null), start.BeginStart());
                 start.ShellInteractive();
             }
+            Assert.False(File.Exists(Path.Combine(_root, ThemeStore.MarkerFile)));
+        }
+
+        /// <summary>
+        /// A start that doesn't finish: Scarlett ends with the shell read in front, behind another window, or (null)
+        /// before the shell is shown.
+        /// </summary>
+        private StartPlan UnfinishedStart(bool? inFront)
+        {
+            var start = Store();
+            var plan = start.BeginStart();
+            if (inFront is { } front) start.ShellInFront(front);
+            return plan;
+        }
+
+        [Fact]
+        public void StartsBehindAGameDontFallBack()
+        {
+            var store = Store();
+            Install(store, Theme());
+            store.Select("example.midnight");
+            for (int i = 0; i < 5; i++)
+                Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: false));
+            Assert.Equal("example.midnight", Store().SelectedId);
+        }
+
+        [Fact]
+        public void TwoUnfinishedStartsInFrontStillFallBack()
+        {
+            var store = Store();
+            Install(store, Theme());
+            store.Select("example.midnight");
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: true));
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: true));
+            Assert.Equal(new StartPlan(ThemeLoader.DefaultId, "example.midnight"), UnfinishedStart(inFront: true));
+        }
+
+        [Fact]
+        public void AStartThatComesToTheFrontCountsAgain()
+        {
+            var store = Store();
+            Install(store, Theme());
+            store.Select("example.midnight");
+            for (int i = 0; i < 2; i++)
+            {
+                var start = Store();
+                Assert.Equal(new StartPlan("example.midnight", null), start.BeginStart());
+                start.ShellInFront(false);
+                start.ShellInFront(true);
+                // In front once: going behind a game again doesn't take the start back out.
+                start.ShellInFront(false);
+            }
+            Assert.Equal(new StartPlan(ThemeLoader.DefaultId, "example.midnight"), Store().BeginStart());
+        }
+
+        [Fact]
+        public void StartsBehindAGameBetweenFailedStartsInFrontDontResetTheCount()
+        {
+            var store = Store();
+            Install(store, Theme());
+            store.Select("example.midnight");
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: true));
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: false));
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: false));
+            // Ending before the shell is shown counts.
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: null));
+            Assert.Equal(new StartPlan(ThemeLoader.DefaultId, "example.midnight"), UnfinishedStart(inFront: false));
+        }
+
+        [Fact]
+        public void AFinishedStartIsntWrittenBackByALateReading()
+        {
+            var store = Store();
+            Install(store, Theme());
+            store.Select("example.midnight");
+            var start = Store();
+            start.BeginStart();
+            start.ShellInFront(false);
+            start.ShellInteractive();
+            start.ShellInFront(true);
+            Assert.False(File.Exists(Path.Combine(_root, ThemeStore.MarkerFile)));
+        }
+
+        [Fact]
+        public void AStartSetAsideForAPreviewKeepsTheUnfinishedStartsBeforeIt()
+        {
+            var store = Store();
+            Install(store, Theme());
+            store.Select("example.midnight");
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: true));
+
+            // The player previews another theme in the first ten seconds: this start counts against no theme, and its ten
+            // seconds don't clear the count from before it.
+            var start = Store();
+            Assert.Equal(new StartPlan("example.midnight", null), start.BeginStart());
+            start.ShellInFront(true);
+            start.SetStartAside();
+            start.ShellInFront(false);
+            start.ShellInFront(true);
+            start.ShellInteractive();
+
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: true));
+            Assert.Equal(new StartPlan(ThemeLoader.DefaultId, "example.midnight"), Store().BeginStart());
+        }
+
+        [Fact]
+        public void AFirstStartSetAsideLeavesNoMarker()
+        {
+            var store = Store();
+            Install(store, Theme());
+            store.Select("example.midnight");
+            var start = Store();
+            start.BeginStart();
+            start.SetStartAside();
             Assert.False(File.Exists(Path.Combine(_root, ThemeStore.MarkerFile)));
         }
 

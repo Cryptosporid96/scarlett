@@ -3,6 +3,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -137,6 +138,8 @@ namespace Scarlett.Surfaces
 
         private void AddProgram(string name, LaunchKind kind, string target, bool isApp, Game? replace = null)
         {
+            // A theme preview adds nothing to the library and changes no game's program (docs/theme-packages.md, section 4).
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             if (replace != null)
             {
                 LibraryService.ChangeManualProgram(replace, kind, target);

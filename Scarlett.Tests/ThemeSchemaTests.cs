@@ -43,14 +43,18 @@ namespace Scarlett.Tests
 
         // ── The bundled themes ───────────────────────────────────────────────
 
+        // The bundled themes, and the tests' list fixture (a package of every kind of file).
         public static IEnumerable<object[]> BundledThemes() =>
-            new[] { new object[] { ThemeLoader.DefaultId }, new object[] { "scarlett.blades" }, new object[] { "scarlett.dev.list-home" } };
+            new[] { new object[] { ThemeLoader.DefaultId }, new object[] { "scarlett.blades" }, new object[] { LayoutCatalogTests.ListFixtureId } };
+
+        internal static string BundledFolder(string id) =>
+            id == LayoutCatalogTests.ListFixtureId ? LayoutCatalogTests.ListFixtureFolder() : Path.Combine(RepoRoot(), "Scarlett", "Themes", id);
 
         [Theory]
         [MemberData(nameof(BundledThemes))]
         public void ABundledThemeFollowsTheSchemas(string id)
         {
-            string folder = Path.Combine(RepoRoot(), "Scarlett", "Themes", id);
+            string folder = BundledFolder(id);
             string Read(string path) => File.ReadAllText(Path.Combine(folder, path));
 
             AssertValid(ThemeSchemas.ManifestSchema, Read(ThemeLoader.ManifestFile), ThemeLoader.ManifestFile);

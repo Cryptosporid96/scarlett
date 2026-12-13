@@ -5,6 +5,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -16,6 +17,8 @@ namespace Scarlett.Surfaces
     {
         private void OpenDetailsMenu(Game g)
         {
+            // Every row of it picks, writes or resets the game's details: a theme preview opens none of them.
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             var keys = new[] { g.Key };
             var p = new PadPanel(PanelSide.Right, L10n.Get("GameDetails"), g.Name);
             var rows = new List<PadRow>();

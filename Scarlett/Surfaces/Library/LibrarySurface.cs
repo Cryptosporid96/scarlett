@@ -11,6 +11,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -70,12 +71,19 @@ namespace Scarlett.Surfaces
         /// <summary>The grid's cells: covers, squares (Emulated's cartridges and cases), or icon tiles (a collection drawn as icons).</summary>
         private enum GridCells { Covers, Squares, Icons }
 
+        /// <summary>Plugins: their collections are on the rail, and the Library asks them for fresh lists when it comes on screen.</summary>
+        private readonly Plugins.PluginHost _plugins;
+
+        /// <summary>The Library was being browsed when last presented: plugins are asked for their lists only as it comes on.</summary>
+        private bool _browsing;
+
         /// <param name="registry">Where the built-in collections are registered (library.collection) and the rail is read from.</param>
         /// <param name="view">The tab's page (ShellPage.xaml), arranged from its layout: the rail on the left and the grid or Downloads on the right.</param>
         /// <param name="rail">The rail's rows; <paramref name="railIndicator"/> glides to the picked one.</param>
         /// <param name="count">The line above the grid: how many games, and the store they're narrowed to.</param>
         /// <param name="sortHint">X Sort and filter, with <paramref name="sortText"/> saying how the games are sorted.</param>
         /// <param name="downloadsScroll">Downloads' list, shown in the grid's place, with its rows in <paramref name="downloadsList"/>.</param>
+        /// <param name="plugins">The plugins, whose collections join the rail (on <paramref name="registry"/>, the session's).</param>
         /// <param name="arrange">
         /// Arranges the view from the Library's layout (the start's theme's own, or Scarlett Default's <c>library.json</c>,
         /// or its last resort) with the Library's model; returns the drawing, whose regions the cursor moves between.
@@ -83,9 +91,10 @@ namespace Scarlett.Surfaces
         /// </param>
         public LibrarySurface(IShellHost host, LibraryFeed feed, ContributionRegistry registry, Grid view, StackPanel rail, Border railIndicator, TextBlock count,
             CatalogSearchBar search, FrameworkElement sortHint, TextBlock sortText, CoverGrid grid, FrameworkElement downloadsScroll,
-            StackPanel downloadsList, Func<SurfaceModel, RenderedLayout?> arrange)
+            StackPanel downloadsList, Plugins.PluginHost plugins, Func<SurfaceModel, RenderedLayout?> arrange)
         {
             _host = host;
+            _plugins = plugins;
             _feed = feed;
             _view = view;
             _rail = rail;
@@ -118,6 +127,8 @@ namespace Scarlett.Surfaces
                 : LibraryLayout.Focus(layout, () => _search.Visibility == Visibility.Visible);
             // The feed outlives the page (ShellSession): the subscription goes with the page's lifetime.
             host.Lifetime.On(() => feed.OwnedChanged += Build, () => feed.OwnedChanged -= Build, "LibraryFeed.OwnedChanged");
+            // Plugins' collections came, went or listed other games: the rail and the grid follow, now or the next time they show.
+            host.Lifetime.On(() => plugins.CollectionsChanged += Build, () => plugins.CollectionsChanged -= Build, "PluginHost.CollectionsChanged");
             // Time played and achievements, turned on or off in Settings: the tiles and the Achievements section follow.
             host.Lifetime.Add(HostEvents.Bus.Subscribe<SettingChanged>(e => { if (e.Setting == nameof(ScarlettSettingsData.HidePlayStats)) Build(); }), "setting.changed");
             host.Lifetime.Defer(search.Release, "the search bar");
@@ -391,6 +402,9 @@ namespace Scarlett.Surfaces
         {
             _grid.SetActive(browsing && !InDownloads, keepArtwork: launcher);
             if (browsing && _dirty) Build();
+            // Plugins' collections show the games they last gave; each plugin is asked for a fresh list in the background.
+            if (browsing && !_browsing) _plugins.ShowLists(Plugins.PluginListKind.Collection);
+            _browsing = browsing;
         }
 
         // ── Asked for by the shell ──────────────────────────────────────
@@ -713,6 +727,9 @@ namespace Scarlett.Surfaces
                 LibraryViewModel.Apps => L10n.Format(count == 1 ? "OneApp" : "AppCount", count),
                 LibraryViewModel.Achievements => L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + L10n.Get("Achievements"),
                 LibraryViewModel.Emulated => L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + L10n.Get("Emulated"),
+                // A plugin's collection: its own order, with no store filter to name.
+                _ when !_model.IsBuiltIn(section) && _model.Collection(section) != null =>
+                    L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + Label(section),
                 _ => L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + (_model.StoreFilter is GameSource sf ? StoreName(sf) : L10n.Get("AllStores")),
             });
             string empty = query.Length > 0 ? L10n.Format("NoMatchesFor0", query) :
@@ -1163,6 +1180,11 @@ namespace Scarlett.Surfaces
         private bool DownloadInput(PadButton b)
         {
             var job = FocusedJob;
+            // A theme preview starts, pauses, cancels, clears and reorders no download (docs/theme-packages.md, section 4);
+            // Y on one that ran out of room still opens Storage.
+            bool changes = b == PadButton.A && (_dlRow == -1 || job != null) || b == PadButton.X && job != null
+                || b == PadButton.Y && job != null && !NeedsSpace(job) && !job.Started;
+            if (changes && ThemePreview.Holds(PreviewGate.Install)) return true;
             switch (b)
             {
                 case PadButton.Up when _dlRow > -1: _dlRow--; break;

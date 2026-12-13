@@ -63,6 +63,13 @@ namespace Scarlett.Services.Devices
             UnavailableReasonKey ?? (Kind == LegionLinkKind.Helper && _helperVersion < since ? "LegionHelperNeeded" : null);
 
         /// <summary>
+        /// Requests of helper protocol <paramref name="version"/> can be made now: Scarlett calls the firmware itself, or the
+        /// helper in use is that version or newer. False in a preview, with an older helper and with none.
+        /// </summary>
+        internal static bool HelperAtLeast(int version) =>
+            Kind == LegionLinkKind.Direct || (Kind == LegionLinkKind.Helper && _helperVersion >= version);
+
+        /// <summary>
         /// The helper in use serves the pipe but is an older one than this Scarlett installs (<see cref="LegionHelperProtocol.Version"/>):
         /// everything works through it, and the handoff should run again to put the current one in its place.
         /// </summary>
@@ -192,6 +199,27 @@ namespace Scarlett.Services.Devices
                     return null;
             }
         }
+
+        /// <summary>
+        /// End the helper and start it again: a new process with new firmware objects (LegionLimitRecovery's last step). True
+        /// when it answers again. Blocks for seconds: on the queue only. Nothing to do when the firmware is reached another way.
+        /// </summary>
+        internal static bool RestartHelper()
+        {
+            if (Kind != LegionLinkKind.Helper || _paused || _client is not { } client) return false;
+            DebugLogger.Log("[Lenovo] helper: ended to start it again");
+            client.Call("quit");
+            client.Close();
+            // Its process has to be gone before its task is started again: a start while it runs is ignored.
+            Thread.Sleep(2000);
+            // One try: a failed EnsureConnected waits 10 s before it tries again, so a second call would only return false.
+            bool answering = client.EnsureConnected();
+            DebugLogger.Log(answering ? "[Lenovo] helper: started again and answering" : "[Lenovo] helper: not answering after starting it again");
+            return answering;
+        }
+
+        /// <summary>The firmware work queued so far: done once all of it has run.</summary>
+        internal static Task Pending { get { lock (QueueGate) return _work; } }
 
         /// <summary>Run firmware work in order, off the UI thread; a failure is logged, never thrown.</summary>
         internal static void Queue(Action action)

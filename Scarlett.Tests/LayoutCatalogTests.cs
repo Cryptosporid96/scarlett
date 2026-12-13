@@ -35,6 +35,15 @@ namespace Scarlett.Tests
 
         internal static string BladesPackageFolder() => Path.Combine(RepoRoot(), "Scarlett", "Themes", OfficialThemes.BladesId);
 
+        /// <summary>
+        /// A development package that lives only with the tests (Fixtures/Themes): Home as a list with a details pane,
+        /// a layout of each page of its own, colours, templates. It proves what a theme other than Scarlett Default can
+        /// do; the app ships no development package.
+        /// </summary>
+        internal static string ListFixtureFolder() => Path.Combine(RepoRoot(), "Scarlett.Tests", "Fixtures", "Themes", ListFixtureId);
+
+        internal const string ListFixtureId = "scarlett.dev.list-home";
+
         // ── Scarlett Default ─────────────────────────────────────────────────
 
         [Fact]
@@ -67,7 +76,7 @@ namespace Scarlett.Tests
         }
 
         private static HomeViewModel HomeModel() =>
-            new(() => new List<Game>(), () => new List<Game>(), () => 10, () => QuickResumePlacement.Row, new ContributionRegistry(), _ => { }, _ => { }, () => { });
+            new(() => new List<Game>(), () => new List<Game>(), () => 10, () => QuickResumePlacement.Row, new ContributionRegistry(), _ => { }, _ => { }, _ => { }, () => { });
 
         private static LibraryViewModel LibraryModel()
         {
@@ -188,10 +197,10 @@ namespace Scarlett.Tests
             // The hero's buttons and both Quick Resume parts take the cursor; the rest are only shown.
             Assert.Equal(new[] { "home.hero.buttons", "home.quickResume.dock", "home.quickResume.strip" },
                 Sorted(home.Parts.Values.Where(p => p.TakesCursor).Select(p => p.Name)));
-            var quickResume = new[] { "home.quick-resume.close", "home.quick-resume.next", "home.quick-resume.open", "home.quick-resume.previous", "home.quick-resume.select" };
+            var quickResume = new[] { "home.quick-resume.close", "home.quick-resume.next", "home.quick-resume.open", "home.quick-resume.previous", "home.quick-resume.select", "home.quick-resume.suspend" };
             Assert.Equal(quickResume, Sorted(home.Parts["home.quickResume.strip"].Carries));
             Assert.Equal(quickResume, Sorted(home.Parts["home.quickResume.dock"].Carries));
-            Assert.Equal(new[] { "home.close", "home.library", "home.open" }, Sorted(home.Parts["home.hero.buttons"].Carries));
+            Assert.Equal(new[] { "home.close", "home.library", "home.open", "home.suspend" }, Sorted(home.Parts["home.hero.buttons"].Carries));
         }
 
         [Fact]

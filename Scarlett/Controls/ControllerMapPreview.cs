@@ -25,7 +25,7 @@ namespace Scarlett.Controls
     {
         // Read when a drawing is built, so it's in the accent the user has chosen.
         internal static Color Accent => Palette.Accent;
-        internal static readonly Color AccentDark = Palette.TextOnAccent;
+        internal static Color AccentDark => Palette.TextOnAccent;
         private static readonly ISet<GamepadInputId> EmptyMap = new HashSet<GamepadInputId>();
 
         public static bool HasExternalController()

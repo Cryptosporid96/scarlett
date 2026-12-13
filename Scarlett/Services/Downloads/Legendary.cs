@@ -210,13 +210,7 @@ namespace Scarlett.Services.Downloads
                 }
             });
             // Exit code 0 isn't proof: legendary also exits with 0 when another legendary holds its install lock.
-            string? installed = null;
-            try
-            {
-                var file = Path.Combine(ConfigDir, "installed.json");
-                if (File.Exists(file)) installed = File.ReadAllText(file);
-            }
-            catch (Exception ex) { DebugLogger.Log($"[Legendary] installed.json unreadable: {ex.Message}"); }
+            string? installed = ReadInstalledJson();
             if (LegendaryInstallCheck.Failure(code, stdout, stderr, installed, appName, Directory.Exists) is string failure)
             {
                 DebugLogger.Log($"[Legendary] install {appName} exit {code}, not installed: {failure}");
@@ -244,6 +238,21 @@ namespace Scarlett.Services.Downloads
             var (code, output) = await RunAsync("list-games --json");
             if (code != 0) throw new InvalidOperationException(L10n.Get("EpicLibraryCouldNotBeLoaded"));
             return LegendaryOwned.Parse(output);
+        }
+
+        /// <summary>Legendary's installed.json as text: the games it has installed or taken over from the old Epic launcher. Null when there is none or it can't be read.</summary>
+        internal static string? ReadInstalledJson()
+        {
+            try
+            {
+                var file = Path.Combine(ConfigDir, "installed.json");
+                return File.Exists(file) ? File.ReadAllText(file) : null;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Legendary] installed.json unreadable: {ex.Message}");
+                return null;
+            }
         }
 
         /// <summary>Legendary's settings folder (installed.json, user.json).</summary>

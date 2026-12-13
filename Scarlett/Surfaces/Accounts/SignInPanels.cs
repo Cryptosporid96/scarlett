@@ -5,6 +5,7 @@ using Scarlett.Controls;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -58,6 +59,8 @@ namespace Scarlett.Surfaces
         /// <summary>The Epic Games sign-in; <paramref name="after"/> runs once an account is signed in.</summary>
         internal async void OpenEpicSignIn(Action? after)
         {
+            // A theme preview signs in and out of nothing (docs/theme-packages.md, section 4).
+            if (ThemePreview.Holds(PreviewGate.SignIn)) return;
             _busy++;
             // async void: an error escaping here would end the app. Log it and stay up.
             try { await OpenEpicSignInAsync(after); }

@@ -24,10 +24,10 @@ namespace Scarlett.Pages
     {
         private const string NotesPage = "notes";
         private const string ChangelogResource = "Scarlett.Changelog.md";
-        private static readonly SolidColorBrush Muted = new(Palette.TextSecondary);
-        private static readonly SolidColorBrush White = new(Palette.TextStrong);
-        private static readonly SolidColorBrush SurfaceBrush = new(Palette.LightAt(Theming.Opacity.Fill));
-        private static readonly SolidColorBrush Outline = new(Palette.Alpha(Palette.OverlayLight, 0x47));
+        private static SolidColorBrush Muted => Palette.SharedPaint(Palette.TextSecondary);
+        private static SolidColorBrush White => Palette.SharedPaint(Palette.TextStrong);
+        private static SolidColorBrush SurfaceBrush => Palette.SharedPaint(Palette.LightAt(Theming.Opacity.Fill));
+        private static SolidColorBrush Outline => Palette.SharedPaint(Palette.Alpha(Palette.OverlayLight, 0x47));
 
         private readonly Dictionary<Button, Action> _actions = new();
         /// <summary>Buttons whose value Left and Right change (the hold shortcuts), with what a step does.</summary>

@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -34,6 +35,11 @@ namespace Scarlett.Controls
         /// </summary>
         public string? ImageUrl { get; init; }
         public bool OpensPage { get; init; }
+        /// <summary>
+        /// The row's action changes nothing (it only shows something, as a theme's Preview does), so a theme preview lets
+        /// it through in a settings list (<see cref="ThemePreview.RowChanges"/>).
+        /// </summary>
+        public bool ChangesNothing { get; init; }
         public string? PreviewDetail { get; init; }
         public Func<UIElement>? Preview { get; init; }
         /// <summary>Current value shown on the right (re-read on every refresh). Switches and pickers fill it themselves when not given.</summary>
@@ -86,10 +92,22 @@ namespace Scarlett.Controls
         public Func<string?>? Note { get; init; }
         /// <summary>Drawn indented under the row before it (a dependent of that row).</summary>
         public bool Indent { get; init; }
+        /// <summary>
+        /// Settings lists, a row with a plain value: a small spinner before the value while true (work running for this
+        /// row, such as a driver installing). Read on every refresh.
+        /// </summary>
+        public Func<bool>? Busy { get; init; }
         /// <summary>The label of an extra action on Y (and a touch button under the preview); null = none right now.</summary>
         public Func<string?>? ExtraLabel { get; init; }
         /// <summary>The extra action itself (see <see cref="ExtraLabel"/>).</summary>
         public Action? ExtraAction { get; init; }
+        /// <summary>Settings lists: drawn dimmed while true (something switched off, such as a hidden tab); the row stays usable.</summary>
+        public Func<bool>? Dimmed { get; init; }
+        /// <summary>
+        /// The row can be picked up and moved in a list that moves rows (<see cref="PadList.MoveRow"/>): A picks it up,
+        /// and only such rows take its place.
+        /// </summary>
+        public bool Movable { get; init; }
 
         public bool IsSwitch => IsOn != null;
         public bool IsPicker => Options is { Count: > 0 } && Selected != null && Choose != null;
@@ -129,7 +147,7 @@ namespace Scarlett.Controls
         private static double RowHeight => Metrics.List.RowHeight;
         private static double HeaderHeight => Metrics.List.HeaderHeight;
         private static double IndentWidth => Metrics.List.IndentWidth;
-        private static readonly Color AccentDark = ControllerMapPreview.AccentDark;
+        private static Color AccentDark => ControllerMapPreview.AccentDark;
 
         private readonly ScrollViewer _scroll = new()
         {
@@ -171,6 +189,7 @@ namespace Scarlett.Controls
             public TextBlock? SwitchText;
             public Border? Track, Knob;
             public (Border Box, TextBlock Text)[]? Segments;
+            public ProgressRing? Ring;
         }
 
         public int Index { get; private set; } = -1;
@@ -184,6 +203,33 @@ namespace Scarlett.Controls
         public event Action<PadRow>? ChoicesRequested;
         /// <summary>A tap on a row acts at once instead of selecting it first (choice lists).</summary>
         public bool TapInvokes { get; set; }
+
+        /// <summary>
+        /// A list whose rows can be put in another order: A picks the focused <see cref="PadRow.Movable"/> row up (the
+        /// highlight is drawn in the accent while it is held), Up / Down then move it one place at a time instead of the
+        /// cursor, A puts it down where it is, and B (<see cref="PutBack"/>, which the list's host calls) puts it back where
+        /// it was. Touch: a tap on the focused row picks it up; then a tap on it puts it down, and a tap on another movable
+        /// row moves it there and puts it down. Called with where the row is and where it goes: the host moves its own
+        /// item and returns the rows in their new order (drawn again, the cursor and highlight on the moved row), or null
+        /// when it can't go there. Null: rows aren't moved.
+        /// </summary>
+        public Func<int, int, IReadOnlyList<PadRow>?>? MoveRow { get; set; }
+
+        /// <summary>
+        /// The row held was put down: true where it is now (A, or a tap), false back where it was (<see cref="PutBack"/>).
+        /// The host saves the new order on true.
+        /// </summary>
+        public Action<bool>? Dropped { get; set; }
+
+        /// <summary>A row is picked up (<see cref="MoveRow"/>): Up / Down move it.</summary>
+        public bool RowHeld => _heldFrom >= 0;
+
+        /// <summary>Where the row held was when it was picked up, or -1.</summary>
+        private int _heldFrom = -1;
+        /// <summary>How the highlight was last asked to look (<see cref="SetHighlight"/>), so holding a row can draw it again.</summary>
+        private bool _lookFocused = true, _lookRail;
+        /// <summary>The highlight's own fill, put back when a held row is put down.</summary>
+        private Brush? _focusFill;
 
         /// <summary>
         /// Plain lists (the settings rail): a row's description line only shows on the focused row. Off: on every row,
@@ -220,9 +266,14 @@ namespace Scarlett.Controls
 
         public void SetHighlight(bool focused, bool rail = false)
         {
+            _lookFocused = focused;
+            _lookRail = rail;
             _highlight.Opacity = focused || rail ? 1 : 0;
-            _highlight.BorderThickness = focused ? Shape.FocusRingThickness : new Thickness(Shape.FocusRingWidth, 0, 0, 0);
-            _highlight.BorderBrush = focused && !_editingValue ? Palette.FocusRingBrush : Palette.AccentMutedBrush;
+            _highlight.BorderThickness = focused || RowHeld ? Shape.FocusRingThickness : new Thickness(Shape.FocusRingWidth, 0, 0, 0);
+            _highlight.BorderBrush = RowHeld ? Palette.AccentBrush : focused && !_editingValue ? Palette.FocusRingBrush : Palette.AccentMutedBrush;
+            // A row held to be moved: the highlight is filled with the accent, as if the row were lifted off the list.
+            _focusFill ??= _highlight.Background;
+            _highlight.Background = RowHeld ? new SolidColorBrush(Palette.Alpha(Palette.Accent, 0x48)) : _focusFill;
         }
 
         internal void SetValueEditing(bool editing)
@@ -332,17 +383,23 @@ namespace Scarlett.Controls
         /// The highlight placed once the list is laid out in the window again: rows laid out before at the same size raise
         /// no SizeChanged, which places it for new rows. Put there at once, as on new rows.
         /// </summary>
-        private void PlaceHighlightOnceLaidOut()
+        private void PlaceHighlightOnceLaidOut(bool glide = false)
         {
             EventHandler<object>? placed = null;
             placed = (_, _) =>
             {
                 if (_rows.XamlRoot == null || _rows.ActualHeight <= 0) return; // not back in the window yet
                 _rows.LayoutUpdated -= placed;
-                var glide = _highlight.TranslationTransition;
+                if (glide)
+                {
+                    // Rows drawn again in a new order (a held row moved): the highlight glides to the row's new place.
+                    PlaceHighlight(true);
+                    return;
+                }
+                var transition = _highlight.TranslationTransition;
                 _highlight.TranslationTransition = null;
                 PlaceHighlight(false);
-                _highlight.TranslationTransition = glide;
+                _highlight.TranslationTransition = transition;
             };
             _rows.LayoutUpdated += placed;
         }
@@ -533,7 +590,13 @@ namespace Scarlett.Controls
                     Background = new SolidColorBrush(Colors.Transparent),
                     Children = { parts.SwitchText, parts.Track },
                 };
-                OnControlTap(right, index, () => { UiSound.Play(ElementSoundKind.Invoke); r.Adjust?.Invoke(+1); RefreshValues(); });
+                OnControlTap(right, index, () =>
+                {
+                    if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                    UiSound.Play(ElementSoundKind.Invoke);
+                    r.Adjust?.Invoke(+1);
+                    RefreshValues();
+                });
             }
             else if (r.IsPicker && r.Invoke == null && r.Options!.Count == 2 && !r.ChoiceList)
             {
@@ -548,7 +611,7 @@ namespace Scarlett.Controls
                     segments.Children.Add(box);
                     OnControlTap(box, index, () =>
                     {
-                        if (chosen == r.SelectedIndex) return;
+                        if (chosen == r.SelectedIndex || ThemePreview.Holds(PreviewGate.SaveSetting)) return;
                         UiSound.Play(ElementSoundKind.Invoke);
                         r.Choose!(chosen);
                         RefreshValues();
@@ -589,6 +652,15 @@ namespace Scarlett.Controls
             {
                 value = new TextBlock { FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
                 right = WithFraction(r, value);
+                if (r.Busy != null)
+                {
+                    parts.Ring = new ProgressRing
+                    {
+                        Width = 18, Height = 18, IsActive = false, Visibility = Visibility.Collapsed,
+                        Foreground = Palette.AccentBrush, VerticalAlignment = VerticalAlignment.Center,
+                    };
+                    right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { parts.Ring, right } };
+                }
             }
             if (right != null)
             {
@@ -651,17 +723,28 @@ namespace Scarlett.Controls
         private void RowTap(int index)
         {
             if (index >= _items.Count || !Selectable(index)) return;
+            if (RowHeld)
+            {
+                // The held row goes where the tap was, and is put down there.
+                RowTapped?.Invoke();
+                if (index != Index && _items[index].Movable) MoveHeld(index, index < Index ? -1 : +1);
+                PutDown(kept: true);
+                return;
+            }
             bool alreadySelected = Index == index;
             Move(index, true);
             RowTapped?.Invoke();
-            if (alreadySelected || TapInvokes) InvokeCurrent();
+            if (!alreadySelected && !TapInvokes) return;
+            // A tap on the focused row of a list that moves rows picks it up, as A does.
+            if (MoveRow != null && _items[index].Movable) PickUp();
+            else InvokeCurrent();
         }
 
         private void OpenChoices(PadRow r)
         {
             UiSound.Play(ElementSoundKind.Invoke);
             if (ChoicesRequested != null) ChoicesRequested(r);
-            else { r.Adjust?.Invoke(+1); RefreshValues(); }
+            else if (!ThemePreview.Holds(PreviewGate.SaveSetting)) { r.Adjust?.Invoke(+1); RefreshValues(); }
         }
 
         public void RefreshValues()
@@ -701,7 +784,7 @@ namespace Scarlett.Controls
             if (_parts[i] is not { } parts) return;
 
             string? blocked = row.Blocked?.Invoke();
-            parts.Card.Opacity = !row.Enabled || blocked != null ? 0.45 : 1;
+            parts.Card.Opacity = !row.Enabled || blocked != null || row.Dimmed?.Invoke() == true ? 0.45 : 1;
             if (parts.NoteLine != null)
             {
                 string? note = blocked ?? row.Note?.Invoke();
@@ -709,6 +792,15 @@ namespace Scarlett.Controls
                 parts.NoteLine.Visibility = note == null ? Visibility.Collapsed : Visibility.Visible;
             }
             UpdateDetail(i);
+            if (parts.Ring != null)
+            {
+                bool busy = row.Busy?.Invoke() == true;
+                if (parts.Ring.IsActive != busy)
+                {
+                    parts.Ring.IsActive = busy;
+                    parts.Ring.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+                }
+            }
             if (parts.Track != null)
             {
                 bool on = row.IsOn!();
@@ -758,6 +850,23 @@ namespace Scarlett.Controls
         /// <summary>Handle a controller press. Returns false if the list didn't use it.</summary>
         public bool Handle(PadButton b)
         {
+            if (RowHeld)
+            {
+                switch (b)
+                {
+                    case PadButton.Up: MoveHeld(NextSelectable(Index, -1), -1); return true;
+                    case PadButton.Down: MoveHeld(NextSelectable(Index, +1), +1); return true;
+                    case PadButton.A: PutDown(kept: true); return true;
+                    case PadButton.B: return PutBack();
+                    // Nothing else acts on the list while a row is held.
+                    default: return true;
+                }
+            }
+            if (b == PadButton.A && MoveRow != null && Current is { Movable: true } && Selectable(Index))
+            {
+                PickUp();
+                return true;
+            }
             switch (b)
             {
                 case PadButton.Up: return Move(NextSelectable(Index, -1), true);
@@ -772,6 +881,7 @@ namespace Scarlett.Controls
         /// <summary>Left / right on an adjustable row; at either end the value knocks against it instead.</summary>
         private bool Step(int dir)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return true;
             var row = Current!;
             string? before = row.Value?.Invoke();
             double? fBefore = row.Fraction?.Invoke();
@@ -789,6 +899,63 @@ namespace Scarlett.Controls
             return true;
         }
 
+        /// <summary>The focused row picked up (<see cref="MoveRow"/>): the highlight is drawn held until it is put down.</summary>
+        private void PickUp()
+        {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+            _heldFrom = Index;
+            UiSound.Play(ElementSoundKind.Invoke);
+            SetHighlight(_lookFocused, _lookRail);
+            Updated?.Invoke();
+        }
+
+        /// <summary>
+        /// The row held moved to <paramref name="to"/> (another movable row's place): the host moves it and the rows are
+        /// drawn again in their new order, the highlight gliding after it. At the ends, or where it can't go, it knocks
+        /// (<paramref name="dir"/>: the way it was pushed).
+        /// </summary>
+        private void MoveHeld(int to, int dir)
+        {
+            int from = Index;
+            var rows = to >= 0 && to < _items.Count && _items[to].Movable ? MoveRow?.Invoke(from, to) : null;
+            if (rows == null)
+            {
+                if (from >= 0 && from < _rowElements.Count) SliderMotion.Bump(_rowElements[from], dir);
+                return;
+            }
+            SetRows(rows, to);
+            PlaceHighlightOnceLaidOut(glide: true);
+            UiSound.Play(ElementSoundKind.Focus);
+        }
+
+        /// <summary>The row held is put down where it is (<paramref name="kept"/>), or has been put back where it was.</summary>
+        private void PutDown(bool kept)
+        {
+            if (!RowHeld) return;
+            _heldFrom = -1;
+            UiSound.Play(kept ? ElementSoundKind.Invoke : ElementSoundKind.Hide);
+            SetHighlight(_lookFocused, _lookRail);
+            Dropped?.Invoke(kept);
+            RefreshValues();
+        }
+
+        /// <summary>
+        /// B while a row is held: it goes back where it was picked up from, and is put down there. False when no row is
+        /// held (B does what it always does).
+        /// </summary>
+        public bool PutBack()
+        {
+            if (!RowHeld) return false;
+            int from = _heldFrom;
+            if (Index != from && MoveRow?.Invoke(Index, from) is { } rows)
+            {
+                SetRows(rows, from);
+                PlaceHighlightOnceLaidOut(glide: true);
+            }
+            PutDown(kept: false);
+            return true;
+        }
+
         private void InvokeCurrent()
         {
             var r = Current;
@@ -799,6 +966,9 @@ namespace Scarlett.Controls
                 if (r.Stepper) return;
                 if (r.IsPicker && (r.Options!.Count > 2 || r.ChoiceList)) { OpenChoices(r); return; }
             }
+            // A theme preview holds back every change a list makes (docs/theme-packages.md, section 4).
+            bool changes = ThemePreview.RowChanges(r.Invoke != null, r.Adjust != null, _settingsRows, r.OpensPage, r.ChangesNothing);
+            if (changes && ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             UiSound.Play(ElementSoundKind.Invoke);
             if (r.Invoke != null) r.Invoke();
             else r.Adjust?.Invoke(+1);

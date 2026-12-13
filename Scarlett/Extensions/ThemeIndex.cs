@@ -18,12 +18,13 @@ namespace Scarlett.Extensions
 
     /// <summary>
     /// <c>index.json</c>, the store's one commit point (docs/theme-packages.md, "Where an imported theme is kept"): each
-    /// imported theme with its current and previous folders, the selected theme, the selection before it, and a pending
-    /// selection while the Keep theme prompt is up. A folder is named here only once it is whole, and stops being named
+    /// imported theme with its current and previous folders, the selected theme, the selection before it, a pending
+    /// selection while the Keep theme prompt is up, and the imported theme whose current version is on trial (an update
+    /// of the theme in use, not kept yet: the version before it is made current again unless the player keeps it). A folder is named here only once it is whole, and stops being named
     /// before it is deleted. The file is written to a temporary file and moved over the old one, so it is always either
     /// the old index or the new one. Read and written by hand with System.Text.Json's reader and writer.
     /// </summary>
-    internal sealed record ThemeIndex(IReadOnlyDictionary<string, InstalledTheme> Themes, string? Selected, string? Previous, string? Pending)
+    internal sealed record ThemeIndex(IReadOnlyDictionary<string, InstalledTheme> Themes, string? Selected, string? Previous, string? Pending, string? Trial = null)
     {
         public const string FileName = "index.json";
         public const int Format = 1;
@@ -66,7 +67,10 @@ namespace Scarlett.Extensions
             return index ?? Empty;
         }
 
-        /// <summary>The index in a file's bytes, or null when they aren't one.</summary>
+        /// <summary>
+        /// The index in a file's bytes, or null when they aren't one. A trial that names no installed theme, or one with no
+        /// previous version to go back to, is left out.
+        /// </summary>
         internal static ThemeIndex? Parse(byte[] bytes)
         {
             try
@@ -92,7 +96,9 @@ namespace Scarlett.Extensions
                         themes[id] = new InstalledTheme(id, name, current, previous);
                     }
                 }
-                return new ThemeIndex(themes, Text(root, "selected"), Text(root, "previous"), Text(root, "pending"));
+                string? trial = Text(root, "trial");
+                if (trial != null && (!themes.TryGetValue(trial, out var onTrial) || onTrial.Previous == null)) trial = null;
+                return new ThemeIndex(themes, Text(root, "selected"), Text(root, "previous"), Text(root, "pending"), trial);
             }
             catch (JsonException)
             {
@@ -123,6 +129,7 @@ namespace Scarlett.Extensions
                 WriteText(writer, "selected", Selected);
                 WriteText(writer, "previous", Previous);
                 WriteText(writer, "pending", Pending);
+                WriteText(writer, "trial", Trial);
                 writer.WriteStartObject("themes");
                 foreach (var theme in Themes.Values)
                 {

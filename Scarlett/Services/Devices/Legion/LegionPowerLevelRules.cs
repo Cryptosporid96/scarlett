@@ -6,23 +6,11 @@ using System.Collections.Generic;
 namespace Scarlett.Services.Devices
 {
     /// <summary>
-    /// What one power level runs as on a Legion Go: one of Lenovo's own modes (<see cref="LenovoMode"/>: the firmware
-    /// sets the limits, the fan and the power button's light itself), or Lenovo's Custom mode with Scarlett's
-    /// <see cref="Watts"/> (null mode).
-    /// </summary>
-    internal readonly record struct LegionLevelRun(uint? LenovoMode, int Watts)
-    {
-        internal bool Custom => LenovoMode == null;
-
-        /// <summary>For the log: "Lenovo Quiet", "Custom 13 W".</summary>
-        internal string Describe() => LenovoMode is uint mode ? "Lenovo " + LegionPowerLevelRules.ModeName(mode) : $"Custom {Watts} W";
-    }
-
-    /// <summary>
-    /// The power levels on a Legion Go: Silent, Performance and Turbo (the in-game menu's ids) stand for Lenovo's own
-    /// Quiet, Balanced and Performance modes by default, with the sustained limit the firmware gives each, or for the
-    /// ROG Ally's 13 / 17 / 25 W (the ASUS preset). Each level can be set apart from its preset; a level that is exactly
-    /// the Lenovo preset's runs in Lenovo's own mode, anything else in Custom with the watts.
+    /// The power levels on a Legion Go: Silent, Performance and Turbo (the in-game menu's ids) take the sustained limit
+    /// the firmware gives Lenovo's own Quiet, Balanced and Performance modes by default, or the ROG Ally's 13 / 17 / 25 W
+    /// (the ASUS preset). Each level can be set apart from its preset. Every level runs in Lenovo's Custom mode with its
+    /// watts as all three limits (LegionPower): Lenovo's own modes let the APU boost well past their sustained limit
+    /// (Quiet: 7 W sustained, 15 W slow and 20 W fast boost on a Go 2), so "7 W" there wasn't 7 W.
     /// </summary>
     internal static class LegionPowerLevelRules
     {
@@ -41,8 +29,6 @@ namespace Scarlett.Services.Devices
         /// the Go 2's own table (read on a Go 2, 2026-12-11).
         /// </summary>
         internal static readonly int[] LenovoFallback = { 7, 15, 20 };
-        /// <summary>The Lenovo mode each level stands for, in <see cref="Levels"/>' order.</summary>
-        private static readonly uint[] LenovoModes = { LenovoFirmware.ModeQuiet, LenovoFirmware.ModeBalanced, LenovoFirmware.ModePerformance };
 
         /// <summary>A saved preset as one of <see cref="Presets"/>: Lenovo's for anything unknown or missing.</summary>
         internal static string PresetOf(string? saved) => saved == Asus ? Asus : Lenovo;
@@ -121,19 +107,6 @@ namespace Scarlett.Services.Devices
             if (PresetWatts(preset, firmware)[i] == watts) result.Remove(level);
             else result[level] = watts;
             return result;
-        }
-
-        /// <summary>
-        /// How a limit runs. <paramref name="level"/> is the level the limit stands for (null: Manual, a limit that is no
-        /// level, the idle limit, download mode's), <paramref name="watts"/> the limit. One of Lenovo's own modes only when
-        /// the preset is Lenovo's and the level is exactly its Lenovo value; anything else is Custom with the watts.
-        /// </summary>
-        internal static LegionLevelRun Decide(string? level, int watts, string? preset, IReadOnlyDictionary<string, int>? set, IReadOnlyList<int>? firmware, int min, int max)
-        {
-            int i = IndexOf(level);
-            if (i < 0 || PresetOf(preset) != Lenovo) return new(null, watts);
-            int lenovo = LenovoWatts(firmware)[i];
-            return Watts(preset, set, firmware, min, max)[i] == lenovo && watts == lenovo ? new(LenovoModes[i], watts) : new(null, watts);
         }
     }
 }

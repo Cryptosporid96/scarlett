@@ -9,6 +9,7 @@ using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using Scarlett.Surfaces;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -26,7 +27,10 @@ namespace Scarlett.Pages
         private PerformanceSettingsRows? _performanceSettings;
         /// <summary>The Storage rows, set to the games largest first by <see cref="OpenStorageToFreeSpace"/> (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private StorageSettingsRows? _storageSettings;
+        /// <summary>The themes' and plugins' rows: a file opened from outside and a live rebuild open their pages (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private ExtensionsSettingsRows? _extensionsSettings;
+        /// <summary>The In game rows, which open the Arrange tabs page (made by <see cref="RegisterSettingsCategories"/>).</summary>
+        private InGameSettingsRows? _inGameSettings;
         /// <summary>The System rows, asked to look up the startup task when Settings opens (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private SystemSettingsRows? _systemSettings;
 
@@ -80,7 +84,7 @@ namespace Scarlett.Pages
         /// hundred apart so a plugin's can go between two, and the groups of rows of each (settings.rows), a hundred apart
         /// within their category. Each registers itself (Scarlett/Surfaces/Settings/Rows); Controller and Desktop controls
         /// come last and are given the controller map editor (<see cref="ControllerPages"/>), whose pages share their rows.
-        /// Sleep is a tile of its own on the hub (only where the Sleep rows apply) and a group of Quick Resume in the rail.
+        /// Sleep is a category of its own in both layouts, shown where its rows apply.
         /// Each is built again on every build of Settings (<see cref="SettingsView.Rebuild"/>); categories without rows are
         /// left out by SettingsView. Called by the constructor, after the living room's menus (the System rows open one of
         /// them), ≡ Options' panels (Storage uninstalls through them), the text entry page and the sign-ins (Accounts opens
@@ -91,7 +95,10 @@ namespace Scarlett.Pages
             // Each category registers itself (Scarlett/Surfaces/Settings/Rows).
             var context = new SettingsRowsContext(this, this, _settings, _contributions);
             new HomeSettingsRows(context).Register();
-            new InGameSettingsRows(context).Register();
+            // Its first group, the themes, is the Extensions rows' (below); its summary starts with the theme in use.
+            new AppearanceSettingsRows(context, () => _extensionsSettings?.ThemeInUseName() ?? global::Scarlett.Layout.ThemeLoader.DefaultId).Register();
+            _inGameSettings = new InGameSettingsRows(context, _session.Plugins);
+            _inGameSettings.Register();
             new QuickResumeSettingsRows(context).Register();
             _sleepSettings = new SleepSettingsRows(context);
             _sleepSettings.Register();
@@ -107,7 +114,7 @@ namespace Scarlett.Pages
             new StickLightingSettingsRows(context).Register();
             new ConnectionsSettingsRows(context, _livingRoom).Register();
             new UpdatesSettingsRows(context).Register();
-            // Themes and plugins are imported through the add-game file browser.
+            // The themes (Appearance's first group) and Plugins, both imported through the add-game file browser.
             _extensionsSettings = new ExtensionsSettingsRows(context, _addGame, _session.Plugins);
             _extensionsSettings.Register();
             // A .scarlett-theme file opened from outside (step 6's file type association) opens its import page.
@@ -192,9 +199,16 @@ namespace Scarlett.Pages
             if (ShowingTab == _storeSurface) _storeFeed.Load(force: true);
         }
 
-        void ISettingsHost.CheckForUpdate() => CheckForUpdate();
+        // Both end in Scarlett's installer, which a theme preview holds back (docs/theme-packages.md, section 4).
+        void ISettingsHost.CheckForUpdate()
+        {
+            if (!ThemePreview.Holds(PreviewGate.Install)) CheckForUpdate();
+        }
 
-        void ISettingsHost.RepairScarlett() => RepairScarlett();
+        void ISettingsHost.RepairScarlett()
+        {
+            if (!ThemePreview.Holds(PreviewGate.Install)) RepairScarlett();
+        }
 
         void ISettingsHost.RestartWelcomeTour() => RestartWelcomeTour();
 
@@ -217,12 +231,28 @@ namespace Scarlett.Pages
 
         private void OpenSettings() => OpenSettingsAt(null);
 
-        /// <summary>A theme or plugin file opened from outside Scarlett: Settings → Extensions, then the file's import page.</summary>
+        /// <summary>
+        /// A theme or plugin file opened from outside Scarlett: Settings → Appearance for a theme, Settings → Plugins for a
+        /// plugin, then the file's import page.
+        /// </summary>
         private void OpenThemeFile(string path)
         {
             DebugLogger.Log($"[Extensions] opened from outside: {System.IO.Path.GetFileName(path)}");
-            OpenSettingsAt(new SettingsView.Position(SettingsViewModel.ExtensionsId, null, InCategory: true, new Dictionary<string, string>()));
+            string category = path.EndsWith(global::Scarlett.Plugins.PluginPackage.Extension, StringComparison.OrdinalIgnoreCase)
+                ? SettingsViewModel.PluginsId : SettingsViewModel.AppearanceId;
+            OpenSettingsAt(new SettingsView.Position(category, null, InCategory: true, new Dictionary<string, string>()));
             _extensionsSettings?.ImportFile(path);
+        }
+
+        /// <summary>
+        /// Settings → In game → Arrange tabs, from Quick access's System tab: Settings opens at In game (on its Arrange
+        /// tabs row) when it isn't open, and the page opens over it, so B goes back to In game.
+        /// </summary>
+        private void OpenQuickTabsSettings()
+        {
+            if (ActiveSettings == null)
+                OpenSettingsAt(new SettingsView.Position(SettingsViewModel.InGameId, L10n.Get("ArrangeTabs"), InCategory: true, new Dictionary<string, string>()));
+            _inGameSettings?.OpenTabsPage();
         }
 
         /// <summary>Settings → Free up space from Downloads: Storage, largest games first, on every drive.</summary>

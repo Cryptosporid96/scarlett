@@ -248,8 +248,13 @@ namespace Scarlett.Services
             try
             {
                 var d = SettingsStore.Data;
-                bool on = d.OverlayStyle is "minimal" or "row" or "compact" or "full";
-                FpsService.Ensure(on && ItemsFor(d.OverlayStyle).Contains("fps"));
+                // Held on a safe start (SafeStart): no pill and no frame counter. The window and its thread stay, as they
+                // carry the screen, wake and device notices that Quick Resume and sleep need.
+                bool on = !SafeStart.Active && d.OverlayStyle is "minimal" or "row" or "compact" or "full";
+                bool counting = on && ItemsFor(d.OverlayStyle).Contains("fps");
+                FpsService.Ensure(counting);
+                // Whether the frame rate limit acts on the game, from the frames already counted (nothing new read).
+                Power.FrameLimitCheck.Look(counting);
                 // Not over a sleep screen: a click or touch on it takes Scarlett out of the foreground, and the overlay then
                 // lit up download mode's dark screen (a Legion Go 2, where the dark screen is all that turns the panel off).
                 bool want = on && !_hiddenForMenu && !ScarlettInFront() && !Sleep.SleepCoordinator.Active;

@@ -6,6 +6,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -96,7 +97,11 @@ namespace Scarlett.Surfaces
                 {
                     // WinUI refused a kept part (one still held somewhere): the kept parts are dropped and the tab is built
                     // anew below, so the card still opens. Before, the whole opening failed, at every other press.
-                    DebugLogger.Log($"[GameMenu] putting the Game tab back failed, building it anew: {ex.Message}");
+                    // Not tried again this run: on a Legion Go 2 it failed at every opening once it had failed, and each
+                    // failure costs an exception before the build it ends in anyway.
+                    _quickGameReuseFailed = true;
+                    DebugLogger.Log($"[GameMenu] putting the Game tab back failed (0x{ex.HResult:X8}, scroller in "
+                        + $"{VisualTreeHelper.GetParent(last.Scroller)?.GetType().Name ?? "nothing"}), building it anew from now on: {ex.Message.Trim()}");
                     if (last.Scroller != null) _menuBody?.Children.Remove(last.Scroller);
                     if (_menuItems.Count > before) _menuItems.RemoveRange(before, _menuItems.Count - before);
                     _quickGameBuild = null;
@@ -188,7 +193,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>The Game tab as last built, when <paramref name="plan"/> says it would come out the same now; otherwise null.</summary>
         private QuickGameBuild? ReusableQuickGame(QuickGamePlan plan) =>
-            plan.Keep && _quickGameBuild is { } last && last.Key == plan.Key && last.Refs.SequenceEqual(plan.Refs, ReferenceEqualityComparer.Instance)
+            plan.Keep && !_quickGameReuseFailed && _quickGameBuild is { } last && last.Key == plan.Key && last.Refs.SequenceEqual(plan.Refs, ReferenceEqualityComparer.Instance)
                 && last.Pending.All(arrived => arrived()) && KeptScrollersAtStart(last)
                 ? last : null;
 
@@ -256,6 +261,8 @@ namespace Scarlett.Surfaces
         }
 
         private QuickGameBuild? _quickGameBuild;
+        // Putting the kept tab back failed once (ReuseQuickGameTab): it is built anew at each opening for the rest of the run.
+        private bool _quickGameReuseFailed;
         // Counts the drops, so a build that something changed under isn't kept (the events can come from any thread).
         private int _quickGameEpoch;
         // While the Game tab is built to be kept: the pictures it waits for, and the Apps row's parts (QuickAppsRow).
@@ -454,7 +461,7 @@ namespace Scarlett.Surfaces
                 };
                 Grid.SetColumnSpan(resume, Math.Max(1, tiles.Count));
                 grid.Children.Add(resume);
-                AddItem(resume, 0, 0, () => _model.Run(GameMenuViewModel.Resume));
+                ByPress(AddItem(resume, 0, 0, () => _model.Run(GameMenuViewModel.Resume)));
             }
 
             for (int i = 0; i < tiles.Count; i++)
@@ -478,7 +485,7 @@ namespace Scarlett.Surfaces
                 Grid.SetRow(tile, 1);
                 Grid.SetColumn(tile, i);
                 grid.Children.Add(tile);
-                AddItem(tile, 1, i, () => _model.Run(id)).Idle = Paint(MenuTileEdge);
+                ByPress(AddItem(tile, 1, i, () => _model.Run(id))).Idle = Paint(MenuTileEdge);
             }
             return grid;
         }
@@ -533,7 +540,7 @@ namespace Scarlett.Surfaces
                 MenuItem item;
                 if (row.State == QuickRowState.Suspended)
                 {
-                    item = AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.SwitchTo, key));
+                    item = ByPress(AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.SwitchTo, key)));
                     if (QuickResume.Games.FirstOrDefault(x => x.Key == key) is { } frozen)
                     {
                         item.X = () => AskKillSuspended(frozen);
@@ -542,7 +549,7 @@ namespace Scarlett.Surfaces
                 }
                 else
                 {
-                    item = AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.SwitchToRunning, key));
+                    item = ByPress(AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.SwitchToRunning, key)));
                     if (game != null)
                     {
                         item.X = () => AskCloseRunning(game);
@@ -577,7 +584,7 @@ namespace Scarlett.Surfaces
                 var el = QuickListRow(row, game, compact: true);
                 list.Children.Add(el);
                 var key = row.Id;
-                AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key)).Idle = MenuBrush(MenuTileEdge);
+                ByPress(AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key))).Idle = MenuBrush(MenuTileEdge);
             }
             return list;
         }
@@ -598,7 +605,7 @@ namespace Scarlett.Surfaces
                 strip.Children.Add(el);
                 var key = row.Id;
                 // No outline at rest: the icon stands on its own; the focus ring still comes with the cursor.
-                AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key));
+                ByPress(AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key)));
             }
             var scroller = QuickAppsScroller(strip);
             var part = new StackPanel { Spacing = QuickTileGap, Children = { QuickListHeading(MenuText("Apps"), closeHint: false), scroller } };
@@ -804,7 +811,7 @@ namespace Scarlett.Surfaces
         private void QuickSwitchToRunning(string key)
         {
             if (!_menuOpen || !_menuCard || LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(x => x.Key == key) is not { } next) return;
-            if (!SuspendMenuGameForSwitch()) return;
+            if (ThemePreview.Holds(PreviewGate.Resume) || !SuspendMenuGameForSwitch()) return;
             var window = GameSession.MainWindow(next);
             if (!OpenNowRules.SwitchTo(window != IntPtr.Zero))
             {
@@ -828,6 +835,7 @@ namespace Scarlett.Surfaces
         private void QuickStartRecent(string key)
         {
             if (!_menuOpen || !_menuCard || LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(x => x.Key == key) is not { } next) return;
+            if (ThemePreview.Holds(PreviewGate.Launch)) return;
             // The loading screen is Scarlett's: in desktop mode, Back to Scarlett first, and the game starts there.
             if (BackToScarlettFirst(DesktopCardAction.StartRecent, () => _host.StartGame(next))) return;
             if (!SuspendMenuGameForSwitch()) return;

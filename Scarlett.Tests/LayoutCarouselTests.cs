@@ -50,7 +50,7 @@ namespace Scarlett.Tests
               "type": "grid", "rows": ["*", "auto", "auto"], "focus": { "start": "row" }, "children": [
                 { "type": "part", "name": "home.hero.buttons", "id": "hero", "down": "row" },
                 { "type": "carousel", "id": "row", "row": 1, "items": "home.games", "previous": "home.previous", "next": "home.next",
-                  "activate": "home.open", "y": "home.close", "tile": "home-tile", "up": "hero", "down": "cards" },
+                  "activate": "home.open", "x": "home.close", "y": "home.suspend", "tile": "home-tile", "up": "hero", "down": "cards" },
                 {{cards}} ] } } }
             """;
 
@@ -270,7 +270,7 @@ namespace Scarlett.Tests
         private static IPackageFiles? Find(string id) => id switch
         {
             ThemeLoader.DefaultId => new FolderPackageFiles(LayoutCatalogTests.DefaultPackageFolder()),
-            DevId => new FolderPackageFiles(Path.Combine(Path.GetDirectoryName(LayoutCatalogTests.DefaultPackageFolder())!, DevId)),
+            DevId => new FolderPackageFiles(LayoutCatalogTests.ListFixtureFolder()),
             _ => null,
         };
 
@@ -303,14 +303,15 @@ namespace Scarlett.Tests
             Assert.Equal(("previous", "next"), (regions.Inside("strip", PadButton.Left), regions.Inside("strip", PadButton.Right)));
             Assert.Equal("games", regions.Main);
             var region = plan.Regions.Single(r => r.Id == "strip");
-            Assert.Equal(new[] { "home.quick-resume.close", "home.quick-resume.next", "home.quick-resume.open", "home.quick-resume.previous" },
+            Assert.Equal(new[] { "home.quick-resume.close", "home.quick-resume.next", "home.quick-resume.open", "home.quick-resume.previous",
+                    "home.quick-resume.suspend" },
                 region.Carries.Distinct().OrderBy(a => a, StringComparer.Ordinal));
 
-            // Home runs a drawn strip's own bindings, so it binds every press Home's strip answered: A opens, X and Y close.
+            // Home runs a drawn strip's own bindings, so it binds every press Home's strip answers: A opens, X closes, Y suspends.
             Assert.True(region.Generic);
             Assert.Equal("home.quick-resume.open", region.Buttons[region.ButtonFor(PadButton.A)!]);
             Assert.Equal("home.quick-resume.close", region.Buttons[region.ButtonFor(PadButton.X)!]);
-            Assert.Equal("home.quick-resume.close", region.Buttons[region.ButtonFor(PadButton.Y)!]);
+            Assert.Equal("home.quick-resume.suspend", region.Buttons[region.ButtonFor(PadButton.Y)!]);
         }
 
         [Fact]

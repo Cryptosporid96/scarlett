@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debug and share | Scarlett plugins</title>
+<meta name="description" content="Find out why a Scarlett plugin misbehaves, fix the messages you meet, test it, and share and update it with players.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/make/plugins/debug-and-share.html">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/make/plugins/debug-and-share.html">
+<meta property="og:title" content="Debug and share | Scarlett plugins">
+<meta property="og:description" content="Find out why a Scarlett plugin misbehaves, fix the messages you meet, test it, and share and update it with players.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/make.css">
+<script src="../../assets/make.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Guide"><a href="../">Start here</a><a href="../themes/" data-part="Themes">Themes</a><a href="../plugins/" data-part="Plugins">Plugins</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<div class="doc">
+  <details class="side" id="side"><summary>All pages</summary><div class="list"><ul class="all"><li><a href="../">Every page of the guide</a></li></ul></div></details>
+
+  <main id="main" data-toc="deep">
+    <article class="prose">
+      <p class="label">Plugins</p>
+      <h1>Debug and share</h1>
+      <p class="lede">Where Scarlett tells you what went wrong with a plugin, what its messages mean, how to test a plugin before others use it, and how to share it, update it and take it back.</p>
+      <p class="for">For Scarlett 0.2.6</p>
+
+      <h2 id="where-errors-show">Where a plugin's errors show</h2>
+      <p>Everything Scarlett knows about an installed plugin is in Settings &rarr; <strong>Extensions</strong>, under <strong>Plugins</strong>.</p>
+      <p>In the list, each plugin shows On or Off, and a note when something is wrong:</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Note</th><th>What it means</th></tr></thead>
+        <tbody>
+          <tr><td>Turned off: it broke its limits three times</td><td>Scarlett turned it off. See <a href="#errors-and-strikes">Errors and strikes</a>.</td></tr>
+          <tr><td>Waiting for your approval</td><td>It is on, but this version hasn't been approved, usually just after an update. Open it and choose <strong>Turn on</strong>.</td></tr>
+          <tr><td>On, but not running: see its last error</td><td>It should run but couldn't start. Its page says why.</td></tr>
+          <tr><td>Plugins don't run in safe mode</td><td>Scarlett started in <a href="#safe-mode">safe mode</a>.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Open the plugin for its page. <strong>Status</strong> shows the same note, or On or Off. Further down, under <strong>Since Scarlett started</strong>, are two rows:</p>
+      <ul>
+        <li><strong>Last error</strong>: the most recent error or broken limit, or None. Each new one replaces the one before.</li>
+        <li><strong>Time used</strong>: how long the plugin's code has run, in seconds, such as <code>0.4 s</code>. A plugin that only answers when the player opens its tab should stay well under a second for a long time.</li>
+      </ul>
+      <p>Both start again each time the plugin starts: when you turn it on, when you approve a new version, and when Scarlett starts. After the plugin stops, they keep showing what happened until it starts again.</p>
+      <p>Most last errors start with where the error happened, then the message. A script error adds the line, where Scarlett knows it:</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Starts with</th><th>The error happened in</th></tr></thead>
+        <tbody>
+          <tr><td><code>main.js:</code></td><td>Your script's first run, as the plugin started (the name is your <code>main</code>).</td></tr>
+          <tr><td><code>rows():</code>, <code>onAction:</code>, <code>onChange:</code>, <code>onShow:</code>, <code>onHide:</code></td><td>That function of a tab.</td></tr>
+          <tr><td><code>game.started:</code> and the other event names</td><td>Your function for that event.</td></tr>
+          <tr><td><code>a timer:</code></td><td>A function you gave <code>setTimeout</code> or <code>setInterval</code>.</td></tr>
+          <tr><td><code>a fetch's answer:</code></td><td>Handling the answer to a <code>fetch</code>.</td></tr>
+          <tr><td><code>The "dice" tab:</code></td><td>Rows a tab returned that Scarlett couldn't use. See <a href="#runtime-problems">Problems while it runs</a>.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="errors-and-strikes">Errors and strikes</h3>
+      <p>Scarlett tells two kinds of trouble apart.</p>
+      <p>An <strong>error</strong> is something your script throws, or a value Scarlett can't use. It stops that one call, becomes the last error, and that's all. The plugin keeps running, and the next call starts fresh. An error doesn't cost the player anything, so it never counts against the plugin.</p>
+      <p>A <strong>strike</strong> is a call that broke one of the limits that protect the device: it took too long, used too much memory, ran too many statements or nested calls too deeply. Scarlett stops the call there and counts a strike. The last error then reads, for example:</p>
+      <pre><code>Took too long in rows() (strike 1 of 3).</code></pre>
+      <p>The other kinds read <code>Used too much memory</code>, <code>Ran too many statements</code> and <code>Nested calls too deeply</code>. The limits are listed in <a href="api.html#limits">Runtime and API</a>. The one makers meet most is time: 250 ms for a tab's functions (<code>rows</code>, <code>onAction</code>, <code>onChange</code>, <code>onShow</code>, <code>onHide</code>) and 10 seconds for everything else.</p>
+      <p>On the third strike Scarlett stops the plugin, takes its tabs away, turns it off and shows:</p>
+      <pre><code>Dice and Coin was turned off: it broke its limits three times. Turn it on again in Settings → Extensions</code></pre>
+      <p>To turn it back on, open the plugin in Settings &rarr; Extensions and choose <strong>Turn on</strong>. Scarlett doesn't ask for approval again, because you approved this version already. Strikes start again from zero each time the plugin starts.</p>
+
+      <h2 id="log">The log</h2>
+      <p><code>scarlett.log(...)</code> writes one line to Scarlett's own log. Text is written as it is, other values as JSON, with a space between them. Each line gets the time and the plugin's ID in front:</p>
+      <pre><code>[20:14:03.512] [Plugin example.dice-and-coin] Dice and Coin is running.</code></pre>
+      <p>Every build of Scarlett writes this log. There is nothing to turn on. To read it on the device, go to Settings &rarr; <strong>Updates and about</strong> &rarr; <strong>Recent log</strong>. It shows the last 100 lines of the whole log, latest first. <strong>Copy recent log</strong> puts them on the clipboard, to paste into a message or a file.</p>
+      <p>The log is a file called <code>LaunchTrace.log</code>, in a <code>Scarlett</code> folder inside Scarlett's app data. To open that folder from PowerShell on the device:</p>
+      <pre><code class="lang-sh">explorer "$env:LOCALAPPDATA\Packages\$((Get-AppxPackage -Name Scarlett).PackageFamilyName)\LocalCache\Local\Scarlett"</code></pre>
+      <p>When the file passes 1 MB it is renamed <code>LaunchTrace.old.log</code> and a new one starts.</p>
+      <p>A plugin may log 100 lines a minute, each up to 500 characters. A longer line is cut and ends in &hellip;. The 100th line of a minute ends in <code>(more lines this minute are left out)</code>, and the lines after it are dropped until the minute is over.</p>
+      <p>Scarlett also logs what it does with plugins, under <code>[Plugins]</code>: a plugin starting and stopping, being installed, approved and turned on, each strike, being turned off after three, and why one couldn't start. Errors thrown by your script are <strong>not</strong> written to the log. They show only as the <strong>Last error</strong>.</p>
+      <h3 id="without-the-log">Seeing values without the log</h3>
+      <p>While you work on a plugin, the quickest place to see a value is often the tab itself. Add a row for it, and take it out before you share the plugin. For example, in <a href="first-plugin.html#count-games">the finished Dice and Coin</a>, put this row at the end of the array <code>rows</code> returns:</p>
+      <pre><code class="lang-js">{ type: "text", text: "Stored keys: " + scarlett.storage.keys().join(", ") },</code></pre>
+      <p>A notification works too, with <code>scarlett.ui.toast("Rolled")</code>, but only one every 2 seconds shows.</p>
+
+      <h2 id="check-messages">Messages at import and from the checker</h2>
+      <p>The import page and the checker find the same problems with the same words. The checker puts the file and the place in it in front, such as <code>manifest.json: $.version: error:</code>. These are the ones you are most likely to meet. A message that ends in &hellip; here goes on with details from the parser.</p>
+      <h3 id="manifest-messages">The manifest</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Message</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr><td>This isn't valid JSON: &hellip;</td><td>Look for a missing comma or quote, a comment, or a comma after the last item. The manifest is strict JSON.</td></tr>
+          <tr><td>A plugin has a manifest.json at its root.</td><td>The package must have <code>manifest.json</code> at the top, not inside a folder.</td></tr>
+          <tr><td>Give the manifest's format: "schemaVersion": 1.</td><td>Add <code>"schemaVersion": 1</code>.</td></tr>
+          <tr><td>A plugin's manifest says "kind": "plugin".</td><td>Add <code>"kind": "plugin"</code>.</td></tr>
+          <tr><td>Give the version of the scarlett API the plugin is written for: "apiVersion": 1.</td><td>Add <code>"apiVersion": 1</code>.</td></tr>
+          <tr><td>This plugin is written for a newer Scarlett. Update Scarlett to use it.</td><td><code>schemaVersion</code> or <code>apiVersion</code> is higher than this Scarlett knows. Use <code>1</code> for both.</td></tr>
+          <tr><td>Give the plugin a lowercase reverse-DNS ID, such as "example.session-timer".</td><td>Use lowercase letters, digits and hyphens, in two or more parts with dots between them.</td></tr>
+          <tr><td>IDs starting "scarlett." belong to Scarlett. Use a name of your own, such as "example.session-timer".</td><td>Start the ID with your own name.</td></tr>
+          <tr><td>Give the plugin a name of 1 to 64 characters.</td><td>Add or shorten <code>name</code>.</td></tr>
+          <tr><td>Give the plugin a version of 1 to 32 characters, such as "1.0.0".</td><td>Add or shorten <code>version</code>.</td></tr>
+          <tr><td>"description" is text of at most 300 characters.</td><td>Shorten it. <code>author</code> has the same rule at 64 characters.</td></tr>
+          <tr><td>Scarlett has no permission by this name. It knows library.read, quickaccess.tab.</td><td>Check the spelling. Those two are the permissions in 0.2.6.</td></tr>
+          <tr><td>"&hellip;" isn't open to plugins in this Scarlett yet. Update Scarlett to use this plugin.</td><td>Remove the permission: this Scarlett doesn't offer it.</td></tr>
+          <tr><td>This permission is listed twice.</td><td>Keep one.</td></tr>
+          <tr><td>Scarlett doesn't know this field, so it is left alone.</td><td>A warning: a key that isn't in the manifest's list, often a typo.</td></tr>
+        </tbody>
+      </table></div>
+      <h3 id="site-messages">Sites</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Message</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr><td>List the site's name only, such as "api.example.com": no https://, no path.</td><td>Write <code>api.example.com</code>, not <code>https://api.example.com/v1</code>.</td></tr>
+          <tr><td>List the site's name only, without a port: plugins reach sites over https on its usual port.</td><td>Take out <code>:8080</code> and the like.</td></tr>
+          <tr><td>Write the site's name in lowercase.</td><td>Lowercase it.</td></tr>
+          <tr><td>A site needs a domain, such as "example.com". Plugins can't reach "localhost" or a name on the local network.</td><td>Plugins only reach sites on the internet.</td></tr>
+          <tr><td>Plugins reach sites by name, not by IP address.</td><td>Use the site's name.</td></tr>
+          <tr><td>A * may only start the name, as in "*.example.com", for every site under it.</td><td>Move or remove the <code>*</code>.</td></tr>
+          <tr><td>A plugin may list at most 16 sites.</td><td>List fewer, or use one <code>*.</code> entry for a domain's sites.</td></tr>
+        </tbody>
+      </table></div>
+      <p>The full rules for sites are in <a href="package.html#network">Package and permissions</a>.</p>
+      <h3 id="file-messages">The script and other files</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Message</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr><td>There is no main.js in the plugin.</td><td>The script <code>main</code> names isn't in the package. Check the file's name and its path in <code>main</code>.</td></tr>
+          <tr><td>"main" names the plugin's script: a .js file in the package, such as "main.js".</td><td><code>main</code> must end in <code>.js</code> and be a path inside the package.</td></tr>
+          <tr><td>The script doesn't parse as JavaScript: &hellip;</td><td>A syntax error. Remember the script runs in strict mode.</td></tr>
+          <tr><td>The script couldn't be read as UTF-8 text of at most 512 KiB.</td><td>Save it as UTF-8, and keep it under 512 KiB.</td></tr>
+          <tr><td>Only main.js runs: a plugin has one script. Put this file's code in it, or leave it out.</td><td>A warning: a plugin can't load a second script. Move the code into your <code>main</code>.</td></tr>
+          <tr><td>"icon" names a .png in the package, such as "icon.png".</td><td>The manifest's <code>icon</code> must be a <code>.png</code> file's path.</td></tr>
+          <tr><td>There is no icon.png in the plugin.</td><td>Add the picture, or remove <code>icon</code>.</td></tr>
+          <tr><td>A plugin can't hold this kind of file. It may hold .js, .json, .png, .txt, .md files.</td><td>Remove the file from the package. <code>pack-plugin</code> leaves such files out for you.</td></tr>
+          <tr><td>The plugin file isn't a ZIP archive, or it is damaged.</td><td>Pack it again, with <code>pack-plugin</code>.</td></tr>
+          <tr><td>The plugin file is larger than 4 MiB, the most a plugin may be.</td><td>Make it smaller. The other size limits are in <a href="package.html">Package and permissions</a>.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="runtime-problems">Problems while it runs</h2>
+      <p>These only show on the device, once the plugin runs. In each case the plugin keeps running unless the table says otherwise.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Problem</th><th>What you see</th><th>What Scarlett does</th></tr></thead>
+        <tbody>
+          <tr><td>The script throws as it starts, for example <code>addTab</code> without <code>quickaccess.tab</code>, or a game event without <code>library.read</code></td><td>A last error starting <code>main.js:</code>, such as <code>main.js: Adding a tab needs the "quickaccess.tab" permission in the manifest.</code></td><td>The rest of the script doesn't run. Whatever ran before it stays: a tab added earlier still shows.</td></tr>
+          <tr><td><code>rows</code> throws</td><td>A last error starting <code>rows():</code></td><td>The tab keeps the rows it had, or shows <strong>Loading&hellip;</strong> if it never had any.</td></tr>
+          <tr><td>A row doesn't fit the rules</td><td><code>The "dice" tab: Row 3 was left out: a choice row needs "options": 2 to 8 texts.</code></td><td>That row is dropped and the others are drawn. Rows are counted from 0. Only the first such problem is noted each time.</td></tr>
+          <tr><td>Two rows share an <code>id</code></td><td><code>The "dice" tab: Row 5 was left out: the id "roll" is used by an earlier row.</code></td><td>The later row is dropped.</td></tr>
+          <tr><td><code>rows</code> returns something that isn't an array</td><td><code>The "dice" tab: rows() didn't return an array of rows.</code></td><td>The tab shows <strong>Nothing here yet</strong>.</td></tr>
+          <tr><td>More than 64 rows</td><td><code>A tab shows at most 64 rows; the rest are left out.</code></td><td>The first 64 are drawn.</td></tr>
+          <tr><td>A function runs too long</td><td><code>Took too long in rows() (strike 1 of 3).</code></td><td>The call is stopped. A strike. See <a href="#errors-and-strikes">Errors and strikes</a>.</td></tr>
+          <tr><td>A 17th timer</td><td><code>setTimeout</code> or <code>setInterval</code> throws <code>A plugin has at most 16 timers at once. Clear one first.</code></td><td>No timer is made. A delay under 250 ms is raised to 250 ms, and one over a day is cut to a day.</td></tr>
+          <tr><td><code>fetch</code> is refused or fails</td><td>The promise rejects with the reason, such as <code>api.example.org isn't one of the sites this plugin lists in its manifest.</code>, <code>Plugins reach sites over https only.</code>, <code>The response is larger than 1 MiB, the most a plugin may fetch.</code>, <code>The site didn't answer within 15 seconds.</code> or <code>A plugin fetches at most 4 things at once.</code></td><td>Nothing else. Catch the rejection and show or log it yourself.</td></tr>
+          <tr><td>Storage is full</td><td><code>storage.set</code> throws <code>The plugin's stored data would pass 256 KiB. Remove something first.</code></td><td>Nothing is stored. A key of the wrong length throws <code>A key is text of 1 to 128 characters.</code></td></tr>
+          <tr><td>A notification too soon after the last</td><td>Nothing</td><td>A toast within 2 seconds of the plugin's last one, or an empty one, is dropped. A toast longer than 200 characters is cut. Each shows with the plugin's name in front.</td></tr>
+          <tr><td>The plugin's files changed on disk after import</td><td>Status <strong>On, but not running: see its last error</strong>, and the last error <code>Its files changed since it was installed. Import it again.</code></td><td>The plugin doesn't start. Import it again.</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note"><strong>Catch errors in promises</strong><p>Scarlett notes the errors your code throws while Scarlett is calling it. Code that runs later, after a <code>fetch</code> or inside an <code>async</code> function, should catch its own errors and show them in a row or log them, so you know about them.</p></div>
+      <p>The full list of limits is in <a href="api.html#limits">Runtime and API</a>.</p>
+
+      <h2 id="safe-mode">Safe mode</h2>
+      <p>In safe mode Scarlett starts with no plugins running and with its default theme. It doesn't change which plugins are on: they run again after a normal start. Use it to find out whether a problem comes from a plugin.</p>
+      <p>To start it, go to Settings &rarr; <strong>Extensions</strong> and choose <strong>Restart in safe mode</strong>, which is under the themes (&ldquo;Start with Scarlett Default, to reset or remove a theme&rdquo;). Scarlett asks <strong>Restart Scarlett in safe mode?</strong>; choose <strong>Restart now</strong>. It comes back on the page <strong>Scarlett started in safe mode</strong>, with <strong>Continue in safe mode</strong> and <strong>Restart normally</strong>.</p>
+      <p>In safe mode each plugin that is on shows <strong>Plugins don't run in safe mode</strong>. You can still turn plugins off or remove them there.</p>
+
+      <h2 id="before-you-share">Before you share</h2>
+      <ul>
+        <li>The checker finds no errors, and you have looked at every warning.</li>
+        <li>You imported the packed file itself on a device, and the approval page lists exactly the permissions and sites you expect.</li>
+        <li>You pressed every button and changed every choice, slider and switch, and <strong>Last error</strong> still says None.</li>
+        <li>The tab looks right the very first time, with nothing stored yet.</li>
+        <li>If you have shared a version before: you updated from it, and the new version reads the data the old one saved.</li>
+        <li>You tried every event you listen for: start a game from Scarlett, suspend it, resume it and close it; let the device sleep and wake it.</li>
+        <li>If the plugin uses <code>fetch</code>: it still behaves with the network off, and tells the player when a site can't be reached.</li>
+        <li><strong>Time used</strong> stays small after you have played for a while with the plugin on.</li>
+        <li>It doesn't fill the log, and you have taken out rows you added for debugging.</li>
+        <li>The <code>description</code> says what the plugin does, and why it reaches each site it lists.</li>
+        <li>The <code>version</code> is higher than the last one you shared.</li>
+      </ul>
+
+      <h2 id="share">Pack and share</h2>
+      <p>Pack the plugin with <code>pack-plugin</code>, as in <a href="first-plugin.html#pack-it">Your first plugin</a>:</p>
+      <pre><code class="lang-sh">dotnet run --project tools/theme-check -- pack-plugin C:\plugins\example.dice-and-coin</code></pre>
+      <p>It writes <code>&lt;id&gt;-&lt;version&gt;.scarlett-plugin</code>, such as <code>example.dice-and-coin-1.0.0.scarlett-plugin</code>, and only if the file passes the checks an import makes. Share that file.</p>
+      <p>Scarlett has no plugin catalog. Share the file where players can find it, for example in the <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a>. Players import it from Settings &rarr; Extensions &rarr; <strong>Import a plugin</strong>, or by opening the file on the device. It comes in turned off, and runs only after they approve it.</p>
+      <p>Players see your <code>name</code>, <code>version</code> and <code>author</code>, and on the plugin's page your <code>description</code>. The <strong>Publisher</strong> row always reads <strong>Publisher not verified</strong>: Scarlett has no way to verify who made a plugin. So be plain and honest. Say in the description what the plugin does, what it stores, and which sites it reaches and why. Players see your permissions and sites on the approval page, and a description that doesn't match them is a reason not to approve.</p>
+
+      <h3 id="release-update">Release an update</h3>
+      <ul>
+        <li>Raise <code>version</code>, pack, and share the new file.</li>
+        <li>A player imports it over the old one. The page says <strong>Another version of an installed plugin</strong> and offers <strong>Replace version &hellip; with &hellip;</strong>. If the update asks for a permission or a site the old version didn't, it says <strong>Asks for more than the installed version</strong> and names them.</li>
+        <li>Every update needs the player's approval before it runs, even one that asks for nothing new. Until then the plugin shows <strong>Waiting for your approval</strong>. Say in your release notes that players need to turn it on again.</li>
+        <li>Stored data is kept. Write the new version so it reads what older versions saved.</li>
+      </ul>
+      <p>The details, for every kind of import, are in <a href="first-plugin.html#import-again">What happens when you import again</a>.</p>
+
+      <h3 id="go-back">Go back a version</h3>
+      <p>Scarlett keeps one version before the current one. The plugin's page then offers <strong>Go back to version &hellip;</strong>, which asks <strong>Go back to version &hellip; of &hellip;? It runs with the approval you gave that version</strong>. The stored data stays as it is, so an older version may find data saved by a newer one. That is another reason to check stored values before using them.</p>
+
+      <h3 id="remove">Remove</h3>
+      <p><strong>Remove</strong>, at the end of the plugin's page, asks <strong>Remove Dice and Coin? Its stored data goes with it. This can't be undone</strong>. It deletes the plugin, its versions and its stored data. If the player had arranged its tabs in Settings &rarr; In game &rarr; Arrange tabs, their places are remembered there.</p>
+
+    </article>
+    <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>

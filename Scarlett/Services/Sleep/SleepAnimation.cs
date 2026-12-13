@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Scarlett.Services.Sleep
 {
     /// <summary>
-    /// What the sleep screen plays for "Going to sleep" and "Entering download mode" (Settings → Home → Sleep).
+    /// What the sleep screen plays for "Going to sleep" and "Entering download mode" (Settings → Sleep → Sleep animation).
     /// Each is a pair: the download mode one is the sleep one's sibling.
     /// </summary>
     internal enum SleepAnimation

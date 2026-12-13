@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Threading.Tasks;
@@ -141,6 +142,8 @@ namespace Scarlett.Surfaces
         /// <summary>A game in Quick Resume, woken behind the resume screen (from Home or its page).</summary>
         public async Task ResumeSuspendedAsync(Game g)
         {
+            // A theme preview wakes nothing: the frozen game stays exactly as it is (docs/theme-packages.md, section 4).
+            if (ThemePreview.Holds(PreviewGate.Resume)) return;
             // Ended while suspended (not by Scarlett), and not dropped yet: it starts as usual instead of waking nothing.
             HomeFeed.ConfirmOpen();
             if (!QuickResume.IsSuspended(g.Key))

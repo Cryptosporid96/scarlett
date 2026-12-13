@@ -80,12 +80,19 @@ namespace Scarlett
 
         public MainWindow()
         {
+            // Before any service below starts: a safe start names what it holds back on this device (Services.SafeStart).
+            SafeStart.LogHeld();
             InitializeComponent();
+            // Before the shell and its services: settings saved by a worker are announced on this thread (their listeners
+            // include pages and menus).
+            SettingsStore.UseDispatcher(DispatcherQueue);
             // The launcher, made here rather than in the XAML so a live rebuild can put a new one in its place.
             ShellPageControl = CreateShell();
             _session.CanRebuild = CanRebuildShell;
             _session.Rebuild = RebuildShell;
             _session.RebuildRepeatedly = RebuildRepeatedlyAsync;
+            // The theme preview and the Keep theme prompt (MainWindow.Preview.cs).
+            InitThemePreview();
             // A rebuild that failed and restarted Scarlett left where the player was: put back once the shell is up.
             _session.RestoreAtStart = TakeSavedShellState();
             PointerHider.Init(DispatcherQueue);
@@ -167,7 +174,13 @@ namespace Scarlett
             DesktopMode.Init(DispatcherQueue, this);
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
-            AppWindow.Closing += (_, _) => ShutDown();
+            AppWindow.Closing += (_, args) =>
+            {
+                // A close that arrives while the clean-up runs (its blocking waits let messages in): the window stays
+                // until the clean-up ends the process, so nothing it still uses goes from under it.
+                if (_shuttingDown) { args.Cancel = true; return; }
+                CloseWithWindows("Windows is closing the window");
+            };
 
             AllyButtons.Pressed += OnAllyButtonPressed;
             AllyButtons.Held += OnAllyButtonHeld;
@@ -202,6 +215,35 @@ namespace Scarlett
                 systemButton.Changed += () => DispatcherQueue.TryEnqueue(UpdateXboxButton);
                 systemButton.Start();
             }
+            // A safe start ends once the game it began behind has closed and no game is in front: what it held starts then.
+            if (SafeStart.Active)
+            {
+                SafeStart.Lifted += StartWhatSafeStartHeld;
+                SafeStart.WatchForClose(DispatcherQueue);
+            }
+        }
+
+        /// <summary>
+        /// A safe start was lifted (Services.SafeStart; UI thread, once): what it held back starts, in the order the start
+        /// runs it: game presets (PowerService.Start, from the first ShellPage), the controller's chip, the lighting, the
+        /// back buttons and the external controller switch. The overlay and frame counter, the AMD driver features and the
+        /// live achievement checks need nothing: they read SafeStart.Active each time (the next tick, the next read, the
+        /// next game).
+        /// </summary>
+        private void StartWhatSafeStartHeld()
+        {
+            if (_shuttingDown) return;
+            static void Run(string what, Action start)
+            {
+                try { start(); }
+                catch (Exception ex) { DebugLogger.Log($"[SafeStart] {what} didn't start: {ex.Message}"); }
+            }
+            Run("game presets", GamePresets.StartHeld);
+            Run("the controller's mapping", GameControllerMapping.WriteAfterSafeStart);
+            // Writes the rings and the Xbox button light ("start") once it has looked for the control apps.
+            Run("the lighting", AllyLighting.Start);
+            Run("the back buttons", () => BackButtonRemapApplier.Start(DispatcherQueue, DeviceButtonContext));
+            Run("the external controller switch", ExternalControllerSwitch.StartHeld);
         }
 
         /// <summary>Safe mode's page over the launcher (a second launch asked for safe mode while Scarlett is in it).</summary>
@@ -254,9 +296,55 @@ namespace Scarlett
             return timer;
         }
 
+        /// <summary>
+        /// While Scarlett reads itself as behind another window, a look once a second at whether its window has the
+        /// foreground after all. Windows can hand the window the foreground with no event Scarlett hears: a Scarlett
+        /// restarted behind a running game was never activated, and when that game closed the foreground event came
+        /// while nothing was in front, then the window got the foreground silently, so Home stayed half built (no art,
+        /// no tiles, no clock) until something else brought Scarlett forward. It only reads who is in front: it never
+        /// takes the foreground. Stopped while Scarlett is in front.
+        /// </summary>
+        private DispatcherQueueTimer? _behindRecheck;
+
+        /// <summary>What <see cref="UpdateLauncherForeground"/> last told the shell.</summary>
+        private bool _launcherInFront;
+
+        private void WatchWhileBehind(bool inFront)
+        {
+            if (inFront || _shuttingDown) { _behindRecheck?.Stop(); return; }
+            if (_behindRecheck == null)
+            {
+                _behindRecheck = DispatcherQueue.CreateTimer();
+                _behindRecheck.Interval = TimeSpan.FromSeconds(1);
+                _behindRecheck.IsRepeating = true;
+                _behindRecheck.Tick += (timer, _) =>
+                {
+                    if (_shuttingDown) { timer.Stop(); return; }
+                    // Only a change is passed on: telling the shell "behind" again would lay its presentation out for nothing.
+                    if (_launcherInFront || !GameSession.IsForeground(_hwnd)) return;
+                    DebugLogger.Log("[Shell] in front: found by the re-check (no foreground event came)");
+                    UpdateLauncherForeground();
+                };
+            }
+            if (!_behindRecheck.IsRunning) _behindRecheck.Start();
+        }
+
+        /// <summary>
+        /// The window was activated (WM_ACTIVATE, WM_ACTIVATEAPP): look at who is in front, in case WinUI's Activated
+        /// and the foreground event both stay quiet. Only while Scarlett reads itself as behind; queued, so the look
+        /// comes after the activation has finished.
+        /// </summary>
+        private void OnWindowActivated()
+        {
+            if (_launcherInFront || _shuttingDown) return;
+            DispatcherQueue.TryEnqueue(() => { if (!_shuttingDown && !_launcherInFront) UpdateLauncherForeground(); });
+        }
+
         private void UpdateLauncherForeground()
         {
             bool inFront = GameSession.IsForeground(_hwnd);
+            _launcherInFront = inFront;
+            WatchWhileBehind(inFront);
             ShellPageControl.SetLauncherForeground(inFront);
             // An app run beside Scarlett may have taken the controller (G-Helper's mouse mode): take it back.
             PowerService.LauncherInFront(inFront);
@@ -541,6 +629,13 @@ namespace Scarlett
         /// </summary>
         private IntPtr WatchForFrame(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
         {
+            // Windows is signing out, restarting, shutting down or installing an update over Scarlett, and ends it without
+            // a close, or with one a moment later: still a clean exit, and the last thing this thread does.
+            if (message == 0x0016 /* WM_ENDSESSION */ && wParam != IntPtr.Zero)
+            {
+                SafeStart.EndRun("Windows is ending the session");
+                CloseWithWindows("Windows is ending the session", EndSessionLimit);
+            }
             if (message == 0x007D /* WM_STYLECHANGED */)
             {
                 try
@@ -554,6 +649,9 @@ namespace Scarlett
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Display] style change check failed: {ex.Message}"); }
             }
+            else if ((message == 0x0006 /* WM_ACTIVATE */ && (wParam.ToInt64() & 0xFFFF) != 0 /* not WA_INACTIVE */)
+                || (message == 0x001C /* WM_ACTIVATEAPP */ && wParam != IntPtr.Zero))
+                OnWindowActivated();
             return DefSubclassProc(hwnd, message, wParam, lParam);
         }
 
@@ -726,11 +824,17 @@ namespace Scarlett
             ShowShell(tab);
         }
 
-        /// <summary>Stop everything that polls or owns windows; called before the process exits.</summary>
+        /// <summary>
+        /// Stop everything that polls or owns windows; called before the process exits. Every caller ends the process
+        /// when this returns (Quit, App.ExitApp, App.RestartApp, CloseWithWindows): nothing may go back to the message
+        /// loop after it, as what is stopped here is no longer there for a callback to use.
+        /// </summary>
         public void ShutDown()
         {
             if (_shuttingDown) return;
             _shuttingDown = true;
+            // First: the run is ending on purpose, however long the rest takes (Services.SafeStart).
+            SafeStart.EndRun("Scarlett is closing");
             SettingsStore.Changed -= OnSettingsChanged;
             AllyButtons.Pressed -= OnAllyButtonPressed;
             AllyButtons.Held -= OnAllyButtonHeld;
@@ -772,11 +876,59 @@ namespace Scarlett
             _desktopControls.Dispose();
             PointerHider.Stop();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
+            _behindRecheck?.Stop();
+            _recordWaitTimer?.Stop();
             ForegroundMonitor.Stop();
+            // No game preset switch starts from here on; one being written gets a moment to finish (the next start puts
+            // back what applies then, as before).
+            GamePresets.ShutDown();
             Services.Sleep.SleepCoordinator.ShutDown();
+            // The way out of download mode asks for the normal power limit again; its write is on the power backend's
+            // own thread. An Ally whose mode changes with it pauses 1.5 s before the write, hence more than a second.
+            Services.Power.PowerService.WaitForWrite(PowerWriteWait);
             Services.Sleep.Hibernation.ShutDown();
-            Services.Sleep.PowerButtonService.Stop("Scarlett is closing");
+            Services.Sleep.PowerButtonService.Close("Scarlett is closing");
             FpsService.Shutdown();
+        }
+
+        /// <summary>
+        /// How long the clean-up gets once Windows is ending the session. Windows ends an app that is still answering
+        /// WM_ENDSESSION after about 5 s, wherever it is by then. The clean-up takes about a second on a handheld, but its
+        /// waits for hardware work caught under way (the controller being switched on, a game preset being written, the
+        /// way out of download mode, the power button daemon's goodbye) add up to more than that at their longest. Past
+        /// this, Scarlett ends itself as a clean exit: each of those is finished or written again at the next start.
+        /// </summary>
+        private static readonly TimeSpan EndSessionLimit = TimeSpan.FromSeconds(3);
+
+        /// <summary>How long the clean-up waits for a power limit still being written (PowerService.WaitForWrite).</summary>
+        private static readonly TimeSpan PowerWriteWait = TimeSpan.FromSeconds(2);
+
+        // Kept so the timer isn't collected while the clean-up runs.
+        private System.Threading.Timer? _closeDeadline;
+
+        /// <summary>
+        /// Windows closes Scarlett (the window's close, or the session ending: sign-out, restart, shutdown, an install
+        /// over the running app): clean up, then end the process here, on this thread, before it dispatches anything
+        /// else. ShutDown() alone left the message loop running with the services stopped and the window going: timers
+        /// and callbacks already queued then ran against that, and the first to throw inside the dispatcher's own
+        /// callback ended Scarlett as a crash (CoreMessagingXP.dll, 0xc000027b), which Application.UnhandledException
+        /// never sees. A clean-up already under way (Quit, ExitApp, RestartApp, or this) ends the process itself when
+        /// it is done, so a second message arriving meanwhile changes nothing.
+        /// </summary>
+        /// <param name="limit">The longest the clean-up may take before the process ends anyway; none for a plain close.</param>
+        private void CloseWithWindows(string why, TimeSpan? limit = null)
+        {
+            if (_shuttingDown) return;
+            DebugLogger.Log($"[App] closing: {why}");
+            if (limit is { } most)
+                _closeDeadline = new System.Threading.Timer(_ =>
+                {
+                    DebugLogger.Log($"[App] the clean-up is still running {most.TotalSeconds:0} s into closing; ending Scarlett now, the next start finishes what is left");
+                    Environment.Exit(0);
+                }, null, most, System.Threading.Timeout.InfiniteTimeSpan);
+            try { ShutDown(); }
+            catch (Exception ex) { DebugLogger.Log($"[App] clean-up while closing failed: {ex.Message}"); }
+            App.ExitApp();
         }
 
         /// <summary>
@@ -1194,6 +1346,14 @@ namespace Scarlett
         private void RunHoldAction(string action)
         {
             action = DeviceButtons.EffectiveAction(action, ControllerMap.QuickAccessReplacesGameBar);
+            // A theme preview holds back what changes how the controller works (desktop controls) and, with Scarlett in front,
+            // what leaves it (Task View, Game Bar, Task Manager). With a game in front they go on: the player has left
+            // Scarlett already, and the preview ends when it is back in front. A screenshot, a recording, the touch
+            // keyboard, sleep and Quick access always go on.
+            if ((action == HoldShortcuts.DesktopControls
+                    || (ScarlettInFront && action is HoldShortcuts.TaskView or HoldShortcuts.GameBar or HoldShortcuts.TaskManager))
+                && Surfaces.Themes.ThemePreview.Holds(Surfaces.Themes.PreviewGate.LeaveScarlett))
+                return;
             if (action == HoldShortcuts.QuickMenu)
             {
                 RunQuickMenuAction("action");
@@ -1210,7 +1370,18 @@ namespace Scarlett
             // Over the in-game menu: the menu closes and the game stays paused, as for the Command Center widget. Over
             // Home the menu just closes (ResumeFromMenu has no game to resume there), and the quick menu hands the game
             // its focus back.
-            if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
+            bool menuClosed = ShellPageControl.GameMenuOpen;
+            // Record what happened: Game Bar records the window in front, so the window to record is noted now, before
+            // the menu closes (the one the menu is over; with no menu, the one in front unless it is Scarlett's own).
+            IntPtr recordWindow = action != HoldShortcuts.Record ? IntPtr.Zero
+                : menuClosed ? ShellPageControl.GameMenuWindow
+                : GameSession.ActualForegroundProcessId == Environment.ProcessId ? IntPtr.Zero : GameSession.ActualForegroundWindow;
+            if (menuClosed) ShellPageControl.ResumeFromMenu(unpause: false);
+            if (action == HoldShortcuts.Record)
+            {
+                RecordOnceGameInFront(recordWindow);
+                return;
+            }
             // The touch keyboard from a shortcut pressed with a back paddle held (a secondary function, or the paddle's
             // own Desktop map function) opens once the paddle is let go: Windows closes it when a hardware key comes up,
             // and the paddle's stand-in key is one.
@@ -1220,6 +1391,71 @@ namespace Scarlett
                 return;
             }
             CommandCenterBridge.RunAction(action);
+        }
+
+        // A Record press waiting for the game's window to be in front (RecordOnceGameInFront): the window noted at the
+        // press and since when; and the timer that looks. Null: nothing waits.
+        private (IntPtr Window, long Since)? _recordWait;
+        private DispatcherQueueTimer? _recordWaitTimer;
+
+        /// <summary>
+        /// Ask Windows to record what happened once <paramref name="window"/>, the game's or app's window noted at the
+        /// press, is in front (RecordWhenInFront.Next): at once when it already is; after a menu closed, when the focus
+        /// is back with it, at most RecordWhenInFront.WaitMs; never to another window, and not at all when none was
+        /// noted (Home in front) or a menu opens again meanwhile. One press waits at a time: another meanwhile is
+        /// dropped, so two never land together.
+        /// </summary>
+        private void RecordOnceGameInFront(IntPtr window)
+        {
+            if (_recordWait != null)
+            {
+                DebugLogger.Log("[Record] not sent: an earlier Record press is still waiting for the game");
+                return;
+            }
+            if (RecordStepNow(window, waitedMs: 0) != RecordStep.Wait) return;
+            _recordWait = (window, Environment.TickCount64);
+            if (_recordWaitTimer == null)
+            {
+                var timer = DispatcherQueue.CreateTimer();
+                timer.Interval = TimeSpan.FromMilliseconds(RecordWhenInFront.PollMs);
+                timer.IsRepeating = true;
+                timer.Tick += (_, _) => RecordWaitTick();
+                _recordWaitTimer = timer;
+            }
+            _recordWaitTimer.Start();
+        }
+
+        private void RecordWaitTick()
+        {
+            if (_shuttingDown || _recordWait is not { } wait)
+            {
+                _recordWait = null;
+                _recordWaitTimer?.Stop();
+                return;
+            }
+            if (RecordStepNow(wait.Window, Environment.TickCount64 - wait.Since) == RecordStep.Wait) return;
+            _recordWait = null;
+            _recordWaitTimer?.Stop();
+        }
+
+        /// <summary>
+        /// Do what RecordWhenInFront.Next says for the window noted at the press, but wait: send, or log why nothing was
+        /// sent. In front means that very window has the focus (GameSession.IsForeground), as for the Quick access Record
+        /// tile; while Quick access still holds the focus for a button that is down, it isn't.
+        /// </summary>
+        private RecordStep RecordStepNow(IntPtr window, long waitedMs)
+        {
+            var step = RecordWhenInFront.Next(window != IntPtr.Zero, GameSession.IsForeground(window), ShellPageControl.GameMenuOpen, waitedMs);
+            if (step == RecordStep.Wait) return step;
+            if (step != RecordStep.Send)
+            {
+                DebugLogger.Log(RecordWhenInFront.Reason(step, waitedMs) ?? $"[Record] not sent: {step}");
+                return step;
+            }
+            if (waitedMs > 0) DebugLogger.Log($"[Record] sent: the game was back in front after {waitedMs} ms");
+            try { CommandCenterBridge.RunAction(HoldShortcuts.Record); }
+            catch (Exception ex) { DebugLogger.Log($"[Record] failed: {ex.Message}"); }
+            return step;
         }
 
         /// <summary>
@@ -1233,7 +1469,9 @@ namespace Scarlett
             if (!lookedAgain) _quickMenuPress++;
             bool quickOpen = ShellPageControl.QuickMenuOpen;
             bool fullOpen = ShellPageControl.GameMenuOverGame && !quickOpen;
-            bool scarlettInFront = GameSession.IsForeground(_hwnd);
+            // Under a game's loading screen Scarlett's window is in front but Home isn't what shows: Quick access opens
+            // over the loading screen (OpenQuickMenu) rather than the menu over Home behind it.
+            bool scarlettInFront = GameSession.IsForeground(_hwnd) && !ShellPageControl.GameStarting;
             var step = QuickMenu.ForAction(quickOpen, fullOpen, scarlettInFront);
             DebugLogger.Log($"[QuickMenu] {why}: {step} (quick open={quickOpen}, full menu open={fullOpen}, Scarlett in front={scarlettInFront})");
             switch (step)
@@ -1385,6 +1623,15 @@ namespace Scarlett
             var player = GameSession.PlayerForeground;
             int pid = GameSession.ForegroundProcessId;
             if (MenusUnavailable(player, why)) return;
+            // A game is starting and Scarlett's own window has the focus under its loading screen: Quick access opens over
+            // the loading screen, with Home's tabs (the game's window isn't up yet). The launch goes on underneath; when
+            // the game's window takes over, the card closes as it does when anything else takes the focus.
+            if (ShellPageControl.GameStarting && player != IntPtr.Zero && pid == Environment.ProcessId)
+            {
+                DebugLogger.Log($"[QuickMenu] {why}: a game is starting; opening over the loading screen");
+                if (!ShellPageControl.OpenQuickMenu(_hwnd, null)) OnQuickMenuFailed(null, _hwnd);
+                return;
+            }
             // Scarlett's own windows in front count as nothing, and in desktop mode the desktop stands in for nothing
             // (DesktopModeRules.QuickMenuTarget). Then what shows: under Game Bar, Start or the taskbar.
             var front = DesktopMode.QuickMenuTarget(player, pid);
@@ -1438,7 +1685,8 @@ namespace Scarlett
             var game = PowerService.GameForForegroundProcess(targetPid);
             bool inGameMenu = InGameMenuNow;
             bool exclusive = game != null && GameSession.ExclusiveFullScreen();
-            if (QuickMenu.Presentation(exclusive, game != null, inGameMenu) == QuickMenuStep.FullMenu)
+            // Not while the game is still starting (its loading screen is still Scarlett's to hand over): Quick access then.
+            if (!ShellPageControl.GameStarting && QuickMenu.Presentation(exclusive, game != null, inGameMenu) == QuickMenuStep.FullMenu)
             {
                 DebugLogger.Log($"[QuickMenu] {why}: {game!.Name} is in exclusive full screen, opening the full menu instead");
                 OpenGameMenu(game, target, preferKeyboard: false);
@@ -1494,7 +1742,7 @@ namespace Scarlett
         private void OnQuickMenuFailed(Game? game, IntPtr window)
         {
             if (_shuttingDown) return;
-            if (game != null && InGameMenuNow && LaunchMonitor.IsAlive(window))
+            if (game != null && InGameMenuNow && !ShellPageControl.GameStarting && LaunchMonitor.IsAlive(window))
             {
                 DebugLogger.Log($"[QuickMenu] fallback: the full menu over {game.Name}");
                 LaunchMonitor.BringToFront(window);
@@ -1599,6 +1847,10 @@ namespace Scarlett
 
         private void OpenWidget()
         {
+            // A theme preview with Scarlett in front holds Game Bar back, as the Game Bar shortcut is. Over a game it opens:
+            // the widget's commands ask the gate themselves (CommandCenterBridge.Execute), and its menu button brings
+            // Scarlett back, where the preview ends.
+            if (ScarlettInFront && Surfaces.Themes.ThemePreview.Holds(Surfaces.Themes.PreviewGate.LeaveScarlett)) return;
             // Without Scarlett's widget the Game Bar link can only open Game Bar on whatever is in its device slot
             // (Armoury Crate's widget, reported on a ROG Ally with 0.2.0): Scarlett's own menu, on its System tab, instead.
             if (ArmouryCrateServices.WidgetInstalled == false)
@@ -1770,7 +2022,9 @@ namespace Scarlett
 
         private async void OpenGameMenu(Game game, IntPtr hwnd, bool preferKeyboard)
         {
-            if (_menuOpening) return;
+            // A theme preview opens no menu over a game: nothing is paused, copied or moved (docs/theme-packages.md, section 4).
+            // Scarlett comes to the front instead, where the preview ends, so the button is never a dead end.
+            if (_menuOpening || BackToScarlettFromPreview()) return;
             _menuOpening = true;
             bool paused = false;
             bool allowFreeze = false;

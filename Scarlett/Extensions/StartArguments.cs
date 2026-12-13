@@ -70,7 +70,7 @@ namespace Scarlett.Extensions
 
         /// <summary>
         /// A path Windows handed over that names a theme or a plugin package: its extension is <see cref="ThemeFileType"/>
-        /// or <see cref="PluginFileType"/>. Settings → Extensions tells them apart by the same extensions.
+        /// or <see cref="PluginFileType"/>. Settings tells them apart by the same extensions.
         /// </summary>
         public static bool IsPackageFile(string? path) =>
             !string.IsNullOrWhiteSpace(path)

@@ -69,10 +69,11 @@ namespace Scarlett.Tests
             Assert.Equal(MenuRequestStep.OpenHomeMenu, ScarlettMenu.Decide(false, false, inGameMenu, gameInFront: false, scarlettInFront: true, fromButton));
 
         [Fact]
-        public void WhileAGameStartsTheButtonWaitsAsBefore()
+        public void WhileAGameStartsTheButtonOpensQuickAccessOverTheLoadingScreen()
         {
-            // The launch screen is Scarlett's own, but a press then is for the game that is starting, not Home.
-            Assert.Equal(MenuRequestStep.Ignore, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: true, gameInFront: false, scarlettInFront: true, quickMenuOutside: true));
+            // The launch screen is Scarlett's own, but a press then is for the game that is starting, not Home: the
+            // device's button opens Quick access over it, whatever the in-game menu setting; other presses wait as before.
+            Assert.Equal(MenuRequestStep.OpenQuickMenu, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: true, gameInFront: false, scarlettInFront: true, quickMenuOutside: true));
             Assert.Equal(MenuRequestStep.Ignore, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: true, gameInFront: false, scarlettInFront: true, quickMenuOutside: false));
             Assert.Equal(MenuRequestStep.OpenQuickMenu, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: false, gameInFront: false, scarlettInFront: true, quickMenuOutside: true));
             Assert.Equal(MenuRequestStep.ReturnHome, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: true, gameInFront: false, scarlettInFront: false, quickMenuOutside: false));
@@ -206,5 +207,20 @@ namespace Scarlett.Tests
         [InlineData(false, false)]
         public void ExclusiveFullScreenAlwaysGetsTheMenuInScarlettsWindow(bool freeze, bool preferKeyboard) =>
             Assert.Equal(MenuPresentation.InScarlett, ScarlettMenu.Presentation(freeze, exclusiveFullScreen: true, preferKeyboard));
+
+        [Theory]
+        [InlineData(-1, 0, 3, 0)]   // three tabs: all show
+        [InlineData(-1, 3, 4, 0)]   // four: all show
+        [InlineData(-1, 0, 10, 0)]  // opening on the first tab
+        [InlineData(0, 3, 10, 0)]   // still in the window: it stays
+        [InlineData(0, 4, 10, 1)]   // one past its right edge: moves one
+        [InlineData(1, 1, 10, 1)]
+        [InlineData(3, 2, 10, 2)]   // one past its left edge: moves one
+        [InlineData(0, 9, 10, 6)]   // LB round the start to the last tab: the last four
+        [InlineData(6, 0, 10, 0)]   // RB round the end to the first: the first four
+        [InlineData(-1, 9, 10, 6)]  // placed for the first time on the last tab
+        [InlineData(5, 7, 8, 4)]    // a window left past the end after tabs went away comes back in
+        public void TheTabWindowMovesByTheLeastThatShowsTheTab(int first, int index, int count, int expected) =>
+            Assert.Equal(expected, ScarlettMenu.WindowStart(first, index, count, 4));
     }
 }

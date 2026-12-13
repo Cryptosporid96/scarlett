@@ -2,6 +2,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -320,6 +321,7 @@ namespace Scarlett.Surfaces
                 Detail = L10n.Format("AddToEmulatedDescription", emulator.Def.Name),
                 Invoke = () =>
                 {
+                    if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
                     var command = core != null ? Emulators.Command(core.RetroArch, rom, core.Path) : Emulators.Command(emulator, rom);
                     var game = LibraryService.AddEmulatedByHand(name, platform, rom, EmulatorId(), command);
                     _librarySurface.ShowNext(LibraryViewModel.Emulated);
@@ -354,7 +356,7 @@ namespace Scarlett.Surfaces
         /// A controller-friendly file browser on one page: drives, then folders and the files <paramref name="accepts"/>
         /// lets through. A on a folder opens it in place, "Up" goes back out, and A on a file hands it to
         /// <paramref name="picked"/> with this page, which the caller closes when it is done with it. It opens in
-        /// <paramref name="startIn"/> when that folder exists (Settings → Extensions' theme import opens in Downloads),
+        /// <paramref name="startIn"/> when that folder exists (Settings → Appearance's theme import opens in Downloads),
         /// otherwise at the drives; <paramref name="pickHint"/> names what A does on a file.
         /// </summary>
         internal void BrowseForFile(string title, string subtitle, Func<string, bool> accepts, Action<string, PadPanel> picked,
@@ -412,6 +414,7 @@ namespace Scarlett.Surfaces
 
         private void AddEmulated(IReadOnlyCollection<FoundRom> games)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             int added = LibraryService.AddEmulated(games);
             if (added == 0) return;
             // Show them where they landed the next time the Library is in view.

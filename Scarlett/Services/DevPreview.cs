@@ -41,9 +41,8 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Development only, Debug builds: a file named dev-theme in LocalState names a bundled theme package to apply at
-        /// start ("scarlett.dev.list-home"; empty or "scarlett.default" for Scarlett Default). While the file exists F9
-        /// switches between Scarlett Default and that package (or the development list Home when the file names
-        /// Scarlett Default), and writing another name into the file applies that one (<see cref="ThemeFileChanged"/>). Only Home is drawn from the package (docs/layout-renderer.md, "The
+        /// start ("scarlett.blades"; empty or "scarlett.default" for Scarlett Default). While the file exists F9
+        /// switches between Scarlett Default and that package (or Blades when the file names Scarlett Default), and writing another name into the file applies that one (<see cref="ThemeFileChanged"/>). Only Home is drawn from the package (docs/layout-renderer.md, "The
         /// proof"). Null when the file isn't there or this isn't a Debug build.
         /// </summary>
         internal static string? Theme { get; private set; }
@@ -55,6 +54,14 @@ namespace Scarlett.Services
         internal static Action<string>? ThemeFileChanged { get; set; }
 
 #if DEBUG
+        /// <summary>
+        /// Development only, Debug builds: a file named dev-network in LocalState stands in for what Windows says of the
+        /// network (QuickStatusStrip.NetworkNow), to look at the status icons without that network: "wifi", "ethernet",
+        /// "other" or "offline", then optionally the Wi-Fi's bars (0 to 5) and "vpn", as in "wifi 2 vpn". Read at
+        /// start. Null when the file isn't there.
+        /// </summary>
+        internal static (NetworkLink Link, int? Bars, bool Vpn)? Network { get; private set; }
+
         private static FileSystemWatcher? _themeWatcher;
 #endif
 
@@ -62,6 +69,25 @@ namespace Scarlett.Services
         internal static void Load()
         {
             LoadTheme();
+#if DEBUG
+            try
+            {
+                string network = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-network");
+                if (File.Exists(network))
+                {
+                    var words = File.ReadAllText(network).Trim().ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    var link = Array.IndexOf(words, "wifi") >= 0 ? NetworkLink.WiFi
+                        : Array.IndexOf(words, "ethernet") >= 0 ? NetworkLink.Ethernet
+                        : Array.IndexOf(words, "other") >= 0 ? NetworkLink.Other : NetworkLink.Offline;
+                    int? bars = null;
+                    foreach (string word in words)
+                        if (int.TryParse(word, out int b)) bars = b;
+                    Network = (link, bars, link != NetworkLink.Offline && Array.IndexOf(words, "vpn") >= 0);
+                    DebugLogger.Log($"[Dev] network shown as {Network}, whatever Windows says");
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Dev] network preview not loaded: {ex.Message}"); }
+#endif
             try
             {
                 string demo = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-demo-home");

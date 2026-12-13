@@ -14,6 +14,14 @@ namespace Scarlett.Controls
         internal const double Squeeze = 0.85;
 
         /// <summary>
+        /// How far under the exact fit a tile's least width is kept. A tile exactly as wide as the cell puts the layout on
+        /// the line between two column counts, and the width it is measured with can be a hair under the width it is
+        /// finally given (layout rounding at 150 % scaling): it then drew a column fewer than the cursor counted. The
+        /// tiles still fill the row (they stretch), so the slack doesn't show.
+        /// </summary>
+        internal const double Slack = 2;
+
+        /// <summary>
         /// The columns for a grid <paramref name="width"/> wide that asks for <paramref name="columns"/> of tiles at least
         /// <paramref name="minWidth"/> wide, <paramref name="spacing"/> apart, and the least tile width that makes the
         /// layout draw exactly that many.
@@ -23,7 +31,7 @@ namespace Scarlett.Controls
             columns = Math.Max(1, columns);
             if (!(width > 0) || double.IsInfinity(width) || !(minWidth > 0)) return (columns, minWidth);
             while (columns > 1 && Cell(width, columns, spacing) < minWidth * Squeeze) columns--;
-            double cell = Math.Floor(Cell(width, columns, spacing));
+            double cell = Math.Floor(Cell(width, columns, spacing)) - Slack;
             return (columns, Math.Max(1, Math.Min(minWidth, cell)));
         }
 

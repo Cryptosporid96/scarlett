@@ -76,7 +76,30 @@ namespace Scarlett.Tests
         public void FirmwareRangeOnlyNarrows(int watts, int max, uint? min, uint? fwMax, int expected)
         {
             (uint, uint, uint)? range = min is uint lo && fwMax is uint hi ? (lo, hi, 1u) : null;
-            Assert.Equal(expected, LegionModel.Clamp(watts, max, range));
+            Assert.Equal(expected, LegionModel.Clamp(watts, LegionModel.MinWatts, max, range));
+        }
+
+        // Below 7 W only where the firmware's own range goes lower, and never past the model's lowest.
+        [Theory]
+        [InlineData(5, 5, 5u, 35u, 5)]        // a Go 2 whose firmware range starts at 5 W
+        [InlineData(3, 5, 4u, 35u, 5)]        // the firmware goes lower than the model: the model's lowest
+        [InlineData(6, 5, 4u, 35u, 6)]
+        [InlineData(5, 5, 7u, 35u, 7)]        // the firmware starts at 7 W
+        [InlineData(5, 5, null, null, 7)]     // no firmware range: Scarlett's standard lowest
+        [InlineData(5, 7, 5u, 30u, 7)]        // a model whose lowest is 7 W
+        [InlineData(5, 5, 5u, 6u, 7)]         // a range under Scarlett's floor is ignored
+        public void OnlyTheFirmwaresRangeOpensLowerLimits(int watts, int lowest, uint? min, uint? fwMax, int expected)
+        {
+            (uint, uint, uint)? range = min is uint lo && fwMax is uint hi ? (lo, hi, 1u) : null;
+            Assert.Equal(expected, LegionModel.Clamp(watts, lowest, 35, range));
+        }
+
+        [Fact]
+        public void OnlyTheGo2HasALowerLowest()
+        {
+            Assert.Equal(5, LegionModel.Models.Single(m => m.Id == "legion-go-2").LowestWatts);
+            Assert.Equal(7, LegionModel.Models.Single(m => m.Id == "legion-go").LowestWatts);
+            Assert.Equal(7, LegionModel.Models.Single(m => m.Id == "legion-go-s").LowestWatts);
         }
 
         [Theory]

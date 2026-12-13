@@ -1,0 +1,21 @@
+{
+  "$schema": "https://eltarras.github.io/scarlett/theme-schema/theme.schema.json",
+  "apiVersion": 1,
+  "colors": {
+    "background": "#0B1020",
+    "surfaceSunken": "#0E1428",
+    "surface": "#172036",
+    "surfaceRaised": "#222E4C",
+    "surfaceFocused": "#31406A",
+    "border": "#3A4A75",
+    "text": "#F2F5FF",
+    "textSecondary": "#AAB6D3",
+    "focusRing": "#8AB4FF",
+    "accent": "#5B8CFF",
+    "accentMuted": "#4A76DB",
+    "accentDim": "#2B4A8F"
+  },
+  "layouts": {
+    "shell": "layouts/shell.json"
+  }
+}

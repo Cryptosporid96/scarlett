@@ -33,8 +33,10 @@ namespace Scarlett.Plugins
 
     /// <summary>
     /// A plugin's tab in Quick access, as the menu holds it: its head, the rows it last had (null until the first come),
-    /// and the calls back to the plugin. Used on the UI thread only: the plugin's rows reach it through the host, posted
-    /// to the dispatcher. No XAML: linked into the tests.
+    /// and the calls back to the plugin. A plugin's Settings page is held the same way, with
+    /// <see cref="PluginRuntime.PageId"/> as its tab ID (<see cref="PluginPoints.SettingsPages"/>): the same rows, the
+    /// same calls. Used on the UI thread only: the plugin's rows reach it through the host, posted to the dispatcher. No
+    /// XAML: linked into the tests.
     /// </summary>
     internal sealed class QuickAccessTab
     {
@@ -111,31 +113,43 @@ namespace Scarlett.Plugins
 
     /// <summary>
     /// The <c>quickaccess.tab</c> contribution point (docs/plugins.md, "The contribution point"): plugins' tabs, after the
-    /// menu's own four, in every place Quick access shows. The registry orders them by order hint and then by when they
-    /// were added; the hint is the plugin's place among the running plugins by ID, so tabs keep the same order however
-    /// the plugins happened to start. No XAML: linked into the tests.
+    /// menu's own until the player arranges them (Settings → In game → Arrange tabs, QuickTabOrder), in every place Quick
+    /// access shows. The registry orders them by order hint and then by when they were added; the hint is the plugin's
+    /// place among the running plugins by ID, so tabs keep the same order however the plugins happened to start. No XAML:
+    /// linked into the tests.
     /// </summary>
     internal static class QuickAccessTabs
     {
         public const string PointId = "quickaccess.tab";
 
-        /// <summary>The most plugin tabs the strip shows, after the built-in ones.</summary>
-        public const int MaxShown = 4;
+        /// <summary>
+        /// The most plugin tabs the strip shows, after the built-in ones. Quick access shows four tabs at a time and moves
+        /// along to the rest; the full menu's top bar and side rail show every tab at once, so this keeps them in reach.
+        /// </summary>
+        public const int MaxShown = 6;
 
         public static readonly ContributionPoint<QuickAccessTab, GameMenuWhere> Point = new(PointId);
 
-        /// <summary>The plugin tabs that show here, in order, at most <see cref="MaxShown"/>.</summary>
-        public static IReadOnlyList<QuickAccessTab> In(ContributionRegistry registry, GameMenuWhere where)
+        /// <summary>
+        /// The plugin tabs that show here, in order, at most <see cref="MaxShown"/>. Those <paramref name="hidden"/> says
+        /// the player hid (by key) are left out first, so they don't count against the cap.
+        /// </summary>
+        public static IReadOnlyList<QuickAccessTab> In(ContributionRegistry registry, GameMenuWhere where, Func<string, bool>? hidden = null)
         {
             var visible = registry.Visible(Point, where);
             var tabs = new List<QuickAccessTab>(Math.Min(visible.Count, MaxShown));
             foreach (var contribution in visible)
             {
                 if (tabs.Count == MaxShown) break;
+                if (hidden?.Invoke(contribution.Value.Key) == true) continue;
                 tabs.Add(contribution.Value);
             }
             return tabs;
         }
+
+        /// <summary>Every plugin tab registered now, wherever it shows, in the registry's order (for Settings' Arrange tabs page).</summary>
+        public static IReadOnlyList<QuickAccessTab> All(ContributionRegistry registry) =>
+            registry.All(Point).Select(c => c.Value).ToList();
     }
 
     /// <summary>

@@ -29,7 +29,7 @@ namespace Scarlett.Surfaces
             StoreFeed = new StoreFeed(GamePassFeed.CatalogAsync, GamePassFeed.InstalledIds);
             LibraryFeed = new LibraryFeed();
             // Made with the session on the UI thread; it does nothing until the shell is up and a plugin is on.
-            Plugins = new PluginHost(Contributions, DispatcherQueue.GetForCurrentThread(), () => ShowToast);
+            Plugins = new PluginHost(Contributions, DispatcherQueue.GetForCurrentThread(), () => ShowToast, () => CloseAllPanels);
         }
 
         /// <summary>Quick Resume as Home shows it.</summary>
@@ -50,7 +50,10 @@ namespace Scarlett.Surfaces
         /// <summary>What Scarlett's screens and plugins contribute. A page's teardown takes Scarlett's own out; the next page registers them again.</summary>
         public ContributionRegistry Contributions { get; } = new();
 
-        /// <summary>The plugins: they and their Quick access tabs (on <see cref="Contributions"/>) outlive a rebuilt page.</summary>
+        /// <summary>
+        /// The plugins: they and what they add (Quick access tabs, Settings pages, ≡ Options rows, Home shelves and Library
+        /// collections, all on <see cref="Contributions"/>) outlive a rebuilt page.
+        /// </summary>
         public PluginHost Plugins { get; }
 
         private ShellNotice? _notice;
@@ -70,6 +73,9 @@ namespace Scarlett.Surfaces
 
         /// <summary>The page's reading of Steam's sign-in, for the friends feed; null between pages.</summary>
         public Func<Task>? LoadSteamSession { get; set; }
+
+        /// <summary>Closes every panel on the page, for a plugin's ≡ Options row once it is chosen; null between pages.</summary>
+        public Action? CloseAllPanels { get; set; }
 
         /// <summary>Whether the menu is over a game now, for Lossless Scaling, which the first page starts; false between pages.</summary>
         public Func<bool>? GameMenuOverGame { get; set; }

@@ -29,7 +29,7 @@ namespace Scarlett.Tests
             Picks = new Dictionary<string, string> { [ShellTabs.Home] = "steam:504230", [ShellTabs.Store] = "store:9NBLGGH4R315" },
             Library = new LibraryState("installed", "Name", "Steam", "cel"),
             Overlays = { new OverlayState(Overlays.GamePage, "Celeste", "steam:504230"), new OverlayState(Overlays.MediaViewer, Index: 2) },
-            Settings = new SettingsState("extensions", "themes", true, new Dictionary<string, string> { ["extensions"] = "themes" }, "com.example.midnight"),
+            Settings = new SettingsState("appearance", "Midnight", true, new Dictionary<string, string> { ["appearance"] = "Midnight" }, "com.example.midnight"),
         };
 
         private static void AssertSame(ShellState expected, ShellState? actual)
@@ -114,6 +114,7 @@ namespace Scarlett.Tests
             Assert.Equal(ShellRebuildBlock.MenuOverGame, ShellRebuildRules.Check(Idle with { MenuOverGame = true }));
             Assert.Equal(ShellRebuildBlock.Asleep, ShellRebuildRules.Check(Idle with { Asleep = true }));
             Assert.Equal(ShellRebuildBlock.Rebuilding, ShellRebuildRules.Check(Idle with { Rebuilding = true }));
+            Assert.Equal(ShellRebuildBlock.Updating, ShellRebuildRules.Check(Idle with { Updating = true }));
         }
 
         [Fact]

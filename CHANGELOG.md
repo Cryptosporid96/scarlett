@@ -5,18 +5,282 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.7 (2026-12-14)
+
+- **Themes can be browsed and installed from Scarlett's catalogue.** Settings → Appearance → Themes has a Browse themes
+  page: the catalogue's themes as picture tiles, three across, each with its name, its maker and a mark for one that is
+  installed, has an update, or needs a newer Scarlett. A theme's page shows its screenshots and one row, Install and
+  preview, which downloads the theme, checks it against the catalogue's size and SHA-256 and then as a hand-imported
+  file is checked, installs it and goes straight into its preview. A theme installed from the catalogue says "From the
+  Scarlett catalogue", gets an Update row when a newer version is listed, and is mentioned once in a notice; nothing
+  updates by itself. Updating the theme in use asks to keep it, as Apply does, and goes back to the version before
+  unless it is kept. B stops a download. A theme the catalogue blocks as broken or harmful isn't listed, can't be
+  imported by hand, and says so on its page, with Reset theme there while it is in use. Requests carry nothing that
+  identifies the device or the player, and the catalogue is asked in the background only while an imported theme is
+  installed. Until the first theme is published there, the catalogue's two sample themes are listed, each marked
+  Sample. Not yet tried on a device.
+- **Scarlett no longer crashes as Windows closes it.** When Windows closed Scarlett (an update installing over it,
+  signing out, restarting or shutting down), Scarlett stopped its services and then went on running for a moment
+  with its window already gone. Timers and queued work that ran in that moment could fail, and Windows recorded a
+  crash (`CoreMessagingXP.dll`, `0xc000027b`); in Xbox mode Scarlett was then started again as after any crash.
+  Scarlett now cleans up and ends there and then, so nothing runs after the clean-up. Enhanced sleep's power button
+  helper could also be started again half a second after it was told to stop while closing; it now stays stopped. A power
+  limit being written as Scarlett closes is waited for briefly, so download mode's low limit isn't left behind, and when
+  Windows is signing out or shutting down the clean-up is cut short after 3 seconds.
+  Checked in a virtual machine; not yet tried on a device.
+- **A button set to Record what happened records the game, not Scarlett's menu.** A device button (a hold, a press, a
+  secondary function or a Desktop map button) set to Record what happened, pressed with Scarlett's menu or Quick
+  access open, closed the menu and asked Windows to record in the same moment, while the menu was still in front, so
+  Windows recorded the wrong window or nothing. It now waits until the game is back in front, as the Record tile in
+  Quick access already did, for at most 1.5 seconds. Only the game's own window counts: if it isn't back by then, if
+  another window came to the front instead, or if a menu was opened again meanwhile, nothing is sent. With Home in
+  front and no game, nothing is sent. Not yet tried on a device.
+- **Blades: Quick Resume's strip no longer lies over Play and Options.** In the Blades theme, with a game frozen by
+  Quick Resume and Quick Resume shown as a strip above the row (Settings → Home), the strip was drawn over the Play
+  and Options buttons under the game's art. The art card kept room for the row's "Jump back in" label, and the strip,
+  which takes that label's place, is taller. The card now leaves room up to where the strip is, so it is a little
+  shorter while a game is frozen and the line and buttons under it stay clear of the strip. Where that would leave the
+  card very small (Interface size 125 % on a 16:9 screen), the "Last played" line under it is hidden so the card gets
+  its room, and the source label on the card is hidden when it no longer fits there. Scarlett Default and the other
+  Quick Resume placements are unchanged. Checked in a virtual machine; not yet tried on a device.
+- **The frame rate limit says when it isn't limiting a game.** The limit is the graphics driver's, and AMD's driver
+  only applies it to games running in exclusive full screen: in a borderless or windowed game it stayed "30 FPS" while
+  the game ran at 39, and nothing said so. Now, while the frame counter is on, a game that runs more than 5 % over the
+  limit for 10 seconds gets a "Not limiting this game" line on the Frame rate limit tile, and the same line beside the
+  Frame rate limit setting in the in-game menu. It goes once the game has stayed at the limit for 3 seconds, or the
+  limit changes, and it belongs to the game it was seen in: another game starts over. The setting's description now
+  says it works in exclusive full screen, and that other games need their own frame rate limit. With the frame counter
+  off, or no limit on, nothing changes and nothing extra runs. Not yet tried on a device.
+- **The manual power limit goes down to 5 W on the ROG Xbox Ally X and X20.** Their Z2 Extreme chip runs at 5 W, so
+  the manual limit there now starts at 5 W instead of 7 W; every other Ally stays at 7 W. On a Legion Go 2 it goes down
+  to 5 W as well where the firmware's own range for the power source in use goes that low. A Legion Go needs device
+  control switched to Scarlett once more, which renews its helper, before 5 W is offered. Silent, Performance and
+  Turbo, the limit over Home while games are frozen and download mode are unchanged. Not yet tried on a device.
+- **Choosing Scarlett under Performance control works again on a Legion Go.** On a Legion Go, choosing Scarlett under
+  Settings → Performance → Performance control could do nothing: no admin prompt came and Legion Space kept the device.
+  The handoff to Scarlett carries the power helper, and with it the command Windows was asked to run came to more than
+  the 32,767 characters Windows starts a program with, even compressed. The handoff now goes to PowerShell in a form
+  that takes about 2.7 times less room, so it fits with more than half the room to spare; it still goes on the command
+  line, never through a file. The same applies to every other step that asks for an admin prompt (the frame counter's
+  setup, Enhanced sleep's setup, driver installs).
+- **Legion Go 2: the power limit is checked and recovered when the firmware stops taking it.** After the first resume
+  from hibernate (which Scarlett's own experimental setting brings about: Enhanced sleep → Hibernate, Standard or
+  Adaptive), a Go 2's firmware kept saying it was in Custom mode but ignored every limit Scarlett wrote: on battery
+  the chip ran at 35 W sustained with 37 / 45 W boosts while Scarlett showed 7 W, until Performance control was handed
+  to Legion Space. Scarlett wrote the same limit again every 15 seconds without effect and said nothing. Now a limit
+  that reads back higher than asked is read again, written once more, and if it still isn't taken Scarlett leaves
+  Custom mode for Lenovo's mode nearest at or below the limit and enters Custom again (what clears the same fault on
+  Linux, in panel-de-control), then once starts its helper again. If none of that works Lenovo's mode stays in force
+  (Quiet's 7 W sustained with its own boosts, not 35 W), a notification and the Power card say so, and Scarlett tries
+  again after 1 minute, then 5, then every 15, and at once after a wake, a charger change or a mode change. A limit
+  that reads back lower than asked twice is taken as the most the firmware allows for it, not as a fault (the firmware
+  fits limits to ranges Scarlett can't read), and where the firmware's range can't be read at all the recovery doesn't
+  run: the limit is only written again. A limit that keeps moving neither restarts nor repeats the recovery: each step
+  of it writes the newest limit. Meanwhile Lenovo's mode follows a moving limit down at once and up only after it has
+  stayed higher for 30 seconds, so a limit moving across a mode's edge doesn't switch modes back and forth. The first
+  check after a wake now waits 3 seconds for the firmware, and the "limit isn't holding" check no longer misses this
+  fault (a rewrite that wasn't confirmed used to restart its timer). The helper is unchanged, so there is nothing to
+  approve. Not tried on a device: the fault was found on one Go 2 running a dev build, and the fix is built from its
+  log and the code.
+- **Quick access: Microphone, Keyboard and Record tiles.** Three more tiles can be added to the Command Center board
+  (Menu on Command Center, then pick them under System). Microphone shows On or Muted for Windows' default recording
+  device, and A mutes it or turns it back on. Keyboard closes Quick access and opens the touch keyboard for the game or
+  app in front (or closes a keyboard that is up). Record closes Quick access and starts recording the game or app with
+  Windows' own recorder, or stops the recording that is running: it is Game Bar's start / stop recording (Win+Alt+R),
+  so Windows shows its recording timer and saves the clip where it always does. Keyboard and Record are for what is
+  in front, so they aren't offered over Home; Record is left out while Windows' captures are turned off, and
+  Microphone while the PC has no recording device. Suggested by King26 on Discord.
+- **Holding Command Center on the ROG Xbox Ally X20 runs its own hold.** Holding the button ran whatever the Library
+  button's press was set to, and its own hold was never run: the X20 appears to report that hold with the code the
+  older Allys use for their Armoury Crate button, which Scarlett counts as the Library button. On the X20 that code is
+  now the Command Center button's hold, in whichever map applies, with Scarlett in control like the button's press.
+  This rests on the report, not on a measurement: nobody on the team has an X20. The Library button's hold on the X20
+  is still not fixed (what the device sends for it isn't known), and Scarlett's log now marks any button code it has
+  no meaning for, with the report that carried it. Reported by KingMonke90 on Discord.
+- **Resuming a game with a Game preset no longer holds Scarlett up.** A preset's settings (the display mode, the AMD
+  graphics features, CPU boost and the fan mode) were written on the same thread that brings the game forward and
+  answers the buttons, so a write that took long left Scarlett not responding, the Command Center button with it, and
+  the game behind Scarlett. They are now written in the background, one switch after another, the newest one winning:
+  resuming a game and freezing it again a moment later always ends on the normal settings. Switching Armoury Crate's
+  mode for a new power limit is done in the background too. Scarlett also brings the game forward without waiting on
+  a window that isn't answering yet, and a preset switch cut short by Scarlett closing is written again at the next
+  start. Reported by MontAle and Andoo1564 on Discord.
+- **Preview a theme before you use it.** A theme's page in Settings → Appearance has Preview: the whole launcher in
+  that theme, with your own games, to look around in. Nothing changes while you look: launching, installing, signing
+  in, power changes and saving settings wait, with a "Not while previewing" note. A bar along the top says which theme
+  you're seeing; press View on its own to Apply, keep looking or leave. Two minutes without a press leaves the preview.
+- **Keep this theme?** After Apply, Scarlett asks whether to keep the theme and goes back to the one before if you
+  don't answer in 15 seconds, so a theme you can't read or move around in undoes itself. If Scarlett closes while it
+  asks, it starts with the previous theme.
+- **Background colour's Theme entry.** Settings → Appearance → Background colour offered a Theme entry for every theme
+  but Scarlett Default, Blades included, though Blades' background is Scarlett's own, so picking it looked just like
+  Scarlett's. The entry now shows only for a theme that gives the background colours of its own.
+- **Focus ring corners after switching themes.** Switching themes without restarting could leave the focus ring's
+  corners at Scarlett Default's size: a theme that changed the corner radius or the ring's gap, after another theme
+  had changed either, drew its rings with the wrong corners until Scarlett restarted. The two themes that come with
+  Scarlett change neither, so only imported themes showed it.
+- **A plugin's slow regular expression.** A regular expression that ran past its 250 ms limit ended the plugin's work
+  without a word: no strike, no error on its page, and the plugin stayed On but did nothing until Scarlett restarted.
+  It is now a strike ("Took too long"), shown like any other, and the plugin goes on; anything else that ends one of a
+  plugin's calls is noted as its last error and no longer stops it.
+- **Importing a plugin's previous version again.** Importing the version Scarlett had kept from before an update left
+  the plugin On but not running until Scarlett restarted. It starts straight away now, as Go back to version does.
+- **The theme check finds a Required action no region carries.** In a layout that names no moves, or doesn't say where
+  the cursor starts, a Required action (one the player must be able to reach) that no region carried at all passed
+  both the theme check and the on-screen check. It is now an error.
+- **`theme-check describe` for authors.** `theme-check describe <file>` gives a packed theme's or plugin's facts as
+  one JSON object, for a store or a script to read: whether it passes an import's checks (the same answer as
+  `theme-check` and `theme-check plugin`), the file's SHA-256 and size, what its manifest says, its files and every
+  problem.
+- **Indonesian, brought up to 0.2.6.** The strings 0.2.6 added now have Indonesian translations, and many earlier
+  ones read better. Contributed by [trubus155-bit](https://github.com/trubus155-bit).
+- **Settings, rearranged.** A new Appearance category, second after Home, gathers how Scarlett looks:
+  the themes, the accent, highlight and background colours (from System), Home's tile style, game logos, minimal UI
+  and clock (from Home; the tile style row, called Theme before, is now Tile style), and the interface size, Settings
+  layout and menu layout (from System). Plugins is now a category of its own in Extensions' place, and Restart in safe
+  mode is at the end of System. Every setting keeps its value. A theme that comes with Scarlett now says on its page
+  why it can't be removed.
+  Sleep is a category of its own in the sidebar too, after Quick Resume, so it is Settings → Sleep in both layouts,
+  and Controller reconnect after sleep moved there from Quick Resume. System is in sections: Device, Language and
+  sound, Start-up, Lights (stick lighting, the Xbox button light and the power button light, which were in two places)
+  and Windows, with Windows Settings (from Wi-Fi and Bluetooth); Restart in safe mode and Switch to desktop mode come
+  last.
+  Performance goes Performance control, Power, Video memory (a section of its own), AMD Radeon, then Lossless Scaling;
+  AMD Radeon is left out on a PC whose graphics driver offers none of its features, where every row of it was blocked.
+  Library starts with Add, then Sources, Display, Game details and art (called Metadata before) and Maintenance; Game
+  details and art has a SteamGridDB API key row that opens the key in Accounts, and the Epic install folder moved to
+  Storage, under Drives. Updates and about has an Updates section (Version, Check for updates, Drivers, moved up, the
+  update switches and What's new), a Troubleshooting section with Recent log and Repair Scarlett, each now saying what
+  it does, then About. In game's note on a system button Windows keeps no longer says that setting up its driver
+  from Scarlett is coming. Notes and docs that pointed at old places (Settings → Device, Settings → About, Controller →
+  Stick lighting) point at the new ones.
+- **Home fills in after Scarlett restarts behind a game.** When Scarlett was restarted while a game was in front (after
+  it closed unexpectedly, or was ended in Task Manager), it started behind the game, and when the game closed Windows
+  could give Scarlett's window the screen without telling it. Home then stayed half built, with no game art, no tiles
+  and no clock, and the Library empty, until something else brought Scarlett forward. While Scarlett is behind another
+  window it now also checks once a second whether it has the screen after all, and when its window is activated. It
+  never takes the screen from a game. Reported by MontAle on Discord.
+
+- **Plugins can add more.** A plugin can now add a page of its own to Settings (opened from its entry in Settings →
+  Plugins), rows to a game's ≡ Options, a shelf of games to Home, and collections to the Library, and
+  can read the library. Scarlett draws each one itself, and Home, the Library and ≡ Options never wait on a plugin. A
+  new sample, Recently Played, shows each.
+- **A theme is no longer dropped after Scarlett restarts behind a game.** A theme that doesn't finish two starts in a
+  row is put aside for the previous one, or Scarlett Default, in case it is what stops Scarlett starting. When Scarlett
+  started again behind a running game (after it closed, or when ended in Task Manager) and ended again before it came
+  to the front, those starts counted too, so a theme that worked could be put aside. A start now only counts once
+  Scarlett has been in front during it. A theme that keeps Scarlett from starting while it is on screen is still put
+  aside after two starts. Reported by MontAle on Discord.
+- **Scarlett pauses optional in-game features after restarting twice behind the same game.** When Scarlett closes
+  without meaning to, Enhanced sleep or Xbox mode starts it again behind the game you're playing. If that happens
+  twice within five minutes with the same game in front, Scarlett now starts with the extras it runs for that game
+  paused: the frame counter and performance overlay, game presets, the AMD graphics settings (RSR, FSR 4.1, AFMF and
+  the driver's frame rate limit), the switch that turns the built-in controls off for another controller (they're
+  switched back on if they were off), live achievement pop-ups, and the controller's button mapping and lighting
+  updates. Power limits, Quick Resume, the in-game menu and the device buttons work as usual, and a notice says
+  what happened. Everything comes back once you close the game, without restarting Scarlett; if Scarlett closes
+  behind that game again within those five minutes, they're paused again. This is a safeguard that keeps you in the
+  game; it doesn't fix whatever made Scarlett close. Reported by MontAle on Discord.
+- **The network icon is right with a VPN on.** While a VPN carried the connection, Home's top bar and Quick access's
+  status corner showed a globe in place of the Wi-Fi icon: Windows names the VPN as its internet connection, and
+  Scarlett took anything that was neither Wi-Fi nor a cable for "online another way". Scarlett now looks for the
+  connection the VPN rides on and shows that one, the Wi-Fi with its real signal bars or the cable, with a small
+  "VPN" beside it, as a phone's status bar has it. A screen reader says it too ("Wi-Fi, VPN"). The globe stays for a
+  connection that really is another way, such as mobile data, with the mark when a VPN is on over it. A VPN that
+  only carries some addresses, leaving the rest to the Wi-Fi or cable, isn't marked. Suggested by Zpectre on Discord.
+
+## 0.2.6 (2026-12-13)
+
+- **Uninstalling an Epic game no longer says it worked when it didn't.** A game installed by Epic's new launcher
+  can't be uninstalled through Scarlett's Epic downloader (Legendary), which doesn't know that launcher's games: it
+  answered "not installed" as if all was well, so **Settings → Storage** and the game's options said the game was
+  uninstalled while it stayed on the device and in the library. Scarlett now says it couldn't, and to uninstall it
+  from the Epic Games Launcher. Games from the old launcher, or installed through Scarlett, uninstall as before. The
+  Italian message for a failed uninstall also said "install". Reported by MontAle on Discord.
+- **AMD frame generation on the Legion Go 2.** Its graphics driver only changes AFMF (and may only change the other
+  AMD settings) while AMD Software runs in the background, which it doesn't after a restart. When the driver turns
+  a change down and AMD Software isn't running, Scarlett now starts it in the background, with no window and without
+  taking focus from the game, and tries the change once more. A notice says when it's starting and how it went.
+  Devices where the driver takes the change straight away, such as the ROG Ally, are unchanged.
+- **Turning on a plugin just installed.** After installing a plugin, Turn on did turn it on, but the page stayed as it
+  was until you went back. The plugin's own page now opens straight after Install, and Turn on, Turn off, Go back to
+  version and Remove each show their result on it at once, with the focus kept on Turn on / Turn off.
+- **Home's game art is centred.** Where a game's art is wider than the space behind Home, Scarlett Default kept its
+  left side and cut off the right, so on a 16:10 or 16:9 screen the figure in the middle of the art often ended at the
+  screen's edge. The art is now cut evenly from both sides, so its middle stays in view. Its top still lines up with the
+  top of the screen.
+- **X closes a game on Home, Y suspends it.** Y used to close a game on Home; it now suspends it. On a game running in
+  the background, in the row, on its Play and Options buttons or in the Quick Resume strip or panel, X closes it, with
+  the same warning as before, and Y suspends it into Quick Resume, as Quick access's Suspend does. A game already
+  suspended can only be closed. The hints at the bottom show X Close game and Y Suspend only while each one applies.
+  Themes that draw Home's row bind X to `home.close` and Y to the new `home.suspend` (and `home.quick-resume.suspend`
+  for Quick Resume's cards); a theme that still binds Y to `home.close` on the row no longer passes the theme check.
+
+- **Quick access on the loading screen.** Pressing the Quick access button while a game was loading did nothing
+  until the game's window was up. Quick access now opens over the loading screen, with Home's tabs; the game goes on
+  starting underneath, and the card gets out of the way when the game takes over. The full in-game menu still waits
+  for the game's window.
+- **Quicker Quick access.** The card slides in and fades in faster (150 ms rather than 220 ms), and so do LB and
+  RB: the next tab's rows fade in over 150 ms and the tab indicator moves faster. Beside a game, the card's slide and a
+  new tab's rows no longer wait behind Scarlett's other queued work, which made them late at low power limits. Over
+  Home, the Game tab stops trying to reuse its last build after one failure; before, it retried and failed at every
+  opening. Quick access's log now says where each opening and tab switch spends its time.
+- **Quick access shows four tabs at a time.** With more tabs than that (plugin tabs after the built-in ones), the tab
+  bar moves along as LB and RB go past its edge, and a chevron on each side shows there are more tabs that way; a tap
+  on a chevron moves one tab. Plugins can now add up to six tabs in all.
+- **Arrange Quick access's tabs.** **Settings → In game → Arrange tabs** (or the row at the foot of the System tab)
+  lists every tab, Scarlett's and the plugins': A picks one up, Up and Down move it, A puts it down; X hides or shows a
+  tab, and Y resets the order. Game and System always stay, and at least four tabs stay shown. Quick access and the
+  full menu's top bar and side rail all follow the same order.
+
+- **Faster tab switches and Library.** A tab switch now only touches the two tabs involved, and Scarlett gets the
+  other tabs ready ahead in small steps, so a press no longer lands behind one long one. The Library keeps its rows
+  and covers between visits and moves its cursor without laying the page out again. Friends, Game Pass, the Store and
+  game pages keep what they have built between visits, and Game Pass works out its first page away from the screen.
+- **Docked to an ultrawide or other external display.** A handheld docked to an external display now fits Scarlett
+  to that display, as a living-room PC does. Before, at 3440×1440 every page but Home came out at half size and the
+  Library's covers were cut to strips. The Library's and Game Pass's grids gain columns on a wider screen (nine
+  covers a row at 21:9). On the device's own screen nothing changes.
+
+- **Scrolling under the search bar.** Scrolled, Game Pass's and the Store's shelves drew the games' names a little
+  way into the search bar above them, and the Library's covers stopped at the right line while their glow went on up
+  to the search bar. Names, covers and glows now all stop at the same line, in every theme; at the top of the page the
+  first row's glow still shows above it.
+- **Blades' game art cross-fades.** Moving to another game in Blades flickered: the last game's art went at once and
+  Home's background showed until the new picture opened. The last game's art now stays until the new one has faded in
+  over it, with its tint, and the card keeps its size until the new picture is open.
+- **List Home removed.** The list-style Home theme, offered only in development builds, is gone. It survives only as
+  a test fixture, so the tests that use it keep their coverage.
+- **Switching themes back leaves no old colours behind.** Settings' tiles, the game page's buttons, the controller
+  pages and a few others kept the colours of the theme in use when they were first drawn (a theme's purple stayed after
+  going back to Scarlett Default); they now take the colours in use each time a screen is built.
+
+- **SteamGridDB banners for games without an official one.** With a SteamGridDB key (**Settings → Accounts**), a
+  game with no official banner (from Steam or the Microsoft Store) now gets the most popular SteamGridDB hero, on
+  Home and on its game page. Animated heroes, blurred ones, ones smaller than 1920 pixels wide, and ones marked
+  adult, joke or flashing are left out. A game from another store or added by hand is matched by its title, and only
+  when exactly one SteamGridDB game has that name. Scarlett looks for every game's banner in the background a minute
+  after it starts, one game at a time, and pauses while a game is in front. A banner never changes by itself: once a
+  game has one, it only changes when you pick new art for it or use **Re-download artwork**.
 - **The Library in Blades.** Between Blades' blades the Library is narrower than its six columns of covers need, so
-  it drew four while the cursor counted six: Down went to the wrong cover, and after a few rows the Library could
-  stop answering. Its grid now shows the columns that fit (five on a 16:10 handheld), and the cursor moves by them.
-  Game Pass's grid gets the same fix. Scarlett Default's Library is unchanged.
-- **Video memory on the ROG Ally and the Legion Go 2.** The memory set aside for the graphics can now be changed
-  without opening Armoury Crate or Legion Space: **Settings → Performance → Video memory** lists the sizes the device
-  itself offers, with what is in use now. On the ROG Ally that is Auto and the device's sizes; on the Legion Go it is
-  the BIOS's own list (512 MB to 24 GB on a Go 2), offered on any Legion whose BIOS has the setting, and only while
-  Scarlett controls performance. If Scarlett already had control before this update, choose Scarlett again under
-  **Performance control** once (one admin prompt) to renew its helper. A new size applies after a restart, so
-  Scarlett offers to restart the device right away and says which running or Quick Resume games would close.
-  Requested by King26 on Discord.
+  it drew fewer columns than the cursor counted: Down went to the wrong cover, and after a few rows the Library could
+  stop answering. Its grid now shows the columns that fit (five on a 16:10 handheld), with a little room to spare so
+  the layout can't drop one, and the cursor moves by the columns drawn. Game Pass's grid gets the same fix.
+- **Video memory on the ROG Ally.** The memory set aside for the graphics can now be changed without opening Armoury
+  Crate: **Settings → Performance → Video memory** lists Auto and the sizes the device itself offers, with what is in
+  use now. A new size applies after a restart, so Scarlett offers to restart the device right away and says which
+  running or Quick Resume games would close. Requested by King26 on Discord.
+- **Driver updates on the ROG Ally and Legion Go.** Settings → Updates and about → Drivers replaces the "Coming soon"
+  row. Once a day Scarlett compares the handheld's drivers with its maker's own list (ASUS for an Ally, Lenovo for a
+  Legion Go: graphics, chipset, Wi-Fi, Bluetooth and audio) and with the drivers Windows Update offers, and tells you
+  about each newer one with a message and the dot on Settings. Nothing installs until you choose it: **Install** on one
+  driver or **Install all**, with one administrator approval either way, and only while no game is running or frozen
+  in Quick Resume and the handheld is on the charger with at least 30% battery. Installs run in the background, so you
+  can leave the page and keep using Scarlett: each driver's row shows its progress, and a message says when they're
+  done. If a game starts meanwhile, the driver installing finishes and the rest wait. Each driver must come from the maker's own site, match the maker's checksum and
+  carry its signature, checked once when it downloads and again just before it runs. Before installing, Scarlett makes
+  a restore point and keeps the driver it replaces, which **Put back** reinstalls. Scarlett never restarts by itself:
+  it asks, and you can restart later. A newer BIOS is listed with a link to the maker's site, never installed.
 - **Desktop controls in the Start menu.** Desktop controls switched fully off the moment Start opened (Windows drives
   Start with the controller itself), so the pointer froze. Over Start, Search and the notification centre the
   pointer and the mouse buttons now keep working, while the D-pad, A, B and the left stick are left to Windows, so
@@ -178,6 +442,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   The triggers, View and Menu still reach the game. It can be turned off with **Hide the buttons' own press from
   the game** on the paddle's page. On a Legion Go the button still reaches the game as well, which the Controller
   panel now says more plainly. Reported by TigerBeanst on Discord.
+- **Scarlett says when the power limit isn't holding.** On the ROG Allys, while Scarlett controls performance and a
+  game runs, it now checks that the device stays near the limit it sets: when the APU (or, on battery without an APU
+  reading, the whole device) stays well above it for 30 seconds, the Power card in the game menu says so and the log
+  records the firmware's answers. The power draw rows are now named **Whole device draw** and show the limit beside
+  it, so the device's draw is no longer read as the limit. Reported by Callum on Discord.
+- **Legion Go: power levels hold their watts.** Silent, Performance and Turbo ran in Lenovo's own Quiet, Balanced and
+  Performance modes, which let the APU boost well past the watts shown: "Silent 7 W" could draw 15 W, with spikes to
+  20 W, on a Legion Go 2. Every level now runs in Lenovo's Custom mode with its watts as the limit and no boost above
+  it, as on the ROG Ally; the Lenovo preset keeps the watts of Lenovo's modes (7, 15 and 20 W on the Legion Go 2).
+  Your fan mode now applies at every level, and the power button shows purple (its colour can't be set directly).
+  The check that says when the limit isn't holding now runs on the Legion Go line-up too, and plugged in as well as
+  on battery wherever Windows reads the APU's power. Reported by Callum on Discord.
 
 ## 0.2.5 (2026-12-11)
 

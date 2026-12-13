@@ -5,6 +5,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -178,11 +179,12 @@ namespace Scarlett.Surfaces
         /// What a quick tile shows and does, by its ID: its icon and name, its value (and a sample for the tour), a fraction
         /// for a value with a range, when it is dimmed, and either what Left / Right do while A holds it (a slider) or what A
         /// does, and what A does as it lets go of a held tile (a choice applied once picked: Lossless Scaling's frame
-        /// generation). Each does what its settings row does.
+        /// generation). Each does what its settings row does. A Normal tile may carry a short note under its value while
+        /// there is one (Note: null hides it).
         /// </summary>
         private sealed record QuickTileSpec(string Glyph, string Label, Func<JsonObject, string> Value, (string Value, double? Fraction) Sample,
             Func<JsonObject, double?>? Fraction = null, Func<JsonObject, bool>? Enabled = null, Action<int>? Grab = null, Action? Toggle = null,
-            Action? Commit = null);
+            Action? Commit = null, Func<JsonObject, string?>? Note = null);
 
         /// <summary>The tile <paramref name="id"/>'s spec (the Power tile has its own parts: PowerTile, PowerSliderTile).</summary>
         private QuickTileSpec? QuickTileSpecFor(string id)
@@ -195,22 +197,21 @@ namespace Scarlett.Surfaces
                 GameMenuViewModel.VolumeTile => new("", L10n.Get("Volume"), st => MenuVolume(st) is double v ? $"{v:0}" : "—", ("50", 0.5),
                     Fraction: st => MenuVolume(st) / 100, Enabled: st => MenuVolume(st) != null, Grab: MenuStepVolume),
                 GameMenuViewModel.OverlayTile => new("", L10n.Get("Overlay"), MenuOverlayStyleName, (L10n.Get("Off"), null), Toggle: MenuCycleOverlayStyle),
-                GameMenuViewModel.RsrTile => new("", "RSR", _ => OnOff(AmdGraphics.Read().Rsr.On), (OnOff(false), null), Toggle: MenuToggleRsr),
-                GameMenuViewModel.Fsr4Tile => new("", "FSR 4.1", _ => OnOff(AmdGraphics.Read().Fsr4.On), (OnOff(false), null), Toggle: MenuToggleFsr4),
-                GameMenuViewModel.FrameGenTile => new("", "AFMF", _ => OnOff(AmdGraphics.Read().FrameGen.On), (OnOff(false), null), Toggle: MenuToggleFrameGen),
-                GameMenuViewModel.FrameLimitTile => new("", L10n.Get("FrameRateLimit"), st => MenuFrameLimitLabel(MenuFrameLimit(st)), ("60 FPS", null), Toggle: MenuPickFrameLimit),
+                GameMenuViewModel.RsrTile => new("", "RSR", _ => OnOff(AmdGraphics.Shown().Rsr.On), (OnOff(false), null), Toggle: MenuToggleRsr),
+                GameMenuViewModel.Fsr4Tile => new("", "FSR 4.1", _ => OnOff(AmdGraphics.Shown().Fsr4.On), (OnOff(false), null), Toggle: MenuToggleFsr4),
+                GameMenuViewModel.FrameGenTile => new("", "AFMF", _ => OnOff(AmdGraphics.Shown().FrameGen.On), (OnOff(false), null), Toggle: MenuToggleFrameGen),
+                GameMenuViewModel.FrameLimitTile => new("", L10n.Get("FrameRateLimit"), st => MenuFrameLimitLabel(MenuFrameLimit(st)), ("60 FPS", null), Toggle: MenuPickFrameLimit,
+                    Note: MenuFrameLimitNote),
                 GameMenuViewModel.DesktopControlsTile => new("", L10n.Get("DesktopControls"), st => OnOff(Bool(Obj(st, "desk"), "on") == true), (OnOff(false), null), Toggle: MenuToggleDesktopControls),
                 GameMenuViewModel.RefreshRateTile => new("", L10n.Get("RefreshRate"), st => Num(Obj(st, "disp"), "hz") is double hz ? $"{hz:0} Hz" : "—", ("120 Hz", null), Toggle: MenuPickRefreshRate),
                 GameMenuViewModel.ResolutionTile => new("", L10n.Get("Resolution"), MenuResolutionLabel, ("1920 × 1080", null), Toggle: MenuPickResolution),
                 GameMenuViewModel.RsrSharpnessTile => new("", L10n.Get("RSRSharpness"), _ => MenuRsrSharpnessLabel(), ("80%", 0.8),
-                    Fraction: _ => MenuRsrSharpness() ?? 0, Enabled: _ => AmdGraphics.Read().Rsr.On, Grab: MenuStepRsrSharpness),
+                    Fraction: _ => MenuRsrSharpness() ?? 0, Enabled: _ => AmdGraphics.Shown().Rsr.On, Grab: MenuStepRsrSharpness),
                 GameMenuViewModel.PowerDrawTile => new("", L10n.Get("PowerDrawNow"), st => Num(Obj(st, "m"), "draw") is double draw ? $"{draw:0.0} W" : "—", ("14.2 W", null)),
                 GameMenuViewModel.CpuBoostTile => new("", L10n.Get("CpuBoost"), st => Bool(Obj(st, "sys"), "boost") is bool b ? OnOff(b) : "—", (OnOff(true), null),
                     Enabled: st => Bool(Obj(st, "sys"), "boost") != null, Toggle: MenuToggleCpuBoost),
-                // While the device's own mode runs the fan (HeldReasonKey: a Legion Go's level in one of Lenovo's modes), it says so and can't be changed.
-                GameMenuViewModel.FanModeTile => new("", L10n.Get("FanMode"), st => Services.Devices.Handheld.Current.Thermal is { HeldReasonKey: not null } held ? L10n.Get(held.HeldValueKey)
-                    : L10n.Get(Services.Devices.Handheld.Current.Thermal?.KeyFor(Str(Obj(st, "sys"), "fanMode")) ?? FanProfiles.KeyFor(Str(Obj(st, "sys"), "fanMode"))), (L10n.Get("Automatic"), null),
-                    Enabled: _ => Services.Devices.Handheld.Current.Thermal?.HeldReasonKey == null, Toggle: MenuCycleFanMode),
+                GameMenuViewModel.FanModeTile => new("", L10n.Get("FanMode"), st => L10n.Get(Services.Devices.Handheld.Current.Thermal?.KeyFor(Str(Obj(st, "sys"), "fanMode")) ?? FanProfiles.KeyFor(Str(Obj(st, "sys"), "fanMode"))), (L10n.Get("Automatic"), null),
+                    Toggle: MenuCycleFanMode),
                 GameMenuViewModel.ChargeLimitTile => new("", L10n.Get("ChargeLimit"), MenuChargeLimitLabel, ("80%", null), Toggle: MenuCycleChargeLimit),
                 GameMenuViewModel.OverlayPositionTile => new("", L10n.Get("OverlayPosition"), MenuOverlayPositionName, (L10n.Get("TopRight"), null),
                     Enabled: MenuOverlayShowing, Toggle: MenuPickOverlayPosition),
@@ -220,6 +221,7 @@ namespace Scarlett.Surfaces
                 // The built-in controls as they are now (held off for another controller or not); A turns them the other way for this connection.
                 GameMenuViewModel.BuiltInControlsTile => new("\uE7FC", L10n.Get("BuiltInControls"), _ => OnOff(!ExternalControllerSwitch.BuiltInOff), (OnOff(false), null),
                     Toggle: ExternalControllerSwitch.Toggle),
+                GameMenuViewModel.MicrophoneTile or GameMenuViewModel.KeyboardTile or GameMenuViewModel.RecordTile => ActionTileSpec(id),
                 _ => null,
             };
         }
@@ -233,7 +235,7 @@ namespace Scarlett.Surfaces
         private MenuItem AddQuickTile(QuickTileSpec spec, bool wide, Action<FrameworkElement, int> place)
         {
             bool slider = wide && spec.Fraction != null && spec.Grab != null;
-            var view = slider ? NewWideSliderTile(spec.Label, spec.Glyph) : NewMenuTile(spec.Label, spec.Glyph, bar: spec.Fraction != null);
+            var view = slider ? NewWideSliderTile(spec.Label, spec.Glyph) : NewMenuTile(spec.Label, spec.Glyph, bar: spec.Fraction != null, note: spec.Note != null && spec.Fraction == null);
             view.Holdable = spec.Grab != null;
             place(view.El, wide ? CommandCenterBoard.Columns : 1);
             // Knock against the end when the value can't go further, as the settings sliders do.
@@ -249,6 +251,7 @@ namespace Scarlett.Surfaces
                 view.Value.Text = spec.Value(st);
                 view.El.Opacity = spec.Enabled?.Invoke(st) ?? true ? 1 : 0.45;
                 if (spec.Fraction != null) view.SetFraction(spec.Fraction(st));
+                if (spec.Note != null) view.ShowNote(spec.Note(st));
             });
             item.Tile = true;
             item.Grab = spec.Grab != null;
@@ -338,7 +341,7 @@ namespace Scarlett.Surfaces
         /// The Power tile Wide, as the Command Center widget had it: "Power" between LT and RT, the mode large with its
         /// marks (LT / RT step it, as anywhere on the tab), and under them the power limit's watts (‹ › while held) over a
         /// slider. A holds the tile: Left / Right then change the watts 1 W at a time, which switches the mode to Manual
-        /// (MenuStepManualWatts, as the Manual power limit row does), knocking against 7 and 35 W. While another app
+        /// (MenuStepManualWatts, as the Manual power limit row does), knocking against the model's lowest and highest. While another app
         /// controls performance it names that app and has no slider.
         /// </summary>
         private MenuItem PowerSliderTile(Action<FrameworkElement, int> place)
@@ -505,11 +508,12 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void StartBoardEdit()
         {
-            if (_tourMenuShowing) return;
+            if (_tourMenuShowing || ThemePreview.Holds(PreviewGate.QuickAccessChange)) return;
             string? at = CursorKey(_boardKeys);
             if (!_model.StartEditing()) return;
             SetMenuGrab(null);
             DebugLogger.Log("[GameMenu] editing the Command Center board");
+            ReadMicrophoneForBoardEdit();
             var device = _menuTileDevice ?? MenuTileDevice(_menuState);
             string? firstToAdd = _model.BoardPanel(device, _model.Context).SelectMany(g => g.Tiles).FirstOrDefault()?.Id;
             RedrawBoard(at, _boardShown.Count > 0 ? _boardShown[0].Id : null, firstToAdd, ResetRowKey);
@@ -546,6 +550,9 @@ namespace Scarlett.Surfaces
             if (!_model.EditBoard(b => CommandCenterBoard.Add(b, id))) return;
             DebugLogger.Log($"[GameMenu] Command Center: {BoardTileName(id)} added");
             RedrawBoard(next, id);
+            // Microphone works from the moment it is added: the state has it while the board is edited, unless a read
+            // from before the edit landed since; then it is read again now rather than at the next second.
+            if (id == GameMenuViewModel.MicrophoneTile && MenuMicMuted(_menuState) == null) RefreshMenuState();
         }
 
         /// <summary>A (or a tap) on a tile while editing: pick it up, or drop it if it is the one picked up.</summary>
@@ -854,11 +861,15 @@ namespace Scarlett.Surfaces
 
         // ── Commands the settings rows and the board's tiles share ──────
 
-        /// <summary>The manual power limit's range (the Manual power limit row, the Wide Power tile's slider).</summary>
-        private const int MenuManualMinWatts = 7, MenuManualMaxWatts = 35;
-
-        /// <summary>Where <paramref name="watts"/> sit along the manual power limit's range, 0 to 1.</summary>
-        private static double MenuManualShare(int watts) => Math.Clamp((watts - MenuManualMinWatts) / (double)(MenuManualMaxWatts - MenuManualMinWatts), 0, 1);
+        /// <summary>
+        /// Where <paramref name="watts"/> sit along this model's manual power limit range (PowerService.MinWatts to MaxWatts:
+        /// the Manual power limit row, the Wide Power tile's slider), 0 to 1.
+        /// </summary>
+        private static double MenuManualShare(int watts)
+        {
+            int min = PowerService.MinWatts, max = PowerService.MaxWatts;
+            return Math.Clamp((watts - min) / (double)Math.Max(1, max - min), 0, 1);
+        }
 
         /// <summary>
         /// The power limit a watt up or down (from 15 W when Windows decides), in Manual: changing it switches the mode to
@@ -874,7 +885,7 @@ namespace Scarlett.Surfaces
                 return;
             }
             int w = MenuWatts(st);
-            MenuSetWatts(Math.Clamp((w > 0 ? w : 15) + dir, MenuManualMinWatts, MenuManualMaxWatts), true);
+            MenuSetWatts(Math.Clamp((w > 0 ? w : 15) + dir, PowerService.MinWatts, PowerService.MaxWatts), true);
         }
 
         /// <summary>The screen's resolution as the Screen card shows it ("1920 × 1080").</summary>
@@ -896,7 +907,7 @@ namespace Scarlett.Surfaces
         /// <summary>RSR's sharpness along its range, 0 to 1, while RSR is on (null: off).</summary>
         private static double? MenuRsrSharpness()
         {
-            var f = AmdGraphics.Read().Rsr;
+            var f = AmdGraphics.Shown().Rsr;
             return f.On && f.Max > f.Min ? (double)(f.Sharpness - f.Min) / (f.Max - f.Min) : null;
         }
 

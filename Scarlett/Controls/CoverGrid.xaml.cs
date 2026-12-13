@@ -35,17 +35,25 @@ namespace Scarlett.Controls
     /// <summary>
     /// How a <see cref="CoverItem"/> is drawn: <see cref="Cover"/>, its art filling a card (with its name on the card while
     /// there is none); <see cref="Icon"/>, an icon alone (<see cref="Metrics.CoverGrid.IconSize"/>) with its name under it,
-    /// on no card, and no glow.
+    /// on no card, and no glow; <see cref="Captioned"/>, one card with its art on top and a caption under it (its name, a
+    /// quiet line and a short mark at the right), the caption <see cref="Metrics.CoverGrid.CaptionHeight"/> high
+    /// (<see cref="CoverGrid.CaptionHeight"/>).
     /// </summary>
-    public enum CoverTileShape { Cover, Icon }
+    public enum CoverTileShape { Cover, Icon, Captioned }
 
     /// <summary>Picks a tile's template by its shape (<see cref="CoverItem.Shape"/>).</summary>
     public sealed partial class CoverTemplateSelector : DataTemplateSelector
     {
         public DataTemplate Cover { get; set; } = null!;
         public DataTemplate Icon { get; set; } = null!;
+        public DataTemplate Captioned { get; set; } = null!;
 
-        protected override DataTemplate SelectTemplateCore(object item) => item is CoverItem { Shape: CoverTileShape.Icon } ? Icon : Cover;
+        protected override DataTemplate SelectTemplateCore(object item) => item switch
+        {
+            CoverItem { Shape: CoverTileShape.Icon } => Icon,
+            CoverItem { Shape: CoverTileShape.Captioned } => Captioned,
+            _ => Cover,
+        };
 
         protected override DataTemplate SelectTemplateCore(object item, DependencyObject container) => SelectTemplateCore(item);
     }
@@ -61,6 +69,15 @@ namespace Scarlett.Controls
         public string Title { get; init; } = "";
         /// <summary>How the tile is drawn: a cover (the default) or an icon with its name under it.</summary>
         public CoverTileShape Shape { get; init; }
+        /// <summary>A captioned tile: the quiet line under its name ("By Ada"); empty for none.</summary>
+        public string Byline { get; init; } = "";
+        /// <summary>A captioned tile: the short mark at the right of its caption ("Installed"); empty for none.</summary>
+        public string Mark { get; init; } = "";
+        public Visibility BylineVisibility => Byline.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        /// <summary>A captioned tile's caption, under its art.</summary>
+        public double CaptionHeight => Metrics.CoverGrid.CaptionHeight;
+        /// <summary>Room at the caption's sides, as wide as a card's insets.</summary>
+        public Thickness CaptionPadding => new(Metrics.CoverGrid.CardInsets, 0, Metrics.CoverGrid.CardInsets, 0);
         /// <summary>An icon tile's icon, square.</summary>
         public double IconSize => Metrics.CoverGrid.IconSize;
         /// <summary>Inside the focus ring, all round (half the card insets on each side).</summary>
@@ -75,7 +92,7 @@ namespace Scarlett.Controls
         /// </summary>
         internal Scarlett.Services.Library.CartridgeTemplate? Cartridge { get; init; }
         private bool Shaped => Cartridge != null;
-        private static readonly Brush TileSurface = new SolidColorBrush(Palette.ArtPlaceholder);
+        private static SolidColorBrush TileSurface => Palette.SharedPaint(Palette.ArtPlaceholder);
         private static readonly Brush NoSurface = new SolidColorBrush(Palette.Clear);
         /// <summary>The tile's own rectangle, which a shaped tile drops once its art is in.</summary>
         public Brush Surface => Shaped && _art != null ? NoSurface : TileSurface;
@@ -210,6 +227,21 @@ namespace Scarlett.Controls
         /// </summary>
         public bool WidensWithScreen { get; set; }
         private int _designColumns = 6;
+        private double _captionHeight;
+        /// <summary>
+        /// Tiles of a set shape (<see cref="SetAspectColumns"/>) with a caption under their art (<see cref="CoverTileShape.Captioned"/>):
+        /// the caption's height, added to each tile's. 0 (the default): the tile is its art alone.
+        /// </summary>
+        public double CaptionHeight
+        {
+            get => _captionHeight;
+            set
+            {
+                if (_captionHeight == value) return;
+                _captionHeight = value;
+                if (_artAspectRatio > 0) SizeAspectColumns(ActualWidth);
+            }
+        }
         /// <summary>The least tile width SetColumns asked for; 0 for tiles of a set shape (SetAspectColumns).</summary>
         private double _minItemWidth = 150;
         public int Index { get; private set; }
@@ -223,6 +255,10 @@ namespace Scarlett.Controls
         {
             InitializeComponent();
             Scroll.Margin = new Thickness(-SideBleed, -TopBleed, -SideBleed, 0);
+            // No scroll anchoring: the grid says where to scroll (BringIntoView). Anchoring moved the offset again as the
+            // repeater laid rows out while a scroll ran, and on the Go 2 (150 %) up and down presses in quick turns ended
+            // in a layout cycle, after which nothing drew again until Scarlett was restarted.
+            Scroll.VerticalAnchorRatio = double.NaN;
             ScrollContent.Padding = new Thickness(SideBleed, TopBleed, SideBleed, 0);
             Repeater.ElementPrepared += (_, e) =>
             {
@@ -308,7 +344,8 @@ namespace Scarlett.Controls
         /// <summary>
         /// The scroller reaches TopBleed above the grid's own top, so the top row's glow and ring aren't cut off there.
         /// The tiles themselves stop at the grid's top: scrolled, a row partly above would otherwise be drawn in that strip,
-        /// up against what sits over the grid (the search bar over the results). The clip follows the scroller on the
+        /// up against what sits over the grid (the search bar over the results). Their glows and the ring stop there too
+        /// once scrolled (ScrollTopClip): only the tiles did, and the glows of a row scrolled away stayed up to the search bar. The clip follows the scroller on the
         /// compositor, so it keeps up with an animated scroll.
         /// </summary>
         private void ClipTilesAtTheTop()
@@ -325,6 +362,9 @@ namespace Scarlett.Controls
             follow.SetReferenceParameter("scroll", ElementCompositionPreview.GetScrollViewerManipulationPropertySet(Scroll));
             area.StartAnimation(nameof(CompositionRectangleGeometry.Offset), follow);
             visual.Clip = compositor.CreateGeometricClip(area);
+            // The glows and the ring stop at the same line once scrolled; at rest the top row's still reach above it.
+            ScrollTopClip.Apply(Glows, Scroll, 0, TopBleed);
+            ScrollTopClip.Apply(Overlay, Scroll, 0, TopBleed);
         }
 
         private bool _ringVisible = true;
@@ -473,7 +513,7 @@ namespace Scarlett.Controls
             double cellWidth = Math.Floor((width - Layout.MinColumnSpacing * (Columns - 1)) / Columns);
             if (cellWidth <= CardInsets) return;
             Layout.MinItemWidth = cellWidth;
-            Layout.MinItemHeight = (cellWidth - CardInsets) / _artAspectRatio + CardInsets;
+            Layout.MinItemHeight = (cellWidth - CardInsets) / _artAspectRatio + CardInsets + _captionHeight;
         }
 
         /// <summary>
@@ -559,14 +599,41 @@ namespace Scarlett.Controls
         {
             switch (b)
             {
-                case PadButton.Left when Index % Columns > 0: return SetIndex(Index - 1);
-                case PadButton.Right when Index % Columns < Columns - 1: return SetIndex(Index + 1);
-                case PadButton.Up: return SetIndex(Index - Columns);
-                case PadButton.Down: return SetIndex(Math.Min(Index + Columns, _items.Count - 1));
+                case PadButton.Left when Index % Step() > 0: return SetIndex(Index - 1);
+                case PadButton.Right when Index % Step() < Step() - 1: return SetIndex(Index + 1);
+                case PadButton.Up: return SetIndex(Index - Step());
+                case PadButton.Down: return SetIndex(Math.Min(Index + Step(), _items.Count - 1));
                 case PadButton.A when Current != null: Activated?.Invoke(Current); return true;
             }
             return false;
         }
+
+        /// <summary>
+        /// The columns the cursor steps by: the ones the layout drew, read off the tiles it placed (the most in one row),
+        /// so Down lands on the tile under the cursor even when the layout fits another number than <see cref="Columns"/>.
+        /// A mismatch is logged once for each width.
+        /// </summary>
+        private int Step()
+        {
+            var rows = new Dictionary<int, int>();
+            foreach (var element in _realized.Keys)
+                if (element is FrameworkElement { ActualWidth: > 0 } tile)
+                {
+                    int y = (int)Math.Round(tile.ActualOffset.Y);
+                    rows[y] = rows.GetValueOrDefault(y) + 1;
+                }
+            if (rows.Count < 2) return Math.Max(1, Columns); // one row: nothing below to land on
+            int drawn = rows.Values.Max();
+            if (drawn == Columns) return Columns;
+            if (_stepMismatchWidth != ActualWidth)
+            {
+                _stepMismatchWidth = ActualWidth;
+                DebugLogger.Log(FormattableString.Invariant($"[CoverGrid] {LogName ?? "grid"}: {ActualWidth:0.##} wide draws {drawn} columns of {Layout.MinItemWidth:0.##}, not {Columns}: the cursor steps by {drawn}"));
+            }
+            return drawn;
+        }
+
+        private double _stepMismatchWidth = -1;
 
         public bool SetIndex(int i)
         {
@@ -581,20 +648,16 @@ namespace Scarlett.Controls
         public void BringIntoView(bool animate)
         {
             if (!_active || !IsLoaded || Index >= _items.Count) return;
-            try
-            {
-                // Prefer the realized tile; creating one can fail while the repeater is mid-refresh.
-                var el = Repeater.TryGetElement(Index) ?? Repeater.GetOrCreateElement(Index);
-                // 35% down the visible grid; the viewport also covers the glow's strip above it, so aim past that.
-                double h = el is FrameworkElement { ActualHeight: > 0 } fe ? fe.ActualHeight : Layout.MinItemHeight;
-                double room = Scroll.ViewportHeight - h;
-                double ratio = room > TopBleed ? (TopBleed + 0.35 * (room - TopBleed)) / room : 0.35;
-                el.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = animate, VerticalAlignmentRatio = ratio });
-            }
-            catch (Exception ex)
-            {
-                DebugLogger.Log($"[Cover] bring into view skipped: {ex.Message}");
-            }
+            // Where the row is, from the grid's own shape: no tile is made for it (making one while the repeater lays
+            // out could feed back into its layout), and the scroll is the ScrollViewer's own, so nothing else moves it.
+            double h = Repeater.TryGetElement(Index) is FrameworkElement { ActualHeight: > 0 } fe ? fe.ActualHeight : Layout.MinItemHeight;
+            double top = TopBleed + Index / Step() * (h + Layout.MinRowSpacing);
+            // 35% down the visible grid; the viewport also covers the glow's strip above it, so aim past that.
+            double room = Scroll.ViewportHeight - h;
+            double ratio = room > TopBleed ? (TopBleed + 0.35 * (room - TopBleed)) / room : 0.35;
+            double offset = Math.Clamp(top - ratio * Math.Max(0, room), 0, Math.Max(0, Scroll.ScrollableHeight));
+            if (Math.Abs(offset - Scroll.VerticalOffset) >= 0.5)
+                Scroll.ChangeView(null, offset, null, disableAnimation: !animate);
             Kick();
         }
 
@@ -614,9 +677,10 @@ namespace Scarlett.Controls
             _glowPool.Push(glow);
         }
 
-        // Tiles with a glyph, icon-shaped tiles and cartridges (drawn on a clear background) get none.
+        // Tiles with a glyph, icon-shaped tiles and cartridges (drawn on a clear background) get none. A captioned tile's
+        // glow takes its art's colour and lies behind the whole card, caption included.
         private static string? GlowArt(CoverItem item) =>
-            item.Artwork != null && item.Icon.Length == 0 && item.Cartridge == null && item.Shape == CoverTileShape.Cover ? item.ArtPath : null;
+            item.Artwork != null && item.Icon.Length == 0 && item.Cartridge == null && item.Shape is CoverTileShape.Cover or CoverTileShape.Captioned ? item.ArtPath : null;
 
         // Games that aren't installed keep their glow at rest.
         private bool GlowFocused(CoverItem item) => _ringVisible && _active && item.Opacity >= 1;

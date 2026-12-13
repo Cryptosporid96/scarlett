@@ -13,6 +13,16 @@ namespace Scarlett.Services
         Other,
     }
 
+    /// <summary>How far a connection reaches, as Windows says of its profile (<see cref="QuickStatus.LinkUnderVpn"/>).</summary>
+    internal enum NetworkReach
+    {
+        /// <summary>Not connected.</summary>
+        None,
+        /// <summary>Connected, with only the local network behind it as far as Windows can tell.</summary>
+        Local,
+        Internet,
+    }
+
     /// <summary>
     /// The status strip at the screen's top right while Quick access is open over a game or app (Controls.QuickStatusStrip):
     /// the network, the battery and the time. These are its choices, free of Windows calls so they can be tested; the
@@ -24,6 +34,12 @@ namespace Scarlett.Services
         public const string WiFiGlyph = "", WiFi1Glyph = "", WiFi2Glyph = "", WiFi3Glyph = "";
         /// <summary>Segoe Fluent Icons: Ethernet, a globe (online another way), and the network offline.</summary>
         public const string EthernetGlyph = "", OtherGlyph = "", OfflineGlyph = "";
+
+        /// <summary>The mark beside the network's icon while a VPN carries the connection, lettered as a phone's status bar has it.</summary>
+        public const string VpnMark = "VPN";
+
+        /// <summary>IANA's interface type of an Ethernet adapter (ethernetCsmacd).</summary>
+        public const uint EthernetType = 6;
 
         /// <summary>How often the strip reads the battery and the network again while it shows.</summary>
         public const int ReadEverySeconds = 3;
@@ -38,6 +54,34 @@ namespace Scarlett.Services
             if (!connected || !internet) return NetworkLink.Offline;
             if (wlan) return NetworkLink.WiFi;
             return ethernet ? NetworkLink.Ethernet : NetworkLink.Other;
+        }
+
+        /// <summary>
+        /// The adapter is a tunnel, by its IANA interface type: 131 (tunnel: Windows' own IKEv2 connections), 53 (a
+        /// proprietary virtual adapter: what WireGuard's, Wintun's and OpenVPN's TAP drivers install as, so Tailscale
+        /// and most VPN services' apps too) or 23 (PPP: Windows' own L2TP, SSTP and PPTP connections; a PPPoE dial-up
+        /// counts as one too). A VPN whose adapter says it is Ethernet isn't told apart from a cable.
+        /// </summary>
+        public static bool IsTunnel(uint? adapterType) => adapterType is 131 or 53 or 23;
+
+        /// <summary>
+        /// A VPN carries the connection: Windows' internet connection profile, online, is a tunnel's
+        /// (<see cref="IsTunnel"/>). The link to show is then the one under it (<see cref="LinkUnderVpn"/>), with the
+        /// VPN mark. A VPN that only carries some addresses leaves the internet connection profile with the Wi-Fi or
+        /// the cable, and isn't marked.
+        /// </summary>
+        public static bool IsVpn(bool internet, uint? adapterType) => internet && IsTunnel(adapterType);
+
+        /// <summary>
+        /// The link a VPN rides on, from how far the PC's Wi-Fi and Ethernet connections reach. The one that reaches
+        /// further (Windows may see no internet behind a connection whose traffic a VPN app holds back, so a local
+        /// reach counts), and of two alike Ethernet, which Windows prefers itself. Neither: another way (a phone's
+        /// network, mobile data).
+        /// </summary>
+        public static NetworkLink LinkUnderVpn(NetworkReach wifi, NetworkReach ethernet)
+        {
+            if (ethernet != NetworkReach.None && ethernet >= wifi) return NetworkLink.Ethernet;
+            return wifi != NetworkReach.None ? NetworkLink.WiFi : NetworkLink.Other;
         }
 
         /// <summary>

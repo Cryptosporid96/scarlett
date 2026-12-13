@@ -18,7 +18,7 @@ namespace Scarlett.Tests
     {
         private const string DevId = "scarlett.dev.list-home";
 
-        private static string DevFolder() => Path.Combine(Path.GetDirectoryName(LayoutCatalogTests.DefaultPackageFolder())!, DevId);
+        private static string DevFolder() => LayoutCatalogTests.ListFixtureFolder();
 
         private static IPackageFiles? Find(string id) => id switch
         {

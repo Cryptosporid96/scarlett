@@ -26,7 +26,7 @@ namespace Scarlett.Tests
                 var shelves = new ContributionRegistry();
                 HomeShelves.Register(shelves);
                 Model = new HomeViewModel(() => QuickResume, () => Recent, () => RecentCount, () => Placement, shelves,
-                    game => Done.Add("play:" + game.Name), game => Done.Add("close:" + game.Name), () => Done.Add("library"));
+                    game => Done.Add("play:" + game.Name), game => Done.Add("close:" + game.Name), game => Done.Add("suspend:" + game.Name), () => Done.Add("library"));
             }
 
             public string[] Row() => Model.Games.Select(g => g.Name).ToArray();
@@ -55,7 +55,7 @@ namespace Scarlett.Tests
             Assert.Equal(
                 new[] { "home.close", "home.library", "home.next", "home.open", "home.previous", "home.quick-resume.close",
                     "home.quick-resume.next", "home.quick-resume.open", "home.quick-resume.previous", "home.quick-resume.select",
-                    "home.select" },
+                    "home.quick-resume.suspend", "home.select", "home.suspend" },
                 model.ActionIds.OrderBy(id => id, StringComparer.Ordinal));
             Assert.Equal("home:library", HomeViewModel.LibraryTileId);
         }
@@ -161,13 +161,15 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void YClosesTheGamePickedOnly()
+        public void XClosesAndYSuspendsTheGamePickedOnly()
         {
             var h = Home();
             Assert.True(h.Model.Run(HomeViewModel.Close));
+            Assert.True(h.Model.Run(HomeViewModel.Suspend));
             h.Model.Run(HomeViewModel.Select, h.Model.Games.Count);
             Assert.False(h.Model.Run(HomeViewModel.Close));
-            Assert.Equal(new[] { "close:Charlie" }, h.Done);
+            Assert.False(h.Model.Run(HomeViewModel.Suspend));
+            Assert.Equal(new[] { "close:Charlie", "suspend:Charlie" }, h.Done);
         }
 
         [Fact]
@@ -177,6 +179,7 @@ namespace Scarlett.Tests
             Assert.Empty(h.Model.QuickResume);
             Assert.False(h.Model.Run(HomeViewModel.QuickResumeOpen));
             Assert.False(h.Model.Run(HomeViewModel.QuickResumeClose));
+            Assert.False(h.Model.Run(HomeViewModel.QuickResumeSuspend));
 
             h.Model.ShowQuickResume(h.QuickResume.ToList());
             Assert.Same(h.Model.QuickResume, h.Model.Read(HomeViewModel.QuickResumeFeed));
@@ -186,7 +189,8 @@ namespace Scarlett.Tests
             Assert.Equal(1, h.Model.Read(HomeViewModel.QuickResumeSelectedFeed));
             Assert.True(h.Model.Run(HomeViewModel.QuickResumeOpen));
             Assert.True(h.Model.Run(HomeViewModel.QuickResumeClose));
-            Assert.Equal(new[] { "play:Echo", "close:Echo" }, h.Done);
+            Assert.True(h.Model.Run(HomeViewModel.QuickResumeSuspend));
+            Assert.Equal(new[] { "play:Echo", "close:Echo", "suspend:Echo" }, h.Done);
 
             // Echo was resumed: the card picked moves back onto the one left.
             h.Model.ShowQuickResume(new[] { h.QuickResume[0] });

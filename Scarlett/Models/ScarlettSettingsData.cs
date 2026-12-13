@@ -27,14 +27,14 @@ namespace Scarlett.Models
         /// <summary>How Settings presents its categories: "rail" (a sidebar beside the rows) or "hub" (a grid of tiles). Anything else = rail.</summary>
         public string SettingsLayout { get; set; } = "rail";
         /// <summary>
-        /// The accent color (Settings → System → Colors), one pick for every theme: "windows" follows the accent picked
+        /// The accent color (Settings → Appearance → Colors), one pick for every theme: "windows" follows the accent picked
         /// in Windows; otherwise an id from Theming.Palette.AccentSwatches, or "theme" (Theming.ThemeColorChoice.Id), the
         /// accent of the theme in use where it gives one. Anything else, and Theme under a theme without an accent, counts
         /// as "windows" (Palette.ApplyChoices). Applying or leaving a theme never changes it.
         /// </summary>
         public string? AccentColor { get; set; } = Theming.Palette.WindowsAccentChoice;
         /// <summary>
-        /// The highlight and background picks of each theme (Settings → System → Colors), by theme id (Scarlett Default's
+        /// The highlight and background picks of each theme (Settings → Appearance → Colors), by theme id (Scarlett Default's
         /// is "scarlett.default"): each theme shows its own, and one without picks its own colours (Theming.ThemeColorPicks).
         /// </summary>
         public Dictionary<string, Theming.ColorPicks> ThemeColors { get; set; } = new();
@@ -201,6 +201,15 @@ namespace Scarlett.Models
         public bool UpdateNotify { get; set; } = true;
         /// <summary>Opt-in: install new versions without asking, once you're back on Home with no game running.</summary>
         public bool AutoUpdate { get; set; }
+        /// <summary>When Settings → Updates and about → Drivers last checked the maker's catalog and Windows Update (UTC); once a day.</summary>
+        public System.DateTime? DriversCheckedAt { get; set; }
+        /// <summary>Drivers already announced with a toast (DriverPackage.Key), so each is mentioned once.</summary>
+        public List<string> DriversAnnounced { get; set; } = new();
+        /// <summary>
+        /// Theme catalogue notices already given ("id@version" for an update, "blocked:id" for a block of the theme in
+        /// use), so each is said once; the latest 50 (CatalogueNotices.Remember).
+        /// </summary>
+        public List<string> ThemeNoticesAnnounced { get; set; } = new();
         public bool Sounds { get; set; } = true;
         public int RecentCount { get; set; } = 10;
         public List<string> DisabledSources { get; set; } = new();
@@ -219,8 +228,9 @@ namespace Scarlett.Models
         /// <summary>Battery charge limit (%) set from the Command Center widget.</summary>
         public int? ChargeLimit { get; set; }
         /// <summary>
-        /// The power button light on or off, as last switched in Settings → System (a Legion Go's, LegionPowerLight). Null
-        /// until then: Scarlett leaves the light alone. Written again at start and after sleep where the light reads otherwise.
+        /// The power button light on or off, as last switched in Settings → System → Lights (a Legion Go's, LegionPowerLight).
+        /// Null until then: Scarlett leaves the light alone. Written again at start and after sleep where the light reads
+        /// otherwise.
         /// </summary>
         public bool? PowerButtonLight { get; set; }
         /// <summary>
@@ -276,6 +286,14 @@ namespace Scarlett.Models
         public string? GamePresetApplied { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public PresetValues? GamePresetNormal { get; set; }
+        /// <summary>
+        /// A switch to <see cref="GamePresetApplied"/> (a preset, or null: the normal settings back) was started and hasn't
+        /// finished: set before the first setting is written, cleared after the last. Found set as Scarlett starts (it was
+        /// closed or ended during the write), the switch is written once more rather than taken as done, and
+        /// <see cref="GamePresetNormal"/> is kept until then either way. Missing in older settings: false.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool GamePresetUnfinished { get; set; }
         /// <summary>Performance overlay drawn over games: off / minimal / row / compact / full.</summary>
         public string OverlayStyle { get; set; } = "off";
         /// <summary>top-left / top / top-right / bottom-left / bottom-right.</summary>
@@ -307,6 +325,17 @@ namespace Scarlett.Models
         /// puts everything back.
         /// </summary>
         public bool QuickAccessReplacesGameBar { get; set; }
+        /// <summary>
+        /// The order of the menu's tabs as the player arranged it (Settings → In game → Arrange tabs), by key: a built-in
+        /// tab's entry ID ("game", "system") or a plugin tab's ("pluginid/tabid"). A plugin tab's key stays while its
+        /// plugin is off or removed, so it comes back in its place. Null: Scarlett's own order, plugin tabs after
+        /// (QuickTabOrder.Arrange).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<string>? QuickTabOrder { get; set; }
+        /// <summary>The tabs the player hid, by key as <see cref="QuickTabOrder"/> has them (never Game or System). Null: none.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<string>? QuickTabsHidden { get; set; }
         /// <summary>
         /// What the device buttons do (the Ally's Command Center / Armoury Crate / Library, the Legion Go's Legion L and
         /// R): press, hold and secondary function per map (see <see cref="Scarlett.Services.DeviceButtons"/>).
@@ -357,7 +386,7 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, string>? PowerLevelOf { get; set; }
-        /// <summary>A Legion Go's power levels: "lenovo" (Lenovo's own modes; also when missing) or "asus" (13 / 17 / 25 W).</summary>
+        /// <summary>A Legion Go's power levels: "lenovo" (the watts of Lenovo's own modes; also when missing) or "asus" (13 / 17 / 25 W).</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? PowerLevelPreset { get; set; }
         /// <summary>A Legion Go's power levels set apart from their preset (level id → watts); a level missing follows the preset.</summary>

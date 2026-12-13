@@ -151,11 +151,13 @@ namespace Scarlett.Pages
             session.ShowToast = ShowToast;
             session.LoadSteamSession = LoadSteamSessionAsync;
             session.GameMenuOverGame = () => GameMenuOverGame;
+            session.CloseAllPanels = CloseAllPanels;
             Lifetime.Defer(() =>
             {
                 session.ShowToast = null;
                 session.LoadSteamSession = null;
                 session.GameMenuOverGame = null;
+                session.CloseAllPanels = null;
             }, "the session's hooks");
             // Each tab's parts and controls go where its layout puts them as soon as its model is made, before its code
             // uses any of them; a theme's own layout can bind the model's feeds and actions and its items' fields, which
@@ -186,7 +188,7 @@ namespace Scarlett.Pages
                         Dispatcher = DispatcherQueue,
                     }));
             _librarySurface = new LibrarySurface(this, _libraryFeed, _contributions, LibraryView, LibRail, LibRailIndicator, LibCountText, LibrarySearch,
-                SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList, model =>
+                SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList, session.Plugins, model =>
                     SurfaceArrangement.Arrange(LibraryLayout.Surface, layouts, LibraryLayout.Resolve, LibraryLayout.LastResort, LibraryView,
                         new SurfaceBinding
                         {
@@ -274,7 +276,7 @@ namespace Scarlett.Pages
                 QrDockInfo = QrDockInfo, QrDockScroll = QrDockScroll, QrDockList = QrDockList, QrDockFade = QrDockFade,
                 QrStripRow = QrStripRow, QrStrip = QrStrip, JumpLabel = JumpLabel, RowHost = RowHost, RowClip = RowClip,
                 RowCanvas = RowCanvas, RowLabels = RowLabels, RowRing = RowRing, EmptyText = EmptyText,
-            });
+            }, session.Plugins);
             _gameMenu = new GameMenuSurface(this, _homeFeed, _homeSurface, _livingRoom, new GameMenuParts
             {
                 Root = Root, WelcomeTour = WelcomeTour,
@@ -357,6 +359,29 @@ namespace Scarlett.Pages
             _updateTimer.Tick += (_, _) => _ = AnnounceUpdateAsync();
             _updateTimer.Start();
             Lifetime.Defer(_updateTimer.Stop, "the update timer");
+            Action driversChanged = () => DispatcherQueue.TryEnqueue(() => { UpdateUpdateDot(); ActiveSettings?.Refresh(); });
+            Services.Drivers.DriverUpdates.Changed += driversChanged;
+            Lifetime.Defer(() => Services.Drivers.DriverUpdates.Changed -= driversChanged, "the driver list");
+            Action<Services.Drivers.DriverBatchOutcome> driversInstalled = o => DispatcherQueue.TryEnqueue(() => DriversInstallEnded(o));
+            Services.Drivers.DriverUpdates.InstallEnded += driversInstalled;
+            Lifetime.Defer(() => Services.Drivers.DriverUpdates.InstallEnded -= driversInstalled, "the driver installs");
+            Action graphicsInstalling = () => DispatcherQueue.TryEnqueue(() => ShowToast(L10n.Get("DriverGraphicsInstalling")));
+            Services.Drivers.DriverUpdates.GraphicsInstalling += graphicsInstalling;
+            Lifetime.Defer(() => Services.Drivers.DriverUpdates.GraphicsInstalling -= graphicsInstalling, "the graphics driver notice");
+            // A graphics change the driver turned down is tried again once AMD Software runs (AmdGraphics, AmdSoftware).
+            Action<string> amdStarting = name => DispatcherQueue.TryEnqueue(() => ShowToast(L10n.Format("AmdSoftwareStarting0", name)));
+            Action<string, string?> amdRetried = (name, error) => DispatcherQueue.TryEnqueue(() =>
+                ShowToast(error ?? L10n.Format("AmdSoftwareChanged0", name), error == null ? NoticeKind.Info : NoticeKind.Error));
+            Action amdChanged = () => DispatcherQueue.TryEnqueue(() => ActiveSettings?.Refresh());
+            AmdGraphics.AmdSoftwareStarting += amdStarting;
+            AmdGraphics.Retried += amdRetried;
+            AmdGraphics.Changed += amdChanged;
+            Lifetime.Defer(() =>
+            {
+                AmdGraphics.AmdSoftwareStarting -= amdStarting;
+                AmdGraphics.Retried -= amdRetried;
+                AmdGraphics.Changed -= amdChanged;
+            }, "the AMD Software notices");
 
             _clock.Tick += (_, _) => { UpdateStatus(); _gameOptions.OfferArtworkRefresh(); };
             Lifetime.Defer(_clock.Stop, "the clock");
@@ -388,6 +413,15 @@ namespace Scarlett.Pages
             Lifetime.On(() => QuickResume.Changed += quickResumeChanged, () => QuickResume.Changed -= quickResumeChanged, "QuickResume.Changed");
             Action powerChanged = () => DispatcherQueue.TryEnqueue(_homeSurface.RefreshQuickResume);
             Lifetime.On(() => PowerService.Changed += powerChanged, () => PowerService.Changed -= powerChanged, "PowerService.Changed");
+            // The firmware doesn't take the power limit (a Legion Go after a resume from hibernate): said once per episode.
+            Action<LimitRefusal> limitRefused = refusal =>
+            {
+                string text = refusal.Mode != null
+                    ? L10n.Format("LimitNotAppliedToast01", refusal.Watts, refusal.Mode)
+                    : L10n.Format("LimitNotAppliedToast0", refusal.Watts);
+                DispatcherQueue.TryEnqueue(() => ShowToast(text, NoticeKind.Error));
+            };
+            Lifetime.On(() => PowerService.LimitRefused += limitRefused, () => PowerService.LimitRefused -= limitRefused, "PowerService.LimitRefused");
             if (first) Services.Downloads.DownloadManager.Init(DispatcherQueue);
             SteamCommunity.RenewSession = _signIn.RenewSteamSessionAsync;
             Lifetime.Defer(() => SteamCommunity.RenewSession = null, "SteamCommunity.RenewSession");
@@ -416,6 +450,8 @@ namespace Scarlett.Pages
             ShowTab(_homeSurface);
             StartWarmingTabs();
             if (first) _ = LibraryService.RefreshAsync();
+            // Every game's banner, a minute in, when the start's own work is done.
+            if (first) ArtworkService.FillHeroesSoon(TimeSpan.FromMinutes(1));
             StartPerfProbe(first);
             session.ServicesStarted = true;
         }
@@ -451,6 +487,9 @@ namespace Scarlett.Pages
 
         private Version? _updateAnnounced;
         private bool _updating;
+
+        /// <summary>Scarlett's update is downloading or its Setup starting: no theme preview or theme change begins (ShellRebuildBlock.Updating).</summary>
+        private bool _installingUpdate;
         private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _updateTimer;
 
         /// <summary>The name at the top of Home: your own (Settings → Accounts) or the Windows account name.</summary>
@@ -461,9 +500,10 @@ namespace Scarlett.Pages
             AvatarText.Text = user.Length > 0 ? user[..1].ToUpperInvariant() : "?";
         }
 
-        /// <summary>The dot on Settings while a new version is out (unless update messages are off).</summary>
+        /// <summary>The dot on Settings while a new version or a newer driver is out (unless update messages are off).</summary>
         private void UpdateUpdateDot() =>
-            UpdateDot.Visibility = SettingsStore.Data.UpdateNotify && UpdateCheck.Status == UpdateCheck.State.Available ? Visibility.Visible : Visibility.Collapsed;
+            UpdateDot.Visibility = SettingsStore.Data.UpdateNotify
+                && (UpdateCheck.Status == UpdateCheck.State.Available || Services.Drivers.DriverUpdates.Offers.Count > 0 || Surfaces.Themes.CatalogueAnnouncer.UpdatesWaiting > 0) ? Visibility.Visible : Visibility.Collapsed;
 
         /// <summary>
         /// Checks for a new version (GitHub is asked at most every 6 hours). Automatic updates install it when it's a
@@ -471,6 +511,8 @@ namespace Scarlett.Pages
         /// </summary>
         private async Task AnnounceUpdateAsync()
         {
+            _ = AnnounceDriversAsync();
+            _ = Surfaces.Themes.CatalogueAnnouncer.AnnounceAsync(ShowToast, UpdateUpdateDot);
             var state = await UpdateCheck.CheckAsync();
             UpdateUpdateDot();
             ActiveSettings?.Refresh();
@@ -489,10 +531,82 @@ namespace Scarlett.Pages
                 : L10n.Format("UpdateAvailableInSettings", release.Version));
         }
 
-        /// <summary>Automatic updates close Scarlett: only on Home, with nothing open and no game running.</summary>
+        /// <summary>
+        /// Checks the handheld's drivers (at most once a day, on an Ally or a Legion Go) and mentions each newer one once,
+        /// with the dot on Settings until it is installed. Installing is always chosen in Settings → Updates and about → Drivers.
+        /// </summary>
+        private async Task AnnounceDriversAsync()
+        {
+            // Not while a game runs: the Windows Update scan is heavy. The next hourly tick checks instead.
+            if (!Services.Drivers.DriverUpdates.Supported || PowerService.ForegroundGame != null) return;
+            await Services.Drivers.DriverUpdates.CheckAsync();
+            UpdateUpdateDot();
+            ActiveSettings?.Refresh();
+            var d = SettingsStore.Data;
+            var fresh = Services.Drivers.DriverUpdates.Offers.Where(o => !d.DriversAnnounced.Contains(o.Key)).ToList();
+            if (fresh.Count == 0) return;
+            d.DriversAnnounced = d.DriversAnnounced.Concat(fresh.Select(o => o.Key)).TakeLast(50).ToList();
+            SettingsStore.Save();
+            if (!d.UpdateNotify) return;
+            ShowToast(fresh.Count == 1
+                ? L10n.Format("DriverUpdateAvailable0", fresh[0].Package.Title)
+                : L10n.Format("DriverUpdatesAvailable0", fresh.Count));
+        }
+
+        /// <summary>
+        /// A driver install (one or all) or a put-back ended in the background: one toast for how it went, and when a
+        /// restart finishes it, Restart now / Later while Settings is open and no game runs (otherwise the toast says so
+        /// and the Drivers page keeps a Restart now row). Scarlett never restarts by itself.
+        /// </summary>
+        private void DriversInstallEnded(Services.Drivers.DriverBatchOutcome o)
+        {
+            static bool Ok(Services.Drivers.DriverScriptResult r) =>
+                r is Services.Drivers.DriverScriptResult.Installed or Services.Drivers.DriverScriptResult.InstalledNeedsRestart;
+            int ok = o.Results.Count(r => Ok(r.Result));
+            var failed = o.Results.Where(r => !Ok(r.Result) && r.Result != Services.Drivers.DriverScriptResult.Declined).ToList();
+            var parts = new List<string>();
+            var kind = NoticeKind.Info;
+            if (o.Results.Count > 0 && o.Results.All(r => r.Result == Services.Drivers.DriverScriptResult.Declined))
+                parts.Add(L10n.Get("DriverDeclined"));
+            else if (failed.Count > 0)
+            {
+                kind = NoticeKind.Error;
+                parts.Add(o.Results.Count == 1 ? UpdatesSettingsRows.DriverResultText(failed[0].Result) : L10n.Format("DriversPartlyInstalled01", ok, o.Results.Count));
+            }
+            else if (ok == 1) parts.Add(L10n.Format(o.PutBack ? "DriverPutBack0" : "DriverInstalled0", o.Results.First(r => Ok(r.Result)).Name));
+            else if (ok > 1) parts.Add(L10n.Format("DriversInstalled0", ok));
+            if (o.Held > 0)
+                parts.Add(o.HeldFor switch
+                {
+                    Services.Drivers.DriverInstallBlock.GameRunning or Services.Drivers.DriverInstallBlock.GameFrozen => L10n.Format("DriversHeldGame0", o.Held),
+                    Services.Drivers.DriverInstallBlock.OnBattery or Services.Drivers.DriverInstallBlock.BatteryLow => L10n.Format("DriversHeldPower01", o.Held, Services.Drivers.DriverMatching.MinBatteryPercent),
+                    _ => L10n.Format("DriversHeld0", o.Held),
+                });
+            bool ask = o.RestartNeeded && ActiveSettings != null && LauncherIsActive && PowerService.ForegroundGame == null;
+            if (o.RestartNeeded && !ask) parts.Add(L10n.Get("DriversRestartLater"));
+            if (parts.Count > 0) ShowToast(string.Join(" ", parts), kind);
+            if (ask) AskRestartForDrivers();
+        }
+
+        /// <summary>Restart now / Later after a driver that needs a restart: Later (or B) leaves it to the user.</summary>
+        private void AskRestartForDrivers()
+        {
+            string question = L10n.Get("RestartToFinishDriver");
+            var p = new PadPanel(PanelSide.Full, L10n.Get("Drivers"), question, 360, settingsRows: true);
+            p.List.SetRows(new[]
+            {
+                new PadRow { Label = L10n.Get("RestartNow"), Glyph = "\uE777", Invoke = () => { p.Back?.Invoke(); PowerActions.Restart(); } },
+                new PadRow { Label = L10n.Get("Later"), Glyph = "\uE711", Invoke = () => p.Back?.Invoke() },
+            }, 1);
+            PushSettingsPage(p, L10n.Get("Drivers"), question);
+        }
+
+        /// <summary>Automatic updates close Scarlett: only on Home, with nothing open, no game running and no theme preview or Keep theme prompt on.</summary>
         private bool GoodMomentToUpdate() =>
             LauncherIsActive && ShowingTab == _homeSurface && _panels.Count == 0 && !_gamePage.IsOpen
-            && !QuickResume.HasSuspendedGames && PowerService.ForegroundGame == null;
+            && !QuickResume.HasSuspendedGames && PowerService.ForegroundGame == null && !Services.Drivers.DriverUpdates.Installing
+            // A theme preview or the Keep theme prompt is on: installing would close Scarlett in the middle of it.
+            && !Surfaces.Themes.ThemeChange.TrialOn;
 
         private async void CheckForUpdate()
         {
@@ -528,6 +642,7 @@ namespace Scarlett.Pages
         {
             if (_updating) return;
             _updating = true;
+            _installingUpdate = true;
             ShowToast(L10n.Format("DownloadingScarlett0", release.Version), NoticeKind.Working);
             try
             {
@@ -539,7 +654,7 @@ namespace Scarlett.Pages
                 DebugLogger.Log($"[Update] setup failed: {ex}");
                 ShowToast(L10n.Get("CouldnStartUpdateSelectUpdatesTry"), NoticeKind.Error);
             }
-            finally { _updating = false; }
+            finally { _updating = _installingUpdate = false; }
         }
 
         private void RepairScarlett() => Confirm(PanelSide.Full,
@@ -577,6 +692,7 @@ namespace Scarlett.Pages
             if (!foreground && _launcherForeground && HomeMenuOpen) _gameMenu.HideGameMenu();
             _launcherForeground = foreground;
             RefreshPresentation();
+            NoteStartInFront();
         }
 
         private void RefreshPresentation() => RefreshPresentation(null, null);

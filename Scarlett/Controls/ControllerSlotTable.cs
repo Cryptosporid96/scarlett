@@ -25,8 +25,8 @@ namespace Scarlett.Controls
         /// <summary>A row under the buttons that does something when pressed.</summary>
         internal sealed record ActionRow(string Label, string Glyph, Action Invoke);
 
-        private static readonly SolidColorBrush CardBrush = new(Palette.Surface);
-        private static readonly SolidColorBrush FocusedBrush = new(Palette.SurfaceFocused);
+        private static SolidColorBrush CardBrush => Palette.SharedPaint(Palette.Surface);
+        private static SolidColorBrush FocusedBrush => Palette.SharedPaint(Palette.SurfaceFocused);
         private static readonly SolidColorBrush Transparent = new(Colors.Transparent);
         private static SolidColorBrush White => Palette.FocusRingBrush;
 

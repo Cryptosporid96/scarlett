@@ -59,16 +59,25 @@ namespace Scarlett.Pages
         /// Draws the frame and Home from the theme this start draws (from the start's load) when it isn't Scarlett
         /// Default, and, with a dev-theme file in a Debug build, listens for the file naming another package.
         /// </summary>
+        private static bool _devThemeTaken;
+
         private void StartDevTheme()
         {
             if (DevPreview.ThemeSwitching)
             {
                 DevPreview.ThemeFileChanged = name => DispatcherQueue.TryEnqueue(() => ApplyDevTheme(name, keepCursor: true));
                 Lifetime.Defer(() => DevPreview.ThemeFileChanged = null, "DevPreview.ThemeFileChanged");
-                // Safe mode draws Scarlett Default at start whatever the file names; F9 still switches.
-                if (NotDefault(DevPreview.Theme) is string id && !ActiveTheme.SafeMode) ApplyDevTheme(id, keepCursor: false, atStart: _layouts.Theme);
+                // The file names the theme of the first page only: a page built again (Apply, a preview, the Keep theme
+                // prompt) draws the theme it was built in. Safe mode draws Scarlett Default at start whatever the file
+                // names; F9 still switches.
+                if (!_devThemeTaken)
+                {
+                    _devThemeTaken = true;
+                    if (NotDefault(DevPreview.Theme) is string id && !ActiveTheme.SafeMode) ApplyDevTheme(id, keepCursor: false, atStart: _layouts.Theme);
+                    return;
+                }
             }
-            else if (_layouts.Theme?.Theme is { } theme) ApplyDevTheme(theme.Id, keepCursor: false, atStart: _layouts.Theme);
+            if (_layouts.Theme?.Theme is { } theme) ApplyDevTheme(theme.Id, keepCursor: false, atStart: _layouts.Theme);
         }
 
         /// <summary>
@@ -87,9 +96,9 @@ namespace Scarlett.Pages
 #endif
         }
 
-        /// <summary>F9: Scarlett Default and the dev-theme file's package (the list Home when it names none) in turn.</summary>
+        /// <summary>F9: Scarlett Default and the dev-theme file's package (Blades when it names none) in turn.</summary>
         private void ToggleDevTheme() =>
-            ApplyDevTheme(_devTheme != null ? ThemeLoader.DefaultId : NotDefault(DevPreview.Theme) ?? HomeArrangement.DevListHome, keepCursor: true);
+            ApplyDevTheme(_devTheme != null ? ThemeLoader.DefaultId : NotDefault(DevPreview.Theme) ?? OfficialThemes.BladesId, keepCursor: true);
 
         private static string? NotDefault(string? id) => string.IsNullOrEmpty(id) || id == ThemeLoader.DefaultId ? null : id;
 

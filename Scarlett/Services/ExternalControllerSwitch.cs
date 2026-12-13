@@ -53,6 +53,8 @@ namespace Scarlett.Services
         private static bool _queued;
         private static Timer? _later;
         private static volatile bool _started, _stopping, _switching, _screenOff, _otherConnected;
+        // The gamepads, the setting and Quick Resume are followed (Follow): at start, or once a safe start is lifted. UI thread.
+        private static bool _following;
         // For the connection now: the player's choice (true: built-in off), a switch-off that failed, and how often the
         // built-in gamepad came back while held and was switched off again. Under Gate.
         private static bool? _choice;
@@ -102,6 +104,34 @@ namespace Scarlett.Services
                 if (ControllerPowerHold.Active) ControllerPowerHold.Release("this device has no built-in controls to switch");
                 return;
             }
+            if (SafeStart.Active)
+            {
+                // A safe start: the switch doesn't run until the hold is lifted (StartHeld), so nothing would let go of a
+                // hold the run before left. The built-in controls go on and the hold goes now, as when Scarlett closes: no
+                // one is left without controls.
+                if (ControllerPowerHold.Active && _power is { } power)
+                    lock (Gate) _work = Task.Run(() => TurnOn(power, "a safe start doesn't switch the built-in controls"));
+                return;
+            }
+            Follow();
+        }
+
+        /// <summary>
+        /// A safe start was lifted (SafeStart; UI thread): what Start held back starts now, after the switch-on the safe
+        /// start began, if that is still under way. Nothing when Start hasn't run (it does it all then), on a device with
+        /// nothing to switch, or once it runs.
+        /// </summary>
+        internal static void StartHeld()
+        {
+            if (_ui == null || _power == null || _stopping) return;
+            Follow();
+        }
+
+        /// <summary>Follow the gamepads, the setting and Quick Resume, and make the first look. Once; UI thread.</summary>
+        private static void Follow()
+        {
+            if (_following) return;
+            _following = true;
             _later = new Timer(_ => Request("a wait ended"));
             Gamepad.GamepadAdded += (_, pad) => OnGamepad(pad, arrived: true);
             Gamepad.GamepadRemoved += (_, pad) => OnGamepad(pad, arrived: false);
@@ -115,7 +145,8 @@ namespace Scarlett.Services
                 lock (Gate) { _choice = null; _offFailed = false; _offAgain = 0; }
                 Request("the setting changed");
             });
-            lock (Gate) _work = Task.Run(StartUpAsync);
+            // After the step under way (a safe start's switch-on); at a normal start there is none, and this is Task.Run.
+            lock (Gate) _work = _work.ContinueWith(_ => StartUpAsync(), TaskScheduler.Default).Unwrap();
         }
 
         private static async Task StartUpAsync()

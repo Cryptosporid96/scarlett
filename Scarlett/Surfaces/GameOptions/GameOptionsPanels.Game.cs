@@ -6,6 +6,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -28,6 +29,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         internal async void UninstallGame(Game g)
         {
+            if (ThemePreview.Holds(PreviewGate.Uninstall)) return;
             if (_uninstalling is { } running)
             {
                 _host.ShowToast(L10n.Format("Uninstalling0", running.Name), NoticeKind.Working);
@@ -57,6 +59,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void OpenRename(Game g)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             var copies = _libraryFeed.EntryFor(g).Games.ToList();
             if (!copies.Contains(g)) copies.Add(g);
             var storeName = g.StoreName ?? g.Name;
@@ -93,6 +96,7 @@ namespace Scarlett.Surfaces
         /// <summary>Hide a game (every installed copy of it) or an app, or show it again.</summary>
         private void SetHidden(Game g, bool hidden)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             var copies = g.IsApp ? new List<Game> { g } : _libraryFeed.EntryFor(g).Games.ToList();
             if (!copies.Contains(g)) copies.Add(g);
             if (hidden) _gamePage.Close();
@@ -155,7 +159,7 @@ namespace Scarlett.Surfaces
                 Row(PowerSource.Plugged),
                 PadRow.Section(L10n.Get("HowItWorks")),
                 new PadRow { Label = PowerService.Oem(L10n.Get("ScarlettSetsTheseExactLimitsWhile")), Enabled = false },
-                new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : L10n.Get("DashPluggedIn") },
+                new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.DrawText(PowerService.SystemDrawWatts) ?? L10n.Get("DashPluggedIn") },
             }, PowerService.Source == PowerSource.Battery ? 0 : 1);
             p.SetHints(("←", "→"), ("A", L10n.Get("UseDefault")), ("B", L10n.Get("Back")));
             _host.OpenPanel(p);

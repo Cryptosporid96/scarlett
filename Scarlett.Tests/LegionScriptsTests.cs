@@ -34,8 +34,9 @@ namespace Scarlett.Tests
         public void HelperKeepsLimitsInsideTheModelsRange()
         {
             Assert.Contains("$minWatts = 7", Helper);
+            Assert.Contains("$lowestWatts = 7", Helper); // no lower lowest unless the model has one
             Assert.Contains("$maxWatts = 30", Helper);
-            Assert.Contains("Check ([int]$words[1] -ge $minWatts -and [int]$words[1] -le $maxWatts)", Helper);
+            Assert.Contains("Check ([int]$words[1] -ge $lowestWatts -and [int]$words[1] -le $maxWatts)", Helper);
             Assert.Contains("$words[1] -match '^\\d{1,2}$'", Helper);
             Assert.Contains("$IdSpl = [uint32]0x0102FF00", Helper);
             Assert.Contains("$IdSppt = [uint32]0x0101FF00", Helper);
@@ -43,6 +44,25 @@ namespace Scarlett.Tests
             Assert.DoesNotContain("0x0106FF00", Helper); // cross-loading is left to the firmware
             Assert.Contains("if ($before -ne $Custom) { Set-Mode $Custom }", Helper); // Custom mode first: other modes ignore written limits
         }
+
+        [Fact]
+        public void HelperCarriesTheModelsLowest()
+        {
+            string go2 = LegionScripts.HelperScript(new LegionScripts.HelperSettings(
+                Scarlett.Services.Devices.LegionHelperProtocol.PipeName, Sid, LegionModel.MinWatts, 35, null, LowestWatts: 5));
+            Assert.Contains("$minWatts = 7", go2);
+            Assert.Contains("$lowestWatts = 5", go2);
+            Assert.Contains("Check ([int]$words[1] -ge $lowestWatts -and [int]$words[1] -le $maxWatts)", go2);
+            // As LegionModel.Clamp: only the firmware's own range opens limits below the standard lowest.
+            Assert.Contains("if ([int]$row.MinValue -lt $minWatts) { $low = [Math]::Max($lowestWatts, [int]$row.MinValue) }", go2);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(8)] // above the standard lowest
+        public void HelperRefusesALowestOutsideTheRange(int lowest) =>
+            Assert.Throws<ArgumentException>(() => LegionScripts.HelperScript(new LegionScripts.HelperSettings(
+                Scarlett.Services.Devices.LegionHelperProtocol.PipeName, Sid, LegionModel.MinWatts, 35, null, LowestWatts: lowest)));
 
         [Fact]
         public void HelperTakesOnlyItsOwnRequests()

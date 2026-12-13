@@ -14,6 +14,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -35,7 +36,8 @@ namespace Scarlett.Surfaces
         public required FrameworkElement Root;
         public required Grid HomeView;
         public required Grid HeroHost;
-        public required Image HeroA, HeroB;
+        /// <summary>The two layers the art cross-fades between, each painted by an <see cref="ImageBrush"/>.</summary>
+        public required Border HeroA, HeroB;
         public required UIElement DockScrim;
         /// <summary>
         /// The stack Home fits the hero's lines in: Scarlett Default's <c>hero</c> stack, drawn again with each layout
@@ -145,6 +147,29 @@ namespace Scarlett.Surfaces
         private HomeRowRing? _ring;
         private HomeRowMotion? _rowMotion;
         private (HomeRowMotion.Part? Last, HomeRowMotion.Part? First, double Width) _labelsAt;
+
+        /// <summary>Where each group of the row after the first starts (a gap goes before it): Quick Resume's end, each plugin shelf's start.</summary>
+        private int[] _groupStarts = Array.Empty<int>();
+
+        /// <summary>
+        /// With plugins' shelves in the row, each group's label and the tiles it spans, and how it was last bound to them
+        /// (bound again only when that changes). Empty otherwise: Quick Resume's two labels go as they always have.
+        /// </summary>
+        private RowLabel[] _rowLabels = Array.Empty<RowLabel>();
+
+        /// <summary>The labels of plugins' shelves over the row, made as needed and kept.</summary>
+        private readonly List<TextBlock> _shelfLabels = new();
+
+        /// <summary>A group's label in the row: its element, its first and last tile, and the binding last made.</summary>
+        private sealed class RowLabel
+        {
+            public required FrameworkElement Element;
+            public required int First, Last;
+            public (HomeRowMotion.Part? First, HomeRowMotion.Part? Last, double Width, int How) Bound;
+        }
+
+        /// <summary>Plugins: their shelves join the row, and Home asks them for fresh lists when it comes on screen.</summary>
+        private readonly Plugins.PluginHost _plugins;
         /// <summary>Screen pixels per effective pixel: tiles the compositor draws are sized to whole pixels, as XAML sizes its own.</summary>
         private double _scale = 1;
         private bool _heroOnA;
@@ -179,16 +204,19 @@ namespace Scarlett.Surfaces
         private bool _rowAway;
         private bool _dockSizeHooked;
 
-        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, ContributionRegistry registry, HomeParts ui)
+        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, ContributionRegistry registry, HomeParts ui, Plugins.PluginHost plugins)
         {
             _host = host;
+            _plugins = plugins;
             _feed = feed;
             _friends = friends;
             _ui = ui;
-            // Home's own shelves (home.shelf); the model and the strip ask the registry which of them show.
+            // Home's own shelves (home.shelf); the model and the strip ask the registry which of them show. Plugins' shelves are
+            // on the same point (the session's registry keeps them across a rebuild); the row follows when they change.
             HomeShelves.Register(registry);
+            host.Lifetime.On(() => plugins.ShelvesChanged += Build, () => plugins.ShelvesChanged -= Build, "PluginHost.ShelvesChanged");
             _model = new HomeViewModel(HomeFeed.QuickResumeGames, () => LibraryService.Recent, () => SettingsStore.Data.RecentCount,
-                () => HomeFeed.Placement, registry, g => _ = PlayByStateAsync(g), CloseGameWithWarning, host.OpenLibrary);
+                () => HomeFeed.Placement, registry, g => _ = PlayByStateAsync(g), CloseGameWithWarning, SuspendFromHome, host.OpenLibrary);
 
             // Set here rather than with x:Bind in XAML: x:Bind applies at Loading and would undo the running game's
             // green that UpdatePlayButton may already have set by then.
@@ -208,6 +236,10 @@ namespace Scarlett.Surfaces
             };
             // The art spans Home's backdrop, which a theme can make narrower than the window (Blades puts it beside the blades).
             if (HeroHost.Parent is FrameworkElement backdrop) backdrop.SizeChanged += (_, _) => FitHero();
+            // The framed card (Blades) stays clear of Quick Resume's strip, by where the strip is once it is laid out.
+            QrStripRow.SizeChanged += (_, _) => { if (_framedArt) FitHero(); };
+            // And when the strip moves without changing size (what is under it got taller or shorter).
+            QrStripRow.EffectiveViewportChanged += (_, _) => RefitIfStripMoved();
             RowHost.SizeChanged += (_, e) =>
             {
                 RowClip.Rect = new Rect(0, 0, e.NewSize.Width, e.NewSize.Height);
@@ -268,8 +300,8 @@ namespace Scarlett.Surfaces
         private FrameworkElement Root => _ui.Root;
         private Grid HomeView => _ui.HomeView;
         private Grid HeroHost => _ui.HeroHost;
-        private Image HeroA => _ui.HeroA;
-        private Image HeroB => _ui.HeroB;
+        private Border HeroA => _ui.HeroA;
+        private Border HeroB => _ui.HeroB;
         private UIElement DockScrim => _ui.DockScrim;
         private StackPanel HeroPanel => _ui.HeroPanel;
         private Border HeroSourcePill => _ui.HeroSourcePill;
@@ -363,9 +395,20 @@ namespace Scarlett.Surfaces
 
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
-            if (StripHasCursor) { hints.Add(("A", PlayLabel.Text)); hints.Add(("Y", L10n.Get("CloseGame"))); return; }
-            hints.Add(("A", _model.OnGame ? PlayLabel.Text : "Open"));
-            if (_model.Selected is Game selected && HomeFeed.RunState(selected) != GameRunState.Closed) hints.Add(("Y", L10n.Get("CloseGame")));
+            Game? game;
+            if (StripHasCursor)
+            {
+                hints.Add(("A", PlayLabel.Text));
+                game = _model.QuickResumeIndex < _model.QuickResume.Count ? _model.QuickResume[_model.QuickResumeIndex] : null;
+            }
+            else
+            {
+                hints.Add(("A", _model.OnGame ? PlayLabel.Text : "Open"));
+                game = _model.Selected;
+            }
+            if (game == null) return;
+            if (HomeFeed.RunState(game) != GameRunState.Closed) hints.Add(("X", L10n.Get("CloseGame")));
+            if (CanSuspend(game)) hints.Add(("Y", L10n.Get("Suspend")));
         }
 
         public void RefreshFocus()
@@ -423,6 +466,8 @@ namespace Scarlett.Surfaces
                 UpdateHero();
                 RefreshStripRing();
                 LayoutHomeRow();
+                // Plugins' shelves show the games they last gave; each plugin is asked for a fresh list in the background.
+                _plugins.ShowLists(Plugins.PluginListKind.Shelf);
                 Presented?.Invoke();
             }
             else
@@ -807,7 +852,7 @@ namespace Scarlett.Surfaces
         {
             if (!_homePresenting) return;
             bool onGame = HeroGame != null;
-            HeroSourcePill.Visibility = SettingsStore.Data.MinimalHomeUi ? Visibility.Collapsed : Visibility.Visible;
+            HeroSourcePill.Visibility = SettingsStore.Data.MinimalHomeUi || _heroPillHidden ? Visibility.Collapsed : Visibility.Visible;
             if (!onGame) ShowPlay(L10n.Get("OpenLibrary"), running: false);
             OptionsButton.Visibility = onGame ? Visibility.Visible : Visibility.Collapsed;
             if (!onGame)
@@ -822,6 +867,7 @@ namespace Scarlett.Surfaces
                 HeroLogo.Opacity = 0;
                 int stores = LibraryService.Games.Select(g => g.Source).Distinct().Count();
                 HeroMeta.Text = L10n.Format("Text0Games1Apps2Sources", LibraryService.Games.Count, LibraryService.Apps.Count, stores);
+                _heroFriendLine = false;
                 HeroFriendActivity.Visibility = Visibility.Collapsed;
                 SetHero(null);
                 return;
@@ -912,7 +958,8 @@ namespace Scarlett.Surfaces
             }
             var activity = _friends.Activity(g.MatchName);
             HeroFriendActivity.Text = activity ?? "";
-            HeroFriendActivity.Visibility = activity == null ? Visibility.Collapsed : Visibility.Visible;
+            _heroFriendLine = activity != null;
+            HeroFriendActivity.Visibility = _heroFriendLine && !_heroLinesHidden ? Visibility.Visible : Visibility.Collapsed;
             HeroMeta.Text = text;
             ShowHeroStats(g);
         }
@@ -1064,7 +1111,7 @@ namespace Scarlett.Surfaces
             var back = _heroOnA ? HeroA : HeroB;
             _heroOnA = !_heroOnA;
             if (path != null)
-                front.Source = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
+                ((ImageBrush)front.Background).ImageSource = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
             front.Opacity = path != null ? 1 : 0;
             back.Opacity = 0;
             ShowFramedArtFor(path);
@@ -1082,8 +1129,10 @@ namespace Scarlett.Surfaces
                     break;
                 case PadButton.A:
                     _model.Run(HomeViewModel.Open); break; // the game by its state, or the Library from the "Full library" tile
-                case PadButton.Y:
+                case PadButton.X:
                     _model.Run(HomeViewModel.Close); break;
+                case PadButton.Y:
+                    _model.Run(HomeViewModel.Suspend); break;
                 case PadButton.Up:
                     _host.Leave(b); break; // the strip, the hero's buttons on a game, otherwise the header
             }
@@ -1098,8 +1147,10 @@ namespace Scarlett.Surfaces
                 case PadButton.Right when index == 0 && OptionsButton.Visibility == Visibility.Visible: _host.MoveCursor(_regions.Buttons, 1); break;
                 // Off the buttons by the layout's moves: the panel, the header, the strip or the row.
                 case PadButton.Left or PadButton.Right or PadButton.Up or PadButton.Down or PadButton.B: _host.Leave(b); break;
-                case PadButton.Y when HeroGame is Game closing:
+                case PadButton.X when HeroGame is Game closing:
                     CloseGameWithWarning(closing); break;
+                case PadButton.Y when HeroGame is Game suspending:
+                    SuspendFromHome(suspending); break;
                 case PadButton.A:
                     if (index != 0) _host.OpenOptions();
                     else if (HeroGame is Game hg) _ = PlayByStateAsync(hg);
@@ -1160,7 +1211,6 @@ namespace Scarlett.Surfaces
             _scale = RowHost.XamlRoot?.RasterizationScale ?? 1;
             UpdateRowRing();
 
-            bool grouped = _model.QuickResumeInRow > 0;
             bool rowHasCursor = _host.HasFocus(this);
             double right = 0, focusLeft = 0, focusWidth = 0;
             for (int i = 0; i < _tiles.Count; i++)
@@ -1168,7 +1218,7 @@ namespace Scarlett.Surfaces
                 var tile = _tiles[i];
                 tile.Compact = TileSize(tile, focused: false);
                 tile.Expanded = TileSize(tile, focused: true);
-                if (grouped && i == _model.QuickResumeInRow) right += GroupGap;
+                right += GapBefore(i);
                 double width = i == _model.Index && rowHasCursor ? tile.Expanded.Width : tile.Compact.Width;
                 if (i == _model.Index) { focusLeft = right; focusWidth = width; }
                 right += width + TileGap;
@@ -1213,7 +1263,7 @@ namespace Scarlett.Surfaces
                 var tile = _tiles[i];
                 motion.Shape(tile.Part, tile.Compact.Width, tile.Expanded.Width - tile.Compact.Width,
                     tile.Compact.Height, tile.Expanded.Height - tile.Compact.Height,
-                    i == 0 ? 0 : TileGap + (inRow > 0 && i == inRow ? GroupGap : 0),
+                    i == 0 ? 0 : TileGap + GapBefore(i),
                     tile.Cartridge?.Overhang(1) ?? 0, tile.Cartridge == null ? 0 : CartridgeLift);
                 double to = i == index && rowHasCursor ? 1 : 0;
                 if (tile.Cartridge != null) LayCartridge(tile);
@@ -1265,7 +1315,8 @@ namespace Scarlett.Surfaces
                 _ringScroll = _scrollTarget;
             }
 
-            if (inRow > 0 && inRow < _tiles.Count && _qrLabel != null && _jumpLabel != null)
+            if (_rowLabels.Length > 0) BindRowLabels(motion);
+            else if (inRow > 0 && inRow < _tiles.Count && _qrLabel != null && _jumpLabel != null)
             {
                 var labels = (_tiles[inRow - 1].Part, _tiles[inRow].Part, _qrLabel.ActualWidth);
                 if (labels != _labelsAt)
@@ -1314,11 +1365,10 @@ namespace Scarlett.Surfaces
         private Rect FocusBounds(int index, bool now)
         {
             double x = RowLeft;
-            int inRow = _model.QuickResumeInRow;
             for (int i = 0; i <= index && i < _tiles.Count; i++)
             {
                 var tile = _tiles[i];
-                if (i > 0) x += TileGap + (inRow > 0 && i == inRow ? GroupGap : 0);
+                if (i > 0) x += TileGap + GapBefore(i);
                 double focus = now ? tile.Focus.Now : tile.Focus.To;
                 double width = tile.Compact.Width + (tile.Expanded.Width - tile.Compact.Width) * focus;
                 double height = tile.Compact.Height + (tile.Expanded.Height - tile.Compact.Height) * focus;
@@ -1405,6 +1455,9 @@ namespace Scarlett.Surfaces
         private bool StripVisible => _qrCards.Count > 0;
 
         private static double GroupGap => Metrics.HomeRow.GroupGap;
+
+        /// <summary>The extra gap before tile <paramref name="i"/>: a group's gap where one starts, none elsewhere.</summary>
+        private double GapBefore(int i) => i > 0 && Array.IndexOf(_groupStarts, i) >= 0 ? GroupGap : 0;
         private StackPanel? _qrLabel;
         private TextBlock? _jumpLabel;
 
@@ -1440,15 +1493,15 @@ namespace Scarlett.Surfaces
             };
         }
 
-        /// <summary>Standalone heading; the grouped row draws its own labels when Quick Resume shares it.</summary>
+        /// <summary>Standalone heading; the grouped row draws its own labels when Quick Resume or a plugin's shelf shares it.</summary>
         public void UpdateJumpLabel() =>
-            JumpLabel.Visibility = SettingsStore.Data.MinimalHomeUi || _model.QuickResumeInRow > 0 || (!DockLayout && !RowLayout && _qrCards.Count > 0)
+            JumpLabel.Visibility = SettingsStore.Data.MinimalHomeUi || _model.Grouped || (!DockLayout && !RowLayout && _qrCards.Count > 0)
                 ? Visibility.Collapsed : Visibility.Visible;
 
         /// <summary>Show the two section headings above the covers in Row layout.</summary>
         private void UpdateGroupDecor()
         {
-            bool on = _model.QuickResumeInRow > 0;
+            bool on = _model.Grouped;
             if (_qrLabel == null)
             {
                 var heading = new SolidColorBrush(Palette.TextSecondary);
@@ -1470,11 +1523,89 @@ namespace Scarlett.Surfaces
                 RowLabels.Children.Add(_qrLabel);
                 _qrLabel.SizeChanged += (_, _) => LayoutHomeRow();
                 RowLabels.Children.Add(_jumpLabel);
+                // Its width matters when it leads the row (a plugin's shelf follows the games played last).
+                _jumpLabel.SizeChanged += (_, _) => { if (_rowLabels.Length > 0) LayoutHomeRow(); };
             }
             var vis = on ? Visibility.Visible : Visibility.Collapsed;
             _qrLabel.Visibility = _jumpLabel!.Visibility = vis;
+            PlaceShelfGroups();
             UpdateJumpLabel();
             RowHost.Height = on ? 258 : 232;
+        }
+
+        /// <summary>
+        /// The row's groups after the tiles are built: where each starts (for the gaps) and, with plugins' shelves in the
+        /// row, each group's label and the tiles it spans. Quick Resume's group leads, then the games played last ("Jump
+        /// back in", left out when there are none), then each shelf under its own title. Without a plugin's shelf the
+        /// row is grouped as it always was: Quick Resume's end is the one group start, and its two labels go by
+        /// <see cref="MoveHomeRow"/>'s own binding.
+        /// </summary>
+        private void PlaceShelfGroups()
+        {
+            int inRow = _model.QuickResumeInRow;
+            var shelves = _model.ShelfGroups;
+            foreach (var label in _rowLabels) label.Element.Visibility = Visibility.Collapsed;
+            _labelsAt = default;
+            if (shelves.Count == 0)
+            {
+                _groupStarts = inRow > 0 ? new[] { inRow } : Array.Empty<int>();
+                _rowLabels = Array.Empty<RowLabel>();
+                if (_qrLabel != null) _qrLabel.Visibility = inRow > 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (_jumpLabel != null) _jumpLabel.Visibility = inRow > 0 ? Visibility.Visible : Visibility.Collapsed;
+                return;
+            }
+            var labels = new List<RowLabel>();
+            if (inRow > 0) labels.Add(new RowLabel { Element = _qrLabel!, First = 0, Last = inRow - 1 });
+            int recentEnd = shelves[0].Start;
+            if (recentEnd > inRow) labels.Add(new RowLabel { Element = _jumpLabel!, First = inRow, Last = recentEnd - 1 });
+            for (int i = 0; i < shelves.Count; i++)
+            {
+                if (i == _shelfLabels.Count)
+                {
+                    var made = new TextBlock
+                    {
+                        FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = new SolidColorBrush(Palette.TextSecondary),
+                        IsHitTestVisible = false, MaxWidth = 320, TextTrimming = TextTrimming.CharacterEllipsis,
+                    };
+                    made.SizeChanged += (_, _) => LayoutHomeRow();
+                    RowLabels.Children.Add(made);
+                    _shelfLabels.Add(made);
+                }
+                var shelf = shelves[i];
+                _shelfLabels[i].Text = shelf.Title;
+                labels.Add(new RowLabel { Element = _shelfLabels[i], First = shelf.Start, Last = shelf.Start + shelf.Count - 1 });
+            }
+            for (int i = shelves.Count; i < _shelfLabels.Count; i++) _shelfLabels[i].Visibility = Visibility.Collapsed;
+            foreach (var label in labels) label.Element.Visibility = Visibility.Visible;
+            if (_qrLabel != null && inRow == 0) _qrLabel.Visibility = Visibility.Collapsed;
+            if (_jumpLabel != null && recentEnd <= inRow) _jumpLabel.Visibility = Visibility.Collapsed;
+            _rowLabels = labels.ToArray();
+            _groupStarts = labels.Where(l => l.First > 0).Select(l => l.First).ToArray();
+        }
+
+        /// <summary>
+        /// Binds each group's label to its tiles, where that changed: the first group's stays at the row's start while its
+        /// tiles are in view and leaves with its last (Lead), the last group's rides over its first tile until it reaches
+        /// the row's start and stays there (Trail), and each between rides over its first tile, stays at the start, and
+        /// leaves with its last (Between). Nothing is made on a press where nothing moved.
+        /// </summary>
+        private void BindRowLabels(HomeRowMotion motion)
+        {
+            for (int i = 0; i < _rowLabels.Length; i++)
+            {
+                var label = _rowLabels[i];
+                if (label.Last >= _tiles.Count) continue;
+                int how = i == _rowLabels.Length - 1 ? 2 : i == 0 ? 0 : 1;
+                var bound = (_tiles[label.First].Part, _tiles[label.Last].Part, label.Element.ActualWidth, how);
+                if (bound == label.Bound) continue;
+                label.Bound = bound;
+                switch (how)
+                {
+                    case 0: motion.Lead(label.Element, bound.Item2, bound.Item3); break;
+                    case 1: motion.Between(label.Element, bound.Item1, bound.Item2, bound.Item3); break;
+                    default: motion.Trail(label.Element, bound.Item1); break;
+                }
+            }
         }
 
         /// <summary>Rebuild the strip and the hero button (game started/closed, suspended/resumed).</summary>
@@ -1605,6 +1736,11 @@ namespace Scarlett.Surfaces
         private bool _heroCompact;
 
         /// <summary>Make room for the strip: the hero moves up and its logo area gets a little smaller.</summary>
+        // The framed card's squeeze (FitHero): the lines under the card hidden for its room, the source pill hidden
+        // because it doesn't fit on the card; whether the friends' line has something to show; the meta line's height.
+        private bool _heroLinesHidden, _heroPillHidden, _heroFriendLine;
+        private double _heroLineHeight = 24;
+
         private void CompactHero(bool compact)
         {
             _heroCompact = compact;
@@ -1643,13 +1779,33 @@ namespace Scarlett.Surfaces
             {
                 // The logo on the card's lower left, the line and the buttons under the card. The lines under it: the meta
                 // line, the friends' line when it shows, then the buttons (46 tall, 6 below the line above them).
-                double line = HeroMeta.ActualHeight > 0 ? HeroMeta.ActualHeight : 24;
-                double under = line + (HeroFriendActivity.Visibility == Visibility.Visible ? line + gap : 0) + gap + 6 + 46;
+                // The line's height while it shows; kept for when it is hidden, so the choice below doesn't flip with it.
+                if (HeroMeta.ActualHeight > 0) _heroLineHeight = HeroMeta.ActualHeight;
+                double line = _heroLineHeight;
+                double buttons = gap + 6 + 46;
+                double under = line + (_heroFriendLine ? line + gap : 0) + buttons;
                 var (cardWidth, cardHeight) = FitFramedArt(across, height, under);
+                // A short Home (a larger Interface size) with Quick Resume's strip leaves the card almost no room: under
+                // HomeFramedArt.LinesFloor the lines under the card give way and the card takes their room.
+                bool heldShort = cardWidth < across - 2 * HomeFramedArt.Side - 0.5;
+                bool hideLines = HomeFramedArt.LinesGiveWay(cardHeight, heldShort);
+                if (hideLines) (cardWidth, cardHeight) = FitFramedArt(across, height, buttons);
+                if (hideLines != _heroLinesHidden)
+                {
+                    _heroLinesHidden = hideLines;
+                    // Kept in the panel (its margin is what puts the buttons under the card), with no height.
+                    HeroMeta.MaxHeight = hideLines ? 0 : double.PositiveInfinity;
+                    HeroFriendActivity.Visibility = _heroFriendLine && !hideLines ? Visibility.Visible : Visibility.Collapsed;
+                }
                 double cardBottom = HomeFramedArt.Top + cardHeight;
                 // The logo sits on the card, so a small card (16:9 art held short) gets a smaller logo.
                 logo = HomeFramedArt.LogoHeight(logo, cardHeight);
                 HeroLogo.MaxWidth = HomeFramedArt.LogoWidth(cardWidth);
+                // The source pill sits on the card above the logo; on a card too short for both it is hidden, so it
+                // never rides up into the header.
+                bool pillWanted = !SettingsStore.Data.MinimalHomeUi;
+                _heroPillHidden = pillWanted && !HomeFramedArt.PillFits(cardHeight, logo, HeroSourcePill.Height + gap);
+                HeroSourcePill.Visibility = pillWanted && !_heroPillHidden ? Visibility.Visible : Visibility.Collapsed;
                 double pill = HeroSourcePill.Visibility == Visibility.Visible ? HeroSourcePill.Height + gap : 0;
                 double logoTop = cardBottom - HomeFramedArt.LogoAbove - logo;
                 HeroPanel.Margin = new Thickness(HomeFramedArt.Side + HomeFramedArt.LogoInset, logoTop - pill, 0, 0);
@@ -1659,6 +1815,18 @@ namespace Scarlett.Surfaces
             {
                 HeroPanel.Margin = new Thickness(64, top - fromTop, 0, 0);
                 HeroMeta.Margin = new Thickness(0);
+                // What a framed card held back (a theme switched away from it) comes back.
+                if (_heroLinesHidden)
+                {
+                    _heroLinesHidden = false;
+                    HeroMeta.MaxHeight = double.PositiveInfinity;
+                    HeroFriendActivity.Visibility = _heroFriendLine ? Visibility.Visible : Visibility.Collapsed;
+                }
+                if (_heroPillHidden)
+                {
+                    _heroPillHidden = false;
+                    HeroSourcePill.Visibility = SettingsStore.Data.MinimalHomeUi ? Visibility.Collapsed : Visibility.Visible;
+                }
                 HeroLogo.MaxWidth = HomeFramedArt.BannerLogoWidth;
             }
             HeroPanel.Spacing = gap;
@@ -1783,8 +1951,8 @@ namespace Scarlett.Surfaces
                         break;
                     case PadButton.Left or PadButton.B: _host.Leave(b); break;
                     case PadButton.A: StripActivate(); break;
-                    case PadButton.Y: StripClose(); break;
-                    case PadButton.X: StripForceClose(); break;
+                    case PadButton.X: StripClose(); break;
+                    case PadButton.Y: StripSuspend(); break;
                 }
                 return true;
             }
@@ -1798,23 +1966,47 @@ namespace Scarlett.Surfaces
                     break;
                 case PadButton.Up or PadButton.Down or PadButton.B: _host.Leave(b); break;
                 case PadButton.A: StripActivate(); break;
-                case PadButton.Y: StripClose(); break;
-                case PadButton.X: StripForceClose(); break;
+                case PadButton.X: StripClose(); break;
+                case PadButton.Y: StripSuspend(); break;
             }
             return true;
         }
 
         private void StripActivate() => _model.Run(HomeViewModel.QuickResumeOpen);
 
-        private void StripForceClose() => StripClose();
-
-        /// <summary>Y: close the game right away (running or suspended), after a warning about unsaved progress.</summary>
+        /// <summary>X: close the card's game right away (running or suspended), after a warning about unsaved progress.</summary>
         private void StripClose() => _model.Run(HomeViewModel.QuickResumeClose);
+
+        /// <summary>Y: suspend the card's game when it is the one running in the background.</summary>
+        private void StripSuspend() => _model.Run(HomeViewModel.QuickResumeSuspend);
+
+        /// <summary>Y suspends this game: a library game running in the background, not yet in Quick Resume. Apps aren't held by Quick Resume.</summary>
+        private static bool CanSuspend(Game g) => !g.IsApp && HomeFeed.RunState(g) == GameRunState.Running;
+
+        /// <summary>
+        /// Suspend a game running in the background into Quick Resume, as Quick access's Suspend does: frozen and paged out,
+        /// marked paused when Scarlett paused it on the way Home. Home then shows it in Quick Resume, with a toast saying how
+        /// much memory it freed. Does nothing for a game that isn't running or is already suspended.
+        /// </summary>
+        private void SuspendFromHome(Game g)
+        {
+            if (!CanSuspend(g) || ThemePreview.Holds(PreviewGate.Suspend)) return;
+            bool paused = _feed.PausedKey == g.Key;
+            var error = QuickResume.Suspend(g, paused);
+            if (error != null) { _host.ShowToast(L10n.Format("CantSuspend0", error), NoticeKind.Error); return; }
+            if (paused) _feed.PausedKey = null;
+            DebugLogger.Log($"[Home] suspended {g.Name} from Home");
+            RefreshQuickResumeUi();
+            var freed = QuickResume.Games.FirstOrDefault(x => x.Key == g.Key)?.FreedBytes ?? 0;
+            _host.ShowToast(freed > 0
+                ? L10n.Format("0Suspended1GBOfMemoryFreed", g.Name, freed / 1073741824.0)
+                : L10n.Format("0Suspended", g.Name));
+        }
 
         /// <summary>Close a running or suspended game right away, after a warning about unsaved progress.</summary>
         private void CloseGameWithWarning(Game g)
         {
-            if (HomeFeed.RunState(g) == GameRunState.Closed) return;
+            if (HomeFeed.RunState(g) == GameRunState.Closed || ThemePreview.Holds(PreviewGate.Close)) return;
             _host.Confirm(PanelSide.Full, L10n.Format("Close0ClosesRightAwayAnything", g.Name), L10n.Get("CloseGame"), async () =>
             {
                 if (QuickResume.Games.FirstOrDefault(x => x.Key == g.Key) is { } entry)
@@ -1831,6 +2023,9 @@ namespace Scarlett.Surfaces
         private async Task PlayByStateAsync(Game g)
         {
             HomeFeed.ConfirmOpen(); // ended since Home showed it: started as usual below
+            // A theme preview returns to nothing and wakes nothing (nor suspends the game behind Home on the way); a closed
+            // game's page still opens, and its Play is held there.
+            if (HomeFeed.RunState(g) != GameRunState.Closed && ThemePreview.Holds(PreviewGate.Resume)) return;
             switch (HomeFeed.RunState(g))
             {
                 case GameRunState.Running:
@@ -1941,6 +2136,7 @@ namespace Scarlett.Surfaces
             }
             _tiles.Clear();
             _labelsAt = default;
+            foreach (var label in _rowLabels) label.Bound = default;
             _rowSnap = true;
             ForgetHero();
             FitHero();
