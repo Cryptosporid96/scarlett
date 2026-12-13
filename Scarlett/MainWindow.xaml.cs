@@ -174,7 +174,13 @@ namespace Scarlett
             DesktopMode.Init(DispatcherQueue, this);
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
-            AppWindow.Closing += (_, _) => CloseWithWindows("Windows is closing the window");
+            AppWindow.Closing += (_, args) =>
+            {
+                // A close that arrives while the clean-up runs (its blocking waits let messages in): the window stays
+                // until the clean-up ends the process, so nothing it still uses goes from under it.
+                if (_shuttingDown) { args.Cancel = true; return; }
+                CloseWithWindows("Windows is closing the window");
+            };
 
             AllyButtons.Pressed += OnAllyButtonPressed;
             AllyButtons.Held += OnAllyButtonHeld;
@@ -876,6 +882,9 @@ namespace Scarlett
             // back what applies then, as before).
             GamePresets.ShutDown();
             Services.Sleep.SleepCoordinator.ShutDown();
+            // The way out of download mode asks for the normal power limit again; its write is on the power backend's
+            // own thread. An Ally whose mode changes with it pauses 1.5 s before the write, hence more than a second.
+            Services.Power.PowerService.WaitForWrite(PowerWriteWait);
             Services.Sleep.Hibernation.ShutDown();
             Services.Sleep.PowerButtonService.Close("Scarlett is closing");
             FpsService.Shutdown();
@@ -889,6 +898,9 @@ namespace Scarlett
         /// this, Scarlett ends itself as a clean exit: each of those is finished or written again at the next start.
         /// </summary>
         private static readonly TimeSpan EndSessionLimit = TimeSpan.FromSeconds(3);
+
+        /// <summary>How long the clean-up waits for a power limit still being written (PowerService.WaitForWrite).</summary>
+        private static readonly TimeSpan PowerWriteWait = TimeSpan.FromSeconds(2);
 
         // Kept so the timer isn't collected while the clean-up runs.
         private System.Threading.Timer? _closeDeadline;

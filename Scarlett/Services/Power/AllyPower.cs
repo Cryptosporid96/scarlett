@@ -76,10 +76,15 @@ namespace Scarlett.Services.Power
                 // switch is a call into Windows' power service, both at every change of game, a resume's too. Busy from
                 // here on, so PowerService.Tick neither starts a second switch nor queues a limit write meanwhile.
                 _switchingPlan = true;
-                _ = Task.Run(() => SwitchModeThenApplyAsync(watts, source, floor));
+                _pending = Task.Run(() => SwitchModeThenApplyAsync(watts, source, floor));
             }
-            else QueueWriteLimits(watts, floor); // enforce exact limits
+            else _pending = QueueWriteLimits(watts, floor); // enforce exact limits
         }
+
+        // The last Apply's work: the mode switch with its limit write after it, or the limit write alone.
+        private volatile Task _pending = Task.CompletedTask;
+
+        public Task PendingWrite => _pending;
 
         private Task _writes = Task.CompletedTask;
 
