@@ -51,8 +51,9 @@ namespace Scarlett.Services.Power
     /// Trials coming back to where a raise started with the rate in the band leave such a sleeping mark too.
     /// </para>
     /// <para>
-    /// Lowering: over the band, half the surplus over the steepest slope seen near the limit, never flatter than the
-    /// prior (single watts within 10 % of the target). A lower target lowers at once on the rate last held under the
+    /// Lowering: over the band, the surplus over the steepest slope seen near the limit, never flatter than the prior
+    /// nor steeper than 1.5 × it: the whole surplus while the rate is more than 15 % over the target, half nearer it,
+    /// single watts within 10 %. A lower target lowers at once on the rate last held under the
     /// old one. In the band, with the player's frame limit at the target or the ten-second mean near it (a frame limit
     /// may be holding the rate), one replaceable judgement
     /// (Room) says whether to try lower: with the GPU under 90 %, the rate it could give sets the step; with the GPU
@@ -87,6 +88,13 @@ namespace Scarlett.Services.Power
         internal const double DeepShare = 0.10, FarSigmas = 3;
         /// <summary>Within this share over the target, lowerings go one watt at a time: the last watts are the risky ones.</summary>
         internal const double LastShare = 0.10;
+        /// <summary>More than this share over the target, a lowering takes the whole surplus over the slope; under it, half.</summary>
+        internal const double SurplusFarShare = 0.15;
+        /// <summary>
+        /// A lowering's slope is never steeper than this × the prior: two means in a swinging scene can show several fps
+        /// a watt where the curve has one, and a step sized on that would be one watt.
+        /// </summary>
+        internal const double SurplusSlopeFactor = 1.5;
         /// <summary>No step bigger than this, up or down: a slope learned elsewhere on the curve can be badly wrong.</summary>
         internal const int MaxStep = 8;
         /// <summary>Before any slope is seen: fps per watt ≈ PriorShare × fps ÷ watts, a little flatter than proportional.</summary>
@@ -299,12 +307,13 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// The caller held the limit (a pause, a menu, a hold of any kind): nothing on either side of the gap is compared.
         /// Drops the window, the move being judged, the spread anchor, the carried rate and the shortfall's start; keeps
-        /// what was learned (marks, waits, slopes, the spreads, Widen).
+        /// what was learned (marks, waits, slopes, the spreads, Widen) and the rate last held at this limit: no verdict
+        /// uses it, "can't reach" stands on it through the hold, and a target lowered in the menu (a hold) lowers on it.
         /// </summary>
         internal void Paused()
         {
             _pending = null; _window.Clear(); _origin = null; _chain = false;
-            _anchorFps = double.NaN; _readAt = double.NaN; _lastMean = double.NaN;
+            _anchorFps = double.NaN; _readAt = double.NaN;
             _inBandSince = double.NaN; _shortSince = double.NaN;
             _carryLimit = 0; _carryRate = double.NaN;
             foreach (Mark? mk in new[] { _mark, _dropped })
@@ -1014,14 +1023,17 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
-        /// Watts to lower for a rate (seen, or what the GPU could give) over the target: half the surplus over the
-        /// steepest slope near the limit, so the step falls short on the steep part of the curve; single watts within
-        /// LastShare.
+        /// Watts to lower for a rate (seen, or what the GPU could give) over the target: the surplus over the steepest
+        /// slope near the limit, never flatter than the prior nor steeper than SurplusSlopeFactor × it. The whole surplus
+        /// while the rate is more than SurplusFarShare over the target, so a lower target is reached in a step or two;
+        /// half nearer it, so the step falls short on the steep part of the curve; single watts within LastShare.
         /// </summary>
         private int SurplusStep(double rate, double t, int limit)
         {
             if (rate <= t * (1 + LastShare)) return 1;
-            return Math.Clamp((int)Math.Floor(0.5 * (rate - t) / SteepestNear(rate, limit)), 1, MaxStep);
+            double slope = Math.Min(SteepestNear(rate, limit), SurplusSlopeFactor * Prior(rate, limit));
+            double share = rate > t * (1 + SurplusFarShare) ? 1.0 : 0.5;
+            return Math.Clamp((int)Math.Floor(share * (rate - t) / slope), 1, MaxStep);
         }
 
         private int LowerOnSurplus(double now, int limit, double t, double b, double v, int floor, bool carried)
