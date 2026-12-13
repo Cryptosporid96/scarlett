@@ -9270,6 +9270,62 @@ X / Y · X / Y
     <value>{0}，VPN</value>
     <comment>NetworkIndicator.cs: what a screen reader calls the network icon while a VPN is connected; {0} is the connection, such as "Wi-Fi"</comment>
   </data>
+  <data name="PowerWayDynamic" xml:space="preserve">
+    <value>动态</value>
+    <comment>GameMenuSurface.cs: the Power tile's way of control that holds a frame rate target with the fewest watts (X switches to it)</comment>
+  </data>
+  <data name="PowerWayBatteryLife" xml:space="preserve">
+    <value>续航</value>
+    <comment>GameMenuSurface.cs: the Power tile's way of control that makes the battery last until a time the player sets</comment>
+  </data>
+  <data name="PowerWayBatteryShort" xml:space="preserve">
+    <value>电池</value>
+    <comment>GameMenuSurface.cs: Battery life, short, before its time left on the Power tile ("Battery · 3 h 30 left")</comment>
+  </data>
+  <data name="PowerWayFps0" xml:space="preserve">
+    <value>{0} fps</value>
+    <comment>GameMenuSurface.cs: Dynamic's frame rate target on the Power tile; {0} is frames per second</comment>
+  </data>
+  <data name="PowerWayNow0W" xml:space="preserve">
+    <value>当前 {0} W</value>
+    <comment>GameMenuSurface.cs: the power limit in force now under Dynamic or Battery life, under the Power tile's value; {0} is watts</comment>
+  </data>
+  <data name="PowerWayLeft0" xml:space="preserve">
+    <value>剩余 {0}</value>
+    <comment>GameMenuSurface.cs: Battery life's time left; {0} is a time such as "3 h 30" or "45 min"</comment>
+  </data>
+  <data name="PowerWayHours01" xml:space="preserve">
+    <value>{0} 小时 {1} 分</value>
+    <comment>GameMenuSurface.cs: a time left of an hour or more; {0} is hours, {1} is minutes as two digits</comment>
+  </data>
+  <data name="PowerWayMinutes0" xml:space="preserve">
+    <value>{0} 分钟</value>
+    <comment>GameMenuSurface.cs: a time left under an hour; {0} is minutes</comment>
+  </data>
+  <data name="PowerWayCantLast0W" xml:space="preserve">
+    <value>无法撑这么久 · 保持 {0} W</value>
+    <comment>GameMenuSurface.cs: Battery life when the time asked for can't be reached even at the lowest limit; {0} is the watts held</comment>
+  </data>
+  <data name="PowerWayNoFrames0W" xml:space="preserve">
+    <value>未读到游戏的帧 · 保持 {0} W</value>
+    <comment>GameMenuSurface.cs: under Dynamic or Battery life on the Power tile when no frame can be read from the running game, so the limit stands still; {0} is the watts held</comment>
+  </data>
+  <data name="PowerWayCantReach0Fps1W" xml:space="preserve">
+    <value>达不到 {0} fps · 保持 {1} W</value>
+    <comment>GameMenuSurface.cs: under Dynamic on the Power tile when more watts don't bring the game to the frame rate target, so the limit is held at the lowest that gives what the game can do; {0} is the target, {1} the watts held</comment>
+  </data>
+  <data name="PowerWayNeedsFrameCounter" xml:space="preserve">
+    <value>动态需要先完成一次帧率计数器设置：设置 → 叠加层 → 设置帧率计数器</value>
+    <comment>GameMenuSurface.cs: toast when X on the Power tile has nothing to switch to (plugged in, frame counter not set up); names where the setup is</comment>
+  </data>
+  <data name="PowerWayBatteryOnly" xml:space="preserve">
+    <value>续航仅在设备使用电池供电时可用。</value>
+    <comment>DynamicPowerControl.cs: refusal when Battery life is asked for on the plugged-in profile</comment>
+  </data>
+  <data name="PowerWayExperimental0" xml:space="preserve">
+    <value>{0}为实验性功能。</value>
+    <comment>GameMenuSurface.cs: said once when Dynamic or Battery life is switched on; {0} is the way's name</comment>
+  </data>
   <data name="BrowseThemes" xml:space="preserve">
     <value>浏览主题</value>
     <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: the row and page title of the catalogue's themes</comment>

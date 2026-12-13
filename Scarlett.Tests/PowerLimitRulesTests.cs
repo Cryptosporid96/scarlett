@@ -1,4 +1,5 @@
 using Scarlett.Services.Power;
+using System;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -54,5 +55,61 @@ namespace Scarlett.Tests
         [InlineData(-1, 7, 30, -1)]
         public void WhatIsWrittenStaysInsideTheRange(int watts, int min, int max, int expected) =>
             Assert.Equal(expected, PowerLimitRules.Written(watts, min, max));
+
+        // ── PowerApply: what a tick writes ──────────────────────────────
+
+        private static readonly TimeSpan Enforce = TimeSpan.FromSeconds(5);
+        private static TimeSpan S(double seconds) => TimeSpan.FromSeconds(seconds);
+
+        private static ApplyStep Decide(int target, bool dynamic, int applied, bool appliedDynamic, double sinceApply = 1,
+            bool sameSource = true, bool sameLevel = true) =>
+            PowerApply.Decide(target, sameSource, sameLevel, dynamic, applied, appliedDynamic, S(sinceApply), Enforce);
+
+        [Fact]
+        public void LeavingAWayIsAFullApplyEvenAtTheSameWatts()
+        {
+            // Dynamic left the limit at 9 W; the profile's own limit is 9 W too. Still a change, and not a way's write:
+            // PowerService then calls the backend's full Apply (the plan and the fan mode for 9 W).
+            var step = Decide(target: 9, dynamic: false, applied: 9, appliedDynamic: true);
+            Assert.Equal(new ApplyStep(Write: true, Changed: true, Move: false, Entering: false), step);
+            // And at another limit.
+            Assert.Equal(new ApplyStep(true, true, false, false), Decide(17, false, 9, true));
+        }
+
+        [Fact]
+        public void EnteringAWayGoesTheFullWayOnce()
+        {
+            Assert.Equal(new ApplyStep(true, true, false, true), Decide(15, dynamic: true, applied: 15, appliedDynamic: false));
+            // Another power source inside a way: the full way again, not a move.
+            Assert.Equal(new ApplyStep(true, true, false, true), Decide(15, true, 15, true, sameSource: false));
+            // After that a move writes the limit alone.
+            Assert.Equal(new ApplyStep(true, true, true, false), Decide(13, true, 15, true));
+        }
+
+        [Fact]
+        public void TheSameLimitIsWrittenAgainOnlyWhenItIsDue()
+        {
+            Assert.False(Decide(15, true, 15, true, sinceApply: 2).Write);
+            Assert.Equal(new ApplyStep(true, false, false, false), Decide(15, true, 15, true, sinceApply: 5));
+            Assert.False(Decide(15, false, 15, false, sinceApply: 2).Write);
+            Assert.Equal(new ApplyStep(true, false, false, false), Decide(15, false, 15, false, sinceApply: 6));
+            // Windows decides (0): nothing to write again.
+            Assert.False(Decide(0, false, 0, false, sinceApply: 60).Write);
+        }
+
+        [Fact]
+        public void AMoveInsideAWayIsWrittenAtOnce()
+        {
+            // No wait between a way's writes here: the way asks for its next move only once the last has settled.
+            Assert.Equal(new ApplyStep(true, true, true, false), Decide(13, true, 15, true, sinceApply: 0));
+        }
+
+        [Fact]
+        public void AManualChangeIsAsBefore()
+        {
+            Assert.Equal(new ApplyStep(true, true, false, false), Decide(17, false, 13, false));
+            Assert.Equal(new ApplyStep(true, true, false, false), Decide(13, false, 13, false, sameLevel: false));
+            Assert.Equal(new ApplyStep(true, true, false, false), Decide(0, false, 13, false)); // back to the maker's software
+        }
     }
 }

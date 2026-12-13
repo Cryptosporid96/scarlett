@@ -262,6 +262,20 @@ namespace Scarlett.Models
         /// <summary>Default limits (W) per power source. 0 = Armoury Crate.</summary>
         public int DefaultWattsBattery { get; set; }
         public int DefaultWattsPlugged { get; set; }
+        /// <summary>
+        /// The default profiles' way of control per power source (a Services.Power.PowerWays id: "manual", "dynamic",
+        /// "battery"). Null is Manual, so settings from before the ways load unchanged.
+        /// </summary>
+        public string? DefaultPowerWayBattery { get; set; }
+        public string? DefaultPowerWayPlugged { get; set; }
+        /// <summary>Dynamic's frame rate target for the default profiles per power source (FPS); 0 = never chosen (the highest that makes sense).</summary>
+        public int DefaultDynamicFpsBattery { get; set; }
+        public int DefaultDynamicFpsPlugged { get; set; }
+        /// <summary>
+        /// Battery life's end time (UTC): when the battery should last until. One for the device, as it is about the battery,
+        /// not a game. Null: none asked for; once it has passed, Battery life works as Dynamic.
+        /// </summary>
+        public System.DateTime? BatteryLifeUntilUtc { get; set; }
         /// <summary>Until Game preset: per-game limits (W) per power source, 0 = Armoury Crate. Moved into <see cref="GamePresets"/> as Scarlett starts.</summary>
         public Dictionary<string, int> GameWattsBattery { get; set; } = new();
         public Dictionary<string, int> GameWattsPlugged { get; set; } = new();
@@ -270,6 +284,18 @@ namespace Scarlett.Models
         /// Scarlett: the graphics driver's own value is left alone until then (FrameLimit).
         /// </summary>
         public int? DefaultFrameLimit { get; set; }
+        /// <summary>
+        /// Left by a development build of 0.2.6 in which Dynamic put its frame rate target over the driver's frame rate
+        /// limit: whether the driver's limit was on before that, and its rate. Read to put the player's own limit back
+        /// (FrameLimit.PutBackAfterOldCap) and cleared once the driver reads as that limit; nothing sets them any more.
+        /// </summary>
+        public bool? FrameLimitOnBeforeCap { get; set; }
+        public int FrameLimitFpsBeforeCap { get; set; }
+        /// <summary>
+        /// The targets Dynamic had when the first build without that cap started: what the earlier build can have written.
+        /// Recorded once, so a target changed since is not taken for the player's own limit; cleared with the two above.
+        /// </summary>
+        public List<int>? FrameLimitCapTargets { get; set; }
         /// <summary>
         /// Until Game preset: frame rate limits (FPS, 0 = off) of games with Game profile on, by game key. Read only to move
         /// them into <see cref="GamePresets"/> as Scarlett starts (Services.GamePresets.Migrate), then emptied, as are

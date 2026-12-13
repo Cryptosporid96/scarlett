@@ -165,6 +165,7 @@ namespace Scarlett.Surfaces
             item.Adjust = null;
             item.Grab = false;
             item.Commit = null;
+            DropWayControl(item);
             item.Idle = Paint(Palette.LightAt(Theming.Opacity.Stronger));
             if (_model.Carried == id) item.Grabbed?.Invoke(true);
         }
@@ -341,7 +342,10 @@ namespace Scarlett.Surfaces
         /// The Power tile Wide, as the Command Center widget had it: "Power" between LT and RT, the mode large with its
         /// marks (LT / RT step it, as anywhere on the tab), and under them the power limit's watts (‹ › while held) over a
         /// slider. A holds the tile: Left / Right then change the watts 1 W at a time, which switches the mode to Manual
-        /// (MenuStepManualWatts, as the Manual power limit row does), knocking against the model's lowest and highest. While another app
+        /// (MenuStepManualWatts, as the Manual power limit row does), knocking against the model's lowest and highest. X
+        /// switches the way of control (MenuCycleWay): in Dynamic or Battery life the mode names the way, the limit in
+        /// force takes the marks' row, and the slider is the frame rate target (DynamicTarget.Lowest to the highest) or the
+        /// time left (the shortest to the longest that can be asked for now), which Left / Right step. While another app
         /// controls performance it names that app and has no slider.
         /// </summary>
         private MenuItem PowerSliderTile(Action<FrameworkElement, int> place)
@@ -353,12 +357,14 @@ namespace Scarlett.Surfaces
                 HorizontalAlignment = HorizontalAlignment.Center,
             };
             var marks = PowerModeMarks(out var light);
+            var wayLine = PowerWayLine();
             view.Value = new TextBlock { FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.Bold, VerticalAlignment = VerticalAlignment.Center };
             view.Less = TileChevron("‹");
             view.More = TileChevron("›");
             var watts = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Children = { view.Less, view.Value, view.More } };
             var track = NewSliderTrack(view);
             var limit = new StackPanel { Spacing = 2, Children = { watts, track } };
+            var head = PowerTileHead();
 
             var content = new Grid { RowSpacing = 4 };
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -366,11 +372,13 @@ namespace Scarlett.Surfaces
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             content.RowDefinitions.Add(new RowDefinition());
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            content.Children.Add(PowerTileHead());
+            content.Children.Add(head.Head);
             Grid.SetRow(mode, 1);
             content.Children.Add(mode);
             Grid.SetRow(marks, 2);
             content.Children.Add(marks);
+            Grid.SetRow(wayLine, 2);
+            content.Children.Add(wayLine);
             Grid.SetRow(limit, 4);
             content.Children.Add(limit);
             view.El = new Border { CornerRadius = Shape.CornerXL, Padding = QuickTilePadding, Background = TileFill, Child = content };
@@ -379,25 +387,45 @@ namespace Scarlett.Surfaces
 
             Action<int> step = dir =>
             {
-                var before = _menuState is { } s0 ? (MenuWatts(s0), MenuMode(s0)) : default;
-                MenuStepManualWatts(dir);
-                if (_menuState is { } s1 && (MenuWatts(s1), MenuMode(s1)) == before) SliderMotion.Bump(track, dir);
+                if (_menuState is not { } s0) return;
+                var before = MenuModeLabel(s0);
+                string way = MenuWay(s0);
+                if (way == PowerWays.ManualId) MenuStepManualWatts(dir);
+                else MenuStepWay(way, dir);
+                if (_menuState is { } s1 && before == MenuModeLabel(s1)) SliderMotion.Bump(track, dir);
             };
-            var item = AddItem(view.El, 1, 0, null, step, st =>
+            MenuItem? item = null;
+            var wayHint = WayHint(() => item, head);
+            var showWay = PowerWayShown(marks, wayLine);
+            item = AddItem(view.El, 1, 0, null, step, st =>
             {
                 bool ours = Bool(st, "scarlett") != false;
-                string now = MenuMode(st);
-                int w = MenuWatts(st);
-                mode.Text = ours ? L10n.Get(MenuModes.First(x => x.Id == now).Key) : PowerService.OemSoftware;
-                light(ours ? now : null);
+                string way = MenuWay(st);
+                showWay(way);
                 limit.Visibility = ours ? Visibility.Visible : Visibility.Collapsed;
-                view.Value.Text = w > 0 ? $"{w} W" : "—";
-                view.SetFraction(w > 0 ? MenuManualShare(w) : 0);
+                if (way == PowerWays.ManualId)
+                {
+                    string now = MenuMode(st);
+                    int w = MenuWatts(st);
+                    mode.Text = ours ? L10n.Get(MenuModes.First(x => x.Id == now).Key) : PowerService.OemSoftware;
+                    light(ours ? now : null);
+                    view.Value.Text = w > 0 ? $"{w} W" : "—";
+                    view.SetFraction(w > 0 ? MenuManualShare(w) : 0);
+                }
+                else
+                {
+                    mode.Text = MenuWayName(way);
+                    wayLine.Text = MenuWayLine(st, way);
+                    view.Value.Text = MenuWayValue(st, way) ?? "—";
+                    view.SetFraction(MenuWayShare(st, way) ?? 0);
+                }
+                wayHint(st);
             });
             item.Tile = true;
             item.Grab = true;
             item.Grabbed = view.Held;
             item.Idle = Paint(MenuTileEdge);
+            AddWayControl(item, head);
             if (_tourMenuShowing)
             {
                 mode.Text = L10n.Get("Performance");
@@ -752,6 +780,22 @@ namespace Scarlett.Surfaces
             item.Adjust = null;
             item.Grab = false;
             item.Commit = null;
+            DropWayControl(item);
+        }
+
+        /// <summary>
+        /// While the board is edited X is Remove (BoardEditInput takes every press first): the Power tile's way change and
+        /// its X hint go, so nothing can switch the way from the board or the panel, and the head keeps its label.
+        /// </summary>
+        private static void DropWayControl(MenuItem item)
+        {
+            item.X = null;
+            if (item.Hint != null && item.Unlit != null)
+            {
+                item.Hint.Visibility = Visibility.Collapsed;
+                item.Unlit.Visibility = Visibility.Visible;
+                item.Hint = item.Unlit = null;
+            }
         }
 
         /// <summary>The edit panel's last row: Reset to default, after the menu's question.</summary>

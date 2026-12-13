@@ -10,8 +10,9 @@ namespace Scarlett.Services
 {
     /// <summary>
     /// Frame rate of the game in front, read from Windows' graphics events by Scarlett's own trace (<see cref="FrameTrace"/>),
-    /// which runs only while the overlay shows frames. Windows lets an ordinary account read them once the one-time
-    /// setup gave it the trace's rights (<see cref="FpsSetup.TraceFragment"/>), which counts at once; the same setup
+    /// which runs only while the overlay shows frames or a way of control of the power limit (Dynamic, Battery life) wants
+    /// them. Windows lets an ordinary account read them once the one-time setup gave it the trace's rights
+    /// (<see cref="FpsSetup.TraceFragment"/>), which counts at once; the same setup
     /// still adds it to "Performance Log Users", which Enhanced sleep needs and which works from the next sign-in.
     /// Whether this account may trace is observed (the reader runs, or a probe passed), never guessed from the group.
     /// </summary>
@@ -25,6 +26,8 @@ namespace Scarlett.Services
         private static bool _closed;
         // Whether this account may trace now, as last observed; null until first asked.
         private static bool? _mayTrace;
+        // What MayTrace last answered, for readers that must not wait on Gate (0 not asked yet, 1 yes, 2 no).
+        private static int _mayTraceSeen;
         private static readonly Dictionary<int, string> Names = new();
 
         /// <summary>Why there is no frame rate (null when it works or hasn't been tried).</summary>
@@ -73,10 +76,18 @@ namespace Scarlett.Services
         {
             lock (Gate)
             {
-                if (_trace?.Running == true) return true;
-                return _mayTrace ?? ProbeLocked();
+                bool may = _trace?.Running == true || (_mayTrace ?? ProbeLocked());
+                Volatile.Write(ref _mayTraceSeen, may ? 1 : 2);
+                return may;
             }
         }
+
+        /// <summary>
+        /// Whether this account may trace, as <see cref="Status"/> last found it ("ok"), or null while nobody has asked
+        /// yet. Reads one field and never waits on <see cref="Gate"/>, which the overlay's thread holds while a trace
+        /// starts: for the UI thread (the power limit's ways of control ask every 2 s).
+        /// </summary>
+        internal static bool? MayTraceSeen => Volatile.Read(ref _mayTraceSeen) switch { 1 => true, 2 => false, _ => null };
 
         private static FrameTrace Trace()
         {
@@ -271,12 +282,21 @@ namespace Scarlett.Services
         private static extern int NetApiBufferFree(IntPtr buffer);
 
         /// <summary>
-        /// Keep the reader running while the overlay shows frames (<paramref name="wanted"/>), stopped otherwise. Called
-        /// on every overlay tick, so it must not hammer Windows: without access it tries again every 10 seconds (a setup
-        /// run makes it try at once), after another failure every 5, and a failure is logged once until it changes.
+        /// The power limit's ways of control want frame times: Dynamic, or Battery life where they can be read, at work
+        /// with a game in front (Power.DynamicPowerControl, UI thread). False for anyone who leaves the ways alone.
+        /// </summary>
+        internal static volatile bool WantedByPower;
+
+        /// <summary>
+        /// Keep the reader running while the overlay shows frames (<paramref name="wanted"/>) or the power limit's ways of
+        /// control want them (<see cref="WantedByPower"/>), stopped otherwise. Called on every overlay tick, which runs
+        /// whether or not the overlay shows, so it must not hammer Windows: without access it tries again every 10
+        /// seconds (a setup run makes it try at once), after another failure every 5, and a failure is logged once until
+        /// it changes.
         /// </summary>
         public static void Ensure(bool wanted)
         {
+            wanted |= WantedByPower;
             lock (Gate)
             {
                 // Never on a safe start (SafeStart): the graphics events aren't read at all.
@@ -295,12 +315,14 @@ namespace Scarlett.Services
                 {
                     case FrameTraceOutcome.Running:
                         _mayTrace = true;
+                        Volatile.Write(ref _mayTraceSeen, 1);
                         Problem = null;
                         _lastFailure = 0;
                         DebugLogger.Log("[FPS] reading the graphics events");
                         break;
                     case FrameTraceOutcome.NoAccess:
                         _mayTrace = false;
+                        Volatile.Write(ref _mayTraceSeen, 2);
                         Problem = "no access to the graphics events";
                         _retryAt = now.AddSeconds(10);
                         if (_lastFailure != error) DebugLogger.Log("[FPS] Windows didn't let this account read the graphics events (5); the one-time setup is needed");
@@ -384,6 +406,38 @@ namespace Scarlett.Services
             if (frames == null || frames.Count < 5) return null;
             var last = frames.Skip(Math.Max(0, frames.Count - 120)).ToList();
             return (int)Math.Round(1000 / last.Average());
+        }
+
+        /// <summary>The frames a way of control judges the power limit by: the game's last second of them.</summary>
+        internal static readonly TimeSpan PowerWindow = TimeSpan.FromSeconds(1);
+
+        /// <summary>
+        /// The frame rate of a game known by its processes (<paramref name="pids"/>), over its frames of the last
+        /// <see cref="PowerWindow"/> (so a change of the power limit shows a second later, whatever the frame rate): the
+        /// process that owns the window in front (<paramref name="front"/>) when it presents, else the busiest of them.
+        /// Null when none of them presents: whatever else is on screen (a browser, a launcher) is never taken for the
+        /// game. For the power limit's ways of control (Power.DynamicPowerControl).
+        /// </summary>
+        internal static double? RateOf(IReadOnlyCollection<int> pids, int front)
+        {
+            if (pids.Count == 0) return null;
+            lock (Gate)
+            {
+                if (_trace is not { } trace || !trace.Running) return null;
+                long now = Stopwatch.GetTimestamp();
+                return trace.Read<double?>(t =>
+                {
+                    t.Prune(now);
+                    (double Rate, int Frames)? best = null;
+                    foreach (int pid in pids)
+                    {
+                        if (t.RateOf(pid, now, PowerWindow, 5) is not { } rate) continue;
+                        if (pid == front) return rate.Rate;
+                        if (best == null || rate.Frames > best.Value.Frames) best = rate;
+                    }
+                    return best?.Rate;
+                });
+            }
         }
 
         /// <summary>

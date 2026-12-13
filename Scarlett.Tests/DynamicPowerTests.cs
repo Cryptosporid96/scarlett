@@ -1,0 +1,1037 @@
+using Scarlett.Services.Power;
+using System;
+using System.Collections.Generic;
+using Xunit;
+using static Scarlett.Tests.DynamicReplayPlants;
+
+namespace Scarlett.Tests
+{
+    /// <summary>
+    /// Dynamic's rule against replays of three device models (DynamicReplay.cs) and against its contract. Dynamic does
+    /// not cap the frame rate, so uncapped runs are the main case: surplus frames show room. "Capped" runs are the side
+    /// case of a frame limit the player set at the target, where room shows only in the GPU reading and in one-watt trials.
+    /// The figures quoted are the Python port's (the same rule) over the seeds named.
+    /// </summary>
+    public class DynamicPowerTests
+    {
+        // ---- the scenes ----
+
+        private static DynamicReplayRun StepTo40(int seed, bool capped)
+            => DynamicReplay.Run(Go2Plant(noise: 1.0, capped: capped), _ => 40, 30, 120, Go2Settle, (ulong)seed);
+
+        private static DynamicReplayRun TargetChanges(int seed, bool capped)
+            => DynamicReplay.Run(Go2Plant(noise: 1.0, capped: capped), t => t < 60 ? 40 : t < 180 ? 30 : 40, 30, 300, Go2Settle, (ulong)seed);
+
+        private static DynamicReplayRun Sawtooth(int seed, bool capped)
+            => DynamicReplay.Run(Go2Plant(Drift(seed * 0.37 % 1.0), noise: 1.5, capped: capped), _ => 30, 20, 300, Go2Settle, (ulong)seed);
+
+        private static DynamicReplayRun CantReach(int seed)
+            => DynamicReplay.Run(Go2Plant(_ => 0.9, noise: 1.0, top: 43.0, capped: true), _ => 60, 21, 300, Go2Settle, (ulong)seed);
+
+        private static DynamicReplayRun Ally(int target, int startIndex)
+            => DynamicReplay.Run(AllyPlant(true), _ => target, 25, 300, AllySettle, 7, startTime: Seconds[startIndex]);
+
+        private static DynamicReplayRun SceneChange(int seed)
+            => DynamicReplay.Run(Go2Plant(t => t < 60 || t >= 120 ? 1.15 : 0.85, noise: 1.0, capped: true), _ => 40, 20, 180, Go2Settle, (ulong)seed);
+
+        private static DynamicReplayRun Steady(int seed, bool gpuRoom)
+            => DynamicReplay.Run(new DynamicReplayPlant
+            {
+                Free = (t, w) => Go2At(w),
+                Gpu = gpuRoom ? Go2Gpu : Busy,
+                Noise = 0.03,
+                Relative = true,
+                Cap = true,
+                CapNoise = 0.9,
+            }, _ => 30, 20, 360, Go2Settle, (ulong)seed);
+
+        private static DynamicReplayRun CpuBound(int seed)
+            => DynamicReplay.Run(new DynamicReplayPlant
+            {
+                Free = (t, w) => w >= 12 ? 70.0 : 70.0 - 6.0 * (12 - w),
+                Gpu = (t, w, fps, free, noise) => 60.0,
+                Noise = 4.0,
+            }, _ => 120, 25, 300, AllySettle, (ulong)seed);
+
+        // ---- 1. Go 2 step response ----
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void StepTo40Capped(int seed)
+        {
+            DynamicReplayRun run = StepTo40(seed, true);
+            var (entry, way) = run.Entry(40, 0);
+            // 30 W gives 48: the GPU reads about 83 %, so the first step is the whole 8 fps it could give (20 % over)
+            // over a slope of 0.7 × 48 ÷ 30, then the GPU and one-watt trials take it to 17 W. The port gives 6–8 s for
+            // seeds 1–3 (half the surplus: 14–16 s).
+            Assert.NotNull(entry);
+            Assert.True(entry <= 10, $"in the band after {entry} s");
+            // Never under the band on the way down: every step stops above the knee.
+            Assert.True(way >= 40 - 1.2, $"lowest on the way {way}");
+            // With the cap the rate never goes over the target.
+            Assert.Equal(0.0, run.Above);
+            // Once there, given-back trials are the only time under the band: one settle and one reading each, and the
+            // doubling waits allow about four in two minutes. The port gives 8 s.
+            Assert.True(run.Below <= 12, $"below {run.Below} s");
+            Assert.True(run.Watts - run.OracleWatts <= 1.0, $"{run.Watts:F2} W against {run.OracleWatts:F2}");
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void StepTo40Uncapped(int seed)
+        {
+            DynamicReplayRun run = StepTo40(seed, false);
+            var (entry, _) = run.Entry(40, 0);
+            // The surplus (48 against 40) is seen at once: half of it over the slope, then single watts within 10 %.
+            Assert.NotNull(entry);
+            // The port gives 8 s (half the surplus: 16–18 s): each lowering waits for a mean of the readings after it, the
+            // longest mean until the scene's spread is known, so the whole surplus while far over saves a step or two.
+            Assert.True(entry <= 10, $"in the band after {entry} s");
+            // Over the target only on the way down: a few settles. The port gives 5 s.
+            Assert.True(run.Above <= 7, $"above {run.Above} s");
+            Assert.True(run.Watts - run.OracleWatts <= 1.0, $"{run.Watts:F2} W against {run.OracleWatts:F2}");
+        }
+
+        // ---- 2. target changes ----
+
+        [Theory]
+        [InlineData(1, true)]
+        [InlineData(2, true)]
+        [InlineData(3, true)]
+        [InlineData(1, false)]
+        [InlineData(2, false)]
+        [InlineData(3, false)]
+        public void TargetChangesBothWays(int seed, bool capped)
+        {
+            DynamicReplayRun run = TargetChanges(seed, capped);
+            var (down, wayDown) = run.Entry(30, 60);
+            var (up, _) = run.Entry(40, 180, up: true);
+            // 40 → 30: a surplus of about 17 fps (uncapped: seen; capped: the GPU drops to about 64 %), but half of it over
+            // the steepest slope seen (the knee's) is about a watt, so the rule steps a watt a settle: 17 W to 14 W in
+            // three moves (uncapped, the rate held at 40 is carried as a surplus over 30 and lowered for at the first
+            // reading). The port gives 0 s: the first lowering already lands in the band, never under it.
+            Assert.NotNull(down);
+            Assert.True(down <= 2, $"40 → 30 took {down} s");
+            Assert.True(wayDown >= 30 - 1, $"lowest on the way down {wayDown}");
+            // The knee: 14 W gives 32 and 13 W gives 24. A one-watt trial to 13 W is the only way to learn that 14 W
+            // is the floor here; it costs one settle and one reading at 24 fps before the give-back, once per wait. Nothing
+            // goes lower than that one watt.
+            Assert.True(run.LowestBetween(61, 180) >= 24, $"lowest at 30 {run.LowestBetween(61, 180)}");
+            // 30 → 40: 14 W gives 32, eight short, far under: a raise at once on the slope known near 14 W, and a second
+            // one settle later. The port gives 2–3 s.
+            Assert.NotNull(up);
+            Assert.True(up <= 6, $"30 → 40 took {up} s");
+            Assert.True(run.LowestBetween(181, 300) >= 32, $"lowest at 40 {run.LowestBetween(181, 300)}");
+            if (capped) Assert.Equal(0.0, run.Above);
+            Assert.True(run.Watts - run.OracleWatts <= 0.5, $"{run.Watts:F2} W against {run.OracleWatts:F2}");
+        }
+
+        // ---- 3. the sawtooth ----
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void SawtoothCapped(int seed)
+        {
+            DynamicReplayRun run = Sawtooth(seed, true);
+            Assert.Equal(0.0, run.Above);
+            // The load drifts by ±15 % every 70 s, so the limit that holds 30 moves between 13 and 15 W; the rule
+            // follows within a raise when the scene gets heavier, and its trials find the lower limit when it gets
+            // lighter. Under the band: the drift's rises before a raise, plus given-back trials. The port gives
+            // 23.5–40.5 s of 300 for seeds 1–3.
+            Assert.True(run.Below <= 100, $"below {run.Below} s");
+            Assert.True(Math.Abs(run.Watts - run.OracleWatts) <= 0.75, $"{run.Watts:F2} W against {run.OracleWatts:F2}");
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void SawtoothUncapped(int seed)
+        {
+            // The knee makes 5 % over unavoidable: at the scene's middle load 14 W gives 32 (6.7 % over 30) and 13 W gives
+            // 24, so the fewest watts that hold 30 sit more than 5 % over it. One watt is the finest step there is.
+            Assert.True(Go2At(14) > 30 * 1.05 && Go2At(13) < 30 - 1);
+            DynamicReplayRun run = Sawtooth(seed, false);
+            // So the time over 5 % is about the share of the drift during which 14 W is the answer (the port gives 154–198 s
+            // of 300), while the watts stay on the oracle's.
+            Assert.True(run.Above >= 100 && run.Above <= 220, $"above {run.Above} s");
+            Assert.True(run.Below <= 60, $"below {run.Below} s");
+            Assert.True(Math.Abs(run.Watts - run.OracleWatts) <= 0.5, $"{run.Watts:F2} W against {run.OracleWatts:F2}");
+        }
+
+        // ---- 4. can't reach ----
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void CantReach60(int seed)
+        {
+            DynamicReplayRun run = CantReach(seed);
+            // The game tops out at 43 from 21 W up (0.9 × the table): a raise past it gains nothing, is undone and marks
+            // the limit, and a second verdict like it (a retry or another raise) makes it a plateau; trials then go down to the fewest
+            // watts that still give what the game does, within its band.
+            // The oracle is 21 W; the port ends at 22–23 W for seeds 1–3, and the plateau's best mean (43) is what
+            // Reachable shows once the mark has gone.
+            Assert.InRange(run.End, 19, 23);
+            Assert.NotNull(run.FinalReachable);
+            Assert.InRange(run.FinalReachable!.Value, 39, 44);
+            // Writes after the first minute: retries (from 5 s, doubling), the dips the noise makes under what the game
+            // gives, and given-back trials, each on its own doubling wait. The port gives 6–47 for seeds 1–3 (round 3:
+            // 51–63; over 200 seeds the median is 43 against 49, p90 55 against 64). With the frame limit known,
+            // trials run on every full window.
+            Assert.True(run.WritesBetween(60, 300) <= 66, $"{run.WritesBetween(60, 300)} writes after the first minute");
+        }
+
+        // ---- 5. the Ally replay ----
+
+        [Theory]
+        [InlineData(120)]
+        [InlineData(60)]
+        [InlineData(30)]
+        public void AllyFromEveryTenthStart(int target)
+        {
+            for (int start = 0; start < Seconds.Length; start += 10)
+            {
+                DynamicReplayRun run = Ally(target, start);
+                // 25 W gives everything this scene has (60, dips included); the dips are the scene's own, so raises in
+                // them gain nothing and are undone. Above 27 W during raises and retries being judged, and when a dip
+                // ends just as a retry is judged (it then stands until trials bring the limit down). The port gives at
+                // most 67 s at 120, 16 s at 60 and 0 s at 30 from these ten starts (round 4: 60, 3 and 0; round 3: 67,
+                // 16 and 0); over all 99 starts the median is 0 s at both. This is a known cost of marks that hold only
+                // in their conditions.
+                Assert.True(run.SecondsAbove(27) <= 70, $"start {start}: {run.SecondsAbove(27)} s above 27 W");
+                // Ends at the oracle (25 W, or 14 W for a 30 target where 14 W gives 32), a watt under it, or (one start
+                // each at 60 and 120 in the port) two watts over it, with a retry's raise standing at the end.
+                Assert.True(run.End <= (target == 30 ? 14 : 27), $"start {start}: ends at {run.End} W");
+                if (target == 120)
+                {
+                    Assert.NotNull(run.FinalReachable);
+                    Assert.InRange(run.FinalReachable!.Value, 57, 60);
+                }
+                else if (target == 30) Assert.Null(run.FinalReachable);
+                // At 60 a run may end inside one of the scene's dips, with the mark it made awake: what the game gives
+                // there (55–56 in the port) is shown until the dip ends.
+                else if (run.FinalReachable is int r) Assert.InRange(r, 51, 58);
+                // Writes over five minutes: trials and their give-backs on doubling waits, raises in the scene's dips
+                // that are undone, and retries on their clock. The port gives at most 55 (40 at 60; round 3: 53).
+                Assert.True(run.Changes.Count <= 55, $"start {start}: {run.Changes.Count} writes");
+            }
+        }
+
+        // ---- 6. scene changes ----
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void SceneChangesBothWays(int seed)
+        {
+            DynamicReplayRun run = SceneChange(seed);
+            DynamicReplayPlant p = run.Plant;
+            // Light → heavy at 60 s: the rate falls by about a quarter, far under: a raise at once, judged one settle
+            // later, and the next one sized on the slope that raise showed. Back in the band within two to three
+            // settles; the port gives 6.5–10 s for seeds 1–3 (a raise is judged against the long mean at the old limit,
+            // and the long mean there still holds the light scene).
+            var (up, _) = run.Entry(40, 60, up: true);
+            Assert.NotNull(up);
+            Assert.True(up <= 12, $"back in the band after {up} s");
+            int over = 0;
+            for (int k = 0; k < 60; k++) over = Math.Max(over, run.LimitAt(60 + k * 0.5));
+            over -= p.Oracle(61, 40);
+            // A step is capped by what the slope is worth and by MaxStep; the port overshoots by 1–3 W.
+            Assert.True(over <= 4, $"{over} W over the oracle");
+            // Heavy → light at 120 s: the GPU reading drops (capped) and the surplus step follows. The port gives
+            // 8.5–11 s to come within a watt of the oracle.
+            double down = 0;
+            while (120 + down < 180 && run.LimitAt(120 + down) > p.Oracle(121, 40) + 1) down += 0.5;
+            Assert.True(down <= 15, $"down within a watt after {down} s");
+        }
+
+        // ---- 7. stability ----
+
+        [Theory]
+        [InlineData(1, false)]
+        [InlineData(2, false)]
+        [InlineData(3, false)]
+        [InlineData(1, true)]
+        [InlineData(2, true)]
+        [InlineData(3, true)]
+        public void SteadySceneWritesAreBoundedByTheWaits(int seed, bool gpuRoom)
+        {
+            DynamicReplayRun run = Steady(seed, gpuRoom);
+            // Held at 30 by the cap, ±3 %: the rule ends at 14 W and the trial to 13 W (24 fps) is given back each time.
+            // The waits double from 10 s (10, 20, 40, 80, 160, 300), one trial and one give-back per wait, so from the
+            // 60 s mark on only the waits of 40, 80 and 160 s (and perhaps one more) end in the five minutes: at most
+            // four pairs. The port gives 6 for nearly every seed, 8 at most.
+            Assert.True(run.WritesBetween(60, 360) <= 8, $"{run.WritesBetween(60, 360)} writes in the last five minutes");
+            Assert.Equal(14, run.End);
+        }
+
+        // ---- 8. CPU-bound ----
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void CpuBoundSettlesAtTheLowestLimitThatGivesItsTop(int seed)
+        {
+            DynamicReplayRun run = CpuBound(seed);
+            // 70 fps from 12 W up: raises gain nothing and are undone, trials go down to 12 W, and the 11 W trial
+            // (64 fps) is given back. The port ends at 12 W for 99 % of 200 seeds (14 W at most).
+            Assert.InRange(run.End, 12, 13);
+            Assert.NotNull(run.FinalReachable);
+            Assert.InRange(run.FinalReachable!.Value, 66, 74);
+            // ±4 fps of noise on 70 puts readings under what the game gives often; each such dip is a raise that is
+            // undone, and the waits double. The port gives 9–49 writes after the first minute.
+            Assert.True(run.WritesBetween(60, 300) <= 50, $"{run.WritesBetween(60, 300)} writes after the first minute");
+        }
+
+        // ---- 9. the game on the Legion Go 2 (plant C, uncapped: the main case) ----
+
+        /// <summary>
+        /// The game plant as on the device run: writes confirmed 1 s after the call, then 1.25 s to settle. Capped, the
+        /// cap is the game's own (unknown to the rule) unless frameLimit says it is the player's.
+        /// </summary>
+        private static DynamicReplayRun Game(int seed, Func<double, int> targetAt, int start = 17, double seconds = 300, bool capped = false,
+            Func<double, double>? scene = null, Func<double, int>? frameLimit = null, DynamicReplayPlant? plant = null,
+            DynamicPowerBefore? before = null)
+            => DynamicReplay.Run(plant ?? GamePlant((ulong)seed, seconds, capped, scene), targetAt, start, seconds, AllySettle, (ulong)seed,
+                delay: 1.0, frameLimit: frameLimit, capKnown: false, before: before);
+
+        private static (int Lo, int Hi) LimitRange(DynamicReplayRun run, double a)
+        {
+            int lo = int.MaxValue, hi = int.MinValue;
+            for (int k = 0; k < (int)Math.Round((run.Seconds - a) / 0.5); k++)
+            {
+                int l = run.LimitAt(a + k * 0.5);
+                lo = Math.Min(lo, l);
+                hi = Math.Max(hi, l);
+            }
+            return (lo, hi);
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void GameAt30ComesToRest(int seed)
+        {
+            // The game wanders ±15–20 % over seconds whatever the watts. The rule before this one hunted at 9.5 changes a
+            // minute (median of 200 seeds; 11–13 on the device), limit 13–20 W. Decided on means, it moves about four
+            // five times a minute within 3–5 W. The port gives 5.25–6.75 changes a minute after the first minute, a
+            // range of 3–5 W, 46.9–49.2 % of the time within ±10 % (an oracle that knows the load and moves once a
+            // settle: 52 % median, the best fixed limit: 49 %), and 1.07–1.65 W under the oracle's mean.
+            DynamicReplayRun run = Game(seed, _ => 30);
+            var (inside, above, below) = run.Shares(30, 60);
+            Assert.True(inside >= 38, $"{inside:F1} % within ±10 %");
+            Assert.True(above <= 42, $"{above:F1} % above");
+            Assert.True(below <= 34, $"{below:F1} % below");
+            double perMinute = run.WritesBetween(60, double.MaxValue) * 60.0 / (run.Seconds - 60);
+            Assert.True(perMinute <= 7, $"{perMinute:F2} changes a minute");
+            var (lo, hi) = LimitRange(run, 60);
+            Assert.True(hi - lo <= 6, $"limit {lo}–{hi} W");
+            Assert.True(run.Watts - run.OracleWatts <= 0.5, $"{run.Watts:F2} W against {run.OracleWatts:F2}");
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void GameAt40(int seed)
+        {
+            // 40 is at or past the top of the curve for much of the time (37 at 25 W, 0.15 fps a watt beyond), so the
+            // limit spreads wider and the time under the band is the game's. Out of reach, two raises that gain nothing
+            // make a plateau and the rule works to what the game gives there until a ten-second mean meets the band,
+            // so it sits lower than the rule before round 4 (seeds 1–3: limit 15–28 W against 18–35 W, 2.8–3.2 W
+            // under the oracle's mean): 31.5–54.4 % within ±10 % in the port (round 4: 26.5–48.5 %; before it:
+            // 39.6–57.7 %; oracles: 52 %), 6.25–7.5 changes a minute (round 4: 1.5–6.25; before it: 7.25–8).
+            DynamicReplayRun run = Game(seed, _ => 40);
+            var (inside, _, _) = run.Shares(40, 60);
+            Assert.True(inside >= 24, $"{inside:F1} % within ±10 %");
+            double perMinute = run.WritesBetween(60, double.MaxValue) * 60.0 / (run.Seconds - 60);
+            Assert.True(perMinute <= 9, $"{perMinute:F2} changes a minute");
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void GameCappedSideCase(int seed)
+        {
+            // A frame limit at 30 the rule is not told of: no surplus shows, the GPU and one-watt trials find room (on
+            // the ten-second mean, which the limit holds at the target). The port gives 70–80 % within ±10 % (82–90 %
+            // with half-surplus steps: a whole-surplus step from the GPU's word lands under the knee more often),
+            // 4–9.25 changes a minute and never over.
+            DynamicReplayRun run = Game(seed, _ => 30, capped: true);
+            var (inside, above, _) = run.Shares(30, 60);
+            Assert.True(inside >= 65, $"{inside:F1} % within ±10 %");
+            Assert.Equal(0.0, above);
+            double perMinute = run.WritesBetween(60, double.MaxValue) * 60.0 / (run.Seconds - 60);
+            Assert.True(perMinute <= 11, $"{perMinute:F2} changes a minute");
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void GameSurplusAt22WattsComesOff(int seed)
+        {
+            // The device's stretch: 22 W while the game gave 37–39 against 30. Half the surplus over the steepest slope
+            // near the limit (never flatter than the prior nor steeper than 1.5 × it), on means, and kept lowerings
+            // chain. The whole surplus while more than 15 % over: the port reaches 15 W or under after 2–15.5 s (seeds
+            // 1–3; over 200 seeds see the report). The rule before went one watt each 2.5 s.
+            DynamicReplayRun run = Game(seed, _ => 30, start: 22, seconds: 60);
+            double at = double.PositiveInfinity;
+            foreach (var (t, l) in run.Changes)
+            {
+                if (l <= 15)
+                {
+                    at = t;
+                    break;
+                }
+            }
+            Assert.True(at <= 18, $"15 W after {at} s");
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void GameTargetDown40To30(int seed)
+        {
+            // The rate last held at 40 is carried as a surplus over 30 and lowered for at once (unless a move was being
+            // judged at the change), then on means, the whole surplus while more than 15 % over. A slope learned from
+            // two means in the swinging scene (6.7 fps a watt near 30 W for seed 2) counts for no more than 1.5 × the
+            // prior. The port is at 14 W at 90 s for seeds 1–3 (at 80 s: 14, 14 and 15 W).
+            DynamicReplayRun run = Game(seed, t => t < 60 ? 40 : 30, start: 22, seconds: 120);
+            Assert.True(run.LimitAt(90) <= 16, $"{run.LimitAt(90)} W at 90 s");
+        }
+
+        [Fact]
+        public void GameTargetDown40To30WithinFortyFiveSeconds()
+        {
+            // Seeds 1–10: the first limit of 16 W or under comes 5.5–40 s after the change in the port (median 19.5 s;
+            // 60 seeds over 150 s: 10 s median, 23.5 s at the 90th percentile; round 4: 7.5 and 22.5, its plateaus
+            // at 40 often held the limit lower before the change; the rule before round 3: 28.5 and 57).
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                DynamicReplayRun run = Game(seed, t => t < 60 ? 40 : 30, start: 22, seconds: 120);
+                double at = double.PositiveInfinity;
+                foreach (var (t, l) in run.Changes)
+                {
+                    if (t >= 60 && l <= 16)
+                    {
+                        at = t - 60;
+                        break;
+                    }
+                }
+                Assert.True(at <= 45, $"seed {seed}: 16 W or under {at} s after the change");
+            }
+        }
+
+        // ---- 9b. the flat game: raises judged on means do not ratchet the limit up ----
+
+        /// <summary>The highest limit after the first minute.</summary>
+        private static int HighestAfter(DynamicReplayRun run, double a) => LimitRange(run, a).Hi;
+
+        [Theory]
+        [InlineData(1, 40, 19, 16)]
+        [InlineData(2, 40, 19, 15)]
+        [InlineData(3, 40, 20, 15)]
+        [InlineData(1, 36, 17, 15)]
+        [InlineData(2, 36, 16, 14)]
+        [InlineData(3, 36, 17, 13)]
+        public void FlatGameDoesNotClimb(int seed, int target, int highest, int end)
+        {
+            // Within 1 fps of 40 from 15 W up, with the game plant's swing, for ten minutes. A raise judged against the
+            // reading that set it off sees the swing's return as a gain and stands, and each one lengthens the wait for
+            // the limit under it: the rule before this round climbed to 21–26 W at 40 (24 W median over 200 seeds, 34
+            // at the 90th percentile; end 17 W, 25 at p90). Judged against the long mean at the old limit and kept
+            // only for a gain of twice the scene's spread, the port's highest limit after the first minute and its end
+            // limit are these, against the 15 W that give the flat rate (200 seeds: see the report).
+            DynamicReplayRun run = Game(seed, _ => target, start: 20, seconds: 600, plant: FlatPlant((ulong)seed, 600));
+            Assert.True(HighestAfter(run, 60) <= highest, $"highest {HighestAfter(run, 60)} W");
+            Assert.True(run.End <= end, $"ends at {run.End} W");
+            Assert.True(HighestAfter(run, 60) <= 15 + 6);
+            Assert.True(run.End <= 15 + 1);
+        }
+
+        [Theory]
+        [InlineData(40)]
+        [InlineData(36)]
+        public void FlatGameReachablePlateauEndsAtTheTarget(int target)
+        {
+            // 40 is the flat rate from 15 W up and 36 is under it: both within reach, but the game's swing makes single
+            // raises look like no gain. A plateau must not hold the rule under the band: any ten-second mean of the
+            // rule's own window at the plateau's limit or above that meets the target's band ends it on that reading.
+            // The check takes the band at its base share (3 %), the narrowest it can be, so a mean over that line is in
+            // the band whatever the spread. Seeds 1–20, ten minutes, from 20 W. The port: no plateau outlives such a
+            // window (20 checked at 40, none at 36, where plateaus hardly form); more than 10 % under the target
+            // 38.9 % of the time at most and 29.3 % median at 40 (round 4: 65.6 % and 37.6 %), 38.6 % and 20.9 % at 36
+            // (round 4: 87.2 % and 27.9 %); under the knee (15 W) after the first minute 168 s at most and 77 s median
+            // at 40 (round 4: 540 s and 165 s), 416.5 s and 229 s at 36 (round 4: 540 s and 349 s).
+            double reach = target * (1 - DynamicPower.BaseBandShare);
+            var belows = new List<double>();
+            var underKnee = new List<double>();
+            int checks = 0;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                DynamicReplayRun run = Game(seed, _ => target, start: 20, seconds: 600, plant: FlatPlant((ulong)seed, 600));
+                var readings = run.Readings;
+                int first = 0;
+                for (int i = 1; i < readings.Count; i++)
+                {
+                    // A call that moved the limit starts the rule's window over.
+                    if (run.Calls[i - 1].Next != readings[i - 1].Limit) first = i;
+                    if (run.Calls[i - 1].Plateau is not int plateau || readings[i].Limit < plateau) continue;
+                    double now = readings[i].T;
+                    if (now - readings[first].T + 1.0 < DynamicPower.LongSeconds - 1e-9) continue;
+                    double total = 0;
+                    int n = 0;
+                    for (int j = first; j <= i; j++)
+                    {
+                        if (readings[j].T < now - DynamicPower.LongSeconds + 1.0 - 1e-9) continue;
+                        total += readings[j].Fps;
+                        n++;
+                    }
+                    if (total / n < reach) continue;
+                    checks++;
+                    Assert.True(run.Calls[i].Plateau == null, $"seed {seed}: a plateau at {plateau} W outlived a ten-second mean of {total / n:F1} at {readings[i].Limit} W ({now} s)");
+                }
+                belows.Add(run.Shares(target, 60).Below);
+                double knee = 0;
+                for (int k = 120; k < 1200; k++)
+                    if (run.LimitAt(k * 0.5) < 15) knee += 0.5;
+                underKnee.Add(knee);
+            }
+            if (target == 40) Assert.True(checks > 0, "no window met the band under a plateau: the check did not run");
+            belows.Sort();
+            underKnee.Sort();
+            Assert.True(belows[^1] <= 40, $"{belows[^1]:F1} % of the time more than 10 % under at most");
+            Assert.True(belows[10] <= (target == 40 ? 31 : 22), $"{belows[10]:F1} % of the time more than 10 % under (median)");
+            Assert.True(underKnee[^1] <= (target == 40 ? 180 : 430), $"{underKnee[^1]} s under the knee at most");
+            Assert.True(underKnee[10] <= (target == 40 ? 90 : 240), $"{underKnee[10]} s under the knee (median)");
+        }
+
+        /// <summary>The mean limit from a time to the end, on the half-second grid.</summary>
+        private static double MeanLimitAfter(DynamicReplayRun run, double a)
+        {
+            int n = (int)Math.Round((run.Seconds - a) / 0.5);
+            double total = 0;
+            for (int k = 0; k < n; k++) total += run.LimitAt(a + k * 0.5);
+            return total / n;
+        }
+
+        [Fact]
+        public void FlatGameOutOfReachSettlesNearTheKnee()
+        {
+            // 44 is out of reach (41 at 35 W); 15 W gives the flat rate. Two raises or retries that gain nothing
+            // against the ten-second mean, agreeing on it, make a plateau, and so does reaching the ceiling still short:
+            // the rule then works to its best mean, the next trial goes straight to its limit, and a new raise needs the
+            // ten-second mean clearly under that best mean. The game swings by about a tenth over ten seconds, so a
+            // ten-second mean often meets the band at the plateau's limit, and that ends the plateau. Seeds 1–20, ten
+            // minutes. The port gives, from 20 W: median end 20 W, the median of the mean limits after the first minute
+            // 21.1 W (round 4: 15 W and 19.5 W; the rule before round 4: 22 W and 22.3 W); from 30 W: median end 22 W,
+            // mean limit 23.0 W (round 4: 16 W and 22.1 W; before: 26 W and 24.8 W), and the ceiling held after the
+            // first minute for 11.5 s median, 59 s at most (round 4: 0 s median, 104 s at most, 8 of the 20 seeds there
+            // at some time; before: 30 s and 186.5 s).
+            foreach (int start in new[] { 20, 30 })
+            {
+                var ends = new List<int>();
+                var means = new List<double>();
+                var ceilingSeconds = new List<double>();
+                for (int seed = 1; seed <= 20; seed++)
+                {
+                    DynamicReplayRun run = Game(seed, _ => 44, start: start, seconds: 600, plant: FlatPlant((ulong)seed, 600));
+                    ends.Add(run.End);
+                    means.Add(MeanLimitAfter(run, 60));
+                    double atCeiling = 0;
+                    for (int k = 0; k < 1080; k++)
+                        if (run.LimitAt(60 + k * 0.5) >= 35) atCeiling += 0.5;
+                    ceilingSeconds.Add(atCeiling);
+                }
+                ends.Sort();
+                means.Sort();
+                ceilingSeconds.Sort();
+                Assert.True(ends[10] <= (start == 20 ? 21 : 23), $"from {start} W: median end {ends[10]} W");
+                Assert.True(means[10] <= (start == 20 ? 22 : 24), $"from {start} W: median mean limit {means[10]:F1} W");
+                if (start == 30)
+                {
+                    Assert.True(ceilingSeconds[10] <= 15, $"from 30 W: {ceilingSeconds[10]} s at the ceiling (median)");
+                    Assert.True(ceilingSeconds[^1] <= 60, $"from 30 W: {ceilingSeconds[^1]} s at the ceiling at most");
+                }
+            }
+        }
+
+        [Fact]
+        public void FlatGameOutOfReachThenLighter()
+        {
+            // Out of reach for five minutes (flat 40 against 44), then a lighter scene: 55 fps from 15 W up, so 44 holds
+            // at 14 W (13 W gives 43, in the band). The plateau does not hold the limit up: over the band, surplus
+            // lowerings and trials work to the target. The port, seeds 1–10: at 15 W or under for good (30 s on end)
+            // 1.5–79 s after the change, 33 s for the sixth (round 4: 0–41 s; the rule before it: 0–79 s), ending at
+            // 12–15 W. The two slow seeds were at 29 and 35 W at the change.
+            var times = new List<double>();
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                DynamicReplayRun run = Game(seed, _ => 44, start: 20, seconds: 600,
+                    plant: FlatPlant((ulong)seed, 600, changeAt: 300, flat2: 55, knee2: 15));
+                double at = 300;
+                while (at < 600 && !Settled(run, at)) at += 0.5;
+                Assert.True(at - 300 <= 80, $"seed {seed}: 15 W or under for good {at - 300} s after the change");
+                Assert.True(run.End <= 15, $"seed {seed}: ends at {run.End} W");
+                times.Add(at - 300);
+            }
+            times.Sort();
+            Assert.True(times[5] <= 35, $"15 W or under for good {times[5]} s after the change (the sixth of ten)");
+
+            static bool Settled(DynamicReplayRun run, double a)
+            {
+                for (int k = 0; k < 30; k++)
+                    if (run.LimitAt(a + k) > 15) return false;
+                return true;
+            }
+        }
+
+        [Fact]
+        public void FlatGameOutOfReachThenHeavier()
+        {
+            // Settled out of reach on a curve flat from 15 W, then a heavier scene flat from 20 W (15 W now gives 10 fps):
+            // the ten-second mean falls far under the plateau's best mean, the plateau goes, and the rule climbs past
+            // the new knee. The port, seeds 1–10, fifteen minutes: the mean limit from a minute after the change
+            // 21.0–33.6 W, 24.7 W for the sixth (round 4: 19.2–24.4 W; the rule before it: 21.5–34.4 W), ending at
+            // 19–34 W, 25 W for the sixth (round 4: 19–26; before: 20–35). The ten-second means that meet the band in
+            // the swings end the plateaus there as at 44 on the lighter curve.
+            var means = new List<double>();
+            var ends = new List<int>();
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                DynamicReplayRun run = Game(seed, _ => 44, start: 20, seconds: 900,
+                    plant: FlatPlant((ulong)seed, 900, changeAt: 300, flat2: 40, knee2: 20));
+                double mean = MeanLimitAfter(run, 360);
+                Assert.True(mean >= 18.5, $"seed {seed}: mean limit {mean:F1} W after the change");
+                Assert.True(run.End >= 19, $"seed {seed}: ends at {run.End} W");
+                means.Add(mean);
+                ends.Add(run.End);
+            }
+            means.Sort();
+            ends.Sort();
+            Assert.True(means[5] <= 25, $"mean limit {means[5]:F1} W after the change (the sixth of ten)");
+            Assert.True(ends[5] <= 26, $"ends at {ends[5]} W (the sixth of ten)");
+        }
+
+        [Fact]
+        public void RuleBeforeHuntsMore()
+        {
+            // The same game plant and seeds at 30, both rules: changes a minute after the first minute and the limit's
+            // range. The port gives, for seeds 1–10, 9.35 changes a minute (rule before) against 4.55 (2.05×), and a
+            // range of 8.4 W against 3.7. At 40 the gap is smaller (about 1.3×), and the ratio for seeds 1–20 at 30 is
+            // 1.94, so the assertion is on these ten seeds and leaves a margin under 2×.
+            double before = 0, now = 0, rangeBefore = 0, rangeNow = 0;
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                DynamicReplayRun old = Game(seed, _ => 30, before: new DynamicPowerBefore());
+                DynamicReplayRun run = Game(seed, _ => 30);
+                before += old.WritesBetween(60, double.MaxValue) * 60.0 / (old.Seconds - 60);
+                now += run.WritesBetween(60, double.MaxValue) * 60.0 / (run.Seconds - 60);
+                var (lo0, hi0) = LimitRange(old, 60);
+                var (lo1, hi1) = LimitRange(run, 60);
+                rangeBefore += hi0 - lo0;
+                rangeNow += hi1 - lo1;
+            }
+            Assert.True(before >= 1.8 * now, $"{before / 10:F2} against {now / 10:F2} changes a minute");
+            Assert.True(rangeBefore > rangeNow, $"range {rangeBefore / 10:F1} against {rangeNow / 10:F1} W");
+        }
+
+        // ---- 10. a loading screen, a target change with no GPU, a high start ----
+
+        /// <summary>
+        /// Go 2 at 40: 0–30 s the scene (17 W holds 40), 30–60 s a loading screen at 15 fps whatever the watts with the
+        /// GPU about 20 %, then the heavy scene (it needs four watts more: 21 W), directly or after 20 s of the first.
+        /// </summary>
+        private static DynamicReplayRun LoadingScreen(int seed, bool direct, bool gpuKnown, bool capped)
+        {
+            double heavyAt = direct ? 60 : 80;
+            var plant = new DynamicReplayPlant
+            {
+                Free = (t, w) => t >= 30 && t < 60 ? 15.0 : t >= heavyAt ? Go2At(w - 4) : Go2At(w),
+                Gpu = (t, w, fps, free, noise) =>
+                {
+                    if (!gpuKnown) return null;
+                    if (t >= 30 && t < 60) return 20.0 + noise.Between(3.0);
+                    return capped ? Go2Gpu(t, w, fps, free, noise) : 98.0;
+                },
+                Noise = 1.0,
+                Cap = capped,
+            };
+            return DynamicReplay.Run(plant, _ => 40, 17, direct ? 180 : 200, Go2Settle, (ulong)seed);
+        }
+
+        [Theory]
+        [InlineData(1, true, true, false, 12.0)]
+        [InlineData(2, true, false, false, 12.0)]
+        [InlineData(3, false, true, false, 12.0)]
+        [InlineData(1, false, false, false, 12.0)]
+        [InlineData(2, true, true, true, 12.0)]
+        [InlineData(3, true, false, true, 12.0)]
+        [InlineData(1, false, true, true, 12.0)]
+        [InlineData(2, false, false, true, 12.0)]
+        // Seeds that were left at 5 W after the loading screen before a raise deep under the target stood (26, 67) and
+        // before a retry judged across the change of scene dropped its mark.
+        [InlineData(26, true, true, false, 12.0)]
+        [InlineData(67, true, true, true, 20.0)]
+        public void LoadingScreenThenHeavyScene(int seed, bool direct, bool gpuKnown, bool capped, double most)
+        {
+            DynamicReplayRun run = LoadingScreen(seed, direct, gpuKnown, capped);
+            // Raises in the loading screen gain nothing and are undone; its mark holds in its own conditions (15 fps, GPU
+            // about 20 %) only, so the heavy scene is a new shortfall raised for at once; the loading screen's flat
+            // slopes go with its mark. The port is back in the band 3.5–10.5 s after the heavy scene starts in these
+            // variants, seed 67 apart: 18.5 s, its first raises in the heavy scene undone twice from 7 W (8.5 s before
+            // the whole-surplus lowering step; over 200 seeds the figures did not move: 3.5–6.5 s median, 10.5–11.5 at
+            // the 90th percentile). The rule before: 6.5 s median directly, 63 s after 20 s of the first scene.
+            var (back, _) = run.Entry(40, direct ? 60 : 80, up: true);
+            Assert.NotNull(back);
+            Assert.True(back <= most, $"back in the band after {back} s");
+            int highest = 0;
+            for (int k = 0; k < 60; k++) highest = Math.Max(highest, run.LimitAt(30 + k * 0.5));
+            Assert.True(highest <= 25, $"{highest} W in the loading screen");
+            // Never left at a low limit: the heavy scene needs 21 W.
+            Assert.InRange(run.End, 19, 23);
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void TargetDownWithNoGpuReading(int seed)
+        {
+            // Go 2 held at 40 by a frame limit, then 30, with the GPU busy (99 %) or unknown: no surplus shows and the
+            // GPU says nothing; the rate held at 40 is carried as a surplus over 30 and the first lowering lands in the
+            // band. The port gives 0 s.
+            foreach (double? gpu in new double?[] { 99.0, null })
+            {
+                var plant = new DynamicReplayPlant { Free = (t, w) => Go2At(w), Gpu = (t, w, fps, free, noise) => gpu, Noise = 1.0, Cap = true };
+                DynamicReplayRun run = DynamicReplay.Run(plant, t => t < 60 ? 40 : 30, 30, 120, Go2Settle, (ulong)seed);
+                var (down, way) = run.Entry(30, 60);
+                Assert.NotNull(down);
+                Assert.True(down <= 8, $"40 → 30 took {down} s");
+                Assert.True(way >= 29, $"lowest on the way {way}");
+            }
+        }
+
+        [Theory]
+        [InlineData(1.25)]
+        [InlineData(1.9)]
+        public void HighStartWithNoGpuReading(double settle)
+        {
+            // 31 fps from 15 W up, held at 30 by a frame limit, no GPU reading, started at 30 W: only kept one-watt trials
+            // bring it down, each judged on its own mean. The port reaches 15 W at 29 s (settle 1.25 s) and 36 s (1.9 s).
+            foreach (int seed in new[] { 1, 2, 3 })
+            {
+                var plant = new DynamicReplayPlant
+                {
+                    Free = (t, w) => w >= 15 ? 31.0 : 31.0 - 4.0 * (15 - w),
+                    Gpu = (t, w, fps, free, noise) => null,
+                    Noise = 1.0,
+                    Cap = true,
+                };
+                DynamicReplayRun run = DynamicReplay.Run(plant, _ => 30, 30, 180, settle, (ulong)seed);
+                double at = double.PositiveInfinity;
+                foreach (var (t, l) in run.Changes)
+                {
+                    if (l <= 15)
+                    {
+                        at = t;
+                        break;
+                    }
+                }
+                Assert.True(at <= (settle < 1.5 ? 32 : 40), $"seed {seed}: 15 W after {at} s");
+                Assert.Equal(15, run.End);
+            }
+        }
+
+        // ---- 9. the contract ----
+
+        /// <summary>A game: calls every dt seconds from t0 to t1, the rate given by fps(limit). Returns every (time, limit, next).</summary>
+        private static List<(double T, int Limit, int Next, int? Reachable)> Play(DynamicPower rule, Func<int, double> fps, ref int limit,
+            double t0, double t1, int target = 60, double gpu = 99)
+        {
+            var log = new List<(double, int, int, int?)>();
+            for (double t = t0; t <= t1 + 1e-9; t += 2.0)
+            {
+                int next = rule.Next(t, limit, target, new DynamicSample(fps(limit), gpu), 5, 35);
+                log.Add((t, limit, next, rule.Reachable));
+                limit = next;
+            }
+            return log;
+        }
+
+        private static double Edge(int limit) => limit >= 20 ? 60.0 : 50.0;
+
+        [Fact]
+        public void NoFrameDataHolds()
+        {
+            var rule = new DynamicPower();
+            foreach (double t in new[] { 1.0, 3.0, 5.0, 7.0 })
+                Assert.Equal(20, rule.Next(t, 20, 60, new DynamicSample(null, 50), 5, 35));
+        }
+
+        [Fact]
+        public void ClampsToFloorAndCeiling()
+        {
+            var rule = new DynamicPower();
+            Assert.Equal(35, rule.Next(1, 40, 60, new DynamicSample(60, 99), 5, 35));
+            Assert.Equal(5, rule.Next(3, 3, 60, new DynamicSample(60, 99), 5, 35));
+            // A ceiling under the floor counts as the floor.
+            Assert.Equal(10, rule.Next(5, 20, 60, new DynamicSample(60, 99), 10, 8));
+        }
+
+        [Fact]
+        public void LoweringIsGivenBackAtTheFirstSettledReadingAndItsWaitDoublesToFiveMinutes()
+        {
+            // 20 W gives 60, 19 W gives 50: every trial to 19 W is given back at its first reading (10 fps is far).
+            var rule = new DynamicPower();
+            int limit = 20;
+            var log = Play(rule, Edge, ref limit, 1, 1300);
+            var moves = log.FindAll(e => e.Next != e.Limit);
+            for (int i = 0; i < moves.Count; i += 2)
+            {
+                Assert.Equal((20, 19), (moves[i].Limit, moves[i].Next));
+                // Given back at the very next call.
+                Assert.Equal((19, 20), (moves[i + 1].Limit, moves[i + 1].Next));
+                Assert.Equal(moves[i].T + 2, moves[i + 1].T);
+            }
+            // The first trial once the window holds ten seconds of readings (the long mean says whether a frame limit may
+            // be holding the rate); then each wait twice the last, from 10 s, up to 300 s, and the window full again.
+            var trials = new List<double>();
+            for (int i = 0; i < moves.Count; i += 2) trials.Add(moves[i].T);
+            Assert.Equal(new[] { 11.0, 25, 47, 89, 171, 333, 635, 937, 1239 }, trials);
+        }
+
+        [Fact]
+        public void RaiseWithNoGainIsUndoneAtOnceAndReachableIsSetThenCleared()
+        {
+            // 50 fps whatever the watts, against a 60 target.
+            var rule = new DynamicPower();
+            int limit = 20;
+            var log = Play(rule, _ => 50.0, ref limit, 1, 7);
+            Assert.Equal((20, 22), (log[0].Limit, log[0].Next)); // far under: a raise at once, two watts on the prior
+            Assert.Null(log[0].Reachable);                         // climbing
+            // The scene's spread is not known yet, so the raise's mean takes its longest time.
+            Assert.Equal((22, 22), (log[1].Limit, log[1].Next));
+            Assert.Equal((22, 20), (log[2].Limit, log[2].Next)); // no gain: undone
+            Assert.Equal(50, log[2].Reachable);                    // known from the verdict on, also while the undo is judged
+            Assert.Equal(50, log[3].Reachable);
+            Assert.Equal(20, log[3].Next);
+            // The game reaches the target again: once back in the band for a second the mark goes to sleep and the
+            // line is cleared.
+            var back = Play(rule, _ => 60.0, ref limit, 9, 13);
+            Assert.Equal(51, back[0].Reachable);
+            Assert.Null(back[^1].Reachable);
+        }
+
+        [Fact]
+        public void CurrentTheRuleDidNotReturnDropsWhatWasWaiting()
+        {
+            var rule = new DynamicPower();
+            int limit = 20;
+            Play(rule, Edge, ref limit, 1, 11); // a trial to 19 W at 11 s
+            Assert.Equal(19, limit);
+            // The user sets 25 W instead. 50 fps there would have given the trial back to 20 W; with the trial
+            // dropped it is a reading far under the target at 25 W, and the rule raises from 25.
+            Assert.Equal(27, rule.Next(13, 25, 60, new DynamicSample(50, 99), 5, 35));
+        }
+
+        [Fact]
+        public void ChangedTargetActsAtOnce()
+        {
+            var rule = new DynamicPower();
+            int limit = 20;
+            Play(rule, Edge, ref limit, 1, 9);
+            Assert.Equal(20, limit);
+            // 60 fps against a new target of 40 is far over: a lowering at the first call, the whole surplus over the
+            // prior slope (MaxStep at most).
+            Assert.Equal(12, rule.Next(11, 20, 40, new DynamicSample(60, 99), 5, 35));
+        }
+
+        [Fact]
+        public void ChangedTargetClearsTheWaits()
+        {
+            // Trials to 19 W given back at 13 s and 27 s: 19 W waits until 47 s. With the same target nothing moves by
+            // 45 s; with a new target (59, still in the band at 60) the wait is gone and the trial goes once the window
+            // holds ten seconds again, at 39 s.
+            foreach (int target in new[] { 60, 59 })
+            {
+                var rule = new DynamicPower();
+                int limit = 20;
+                Play(rule, Edge, ref limit, 1, 27);
+                var after = Play(rule, Edge, ref limit, 29, 45, target);
+                var moves = after.FindAll(e => e.Next != e.Limit);
+                if (target == 60) Assert.Empty(moves);
+                else Assert.Equal((39.0, 20, 19), (moves[0].T, moves[0].Limit, moves[0].Next));
+            }
+        }
+
+        [Fact]
+        public void StartOverForgetsEverything()
+        {
+            var used = new DynamicPower();
+            int limit = 20;
+            Play(used, _ => 50.0, ref limit, 1, 13);
+            used.Widen();
+            used.StartOver();
+            int a = 20, b = 20;
+            var fromUsed = Play(used, Edge, ref a, 1, 61);
+            var fromNew = Play(new DynamicPower(), Edge, ref b, 1, 61);
+            Assert.Equal(fromNew, fromUsed);
+        }
+
+        [Fact]
+        public void ResetKeepsWiden()
+        {
+            // Reset forgets what was learned but not the calming the hunting guard asked for.
+            var used = new DynamicPower();
+            int limit = 20;
+            Play(used, _ => 50.0, ref limit, 1, 13);
+            used.Widen();
+            used.Reset();
+            var widened = new DynamicPower();
+            widened.Widen();
+            int a = 20, b = 20, c = 20;
+            var fromUsed = Play(used, Edge, ref a, 1, 61);
+            Assert.Equal(Play(widened, Edge, ref b, 1, 61), fromUsed);
+            Assert.NotEqual(Play(new DynamicPower(), Edge, ref c, 1, 61), fromUsed);
+        }
+
+        [Fact]
+        public void WidenDoublesTheBand()
+        {
+            // 58 against 60: under the 1.8 fps band, so a raise once the mean shows it; Widen() makes the band 3.6.
+            var plain = new DynamicPower();
+            int a = 20;
+            Assert.Contains(Play(plain, _ => 58.0, ref a, 1, 7), e => e.Next > e.Limit);
+            var wide = new DynamicPower();
+            wide.Widen();
+            int b = 20;
+            Assert.DoesNotContain(Play(wide, _ => 58.0, ref b, 1, 7), e => e.Next != e.Limit);
+        }
+
+        [Fact]
+        public void WidenDoublesTheQuietBeforeATrial()
+        {
+            var plain = new DynamicPower();
+            int a = 20;
+            // Plain, the ten-second window decides (11 s); widened, the 10 s quiet time does (13 s).
+            Assert.Equal(11.0, Play(plain, _ => 60.0, ref a, 1, 15).Find(e => e.Next != e.Limit).T);
+            var wide = new DynamicPower();
+            wide.Widen();
+            int b = 20;
+            Assert.Equal(13.0, Play(wide, _ => 60.0, ref b, 1, 15).Find(e => e.Next != e.Limit).T);
+        }
+
+        [Fact]
+        public void MarkIsDroppedWhenTheGpuLoadChanges()
+        {
+            // 50 fps whatever the watts at a busy GPU: the raise is undone and 20 W marked (GPU 99). Then the GPU reads
+            // 60: far out of the mark's conditions (more than twice 15 points), so the mark goes at once and the
+            // shortfall is raised for as a new one, with no wait for the retry clock.
+            var rule = new DynamicPower();
+            int limit = 20;
+            Play(rule, _ => 50.0, ref limit, 1, 7);
+            Assert.Equal(50, rule.Reachable);
+            var log = Play(rule, _ => 50.0, ref limit, 9, 9, gpu: 60);
+            Assert.Equal((20, 22), (log[0].Limit, log[0].Next));
+            Assert.Null(log[0].Reachable);
+        }
+
+        [Fact]
+        public void MarkIsDroppedWhenTheFrameRateChanges()
+        {
+            // The mark was made at 50 fps. 40 is out of its conditions (more than 10 % under) but not far (20 %): it
+            // holds for one reading, and after a second out of them the mark goes and the rule raises.
+            var rule = new DynamicPower();
+            int limit = 20;
+            Play(rule, _ => 50.0, ref limit, 1, 7);
+            var log = Play(rule, _ => 40.0, ref limit, 9, 11);
+            Assert.Equal((20, 20), (log[0].Limit, log[0].Next));
+            Assert.Equal((20, 22), (log[1].Limit, log[1].Next));
+        }
+
+        [Fact]
+        public void RetryClockDoublesFromFiveSecondsAndStartsOverForANewShortfall()
+        {
+            // 50 fps whatever the watts: the mark at 5 s, retries 5, 10 and 20 s after each verdict (11, 25, 47 s; trials
+            // down to the fewest watts that give 50 run in between).
+            var rule = new DynamicPower();
+            int limit = 20;
+            var log = Play(rule, _ => 50.0, ref limit, 1, 80);
+            var retries = log.FindAll(e => e.Next == e.Limit + DynamicPower.ProbeStep).ConvertAll(e => e.T);
+            Assert.Equal(new[] { 1.0, 11, 25, 47 }, retries.GetRange(0, 4)); // 1 s is the first raise
+            // 35 fps: a new shortfall in other conditions, raised for (the mark goes after a second out of them); its
+            // mark retries 5 s and then 10 s on.
+            var again = Play(rule, _ => 35.0, ref limit, 82, 110).FindAll(e => e.Next == e.Limit + DynamicPower.ProbeStep).ConvertAll(e => e.T);
+            Assert.Equal(new[] { 84.0, 92, 104 }, again);
+        }
+
+        [Fact]
+        public void PausedDropsTheMoveBeingJudged()
+        {
+            // A trial to 19 W at 11 s, then a hold of 20 s. Without Paused() the first reading after it (50 fps at 19 W)
+            // is the trial's verdict and gives it back; with it the trial is forgotten and the reading is a new
+            // shortfall at 19 W, raised for.
+            foreach (bool paused in new[] { false, true })
+            {
+                var rule = new DynamicPower();
+                int limit = 20;
+                Play(rule, Edge, ref limit, 1, 11);
+                Assert.Equal(19, limit);
+                if (paused) rule.Paused();
+                Assert.Equal(paused ? 21 : 20, rule.Next(31, 19, 60, new DynamicSample(50, 99), 5, 35));
+            }
+        }
+
+        [Fact]
+        public void PausedKeepsWhatWasLearned()
+        {
+            // 50 fps whatever the watts marks 20 W by 7 s. After Paused() the mark still holds the raise back (Reachable
+            // stays 50); after StartOver() the same reading is raised for at once.
+            var kept = new DynamicPower();
+            int a = 20;
+            Play(kept, _ => 50.0, ref a, 1, 7);
+            kept.Paused();
+            Assert.Equal(20, kept.Next(31, 20, 60, new DynamicSample(50, 99), 5, 35));
+            Assert.Equal(50, kept.Reachable);
+            var cleared = new DynamicPower();
+            int b = 20;
+            Play(cleared, _ => 50.0, ref b, 1, 7);
+            cleared.StartOver();
+            Assert.Equal(22, cleared.Next(31, 20, 60, new DynamicSample(50, 99), 5, 35));
+            Assert.Null(cleared.Reachable);
+        }
+
+        [Fact]
+        public void LoweredTargetLowersAtTheFirstReading()
+        {
+            // 2.4 fps a watt, 60 from 25 W; at 19 s the rule holds 25 W with nothing being judged. A new target of 56: 60
+            // is 7 % over, inside the far share, so a reading at the new target alone would wait for a mean. The rate
+            // last held is carried as a surplus instead: a one-watt lowering (within 10 % of the target) at the first
+            // reading, and the next follows at the next reading, as kept lowerings chain. Without the carry the first
+            // lowering would come at 23 s and the second at 33 s.
+            var rule = new DynamicPower();
+            int limit = 25;
+            Play(rule, l => Math.Min(60.0, 2.4 * l), ref limit, 1, 19);
+            Assert.Equal(25, limit);
+            var log = Play(rule, l => Math.Min(60.0, 2.4 * l), ref limit, 21, 39, target: 56);
+            var moves = log.FindAll(e => e.Next != e.Limit);
+            Assert.Equal((21.0, 25, 24), (moves[0].T, moves[0].Limit, moves[0].Next));
+            Assert.Equal((23.0, 24, 23), (moves[1].T, moves[1].Limit, moves[1].Next));
+        }
+    }
+}

@@ -118,6 +118,35 @@ namespace Scarlett.Services.Power
         /// </summary>
         public bool LimitUncertain => !_preview && _recovery.Uncertain;
 
+        /// <summary>
+        /// A limit asked for is not in force until the helper has written it and read it back (about a second): a way of
+        /// control (Dynamic, Battery life) waits for that before it judges the frame rate, then makes its next move, so
+        /// its moves follow one another as fast as the firmware confirms them. Never for longer than
+        /// <see cref="PendingAtMost"/> after the last request: a queue that stopped must not hold the way still for good.
+        /// </summary>
+        public bool WritePending =>
+            Volatile.Read(ref _finished) != Volatile.Read(ref _newest)
+            && Stopwatch.GetElapsedTime(Volatile.Read(ref _queuedAt)) < PendingAtMost;
+
+        /// <summary>
+        /// The last limit asked for was read back as written (or found in place by a check). Not from the moment another
+        /// limit is asked for until its own read-back, whatever became of the write. True through the older helper, which
+        /// gives no read-back to go by.
+        /// </summary>
+        public bool LimitConfirmed => _preview || !LegionLink.Ready || (_last is { } wanted && wanted == _readBack);
+
+        // The limit a read-back last showed in the firmware, while it was still the one wanted (Write); null: none, or
+        // the last write was not read back as written. A record, compared by value: the same limit asked for again at
+        // a check stays confirmed.
+        private volatile Target? _readBack;
+        // A gap between two requests said the device slept, and nothing has been written since (1: yes).
+        private int _woke;
+        private static readonly TimeSpan PendingAtMost = TimeSpan.FromSeconds(5);
+        private int _finished;
+        private long _queuedAt;
+        // How long the last changed limit took from the request to the helper's answer, as last logged (s; 0: never).
+        private double _tookLogged;
+
         /// <summary>Scarlett controls the device, but the helper it needs is an older Scarlett's or missing: the handoff should run again.</summary>
         public bool HelperOutdated => !_preview && PowerService.ScarlettControl
             && (LegionLink.Kind is LegionLinkKind.OldHelper or LegionLinkKind.None || (LegionLink.Kind == LegionLinkKind.Helper && LegionLink.HelperBehind));
@@ -168,18 +197,31 @@ namespace Scarlett.Services.Power
             var now = DateTime.UtcNow;
             var previous = new DateTime(Interlocked.Exchange(ref _lastAsked, now.Ticks), DateTimeKind.Utc);
             bool woke = LegionLimitRecovery.LooksLikeAWake(previous, now);
-            if (woke && LegionLink.Ready)
+            if (woke)
             {
                 DebugLogger.Log($"[Lenovo] the limit checks paused for {(now - previous).TotalSeconds:0} s (sleep): waiting 3 s for the firmware before the first one");
+                // Kept until a write goes out: a newer request can overtake this one in the queue (Queue skips it), and
+                // the wait is for whatever is written first after the wake.
+                Volatile.Write(ref _woke, 1);
+            }
+            if (LegionLink.Ready)
+            {
+                long asked = Stopwatch.GetTimestamp();
                 Queue(() =>
                 {
-                    Thread.Sleep(3000);
-                    _recovery.Urgent("the checks paused (sleep)");
-                    // Another limit asked for during the wait is queued behind this one: left to it.
-                    if (ReferenceEquals(_last, target)) Write(target, verify: !changed);
+                    if (Interlocked.Exchange(ref _woke, 0) == 1)
+                    {
+                        Thread.Sleep(3000);
+                        _recovery.Urgent("the checks paused (sleep)");
+                        // Another limit asked for during the wait is queued behind this one: left to it.
+                        if (!ReferenceEquals(_last, target)) return;
+                        Write(target, verify: !changed);
+                        return;
+                    }
+                    Write(target, verify: !changed);
+                    if (changed) Took(asked);
                 });
             }
-            else if (LegionLink.Ready) Queue(() => Write(target, verify: !changed));
             else if (LegionLink.Kind == LegionLinkKind.OldHelper && changed) Queue(() => AskOldHelper("watts", watts));
             else if (changed) DebugLogger.Log($"[Lenovo] {watts} W not written: Scarlett's helper isn't installed");
         }
@@ -259,8 +301,28 @@ namespace Scarlett.Services.Power
         /// <summary>A request that a newer one has already replaced is skipped. Runs on the firmware queue.</summary>
         private void Queue(Action action)
         {
+            Volatile.Write(ref _queuedAt, Stopwatch.GetTimestamp());
             int mine = Interlocked.Increment(ref _newest);
-            LegionLink.Queue(() => { if (mine == Volatile.Read(ref _newest)) action(); });
+            LegionLink.Queue(() =>
+            {
+                // Overtaken by a newer request: that one runs, and marks the end.
+                if (mine != Volatile.Read(ref _newest)) return;
+                try { action(); }
+                finally { Volatile.Write(ref _finished, mine); }
+            });
+        }
+
+        /// <summary>
+        /// A changed limit took this long from the request to the helper's answer with the read-back: said in the log the
+        /// first time and whenever it is half as long again or as short again as last said, since it sets how fast a way
+        /// of control can move here. Runs on the firmware queue.
+        /// </summary>
+        private void Took(long asked)
+        {
+            double took = Stopwatch.GetElapsedTime(asked).TotalSeconds;
+            if (_tookLogged > 0 && took < _tookLogged * 1.5 && took > _tookLogged / 1.5) return;
+            _tookLogged = took;
+            DebugLogger.Log($"[Lenovo] a limit takes {took:0.00} s from the request to the helper's read-back");
         }
 
         /// <summary>Read the firmware's range and modes again when the power source changed (or they weren't read yet).</summary>
@@ -314,6 +376,11 @@ namespace Scarlett.Services.Power
                 newest: () => PowerService.ScarlettControl && _last is { } last ? ((int Target, uint Fallback)?)Wanted(last.Watts) : null,
                 restartHelper: LegionLink.Kind == LegionLinkKind.Helper ? new Func<bool>(LegionLink.RestartHelper) : null);
             if (result.Wrote) _unconfirmed.Sent(watts, answered: result.Answered);
+            // For a way of control (LimitConfirmed): only a limit the firmware has is judged by the frame rate. The
+            // read-back is about the limit this call wrote last (result.Target), which confirms the limit wanted now
+            // only if that is still the same one: a newer limit asked for meanwhile waits for its own read-back.
+            _readBack = result.Outcome == LimitOutcome.Held && _last is { } still && still.Source == source
+                && Wanted(still.Watts).Target == result.Target ? still : null;
             var followUp = LegionLimitRecovery.FollowUp(result, wanted: PowerService.ScarlettControl && _last != null);
             if (followUp.Forget)
             {

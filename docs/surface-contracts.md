@@ -260,7 +260,7 @@ Feeds:
 | `gamemenu.actions` | The Game tab's buttons (their IDs below): over a game all four; in Quick access beside a game or app `gamemenu.resume` and `gamemenu.home` (`gamemenu.back-to-scarlett` in its place in desktop mode), and `gamemenu.suspend` and `gamemenu.close-game` over a library game (`gamemenu.close-game` alone over a library app: Quick Resume holds games only); none over Home, where nothing is in front. |
 | `gamemenu.tiles` | The quick tiles for this device, as the tab showing them was last built: `power`, `bright`, `vol`, `ov`, `rsr`, `fsr4`, `afmf` beside the full menu's Game tab buttons; on the card's Command Center tab, the tiles of its board (below) that show where the card is, in the board's order. Over Home every tile acts on the defaults (the power tile on the default for the power source in use, `fps` on the default limit). |
 | `gamemenu.switch-to` | The suspended games the full menu's Switch to shelf offers, latest first, without the game in front; none over Home (the card's Resume lists them there). |
-| `gamemenu.power-mode` | The power mode LT / RT step through, when Scarlett controls power (over a game on the Game tab; on the card on Command Center, over Home the default's). |
+| `gamemenu.power-mode` | The power mode LT / RT step through, when Scarlett controls power (over a game on the Game tab; on the card on Command Center, over Home the default's). Under Dynamic or Battery life it is still the level of the profile's own saved limit, the one LT / RT step from. |
 | `gamemenu.game.sections` | The card's Game tab sections in order: `header`, `actions`, `open` (headed "Resume"), `recent`, `apps` beside a game or app (`quick`); `open`, `recent`, `apps` over Home, and `empty` (one muted line, "Games and apps you open show up here.") while every list is empty; none over a game. |
 | `gamemenu.open-now` | The card only (`quick`, `home`): the library games and apps open now besides the one in front (every one over Home), each a row (key, name, kind `game` / `app`, state `Running` / `Suspended`, when suspended): running ones by name, then suspended ones, latest first. |
 | `gamemenu.recent` | The card only (`quick`, `home`): library games played lately that are not open (not running, not suspended, not in front) and not hidden, newest first by last played, at most four (`GameMenuViewModel.RecentCap`). Home's Jump back in is unchanged. |
@@ -355,7 +355,11 @@ the others flow up; it keeps its place on the board. A Wide slider tile (`bright
 value over a track with a thumb; A holds it and Left / Right change it, as a Normal one (its value over a thin bar). The
 Wide Power tile has the mode (LT / RT step it, with its marks) over the power limit's watts and slider: held, Left /
 Right change the watts a watt at a time and switch the mode to Manual, as the Manual power limit row does; Normal, it is
-the mode alone, Left / Right stepping it. The tiles only ever added (not on the board as it comes) are `res` (resolution, its
+the mode alone, Left / Right stepping it. On either size X switches the way of control of the profile in use: Manual →
+Dynamic (with the frame counter set up) → Battery life (on battery) → Manual; in Dynamic or Battery life the tile shows
+the way with its frame rate target or time left, Left / Right step those, and "now N W" (the limit in force) takes the
+marks' row, or in its place why the limit stands still: no frames from the game, a frame rate target more watts don't
+reach, or a time the battery can't last. Setting a level or watts goes back to Manual. The tiles only ever added (not on the board as it comes) are `res` (resolution, its
 list), `sharp` (RSR's sharpness), `draw` (the power drawn now, a readout), `boost` (CPU boost), `fan` (fan mode, A to
 the next), `charge` (the charge limit, A to the next) and `ovpos` (the overlay's position, its list), each where the
 device has it. LT / RT step

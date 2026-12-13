@@ -463,7 +463,7 @@ namespace Scarlett.Services
             && !AntiCheats.Any(a => a.Process.Equals(name, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Every running process with its parent's id and its name (without ".exe").</summary>
-        private static List<(uint Pid, uint Parent, string Name)> RunningProcesses()
+        internal static List<(uint Pid, uint Parent, string Name)> RunningProcesses()
         {
             var list = new List<(uint, uint, string)>();
             var snapshot = CreateToolhelp32Snapshot(0x2 /* TH32CS_SNAPPROCESS */, 0);

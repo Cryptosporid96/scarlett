@@ -30,6 +30,20 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ANewPresetCopiesTheNormalWaysOfControl()
+        {
+            var preset = GamePresetRules.StartFrom(Normal(), 15, 25, 60, "battery", "dynamic", 45, 0);
+            Assert.Equal("battery", preset.WayBattery);
+            Assert.Equal("dynamic", preset.WayPlugged);
+            Assert.Equal((45, 0), (preset.DynamicFpsBattery, preset.DynamicFpsPlugged));
+            // Without them (settings from before the ways): Manual, no target chosen.
+            var old = GamePresetRules.StartFrom(Normal(), 15, 25, 60);
+            Assert.Null(old.WayBattery);
+            Assert.Null(old.WayPlugged);
+            Assert.Equal((0, 0), (old.DynamicFpsBattery, old.DynamicFpsPlugged));
+        }
+
+        [Fact]
         public void LaterTurningItOnBringsTheSavedPresetBack()
         {
             var saved = new GamePreset { On = false, WattsBattery = 8, Values = new PresetValues { RefreshRate = 60 } };

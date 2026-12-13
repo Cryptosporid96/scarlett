@@ -166,6 +166,22 @@ namespace Scarlett.Services
             return stream.Frames.Where(f => f.At > since).Select(f => f.Ms).ToList();
         }
 
+        /// <summary>
+        /// The process's frame rate over its frames of the last <paramref name="window"/> (frames ÷ the time they took)
+        /// and how many they were. Null with fewer than <paramref name="atLeast"/> of them: stalled, loading, or not
+        /// presenting. A short window follows a change at once, which a count of frames (the last 60) does not at 30 fps.
+        /// </summary>
+        public (double Rate, int Frames)? RateOf(int pid, long now, TimeSpan window, int atLeast)
+        {
+            if (Chosen(pid, now) is not { } stream) return null;
+            long since = now - Ticks(window);
+            int count = 0;
+            double sum = 0;
+            foreach (var frame in stream.Frames)
+                if (frame.At > since) { count++; sum += frame.Ms; }
+            return count >= atLeast && sum > 0 ? (1000 * count / sum, count) : null;
+        }
+
         /// <summary>The processes with at least one frame in the last <see cref="Recent"/>.</summary>
         public IReadOnlyList<int> Processes(long now)
         {

@@ -93,6 +93,49 @@ namespace Scarlett.Services.Power
         /// (<paramref name="driver"/>, 0 = off) as the default, so the game's limit ends with the game.
         /// </summary>
         public static int DefaultAfter(int? defaultLimit, int driver, int chosen, bool forGame) => forGame ? defaultLimit ?? driver : chosen;
+
+        // ── After an earlier build's cap (FrameLimit.PutBackAfterOldCap) ──
+
+        /// <summary>What the driver's limit was when a cap was put over it: on or off, and its rate (kept by the driver while off).</summary>
+        public readonly record struct Before(bool On, int Fps);
+
+        /// <summary>
+        /// What to write so the driver has what it would have had without the cap: the limit chosen in Scarlett as it
+        /// is now (<paramref name="chosen"/>: Target; 0 = off, keeping the old rate), else exactly what the driver had
+        /// before, off with its old rate included.
+        /// </summary>
+        public static Before AfterCap(int? chosen, Before before) =>
+            chosen is int limit ? new Before(limit > 0, limit > 0 ? limit : before.Fps) : before;
+
+        /// <summary>What to do about a cap an earlier build may have left in the driver.</summary>
+        public enum OldCap
+        {
+            /// <summary>The driver can't be read now: look again later, keep the saved value.</summary>
+            Wait,
+            /// <summary>The driver still has that cap: write the player's limit, and keep the saved value until it reads back.</summary>
+            Write,
+            /// <summary>The driver has the player's limit: the saved value can go.</summary>
+            Back,
+            /// <summary>The driver has something that build can't have written (the player changed it since): leave it, the saved value can go.</summary>
+            Changed,
+        }
+
+        /// <summary>
+        /// The driver against what an earlier build saved before its cap. <paramref name="caps"/>: the rates that build
+        /// can have written, Dynamic's saved targets (one never chosen, 0, was 60). Only a limit that is on at one of
+        /// them is taken for the cap and written over; anything else is the player's and stays.
+        /// </summary>
+        public static (OldCap What, Before Back) AfterOldCap(bool supported, bool driverOn, int driverFps, int? chosen, Before before,
+            System.Collections.Generic.IEnumerable<int> caps)
+        {
+            Before back = AfterCap(chosen, before);
+            if (!supported) return (OldCap.Wait, back);
+            if (driverOn == back.On && (!back.On || driverFps == back.Fps)) return (OldCap.Back, back);
+            if (driverOn)
+                foreach (int cap in caps)
+                    if ((cap > 0 ? cap : 60) == driverFps) return (OldCap.Write, back);
+            return (OldCap.Changed, back);
+        }
     }
 
     /// <summary>

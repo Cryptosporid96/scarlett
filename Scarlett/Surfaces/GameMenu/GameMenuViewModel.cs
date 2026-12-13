@@ -1,5 +1,6 @@
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -988,6 +989,116 @@ namespace Scarlett.Surfaces
             var man = Obj(Obj(st, "watts"), "manual");
             var scope = Obj(st, "game") != null && MenuPresetOn(st) ? "game" : "default";
             return Bool(Obj(man, scope), MenuSource(st)) == true;
+        }
+
+        /// <summary>
+        /// The profile the menu's power changes go to: "game" when the state has a running game with Game preset on,
+        /// otherwise "default" (as <see cref="MenuManual"/> and the "watts" command pick it).
+        /// </summary>
+        public static string MenuScope(JsonObject st) => Obj(st, "game") != null && MenuPresetOn(st) ? "game" : "default";
+
+        /// <summary>
+        /// The way of control of the profile in use on the power source in use (state "watts"."way", resolved by the
+        /// service): <see cref="PowerWays.ManualId"/>, <see cref="PowerWays.DynamicId"/> or <see cref="PowerWays.BatteryId"/>.
+        /// Manual when the state doesn't say, or while another app controls performance (the ways only run under
+        /// Scarlett's control).
+        /// </summary>
+        public static string MenuWay(JsonObject st)
+        {
+            if (Bool(st, "scarlett") == false) return PowerWays.ManualId;
+            return Str(Obj(Obj(Obj(st, "watts"), "way"), MenuScope(st)), MenuSource(st)) switch
+            {
+                PowerWays.DynamicId => PowerWays.DynamicId,
+                PowerWays.BatteryId => PowerWays.BatteryId,
+                _ => PowerWays.ManualId,
+            };
+        }
+
+        /// <summary>The default profile's way on <paramref name="src"/> ("battery" or "plugged"), as <see cref="MenuWay"/> reads it.</summary>
+        public static string MenuDefaultWay(JsonObject st, string src)
+        {
+            if (Bool(st, "scarlett") == false) return PowerWays.ManualId;
+            return Str(Obj(Obj(Obj(st, "watts"), "way"), "default"), src) switch
+            {
+                PowerWays.DynamicId => PowerWays.DynamicId,
+                PowerWays.BatteryId => PowerWays.BatteryId,
+                _ => PowerWays.ManualId,
+            };
+        }
+
+        /// <summary>
+        /// The ways of control may use frame times (state "watts"."frames": the frame counter's one-time setup is done and
+        /// this is not a safe start, on which the frame trace never runs): Dynamic needs them to read the game's frame
+        /// rate. Battery life doesn't.
+        /// </summary>
+        public static bool MenuFramesReadable(JsonObject st) => Bool(Obj(st, "watts"), "frames") == true;
+
+        /// <summary>
+        /// The way X on the Power tile switches to (PowerWays.Next): Dynamic only with the frame counter set up, Battery
+        /// life only on battery. The way in use when there is nothing to switch to.
+        /// </summary>
+        public static string MenuNextWay(JsonObject st) =>
+            PowerWays.Id(PowerWays.Next(PowerWays.Parse(MenuWay(st)), MenuSource(st) == "battery", MenuFramesReadable(st)));
+
+        /// <summary>
+        /// The menu's copy of "dyn" right after X switched to <paramref name="way"/>, so the tile shows the new way at once
+        /// (the next state from the service replaces it): none for Manual; the state's own while it is already that
+        /// way's; otherwise a Dynamic target where one never chosen starts (DynamicTarget.Effective: the frame rate limit, else 60 fps)
+        /// and no time left yet for Battery life.
+        /// </summary>
+        public static JsonObject? GuessDyn(JsonObject st, string way, int frameLimit)
+        {
+            if (way == PowerWays.ManualId) return null;
+            if (Obj(st, "dyn") is { } had && Str(had, "way") == way) return (JsonObject)had.DeepClone();
+            int hz = (int)(Num(Obj(st, "disp"), "hz") ?? 0);
+            int highest = DynamicTarget.Highest(frameLimit, hz), start = DynamicTarget.Effective(0, frameLimit, hz);
+            return new JsonObject
+            {
+                ["way"] = way, ["state"] = "off", ["fps"] = start, ["fpsMax"] = highest, ["now"] = null,
+                ["left"] = null, ["leftMin"] = null, ["leftMax"] = null, ["short"] = false,
+            };
+        }
+
+        /// <summary>
+        /// Dynamic's frame rate target a step down or up (<paramref name="dir"/>) from the state's ("dyn"."fps", inside
+        /// DynamicTarget.Lowest to "fpsMax"), or null when the state has none or it can't go further.
+        /// </summary>
+        public static int? NextDynFps(JsonObject st, int dir)
+        {
+            var dyn = Obj(st, "dyn");
+            if (Num(dyn, "fps") is not double fps || Num(dyn, "fpsMax") is not double max) return null;
+            int next = DynamicTarget.Stepped((int)fps, dir, (int)max);
+            return next == (int)fps ? null : next;
+        }
+
+        /// <summary>
+        /// Battery life's time left, in minutes, a 15 minute step down or up (<paramref name="dir"/>) from the state's
+        /// ("dyn"."left", inside "leftMin" to "leftMax": BatteryLifePlan.Stepped), or null when the state has none or it
+        /// can't go further.
+        /// </summary>
+        public static int? NextBatteryLeft(JsonObject st, int dir)
+        {
+            var dyn = Obj(st, "dyn");
+            if (Num(dyn, "left") is not double left || Num(dyn, "leftMin") is not double lo || Num(dyn, "leftMax") is not double hi) return null;
+            var next = BatteryLifePlan.Stepped(TimeSpan.FromMinutes(left), dir, (TimeSpan.FromMinutes(lo), TimeSpan.FromMinutes(hi)));
+            int minutes = (int)Math.Round(next.TotalMinutes);
+            return minutes == (int)Math.Round(left) ? null : minutes;
+        }
+
+        /// <summary>
+        /// Where the way's value sits along its range, 0 to 1, for the Wide Power tile's slider: Dynamic's target from
+        /// DynamicTarget.Lowest to "fpsMax", Battery life's time left from "leftMin" to "leftMax". Null when the state
+        /// doesn't have them.
+        /// </summary>
+        public static double? MenuWayShare(JsonObject st, string way)
+        {
+            var dyn = Obj(st, "dyn");
+            double? value, lo, hi;
+            if (way == PowerWays.DynamicId) (value, lo, hi) = (Num(dyn, "fps"), (double?)DynamicTarget.Lowest, Num(dyn, "fpsMax"));
+            else if (way == PowerWays.BatteryId) (value, lo, hi) = (Num(dyn, "left"), Num(dyn, "leftMin"), Num(dyn, "leftMax"));
+            else return null;
+            if (value is not double v || lo is not double l || hi is not double h) return null;
+            return h > l ? Math.Clamp((v - l) / (h - l), 0, 1) : 1;
         }
 
         /// <summary>

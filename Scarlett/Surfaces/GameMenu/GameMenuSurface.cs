@@ -84,6 +84,11 @@ namespace Scarlett.Surfaces
             public Action? X;
             public string? XLabel;
             /// <summary>
+            /// The kind of change <see cref="X"/> is, for a theme preview to hold back: closing (the Resume list's rows),
+            /// or a Quick access change (the Power tile's way of control).
+            /// </summary>
+            public PreviewGate XGate = PreviewGate.Close;
+            /// <summary>
             /// A takes hold of it (a slider tile): Left / Right then go to <see cref="Adjust"/> and focus stays on it until
             /// A or B lets go. Not held, Left / Right move the focus as usual.
             /// </summary>
@@ -103,6 +108,8 @@ namespace Scarlett.Surfaces
             /// <summary>An action row's A keycap: shown only while the row is the one lit, so the hint reads
             /// where the cursor is and nowhere else.</summary>
             public UIElement? Hint;
+            /// <summary>What shows in the <see cref="Hint"/>'s place while the item is not the one lit (the Power tile's "Power" label).</summary>
+            public UIElement? Unlit;
         }
 
         private readonly IShellHost _host;
@@ -1599,6 +1606,10 @@ namespace Scarlett.Surfaces
                             return;
                         case PadButton.LT or PadButton.RT:
                             break;
+                        // The Power tile's X (its way of control) works while it is held, and it stays held.
+                        case PadButton.X when held.X != null:
+                            if (!ThemePreview.Holds(held.XGate)) held.X();
+                            return;
                         default:
                             return;
                     }
@@ -1629,7 +1640,7 @@ namespace Scarlett.Surfaces
                     AskKillSuspended(cur.Suspended);
                     return;
                 case PadButton.X when cur.X != null:
-                    if (!ThemePreview.Holds(PreviewGate.Close)) cur.X();
+                    if (!ThemePreview.Holds(cur.XGate)) cur.X();
                     return;
                 case PadButton.A:
                     ActivateMenuItem(cur);
@@ -1766,11 +1777,13 @@ namespace Scarlett.Surfaces
                 // Set only where it changes (the property gives back the brush that was set): a move touches two borders.
                 if (!ReferenceEquals(_menuItems[i].El.BorderBrush, edge)) _menuItems[i].El.BorderBrush = edge;
                 if (_menuItems[i].Hint is { } hint) hint.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+                if (_menuItems[i].Unlit is { } unlit) unlit.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
             }
             if (_menuCloseHint != null)
             {
                 var at = _model.Cursor >= 0 && _model.Cursor < _menuItems.Count ? _menuItems[_model.Cursor] : null;
-                _menuCloseHint.Visibility = at != null && (at.Close != null || at.Suspended != null || at.X != null) ? Visibility.Visible : Visibility.Collapsed;
+                // An X that closes something has its label (XLabel); the Power tile's X names its way in the tile instead.
+                _menuCloseHint.Visibility = at != null && (at.Close != null || at.Suspended != null || at.XLabel != null) ? Visibility.Visible : Visibility.Collapsed;
                 if (_menuCloseHintLabel != null && at?.XLabel is { } label) _menuCloseHintLabel.Text = label;
             }
             if (_menuHintsNormal != null) _menuHintsNormal.Visibility = _menuGrabbed == null ? Visibility.Visible : Visibility.Collapsed;
@@ -1905,6 +1918,9 @@ namespace Scarlett.Surfaces
                 // Scarlett last saw in front, which may still be running (or suspended) behind Home.
                 if (home)
                 {
+                    // Dynamic's or Battery life's figures are the running game's while its preset is on: not the
+                    // default's the menu shows here (the tile names the default's way without them).
+                    if (Obj(st, "game") != null && MenuPresetOn(st)) st.Remove("dyn");
                     st.Remove("game");
                     st.Remove("preset");
                     (st["watts"] as JsonObject)?.Remove("game");
@@ -2013,12 +2029,20 @@ namespace Scarlett.Surfaces
             if (st == null) return;
             bool game = Obj(st, "game") != null && MenuPresetOn(st);
             string scope = game ? "game" : "default", src = MenuSource(st);
-            if (MenuWatts(st) == watts && (MenuMode(st) == "manual") == (manual && watts > 0)) return; // nothing changes (held at an end)
+            // Nothing changes (held at an end), unless Dynamic or Battery life is on: setting the watts goes back to Manual.
+            bool way = MenuWay(st) != PowerWays.ManualId;
+            if (!way && MenuWatts(st) == watts && (MenuMode(st) == "manual") == (manual && watts > 0)) return;
             Local(s2 =>
             {
                 var w = Sub(s2, "watts");
                 Sub(w, scope)[src] = watts;
                 Sub(Sub(w, "manual"), scope)[src] = manual && watts > 0;
+                // The service puts the profile back to the Manual way when its watts are set: the tile shows it at once.
+                if (way)
+                {
+                    Sub(Sub(w, "way"), scope)[src] = PowerWays.ManualId;
+                    s2.Remove("dyn");
+                }
             });
             CommandCenterBridge.Run(new JsonObject { ["t"] = "watts", ["scope"] = scope, ["src"] = src, ["w"] = watts, ["manual"] = manual });
             if (_menuHome) _homeSurface.UpdateHeroMeta(); // Home, behind the menu, shows the default limit
@@ -2198,10 +2222,143 @@ namespace Scarlett.Surfaces
         private string MenuModeLabel(JsonObject st)
         {
             if (Bool(st, "scarlett") == false) return PowerService.OemSoftware;
+            if (MenuWay(st) is var way && way != PowerWays.ManualId) return MenuWayLabel(st, way, "  ·  ");
             int w = MenuWatts(st);
             string mode = MenuMode(st);
             string name = L10n.Get(MenuModes.First(x => x.Id == mode).Key);
             return w > 0 ? $"{name}  ·  {w} W" : name;
+        }
+
+        // ── Ways of control: Dynamic and Battery life (X on the Power tile) ──
+
+        /// <summary>A way's name: "Dynamic", "Battery life" (<paramref name="brief"/>: "Battery", beside its time left), "Manual".</summary>
+        private static string MenuWayName(string way, bool brief = false) => way switch
+        {
+            PowerWays.DynamicId => L10n.Get("PowerWayDynamic"),
+            PowerWays.BatteryId => L10n.Get(brief ? "PowerWayBatteryShort" : "PowerWayBatteryLife"),
+            _ => L10n.Get("Manual"),
+        };
+
+        /// <summary>"3 h 30 left", or under an hour "45 min left".</summary>
+        private static string MenuLeftText(int minutes)
+        {
+            minutes = Math.Max(0, minutes);
+            string time = minutes >= 60
+                ? L10n.Format("PowerWayHours01", minutes / 60, (minutes % 60).ToString("00"))
+                : L10n.Format("PowerWayMinutes0", minutes);
+            return L10n.Format("PowerWayLeft0", time);
+        }
+
+        /// <summary>
+        /// The way's value as the state has it: Dynamic's target ("60 fps"), Battery life's time left ("3 h 30 left");
+        /// null while the state doesn't have it yet.
+        /// </summary>
+        private static string? MenuWayValue(JsonObject st, string way)
+        {
+            var dyn = Obj(st, "dyn");
+            if (way == PowerWays.DynamicId) return Num(dyn, "fps") is double fps ? L10n.Format("PowerWayFps0", (int)fps) : null;
+            if (way == PowerWays.BatteryId) return Num(dyn, "left") is double left ? MenuLeftText((int)Math.Round(left)) : null;
+            return null;
+        }
+
+        /// <summary>The way and its value on one line ("Dynamic · 60 fps", "Battery · 3 h 30 left"), or its name alone while the value isn't known.</summary>
+        private static string MenuWayLabel(JsonObject st, string way, string separator) =>
+            MenuWayValue(st, way) is { } value ? MenuWayName(way, brief: way == PowerWays.BatteryId) + separator + value : MenuWayName(way);
+
+        /// <summary>
+        /// The line under a way on the Power tile, where the mode marks are in Manual: the limit in force as it moves
+        /// ("now 11 W", state "applied"), or for Battery life a time that can't be reached even at the floor
+        /// ("Can't last that long · holding 5 W"). Empty while there is no limit to name.
+        /// </summary>
+        private static string MenuWayLine(JsonObject st, string way)
+        {
+            int applied = (int)(Num(st, "applied") ?? 0);
+            if (way == PowerWays.BatteryId && Bool(Obj(st, "dyn"), "short") == true)
+                return L10n.Format("PowerWayCantLast0W", applied > 0 ? applied : (int)(Num(st, "minW") ?? PowerService.MinWatts));
+            // The way runs but reads no frame from the game: say why the limit stands still.
+            if (applied > 0 && Bool(Obj(st, "dyn"), "quiet") == true) return L10n.Format("PowerWayNoFrames0W", applied);
+            // More watts don't bring the game to the target: the limit is held at the lowest that gives what it can do.
+            if (applied > 0 && way == PowerWays.DynamicId && Num(Obj(st, "dyn"), "reach") != null && Num(Obj(st, "dyn"), "fps") is double target)
+                return L10n.Format("PowerWayCantReach0Fps1W", (int)target, applied);
+            return applied > 0 ? L10n.Format("PowerWayNow0W", applied) : "";
+        }
+
+        /// <summary>
+        /// X on the Power tile: the next way of control for the profile in use on this power source (Manual → Dynamic →
+        /// Battery life → Manual: GameMenuState.MenuNextWay). Dynamic only with the frame counter set up, Battery life
+        /// only on battery. Not while another app controls performance; with nothing to switch to (plugged in, no frame
+        /// counter) a toast says what is missing.
+        /// </summary>
+        private void MenuCycleWay()
+        {
+            var st = _menuState;
+            if (st == null) return;
+            if (Bool(st, "scarlett") == false)
+            {
+                ShowToast(PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
+                return;
+            }
+            string now = MenuWay(st), next = MenuNextWay(st);
+            if (next == now)
+            {
+                ShowToast(L10n.Get("PowerWayNeedsFrameCounter"));
+                return;
+            }
+            string scope = MenuScope(st), src = MenuSource(st);
+            int frameLimit = MenuFrameLimit(st);
+            Local(s2 =>
+            {
+                Sub(Sub(Sub(s2, "watts"), "way"), scope)[src] = next;
+                s2["dyn"] = GuessDyn(s2, next, frameLimit);
+            });
+            if (CommandCenterBridge.Run(new JsonObject { ["t"] = "way", ["scope"] = scope, ["src"] = src, ["way"] = next }) is { } failed)
+            {
+                ShowToast(failed, NoticeKind.Error);
+                RefreshMenuState(); // the tile goes back to what the service has
+            }
+            // The ways are experimental: said once per way each time Scarlett runs, when it is switched on.
+            else if (next != PowerWays.ManualId && SaidExperimental.Add(next))
+                ShowToast(string.Format(L10n.Get("PowerWayExperimental0"), MenuWayName(next)));
+            UiSound.Play(ElementSoundKind.Invoke);
+        }
+
+        private static readonly HashSet<string> SaidExperimental = new();
+
+        /// <summary>
+        /// Left / Right on a held Power tile in a way: Dynamic's frame rate target (5 fps steps) or Battery life's time
+        /// left (15 min steps), shown at once and sent to the service. Nothing at an end (the tile knocks).
+        /// </summary>
+        private void MenuStepWay(string way, int dir)
+        {
+            var st = _menuState;
+            if (st == null) return;
+            if (way == PowerWays.DynamicId && NextDynFps(st, dir) is int fps)
+            {
+                string scope = MenuScope(st), src = MenuSource(st);
+                Local(s2 => Sub(s2, "dyn")["fps"] = fps);
+                if (CommandCenterBridge.Run(new JsonObject { ["t"] = "dynFps", ["scope"] = scope, ["src"] = src, ["fps"] = fps }) is { } failed)
+                    ShowToast(failed, NoticeKind.Error);
+            }
+            else if (way == PowerWays.BatteryId && NextBatteryLeft(st, dir) is int minutes)
+            {
+                Local(s2 => Sub(s2, "dyn")["left"] = minutes);
+                if (CommandCenterBridge.Run(new JsonObject { ["t"] = "batteryLeft", ["min"] = minutes }) is { } failed)
+                    ShowToast(failed, NoticeKind.Error);
+            }
+        }
+
+        /// <summary>
+        /// The Power tile's X hint in its head, in place of "Power" while the tile is the one lit: the X keycap and the
+        /// way X switches to. With nothing to switch to it still says Dynamic, so the press leads to the toast that says
+        /// what is missing. Drawn only when it changes.
+        /// </summary>
+        private static void DrawWayHint(JsonObject st, TextBlock name, ref string? shown)
+        {
+            string next = MenuNextWay(st);
+            if (next == MenuWay(st)) next = PowerWays.DynamicId;
+            if (next == shown) return;
+            shown = next;
+            name.Text = MenuWayName(next);
         }
 
         /// <summary>
@@ -2217,7 +2374,9 @@ namespace Scarlett.Surfaces
                 ShowToast(PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
                 return;
             }
-            if (NextQuickMode(MenuMode(st), dir) is not { } id) return;
+            // At an end of the levels under Dynamic or Battery life the press still counts: the level itself, back in Manual.
+            string mode = MenuMode(st);
+            if ((NextQuickMode(mode, dir) ?? (MenuWay(st) != PowerWays.ManualId ? mode : null)) is not { } id) return;
             if (id == "manual") { int w = MenuWatts(st); MenuSetWatts(w > 0 ? w : 15, true); }
             else MenuSetWatts(ModeWatts(st, id), false);
             if (sound) UiSound.Play(ElementSoundKind.Focus);
@@ -3624,7 +3783,9 @@ namespace Scarlett.Surfaces
         /// The power mode's tile, <paramref name="span"/> tiles wide (two on the full menu's Game tab; one, Normal, on the
         /// card's board): "Power" between the LT and RT glyphs (they change it from anywhere in the menu), the mode and its
         /// watts large, and a mark for each mode (Silent, Performance, Turbo, Manual) with the one in use lit. A holds it:
-        /// Left / Right then step it as LT / RT do. The card's Wide Power tile has the watts as a slider under the mode
+        /// Left / Right then step it as LT / RT do. X switches the way of control (MenuCycleWay); in Dynamic or Battery
+        /// life the large line is the way and its target or time left, Left / Right step those, and a line saying the
+        /// limit in force takes the marks' row. The card's Wide Power tile has the watts as a slider under the mode
         /// (PowerSliderTile).
         /// </summary>
         private MenuItem PowerTile(Action<FrameworkElement, int> place, int span)
@@ -3636,36 +3797,50 @@ namespace Scarlett.Surfaces
             view.More = TileChevron("›");
             var valueRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Children = { view.Less, view.Value, view.More } };
             var marks = PowerModeMarks(out var light);
+            var wayLine = PowerWayLine();
 
             var content = new Grid { RowSpacing = 4 };
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             content.RowDefinitions.Add(new RowDefinition());
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            content.Children.Add(head);
+            content.Children.Add(head.Head);
             Grid.SetRow(valueRow, 2);
             content.Children.Add(valueRow);
             Grid.SetRow(marks, 3);
             content.Children.Add(marks);
+            Grid.SetRow(wayLine, 3);
+            content.Children.Add(wayLine);
             view.El = new Border { CornerRadius = Shape.CornerXL, Padding = new Thickness(12, 7, 12, 9), Background = TileFill, Child = content };
             view.El.SizeChanged += (_, _) => view.Fit();
             place(view.El, span);
 
             Action<int> step = dir =>
             {
-                var before = _menuState is { } s0 ? MenuModeLabel(s0) : null;
-                StepPowerMode(dir, sound: false);
+                if (_menuState is not { } s0) return;
+                var before = MenuModeLabel(s0);
+                string way = MenuWay(s0);
+                if (way == PowerWays.ManualId) StepPowerMode(dir, sound: false);
+                else MenuStepWay(way, dir);
                 if (_menuState is { } s1 && before == MenuModeLabel(s1)) SliderMotion.Bump(view.Value, dir);
             };
-            var item = AddItem(view.El, 1, 0, null, step, st =>
+            MenuItem? item = null;
+            var wayHint = WayHint(() => item, head);
+            var showWay = PowerWayShown(marks, wayLine);
+            item = AddItem(view.El, 1, 0, null, step, st =>
             {
                 view.Value.Text = MenuModeLabel(st);
-                light(Bool(st, "scarlett") == false ? null : MenuMode(st));
+                string way = MenuWay(st);
+                showWay(way);
+                if (way == PowerWays.ManualId) light(Bool(st, "scarlett") == false ? null : MenuMode(st));
+                else wayLine.Text = MenuWayLine(st, way);
+                wayHint(st);
             });
             item.Tile = true;
             item.Grab = true;
             item.Grabbed = view.Held;
             item.Idle = Paint(MenuTileEdge);
+            AddWayControl(item, head);
             if (_tourMenuShowing)
             {
                 view.Value.Text = L10n.Get("Performance17W");
@@ -3674,22 +3849,112 @@ namespace Scarlett.Surfaces
             return item;
         }
 
-        /// <summary>The Power tile's head part: "Power" between the LT and RT glyphs.</summary>
-        private static Grid PowerTileHead()
+        /// <summary>The Power tile's head: the grid, its "Power" label, and the X hint shown in the label's place while the tile is lit.</summary>
+        private sealed record PowerHead(Grid Head, TextBlock Label, FrameworkElement Hint, TextBlock HintName);
+
+        /// <summary>
+        /// The Power tile's head part: "Power" between the LT and RT glyphs, and in its place while the tile is the one lit
+        /// (MenuItem.Hint / Unlit) the X keycap and the way X switches to.
+        /// </summary>
+        private static PowerHead PowerTileHead()
         {
-            var head = new Grid();
+            var head = new Grid { ColumnSpacing = 6 };
+            head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            head.ColumnDefinitions.Add(new ColumnDefinition());
+            head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var lt = SmallGlyph("LT");
             lt.HorizontalAlignment = HorizontalAlignment.Left;
             var rt = SmallGlyph("RT");
             rt.HorizontalAlignment = HorizontalAlignment.Right;
+            Grid.SetColumn(rt, 2);
             head.Children.Add(lt);
-            head.Children.Add(new TextBlock
+            var label = new TextBlock
             {
                 Text = L10n.Get("Power"), FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, Foreground = Paint(Palette.TextSecondary),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            });
+            };
+            Grid.SetColumn(label, 1);
+            head.Children.Add(label);
+            var hintName = new TextBlock
+            {
+                FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, Foreground = Paint(Palette.TextSecondary),
+                TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, VerticalAlignment = VerticalAlignment.Center,
+            };
+            var hint = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                Visibility = Visibility.Collapsed, Children = { SmallGlyph("X"), hintName },
+            };
+            Grid.SetColumn(hint, 1);
+            head.Children.Add(hint);
             head.Children.Add(rt);
-            return head;
+            return new PowerHead(head, label, hint, hintName);
+        }
+
+        /// <summary>
+        /// The line under the way on the Power tile, in the mode marks' row (PowerWayLine's text: "now 11 W"), hidden in
+        /// Manual. It takes no room of its own: the marks' row is only as tall as a mark and the tile has none to spare
+        /// (a line with a height of its own was cut off at the tile's bottom), so the margins take its whole height back
+        /// and it is drawn centred on the marks' line, a little into the row gap above and the tile's padding below.
+        /// </summary>
+        private static TextBlock PowerWayLine() => new()
+        {
+            FontSize = TypeRamp.BodySmall, Foreground = Paint(Palette.TextSecondary), HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -TypeRamp.BodySmall / 2, 0, -TypeRamp.BodySmall / 2),
+            TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, TextLineBounds = TextLineBounds.Tight, Visibility = Visibility.Collapsed,
+        };
+
+        /// <summary>
+        /// Shows the mode marks in Manual and the way's line in Dynamic or Battery life, touching them only when the way
+        /// changes, so a refresh in Manual does nothing more here. Under a way the marks are see-through, not collapsed:
+        /// they keep their row, so the tile is laid out exactly as in Manual.
+        /// </summary>
+        private static Action<string> PowerWayShown(FrameworkElement marks, FrameworkElement wayLine)
+        {
+            bool manualShown = true;
+            return way =>
+            {
+                bool manual = way == PowerWays.ManualId;
+                if (manual == manualShown) return;
+                manualShown = manual;
+                marks.Opacity = manual ? 1 : 0;
+                wayLine.Visibility = manual ? Visibility.Collapsed : Visibility.Visible;
+            };
+        }
+
+        /// <summary>X on a Power tile (either size) switches the way of control, held back by a theme preview like other Quick access changes. Not in the tour.</summary>
+        private void AddWayControl(MenuItem item, PowerHead head)
+        {
+            if (_tourMenuShowing) return;
+            item.X = MenuCycleWay;
+            item.XGate = PreviewGate.QuickAccessChange;
+            item.Hint = head.Hint;
+            item.Unlit = head.Label;
+        }
+
+        /// <summary>
+        /// The Power tile's X hint from the state: the way X switches to (DrawWayHint). While another app controls
+        /// performance there is no hint: the label stays (X only says so in a toast).
+        /// </summary>
+        private Action<JsonObject> WayHint(Func<MenuItem?> item, PowerHead head)
+        {
+            bool offered = true;
+            string? shown = null;
+            return st =>
+            {
+                if (item() is not { } it || _tourMenuShowing || _model.Editing) return;
+                bool ours = Bool(st, "scarlett") != false;
+                if (ours != offered)
+                {
+                    offered = ours;
+                    it.Hint = ours ? head.Hint : null;
+                    it.Unlit = ours ? head.Label : null;
+                    bool lit = ours && _model.Cursor >= 0 && _model.Cursor < _menuItems.Count && _menuItems[_model.Cursor] == it;
+                    head.Hint.Visibility = lit ? Visibility.Visible : Visibility.Collapsed;
+                    head.Label.Visibility = lit ? Visibility.Collapsed : Visibility.Visible;
+                }
+                if (ours) DrawWayHint(st, head.HintName, ref shown);
+            };
         }
 
         /// <summary>The Power tile's mode marks part: one per mode LT / RT step through; <paramref name="light"/> lights the one in use (null: none).</summary>
@@ -4424,7 +4689,8 @@ namespace Scarlett.Surfaces
                             static double Share(int w) => w <= 0 ? 0 : (w - PowerService.MinWatts + 1.0) / (PowerService.MaxWatts - PowerService.MinWatts + 1);
                             foreach (var source in new[] { PowerSource.Battery, PowerSource.Plugged })
                                 Row(body, RowKind.Slider, L10n.Get(source == PowerSource.Battery ? "OnBattery" : "PluggedIn"),
-                                    _ => PowerService.Describe(PowerService.DefaultWatts(source)) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""), null,
+                                    st => (MenuDefaultWay(st, source == PowerSource.Battery ? "battery" : "plugged") is var way && way != PowerWays.ManualId
+                                        ? MenuWayName(way) : PowerService.Describe(PowerService.DefaultWatts(source))) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""), null,
                                     dir => { PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir)); _homeSurface.UpdateHeroMeta(); RefreshMenuState(); },
                                     L10n.Get("OutsideGamesAndForGamesWithoutLimit"), extra: MenuDrawLine,
                                     fraction: narrow ? null : _ => Share(PowerService.DefaultWatts(source)));
@@ -4438,7 +4704,8 @@ namespace Scarlett.Surfaces
                                 Row(body, RowKind.Switch, L10n.Get("GamePreset"), st => OnOff(MenuPresetOn(st)), null, _ => MenuToggleGamePreset(), L10n.Format("GamePresetDescription0", MenuPresetGameName(St())), on: MenuPresetOn);
                             // Windows isn't offered here: a setting saved with it shows no choice lit, and the value says so.
                             Segments(body, L10n.Get("OperatingMode"), MenuModeChoices.Select(x => L10n.Get(x.Key)).ToArray(),
-                                st => Array.FindIndex(MenuModeChoices, x => x.Id == MenuMode(st)),
+                                // In Dynamic or Battery life no level is lit; picking one sets it, back in Manual.
+                                st => MenuWay(st) != PowerWays.ManualId ? -1 : Array.FindIndex(MenuModeChoices, x => x.Id == MenuMode(st)),
                                 i =>
                                 {
                                     var st = St(); if (st == null) return;
@@ -4448,14 +4715,18 @@ namespace Scarlett.Surfaces
                                 },
                                 st =>
                                 {
+                                    if (MenuWay(st) is var way && way != PowerWays.ManualId) return MenuWayLabel(st, way, " · ");
                                     int w = MenuWatts(st);
                                     return L10n.Get(MenuModes.First(x => x.Id == MenuMode(st)).Key) + (w > 0 ? $" · {w} W" : "");
                                 }, L10n.Format("Silent0WPerformance1WTurbo2WManual", ModeWatts(st0, "silent"), ModeWatts(st0, "perf"), ModeWatts(st0, "turbo")),
-                                note: st => MenuWatts(st) is int w and > 0 ? $"{w} W" : "", extra: MenuDrawLine,
+                                note: st => MenuWay(st) is var way && way != PowerWays.ManualId ? MenuWayLine(st, way) : MenuWatts(st) is int w and > 0 ? $"{w} W" : "",
+                                extra: MenuDrawLine,
                                 shortOptions: MenuModeChoices.Select(x => L10n.Get(x.Key == "Performance" ? "PerformanceShort" : x.Key)).ToArray());
-                            Row(body, RowKind.Slider, L10n.Get("ManualPowerLimit"), st => MenuMode(st) == "manual" ? MenuWatts(st) + " W" : "—", null,
-                                MenuStepManualWatts, L10n.Format("ManualPowerLimitRange01", PowerService.MinWatts, PowerService.MaxWatts), st => MenuMode(st) == "manual",
-                                fraction: st => MenuMode(st) == "manual" ? MenuManualShare(MenuWatts(st)) : 0, extra: MenuDrawLine);
+                            // In Dynamic or Battery life it shows "—" as in a level; stepping it sets Manual watts, back in Manual.
+                            static bool ManualWatts(JsonObject st) => MenuMode(st) == "manual" && MenuWay(st) == PowerWays.ManualId;
+                            Row(body, RowKind.Slider, L10n.Get("ManualPowerLimit"), st => ManualWatts(st) ? MenuWatts(st) + " W" : "—", null,
+                                MenuStepManualWatts, L10n.Format("ManualPowerLimitRange01", PowerService.MinWatts, PowerService.MaxWatts), ManualWatts,
+                                fraction: st => ManualWatts(st) ? MenuManualShare(MenuWatts(st)) : 0, extra: MenuDrawLine);
                             FrameLimitRow(body);
                             // What the device draws now, while there is a reading (full screen; over a game the card has tiles on this tab instead).
                             if (!narrow)

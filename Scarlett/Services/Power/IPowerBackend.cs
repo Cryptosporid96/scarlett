@@ -47,6 +47,28 @@ namespace Scarlett.Services.Power
         void Apply(int watts, PowerSource source, bool changed, int floor, string? level) => Apply(watts, source, changed, floor);
 
         /// <summary>
+        /// A limit chosen by a way of control (Dynamic, Battery life: DynamicPowerControl), which moves it every few seconds.
+        /// <paramref name="entering"/> is true for the first write in a way (or after a change of power source or a
+        /// Reapply), when whatever the backend needs once can be done; after that only the limit moves. By default the
+        /// same as <see cref="Apply(int, PowerSource, bool, int)"/>.
+        /// </summary>
+        void ApplyDynamic(int watts, PowerSource source, bool entering, bool changed, int floor) => Apply(watts, source, changed, floor);
+
+        /// <summary>
+        /// True while a limit that was asked for is not in force yet (a write on its way through a helper that answers
+        /// with a read-back). A way of control judges the frame rate only after it (PowerService.DynamicLimitStands), so
+        /// its moves follow one another as fast as the device confirms them. False where a write takes a few milliseconds.
+        /// </summary>
+        bool WritePending => false;
+
+        /// <summary>
+        /// False while the last limit asked for was not read back as written (no answer from the helper, or a read-back
+        /// that differs and is tried again at the next check). A way of control judges nothing then: the frame rate read
+        /// may be another limit's. True where the backend can't tell.
+        /// </summary>
+        bool LimitConfirmed => true;
+
+        /// <summary>
         /// The write of the limit last handed to <see cref="Apply(int, PowerSource, bool, int)"/>: done once it is written
         /// or given up on, and already done when none is under way. Scarlett waits on it for a moment as it closes
         /// (<see cref="PowerService.WaitForWrite"/>), so a limit asked for on the way out isn't lost to the exit.

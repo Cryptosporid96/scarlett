@@ -191,6 +191,10 @@ namespace Scarlett.Services.Power
         private static string? _appliedLevel;
         private static PowerSource _appliedSource;
         private static DateTime _lastApply;
+        /// <summary>The limit applied was chosen by a way of control (DynamicPowerControl), not by the profile.</summary>
+        private static bool _appliedDynamic;
+        /// <summary>A way of control was at work at the last tick: Tick's other paths stop it (no call on the common path).</summary>
+        private static bool _wayInForce;
         private static readonly SemaphoreSlim ControlChange = new(1, 1);
 
         internal static bool HardwareSupported { get; private set; }
@@ -732,6 +736,8 @@ namespace Scarlett.Services.Power
                 RecordLevel(g.Key, s, watts);
                 SettingsStore.Save();
             }
+            // A limit chosen by hand puts the profile back to Manual at that limit (a new preset copied the default's way).
+            DynamicPowerControl.ToManual(g, s);
             Reapply();
             FrameLimit.Apply();
         }
@@ -743,6 +749,8 @@ namespace Scarlett.Services.Power
             else SettingsStore.Data.DefaultWattsPlugged = watts;
             RecordLevel(null, s, watts);
             SettingsStore.Save();
+            // A limit chosen by hand puts the profile back to Manual at that limit.
+            DynamicPowerControl.ToManual(null, s);
             Reapply();
         }
 
@@ -781,9 +789,68 @@ namespace Scarlett.Services.Power
 
         public static void Reapply()
         {
+            if (SentToUi(Reapply)) return;
             _applied = -1;
+            // The next apply goes the full way, also into a way of control (fan mode and control changes rely on it).
+            _appliedDynamic = false;
             Tick();
         }
+
+        /// <summary>
+        /// DynamicPowerControl chose another limit (UI thread): apply it now rather than at the next 2 s tick.
+        /// </summary>
+        internal static void DynamicMoved() => Tick();
+
+        /// <summary>
+        /// How long a way's limit must have been in force before Dynamic's rule judges it: the frame rate is read over
+        /// the last second of frames (FrameWindow), and a quarter of a second is left for the chip to follow the write.
+        /// </summary>
+        internal static readonly TimeSpan DynamicSettle = TimeSpan.FromMilliseconds(1250);
+
+        /// <summary>
+        /// Whether <paramref name="chosen"/>, the limit a way last chose, is in force and has stood long enough at
+        /// <paramref name="at"/> for the frame rate read then to be its own (PowerWays.MayDecide). Not while the backend
+        /// is still applying it: a plan switch under way, or a write the helper has not answered (after a read-back as
+        /// written MarkApplied starts the time over), and not after a write that was not read back as written, until a
+        /// later check finds the limit in place. UI thread.
+        /// </summary>
+        internal static bool DynamicLimitStands(int chosen, DateTime at) =>
+            LimitInForce
+            && PowerWays.MayDecide(chosen, _applied, at - _limitSince, DynamicSettle);
+
+        /// <summary>The limit asked for is the chip's now: no plan switch under way, no write on its way, and read back where the backend reads back.</summary>
+        internal static bool LimitInForce => Backend is { Busy: false, WritePending: false, LimitConfirmed: true };
+
+        /// <summary>When the limit in force was last written or confirmed (UI thread): readings from before it are the old limit's.</summary>
+        internal static DateTime LimitSince => _limitSince;
+
+        /// <summary>
+        /// The process in front when it is not a listed program of a game added by hand but was started by one (the
+        /// launcher stays open while another program draws the game): that process and the game's key. Worked out when
+        /// the foreground changes (OnForegroundChanged), never per tick. UI thread.
+        /// </summary>
+        private static (int Pid, string Key)? _frontChild;
+
+        /// <summary>
+        /// Whether process <paramref name="pid"/> is one of <paramref name="game"/>'s: as the running-games watch has it,
+        /// or the process in front that a hand-added game's listed program started. UI thread.
+        /// </summary>
+        internal static bool IsProcessOf(Game game, int pid) =>
+            (Running.TryGetValue(pid, out var entry) && Array.Exists(entry.Games, g => g.Key == game.Key))
+            || (_frontChild is { } child && child.Pid == pid && child.Key == game.Key);
+
+        /// <summary>The processes of <paramref name="game"/> known now (as <see cref="IsProcessOf"/> counts them). UI thread.</summary>
+        internal static HashSet<int> ProcessIdsOf(Game game)
+        {
+            var pids = new HashSet<int>();
+            foreach (var (pid, entry) in Running)
+                if (Array.Exists(entry.Games, g => g.Key == game.Key)) pids.Add(pid);
+            if (_frontChild is { } child && child.Key == game.Key) pids.Add(child.Pid);
+            return pids;
+        }
+
+        /// <summary>Run <paramref name="action"/> on the UI thread (DynamicPowerControl's samples come back this way). False once there is none.</summary>
+        internal static bool OnUi(Action action) => _gameDispatcher is { } ui && ui.TryEnqueue(() => action());
 
         private static int? _overrideWatts, _overrideRejected;
         // What was last said about the override's writes: logged again only when the firmware's answer changes.
@@ -805,6 +872,7 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static void SetOverrideWatts(int? watts)
         {
+            if (SentToUi(() => SetOverrideWatts(watts))) return;
             if (watts is int low && low < StandardMinWatts)
                 watts = Backend?.LowerDarkLimit == true ? Math.Max(low, Sleep.DarkLimit.Lowest) : StandardMinWatts;
             if (_overrideWatts == watts) return;
@@ -882,6 +950,19 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
+        /// What is applied, the way in force and everything DynamicPowerControl keeps are read and written without locks,
+        /// on the UI thread. Every caller is on it today (the timer, the foreground and Quick Resume notices through the
+        /// dispatcher, the sleep flow, the menu and the widget's commands); this sends a call from anywhere else there,
+        /// so a later caller can't break that by accident. True when it did: the caller returns.
+        /// </summary>
+        private static bool SentToUi(Action action)
+        {
+            if (_gameDispatcher is not { HasThreadAccess: false } ui) return false;
+            ui.TryEnqueue(() => action());
+            return true;
+        }
+
+        /// <summary>
         /// Scarlett is closing (MainWindow.ShutDown, UI thread, after sleep's way out of download mode has cleared its
         /// override): the limit asked for last is written on the backend's own thread, and the exit would otherwise cut
         /// it, leaving download mode's dark limit in the firmware until the next start. Waits for it up to
@@ -903,12 +984,15 @@ namespace Scarlett.Services.Power
 
         private static void Tick()
         {
+            if (SentToUi(Tick)) return;
             if (Backend is not { Busy: false } backend) return;
             if (!Supported)
             {
                 // The living-room profile on a device with power control: give back what was applied and stay out.
                 if (_applied > 0) backend.Restore();
                 _applied = -1;
+                _appliedDynamic = false;
+                if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.NoControl); }
                 return;
             }
             var source = Source;
@@ -918,6 +1002,8 @@ namespace Scarlett.Services.Power
                 // its settings), so Scarlett doesn't touch power at all here; per-game limits need Scarlett control.
                 if (_applied > 0) { DebugLogger.Log($"[Power] {backend.OemSoftware} in charge"); backend.Restore(); }
                 _applied = -1;
+                _appliedDynamic = false;
+                if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.NoControl); }
                 return;
             }
             int target = EffectiveWatts(ForegroundGame, source);
@@ -932,14 +1018,32 @@ namespace Scarlett.Services.Power
                 target = StandardMinWatts;
                 level = null;
             }
+            // A way of control (Dynamic, Battery life) chooses the limit itself while it is at work. A profile on Manual
+            // costs one settings read here. Held off while the override is set.
+            bool dynamic = false;
+            if (_overrideWatts == null)
+            {
+                if (DynamicPowerControl.Limit(ForegroundGame, source, target) is int moved) { target = moved; level = null; dynamic = true; }
+                _wayInForce = dynamic;
+            }
+            else if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.Override); }
             // The lowest limit written is this model's; only the override may go below it (SetOverrideWatts allows that
             // only where the backend can).
             int floor = MinWatts;
             if (_overrideWatts is int forced) { target = forced; floor = Math.Min(forced, MinWatts); level = null; }
-            bool changed = target != _applied || source != _appliedSource || level != _appliedLevel;
-            if (!changed && (target <= 0 || DateTime.UtcNow - _lastApply < backend.Enforce)) return;
+            // Whether to write, and how (PowerApply.Decide): a move inside a way waits for the backend's gap between such
+            // writes (_applied stays, so a later tick tries again), and leaving a way goes the full way.
+            var at = DateTime.UtcNow;
+            var step = PowerApply.Decide(target, source == _appliedSource, level == _appliedLevel, dynamic, _applied, _appliedDynamic,
+                at - _lastApply, backend.Enforce);
+            if (!step.Write) return;
+            bool changed = step.Changed, move = step.Move;
 
-            if (target > 0) backend.Apply(target, source, changed, floor, level);
+            if (target > 0)
+            {
+                if (dynamic) backend.ApplyDynamic(target, source, step.Entering, changed, floor);
+                else backend.Apply(target, source, changed, floor, level);
+            }
             else if (_applied > 0)
             {
                 DebugLogger.Log($"[Power] back to {backend.OemSoftware}");
@@ -948,14 +1052,21 @@ namespace Scarlett.Services.Power
             _applied = target;
             _appliedSource = source;
             _appliedLevel = level;
+            _appliedDynamic = dynamic;
             _lastApply = DateTime.UtcNow;
             if (changed)
             {
+                // LimitHold starts over at every limit, moves inside a way too: its window needs the same limit for 20 s
+                // + 30 s, which is what keeps it from raising false alarms while Dynamic or Battery life moves the limit.
                 _limitSince = DateTime.UtcNow;
                 // A finding about another limit says nothing about this one.
                 if (LimitNotHolding is { } finding && finding.Limit != WrittenLimit(target)) LimitNotHolding = null;
-                DebugLogger.Log($"[Power] {(ForegroundGame?.Name ?? "default")} {SourceName(source)}: {Describe(target)}");
-                Changed?.Invoke();
+                // A move inside a way is DynamicPowerControl's to log, and nothing else changes for those listening.
+                if (!move)
+                {
+                    DebugLogger.Log($"[Power] {(ForegroundGame?.Name ?? "default")} {SourceName(source)}: {Describe(target)}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ForegroundGame, source)) + ")" : "")}");
+                    Changed?.Invoke();
+                }
             }
         }
 
@@ -1291,16 +1402,38 @@ namespace Scarlett.Services.Power
             Tick(); // also covers entering or leaving Scarlett while all games are suspended
             int request = ++_foregroundProbe;
             int pid = GameSession.ForegroundProcessId;
+            if (_frontChild is { } was && was.Pid != pid) _frontChild = null;
             if (pid <= 4 || pid == Environment.ProcessId || Running.ContainsKey(pid) || _gameCatalog.Length == 0) return;
+            if (_frontChild != null) return; // the same process is still in front
             var catalog = _gameCatalog;
+            // The running processes of games added by hand: one of them may have started the process in front.
+            Dictionary<int, string>? byHand = null;
+            foreach (var (running, entry) in Running)
+                foreach (var game in entry.Games)
+                    if (game.Source == GameSource.Manual) (byHand ??= new())[running] = game.Key;
             try
             {
-                var games = await Task.Run(() =>
+                var (games, parent) = await Task.Run(() =>
                 {
                     var (path, family) = DescribeProcess(pid);
-                    return MatchGames(path, family, catalog);
+                    var matched = MatchGames(path, family, catalog);
+                    if (matched.Length > 0 || byHand == null) return (matched, 0);
+                    // Not a game by itself: who started it (one process snapshot, only on this path).
+                    var parents = new Dictionary<int, int>();
+                    foreach (var p in LaunchMonitor.RunningProcesses()) parents[(int)p.Pid] = (int)p.Parent;
+                    return (matched, ProcessDescent.AncestorAmong(pid, parents, byHand.Keys));
                 });
-                if (request != _foregroundProbe || pid != GameSession.ForegroundProcessId || games.Length == 0) return;
+                if (request != _foregroundProbe || pid != GameSession.ForegroundProcessId) return;
+                if (games.Length == 0)
+                {
+                    if (parent != 0 && byHand != null && byHand.TryGetValue(parent, out var key) && Running.ContainsKey(parent))
+                    {
+                        _frontChild = (pid, key);
+                        DebugLogger.Log($"[Power] the program in front (process {pid}) was started by a listed program of a game added by hand: it counts as that game's");
+                        Tick();
+                    }
+                    return;
+                }
                 WatchGame(pid, games, catalog);
                 SelectRunningGame();
             }

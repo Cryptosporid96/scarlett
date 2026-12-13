@@ -81,9 +81,11 @@ ROG Ally to sleep with almost no battery drain.
   are a board you can edit: move them, make them wide or normal, remove them and add others. The performance overlay
   offers four layouts and an FPS counter.
 - **Ally controls.** Use Armoury Crate's performance modes or let Scarlett set separate per-game power limits
-  for battery and plugged-in play. Remap controller inputs, including the back buttons. The **Scarlett
-  Command Center** Game Bar widget offers power modes and quick controls for display resolution, refresh rate,
-  the performance overlay, AMD Radeon Super Resolution and AMD Fluid Motion Frames.
+  for battery and plugged-in play. Under Scarlett's control, X on the Power tile switches to Dynamic (holds a frame
+  rate target with the fewest watts) or Battery life (makes the battery last for a time you set). Remap controller
+  inputs, including the back buttons. The **Scarlett Command Center** Game Bar widget offers power modes and quick
+  controls for display resolution, refresh rate, the performance overlay, AMD Radeon Super Resolution and AMD Fluid
+  Motion Frames.
 
 ## Scarlett on the ROG Xbox Ally
 

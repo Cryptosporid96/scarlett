@@ -1,4 +1,5 @@
 using Scarlett.Services;
+using System;
 using System.Linq;
 using Xunit;
 
@@ -22,6 +23,32 @@ namespace Scarlett.Tests
             long at = from;
             for (int i = 0; i < count; i++) { at = from + i * every; tally.Add(pid, source, chain, at); }
             return at;
+        }
+
+        [Fact]
+        public void TheRateOverAWindowIsItsFramesOverTheTimeTheyTook()
+        {
+            var tally = Tally();
+            // Two seconds at 25 ms a frame (40 fps), then one second at 33.3 ms (30 fps): the last second reads 30,
+            // where the last 60 frames would still read 35.
+            long at = Present(tally, Game, FrameSource.Dxgi, Chain, 10_000, 81, 25);
+            for (int i = 1; i <= 30; i++) tally.Add(Game, FrameSource.Dxgi, Chain, at + i * 1000 / 30);
+            long now = at + 1000;
+            var rate = tally.RateOf(Game, now, TimeSpan.FromSeconds(1), 5);
+            Assert.NotNull(rate);
+            Assert.InRange(rate!.Value.Rate, 29.5, 30.5);
+            Assert.Equal(30, rate.Value.Frames);
+        }
+
+        [Fact]
+        public void TooFewFramesInTheWindowGiveNoRate()
+        {
+            var tally = Tally();
+            long now = Present(tally, Game, FrameSource.Dxgi, Chain, 10_000, 61, 16);
+            // The game stopped presenting 0.95 s ago: four frames are left in the last second.
+            Assert.Null(tally.RateOf(Game, now + 950, TimeSpan.FromSeconds(1), 5));
+            Assert.NotNull(tally.RateOf(Game, now + 100, TimeSpan.FromSeconds(1), 5));
+            Assert.Null(tally.RateOf(Other, now, TimeSpan.FromSeconds(1), 5));
         }
 
         [Fact]

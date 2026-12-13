@@ -31,14 +31,20 @@ namespace Scarlett.Services
     {
         /// <summary>
         /// The preset a game gets the first time Game preset is turned on for it: a copy of the settings in use now (the
-        /// normal power limits for both power sources and the normal frame rate limit too), so nothing changes as it comes on.
+        /// normal power limits for both power sources and the normal frame rate limit too, and the normal ways of control
+        /// with Dynamic's frame rate targets), so nothing changes as it comes on.
         /// </summary>
-        public static GamePreset StartFrom(PresetValues current, int wattsBattery, int wattsPlugged, int? frameLimit) => new()
+        public static GamePreset StartFrom(PresetValues current, int wattsBattery, int wattsPlugged, int? frameLimit,
+            string? wayBattery = null, string? wayPlugged = null, int dynamicFpsBattery = 0, int dynamicFpsPlugged = 0) => new()
         {
             On = true,
             WattsBattery = wattsBattery,
             WattsPlugged = wattsPlugged,
             FrameLimit = frameLimit,
+            WayBattery = wayBattery,
+            WayPlugged = wayPlugged,
+            DynamicFpsBattery = dynamicFpsBattery,
+            DynamicFpsPlugged = dynamicFpsPlugged,
             Values = current.Copy(),
         };
 
