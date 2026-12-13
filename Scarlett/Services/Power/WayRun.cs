@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Scarlett.Services.Power
 {
@@ -146,7 +148,7 @@ namespace Scarlett.Services.Power
             _quiet = 0;
             _heldAt = default;
             _heldLimit = 0;
-            Rule.Reset();
+            Rule.StartOver();
         }
     }
 
@@ -238,6 +240,64 @@ namespace Scarlett.Services.Power
             Faulted = true;
             try { stop(); } catch { }
             try { log($"{ex.GetType().Name}: {ex.Message}"); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// What the frame rate did in the seconds after a limit change, for one log line per change: how fast the game
+    /// answers a move on this device (the write's own time, then the chip's) can only be read from that, and the rule's
+    /// settle time rests on it. Kept only while a way runs and reads frame times. No Windows calls.
+    /// </summary>
+    internal sealed class MoveTrace
+    {
+        /// <summary>Readings kept per change: four seconds at two samples a second.</summary>
+        internal const int Readings = 8;
+
+        private readonly List<(double After, double? Fps)> _seen = new();
+        private bool _open;
+        private int _from, _to;
+        private double _at;
+        private double? _before, _inForce;
+
+        /// <summary>The limit moved at <paramref name="now"/>: the line of the change before it, if that was still open.</summary>
+        internal string? Moved(double now, int from, int to, double? before)
+        {
+            string? line = Line();
+            _open = true;
+            _from = from; _to = to; _at = now; _before = before; _inForce = null;
+            _seen.Clear();
+            return line;
+        }
+
+        /// <summary>
+        /// A reading at <paramref name="now"/>; <paramref name="inForce"/>: how long after the change the limit was in
+        /// force (the helper's read-back), once known. The line once <see cref="Readings"/> are in.
+        /// </summary>
+        internal string? Sample(double now, double? fps, double? inForce)
+        {
+            if (!_open) return null;
+            _inForce ??= inForce;
+            _seen.Add((now - _at, fps));
+            return _seen.Count >= Readings ? Line() : null;
+        }
+
+        /// <summary>The way stopped or holds: what was open is dropped.</summary>
+        internal void Drop()
+        {
+            _open = false;
+            _seen.Clear();
+        }
+
+        private string? Line()
+        {
+            if (!_open) return null;
+            _open = false;
+            if (_seen.Count == 0) return null;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            string readings = string.Join(", ", _seen.Select(r => r.After.ToString("0.0", inv) + " s " + (r.Fps is double f ? f.ToString("0.0", inv) : "–")));
+            _seen.Clear();
+            return $"after {_from} → {_to} W ({(_before is double b ? b.ToString("0.0", inv) + " fps" : "no reading")} before"
+                + (_inForce is double i ? ", in force after " + i.ToString("0.0", inv) + " s" : "") + "): " + readings;
         }
     }
 }

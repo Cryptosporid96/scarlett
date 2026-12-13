@@ -14,14 +14,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Quick access's Command Center) switches the profile in use between Manual (the levels and watts as before), Dynamic
   and Battery life, for each power source and for a game with its Game preset on. Dynamic holds a frame rate target
   with the fewest watts while a game is in front, moving the limit between the device's lowest and highest: it reads
-  the game's frame rate twice a second and moves the limit by as much as the gap calls for, down when the game has
-  frames to spare and up when it falls short, a second or two after the scene changes, so the frame rate stays at the
-  target and no watts go to frames above it. While it is at work for a game the graphics driver's frame rate limit is
-  set to the target, so nothing above it is drawn from the first moment; your own frame rate limit is kept, still
-  shown on its tile, and comes back when Dynamic stops (also after a crash, at the next start). Where the driver
-  doesn't take that limit, Dynamic works from the frames above the target instead. Held, Left / Right set the target,
-  which takes effect at once; it starts at the frame rate limit in force (60 fps without one, or with one at the
-  screen's refresh rate) and goes from 30 fps up to that limit or the screen's refresh rate. Where more watts don't raise the frame rate (a game that can't reach
+  the game's frame rate twice a second and moves the limit down when the game has frames to spare and up when it
+  falls short, by as much as the gap calls for. It targets the frame rate and doesn't cap it: your own frame rate
+  limit is left alone, and a game whose load swings from one second to the next still swings around the target.
+  Held, Left / Right set the target, which takes effect at once; it starts at the frame rate limit in force (60 fps
+  without one, or with one at the screen's refresh rate) and goes from 30 fps up to that limit or the screen's
+  refresh rate. Where more watts don't raise the frame rate (a game that can't reach
   the target), it holds the lowest limit that gives what the game can do and the tile says so ("Can't reach 60 fps ·
   holding 29 W"), trying again now and then.
   Battery life, on battery only, makes the battery last for a time you set (held, Left / Right in 15 minute steps): it
@@ -33,8 +31,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   limit in force now, which keeps moving while Quick access is open beside the game. Both need
   Scarlett's power control, and Dynamic needs the frame counter's one-time setup (Settings → Overlay); Battery life
   does not. Choosing a level or watts (LT / RT, the slider, the Performance tab) goes back to Manual. The Game Bar
-  widget shows Dynamic or Battery life and the limit in force but doesn't switch them. An earlier, slower form was
-  tried on a ROG Xbox Ally X and a Legion Go 2; this one is not yet tried on a device.
+  widget shows Dynamic or Battery life and the limit in force but doesn't switch them. Earlier forms were tried on
+  a ROG Xbox Ally X and a Legion Go 2; this one is not yet tried on a device.
 - **Choosing Scarlett under Performance control works again on a Legion Go.** On a Legion Go, choosing Scarlett under
   Settings → Performance → Performance control could do nothing: no admin prompt came and Legion Space kept the device.
   The handoff to Scarlett carries the power helper, and with it the command Windows was asked to run came to more than

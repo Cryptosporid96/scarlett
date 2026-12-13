@@ -338,7 +338,7 @@ namespace Scarlett.Services
                         "sharpen" => AmdGraphics.SetSharpening(on, sharp),
                         // On without a rate is the driver's last one, as before.
                         "frtc" => on == null && c["fps"] == null ? null
-                            : FrameLimit.Set(on == false ? 0 : (int?)c["fps"] ?? FrameLimit.Own(AmdGraphics.Read().FrameLimit).Fps, (string?)c["scope"] == "default"),
+                            : FrameLimit.Set(on == false ? 0 : (int?)c["fps"] ?? AmdGraphics.Read().FrameLimit.Fps, (string?)c["scope"] == "default"),
                         _ => null,
                     };
                     if (_lastError == null)
@@ -381,7 +381,7 @@ namespace Scarlett.Services
             var g = AmdGraphics.Read();
             static JsonObject F(AmdGraphics.Feature f) => new() { ["sup"] = f.Supported, ["on"] = f.On, ["sharp"] = f.Sharpness, ["min"] = f.Min, ["max"] = f.Max };
             // The player's own limit: while Dynamic's target is over the driver's limit as a cap, not that cap.
-            var l = FrameLimit.Own(g.FrameLimit);
+            var l = g.FrameLimit;
             return new JsonObject
             {
                 ["rsr"] = F(g.Rsr), ["fsr4"] = F(g.Fsr4), ["framegen"] = F(g.FrameGen), ["sharpen"] = F(g.Sharpening),

@@ -789,6 +789,7 @@ namespace Scarlett.Services.Power
 
         public static void Reapply()
         {
+            if (SentToUi(Reapply)) return;
             _applied = -1;
             // The next apply goes the full way, also into a way of control (fan mode and control changes rely on it).
             _appliedDynamic = false;
@@ -814,8 +815,11 @@ namespace Scarlett.Services.Power
         /// later check finds the limit in place. UI thread.
         /// </summary>
         internal static bool DynamicLimitStands(int chosen, DateTime at) =>
-            Backend is { Busy: false, WritePending: false, LimitConfirmed: true }
+            LimitInForce
             && PowerWays.MayDecide(chosen, _applied, at - _limitSince, DynamicSettle);
+
+        /// <summary>The limit asked for is the chip's now: no plan switch under way, no write on its way, and read back where the backend reads back.</summary>
+        internal static bool LimitInForce => Backend is { Busy: false, WritePending: false, LimitConfirmed: true };
 
         /// <summary>When the limit in force was last written or confirmed (UI thread): readings from before it are the old limit's.</summary>
         internal static DateTime LimitSince => _limitSince;
@@ -868,6 +872,7 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static void SetOverrideWatts(int? watts)
         {
+            if (SentToUi(() => SetOverrideWatts(watts))) return;
             if (watts is int low && low < StandardMinWatts)
                 watts = Backend?.LowerDarkLimit == true ? Math.Max(low, Sleep.DarkLimit.Lowest) : StandardMinWatts;
             if (_overrideWatts == watts) return;
@@ -944,8 +949,22 @@ namespace Scarlett.Services.Power
             Reapply();
         }
 
+        /// <summary>
+        /// What is applied, the way in force and everything DynamicPowerControl keeps are read and written without locks,
+        /// on the UI thread. Every caller is on it today (the timer, the foreground and Quick Resume notices through the
+        /// dispatcher, the sleep flow, the menu and the widget's commands); this sends a call from anywhere else there,
+        /// so a later caller can't break that by accident. True when it did: the caller returns.
+        /// </summary>
+        private static bool SentToUi(Action action)
+        {
+            if (_gameDispatcher is not { HasThreadAccess: false } ui) return false;
+            ui.TryEnqueue(() => action());
+            return true;
+        }
+
         private static void Tick()
         {
+            if (SentToUi(Tick)) return;
             if (Backend is not { Busy: false } backend) return;
             if (!Supported)
             {

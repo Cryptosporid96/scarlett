@@ -175,46 +175,18 @@ namespace Scarlett.Tests
             for (uint value = 1; value <= 6; value++) Assert.True(BoostIndex.IsOn(value));
         }
 
-        // ── The cap of a way of control over the frame rate limit ───────
+        // ── After an earlier build's cap ────────────────────────────────
 
         [Fact]
-        public void WithoutACapThePlayersLimitIsTheDrivers()
+        public void AfterAnEarlierBuildsCapTheDriverGetsWhatItWouldHaveHad()
         {
-            Assert.Equal(new FrameRateLimits.Before(true, 60), FrameRateLimits.Own(true, 60, 45, null));
-            Assert.Equal(new FrameRateLimits.Before(false, 60), FrameRateLimits.Own(false, 60, null, null));
-        }
-
-        [Fact]
-        public void UnderACapThePlayersLimitIsTheOneChosenOrWhatTheDriverHad()
-        {
-            var before = new FrameRateLimits.Before(true, 60);
-            // The driver now has the cap (30): never taken for the player's limit.
-            Assert.Equal(new FrameRateLimits.Before(true, 60), FrameRateLimits.Own(true, 30, null, before));
-            // A limit chosen in Scarlett counts as it is now, also one changed under the cap.
-            Assert.Equal(new FrameRateLimits.Before(true, 45), FrameRateLimits.Own(true, 30, 45, before));
-            // Chosen off: off, with the rate the driver kept.
-            Assert.Equal(new FrameRateLimits.Before(false, 60), FrameRateLimits.Own(true, 30, 0, before));
-            // The driver's own limit was off before the cap.
-            Assert.Equal(new FrameRateLimits.Before(false, 120), FrameRateLimits.Own(true, 30, null, new FrameRateLimits.Before(false, 120)));
-        }
-
-        [Fact]
-        public void WhenTheCapEndsTheDriverGetsWhatItWouldHaveHad()
-        {
-            // Nothing chosen in Scarlett: exactly what the driver had, off with its old rate included.
-            Assert.Equal(new FrameRateLimits.Before(false, 120), FrameRateLimits.AfterCap(null, new FrameRateLimits.Before(false, 120)));
+            // Nothing chosen in Scarlett: exactly what the driver had, off with its old rate included (the Go 2 that
+            // ran the build with the cap: off, 60).
+            Assert.Equal(new FrameRateLimits.Before(false, 60), FrameRateLimits.AfterCap(null, new FrameRateLimits.Before(false, 60)));
             Assert.Equal(new FrameRateLimits.Before(true, 40), FrameRateLimits.AfterCap(null, new FrameRateLimits.Before(true, 40)));
-            // Chosen in Scarlett: that, as it is when the cap ends.
+            // Chosen in Scarlett: that, as it is now.
             Assert.Equal(new FrameRateLimits.Before(true, 45), FrameRateLimits.AfterCap(45, new FrameRateLimits.Before(true, 60)));
             Assert.Equal(new FrameRateLimits.Before(false, 60), FrameRateLimits.AfterCap(0, new FrameRateLimits.Before(true, 60)));
         }
-
-        [Theory]
-        [InlineData(true, 30, 30, true)]
-        [InlineData(false, 30, 30, false)]  // written, but the limit is off
-        [InlineData(true, 40, 30, false)]   // the driver moved it into its own range, or turned the write down
-        [InlineData(true, 30, 0, false)]    // no cap asked for
-        public void TheCapIsHeldOnlyWhenTheDriverHasItOn(bool on, int fps, int cap, bool held) =>
-            Assert.Equal(held, FrameRateLimits.CapHeld(on, fps, cap));
     }
 }

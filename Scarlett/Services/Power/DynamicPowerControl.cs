@@ -24,11 +24,10 @@ namespace Scarlett.Services.Power
     /// frames lies after it (PowerService.DynamicLimitStands), so its moves follow one another as fast as the device
     /// takes them: about 1.3 s apart where a write takes milliseconds, a helper's confirmed write longer.
     ///
-    /// While the rule is at work for a game (running or holding), its frame rate target is also the graphics driver's
-    /// frame rate limit (FrameLimit.Cap), so no frame above the target is drawn from the first moment and a lowered
-    /// target shows at once; the rule then finds the fewest watts that hold it. The player's own limit comes back when
-    /// the way is off for any reason. Where the driver does not hold the cap, the rule works from the frames above the
-    /// target, as it would without one.
+    /// Dynamic targets a frame rate, it does not cap it: the rule lowers the limit on frames above the target and
+    /// raises it on frames below, and the player's own frame rate limit is never written here. Where that limit (or
+    /// the game's own) sits at the target, no surplus can show, and the rule goes by the GPU's load and one-watt
+    /// trials instead.
     /// A profile on Manual costs one settings read per tick: no timer, no frame trace, no sensor read; a way that
     /// holds or is off has no timer either.
     /// </summary>
@@ -67,23 +66,23 @@ namespace Scarlett.Services.Power
         private static bool _limitWasOff;
         // Said once each: how often the battery's draw reading changes, and that the target can't be reached.
         private static bool _drawPaceSaid, _reachSaid;
-        // Since when the game has run above the target although the driver holds the cap (the rule's clock; NaN: it
-        // doesn't), and whether that was said.
-        private static double _overCapSince = double.NaN;
-        private static bool _overCapSaid;
+        // The frame rate after the last limit change, for the log (UI thread), and when that change was made.
+        private static readonly MoveTrace Trace = new();
+        private static DateTime _tracedAt;
         // Since when the rule has said the target can't be reached (its clock; NaN: it doesn't).
         private static double _reachSince = double.NaN;
-        /// <summary>"Can't reach" is shown and logged after the rule has said so for this long (s).</summary>
-        private const double ReachSeconds = 5;
-        /// <summary>A game still well above its target after this long under the cap is one the driver's limit does not act on (s).</summary>
-        private const double OverCapSeconds = 10;
+        /// <summary>
+        /// "Can't reach" is shown and logged after the rule has said so for this long (s): a heavy moment that passes in a
+        /// few seconds is not a game that can't reach its target.
+        /// </summary>
+        private const double ReachSeconds = 10;
 
         // Any thread.
         private static int _sampling;
         private static volatile Shown? _shown;
         private static double _restWatts = BatteryLifePlan.DefaultRestWatts;
         private static int _hz, _driverLimit;
-        private static long _hzAt = long.MinValue, _driverLimitAt = long.MinValue, _energyAt = long.MinValue, _capCheckedAt = long.MinValue;
+        private static long _hzAt = long.MinValue, _driverLimitAt = long.MinValue, _energyAt = long.MinValue;
         private static double _energyWh = double.NaN;
 
         /// <summary>
@@ -199,8 +198,6 @@ namespace Scarlett.Services.Power
             else SettingsStore.Data.DefaultDynamicFpsPlugged = fps;
             SettingsStore.Save();
             DebugLogger.Log($"[Power] {(Preset(game) != null ? game!.Name : "default")} {PowerService.SourceName(source)}: dynamic target {fps} fps");
-            // The rule is at work: the cap moves with the target now, not at the next sample.
-            if (Run.Active && Run.State != PowerWayState.Off && _frames && CapReady(_game)) FrameLimit.Cap(FpsTarget(_game, _source));
         }
 
         /// <summary>
@@ -349,13 +346,10 @@ namespace Scarlett.Services.Power
             // the ceiling).
             FpsService.WantedByPower = Run.TraceWanted;
             _frames = frames;
-            // The rule's target is the driver's frame rate limit while it is at work for this game, in Battery life too
-            // when Dynamic runs under its ceiling. It stays through a hold: the game is still the running game, as its
-            // own frame rate limit stays while Home is in front, and the menu opening and closing costs no driver write.
-            FrameLimit.Cap(frames && CapReady(game) ? FpsTarget(game, source) : 0);
             if (state == PowerWayState.Hold)
             {
                 StopSampling();
+                Trace.Drop();
                 Show(profile, way, state, null, false, null);
                 return chosen;
             }
@@ -441,18 +435,9 @@ namespace Scarlett.Services.Power
             _shown = null;
             _reachSaid = false;
             _reachSince = double.NaN;
-            _overCapSince = double.NaN;
-            _overCapSaid = false;
+            Trace.Drop();
             Moves.Reset();
-            // The player's own frame rate limit comes back (FrameLimit.EndCap); nothing to do when no cap was asked for.
-            FrameLimit.Cap(0);
         }
-
-        /// <summary>
-        /// Whether the highest target is known, so a cap can't be put above the player's own limit: a limit was chosen in
-        /// Scarlett, or the driver's own one has been read by a sample (the first is taken as the way starts).
-        /// </summary>
-        private static bool CapReady(Game? game) => ScarlettFrameLimit(game) != null || Volatile.Read(ref _driverLimitAt) != long.MinValue;
 
         /// <summary>The way's state and the reason for it, to the log: one line per change, none per tick.</summary>
         private static void Note(Game? game, PowerSource source, string profile, PowerWay way, PowerWayState state, WayReason why)
@@ -487,6 +472,11 @@ namespace Scarlett.Services.Power
             {
                 try
                 {
+                    // The reading's time is taken before the frame rate, not after the calls below (the driver's can
+                    // take a while): judged against when the limit came into force, a later stamp would let in a second
+                    // of frames that began under the old limit.
+                    var at = DateTime.UtcNow;
+                    double seconds = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
                     double? fps = pids != null ? FpsService.RateOf(pids, front) : null;
                     var m = CommandCenterBridge.Metrics.Latest();
                     // The pair as that reading took it, with its time (the same reading can come back for two samples).
@@ -494,9 +484,7 @@ namespace Scarlett.Services.Power
                     double? energy = battery ? EnergyCached() : null;
                     RefreshHz();
                     if (driverLimit) DriverLimit();
-                    if (frames) CheckCap();
-                    var at = DateTime.UtcNow;
-                    var reading = new Reading(at, Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency, frames, fps, (double?)m["gpu"],
+                    var reading = new Reading(at, seconds, frames, fps, (double?)m["gpu"],
                         draw?.At ?? at, draw?.Apu, draw?.Device, energy);
                     PowerService.OnUi(() => OnSample(generation, reading));
                 }
@@ -559,12 +547,6 @@ namespace Scarlett.Services.Power
             // Frame times were read for this sample: Dynamic's rule decides under the ceiling; otherwise the limit is the ceiling.
             bool frames = r.Frames;
             int target = FpsTarget(_game, _source);
-            if (frames)
-            {
-                // The target may have moved without a press (another frame rate limit, another refresh rate).
-                if (CapReady(_game)) FrameLimit.Cap(target);
-                NoteOverCap(r, target);
-            }
             int next;
             if (!frames)
             {
@@ -579,6 +561,13 @@ namespace Scarlett.Services.Power
                 // second of frames, or the game has only just come back to the front: the frame rate read is not that
                 // limit's in play, so the rule is not asked. One decision per settled write; the ceiling still counts at once.
                 next = Math.Clamp(Run.Chosen, floor, Math.Max(floor, ceiling));
+            }
+            // What the frame rate does in the four seconds after each limit change, one line per change: how fast this
+            // device answers a move is read from these.
+            if (frames)
+            {
+                double? inForce = PowerService.LimitInForce && PowerService.LimitSince > _tracedAt ? (PowerService.LimitSince - _tracedAt).TotalSeconds : null;
+                if (Trace.Sample(r.Seconds, r.Fps, inForce) is string after) DebugLogger.Log($"[Power] {PowerWays.Id(Run.Way)}: {after}");
             }
             // The trace is on and none of the game's known processes presents (a launcher's window in front, a
             // process the watch doesn't have): the rule can only hold. Said once, here and on the tile.
@@ -624,27 +613,14 @@ namespace Scarlett.Services.Power
                 }
             }
             if (!moved) return;
+            if (frames)
+            {
+                if (Trace.Moved(r.Seconds, Run.Chosen, next, r.Fps) is string cut) DebugLogger.Log($"[Power] {PowerWays.Id(Run.Way)}: {cut}");
+                _tracedAt = r.At;
+            }
             Run.Chosen = next;
             // Applied now rather than at PowerService's next tick.
             PowerService.DynamicMoved();
-        }
-
-        /// <summary>
-        /// The driver holds the cap and the game still presents well above the target for <see cref="OverCapSeconds"/>:
-        /// the driver's limit does not act on this game. Said once; the rule lowers by the frames above the target, as it
-        /// does without a cap.
-        /// </summary>
-        private static void NoteOverCap(Reading r, int target)
-        {
-            if (!FrameLimit.CapHeld || r.Fps is not double fps || fps <= target * 1.05)
-            {
-                _overCapSince = double.NaN;
-                return;
-            }
-            if (double.IsNaN(_overCapSince)) _overCapSince = r.Seconds;
-            if (_overCapSaid || r.Seconds - _overCapSince < OverCapSeconds) return;
-            _overCapSaid = true;
-            DebugLogger.Log($"[Power] {PowerWays.Id(Run.Way)}: the game presents {fps:0} fps under a frame rate limit of {target}: the driver's limit does not act on it, the limit is lowered by the frames above the target instead");
         }
 
         // ── For the Command Center bridge ───────────────────────────────
@@ -785,21 +761,10 @@ namespace Scarlett.Services.Power
             Volatile.Write(ref _driverLimitAt, now);
             try
             {
-                // Under Dynamic's own cap, what the driver had before it: the cap is not the player's limit.
-                var limit = FrameLimit.Own(AmdGraphics.Read().FrameLimit);
+                var limit = AmdGraphics.Read().FrameLimit;
                 Volatile.Write(ref _driverLimit, limit.Supported && limit.On ? limit.Fps : 0);
             }
             catch (Exception ex) { DebugLogger.Log($"[Power] dynamic: the driver's frame rate limit not read: {ex.Message}"); }
-        }
-
-        /// <summary>Whether the driver holds the cap, looked at again at most every <see cref="ContextMs"/> (FrameLimit.CheckCap). Off the UI thread.</summary>
-        private static void CheckCap()
-        {
-            long now = Environment.TickCount64;
-            long at = Volatile.Read(ref _capCheckedAt);
-            if (at != long.MinValue && now - at < ContextMs) return;
-            Volatile.Write(ref _capCheckedAt, now);
-            FrameLimit.CheckCap();
         }
 
         /// <summary>The screen's refresh rate (0: unknown), read at most every <see cref="ContextMs"/> (one display call). Any thread.</summary>

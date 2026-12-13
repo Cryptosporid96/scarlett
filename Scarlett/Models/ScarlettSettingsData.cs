@@ -280,9 +280,9 @@ namespace Scarlett.Models
         /// </summary>
         public int? DefaultFrameLimit { get; set; }
         /// <summary>
-        /// Set while Dynamic's frame rate target is over the driver's frame rate limit as a cap (FrameLimit.Cap): whether
-        /// the driver's limit was on before it, and its rate. They are saved so the player's own limit comes back however
-        /// the cap ends, at the next start after a crash too. Null: no cap is over the driver's limit.
+        /// Left by a development build of 0.2.6 in which Dynamic put its frame rate target over the driver's frame rate
+        /// limit: whether the driver's limit was on before that, and its rate. Read once at the next start to put the
+        /// player's own limit back (FrameLimit.PutBackAfterOldCap), then cleared; nothing sets them any more.
         /// </summary>
         public bool? FrameLimitOnBeforeCap { get; set; }
         public int FrameLimitFpsBeforeCap { get; set; }

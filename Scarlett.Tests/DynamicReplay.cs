@@ -195,6 +195,81 @@ namespace Scarlett.Tests
             Cap = capped,
             CapNoise = capped ? 0.3 : 0.0,
         };
+
+        /// <summary>
+        /// The game on the Legion Go 2 from the device run (Dynamic at 30 fps): fps at 9..25 W with no load. A knee under
+        /// 14 W, about 0.3–1.3 fps a watt above it, 37 at 25 W and 0.15 fps a watt beyond.
+        /// </summary>
+        internal static readonly double[] Game =
+        {
+            5.0, 7.0, 11.0, 17.0, 24.0, 30.5, 31.8, 32.8, 33.6, 34.3, 34.9, 35.4, 35.8, 36.2, 36.5, 36.8, 37.0,
+        };
+
+        internal static double GameAt(int w) => w <= 9 ? 5.0 : w <= 25 ? Game[w - 9] : 37.0 + 0.15 * (w - 25);
+
+        /// <summary>
+        /// The game's scene load: 1 + a fast term (time constant 3 s, sd 14 %) + a slow one (30 s, 6 %), at least 0.5. The
+        /// readings then wander ±15–20 % over seconds, as on the device.
+        /// </summary>
+        internal const double FastTau = 3.0, FastSd = 0.14, SlowTau = 30.0, SlowSd = 0.06, GameNoise = 0.6;
+
+        /// <summary>The load draws on its own noise source (seed ^ LoadSeed), so it is the same whatever the rule does.</summary>
+        internal const ulong LoadSeed = 0x5DEECE66DUL;
+
+        private const double Sqrt3 = 1.7320508075688772;
+
+        /// <summary>An Ornstein–Uhlenbeck term on 0.5 s steps (Euler: a = 1 − 0.5 ÷ tau) with unit-variance uniform kicks.</summary>
+        private static double[] Ou(DynamicReplayNoise noise, int n, double tau, double sd)
+        {
+            double a = 1.0 - 0.5 / tau;
+            double k = sd * Math.Sqrt(1.0 - a * a);
+            double x = noise.Between(Sqrt3) * sd;
+            var xs = new double[n];
+            for (int i = 0; i < n; i++)
+            {
+                xs[i] = x;
+                x = a * x + k * noise.Between(Sqrt3);
+            }
+            return xs;
+        }
+
+        internal static double[] GameLoad(ulong seed, double seconds)
+        {
+            int n = (int)Math.Round(seconds / 0.5) + 2;
+            var noise = new DynamicReplayNoise(seed ^ LoadSeed);
+            double[] fast = Ou(noise, n, FastTau, FastSd);
+            double[] slow = Ou(noise, n, SlowTau, SlowSd);
+            var load = new double[n];
+            for (int i = 0; i < n; i++) load[i] = Math.Max(0.5, 1.0 + fast[i] + slow[i]);
+            return load;
+        }
+
+        /// <summary>
+        /// Plant C: the game × its load × scene(t), ± 0.6 fps. No frame cap: the GPU reads 98.5 ± 1.5. Capped (the side
+        /// case): held at the target, the GPU at 100 × fps ÷ what the limit could give, ± 1.5.
+        /// </summary>
+        internal static DynamicReplayPlant GamePlant(ulong seed, double seconds, bool capped = false, Func<double, double>? scene = null)
+        {
+            double[] load = GameLoad(seed, seconds);
+            Func<double, double> m = scene ?? (_ => 1.0);
+            return new DynamicReplayPlant
+            {
+                Free = (t, w) =>
+                {
+                    int i = Math.Clamp((int)Math.Floor(t / 0.5), 0, load.Length - 1);
+                    return GameAt(w) * load[i] * m(t);
+                },
+                Gpu = (t, w, fps, free, noise) =>
+                {
+                    if (!capped) return 98.5 + noise.Between(1.5);
+                    double g = Math.Min(100.0 * fps / free, 100.0);
+                    return g + noise.Between(1.5);
+                },
+                Noise = GameNoise,
+                Cap = capped,
+                CapNoise = 0.3,
+            };
+        }
     }
 
     /// <summary>One replay's record and figures.</summary>
@@ -204,6 +279,8 @@ namespace Scarlett.Tests
         internal readonly List<(double T, double Fps, int Limit, int? Reachable)> Readings = new();
         /// <summary>Given-back lowerings: a raise right after a lowering, with the rate the lower limit gave.</summary>
         internal readonly List<(double T, double Rate)> Backs = new();
+        /// <summary>The noiseless rate of every 0.5 s slot.</summary>
+        internal readonly List<double> Slots = new();
         /// <summary>Seconds with the noiseless rate more than 5 % over the target.</summary>
         internal double Above;
         /// <summary>Seconds with the noiseless rate under what can be reached (the target, or the game's top) − its tolerance.</summary>
@@ -256,6 +333,27 @@ namespace Scarlett.Tests
             return s;
         }
 
+        /// <summary>Changes a minute from a to b.</summary>
+        internal double ChangesPerMinute(double a, double b) => WritesBetween(a, b) * 60.0 / (b - a);
+
+        /// <summary>
+        /// Shares of the time from a to the end with the noiseless rate, as a mean over each second, within ±10 % of the
+        /// target, above it and below it.
+        /// </summary>
+        internal (double In, double Above, double Below) Shares(double target, double a)
+        {
+            int n = 0, inside = 0, above = 0, below = 0;
+            for (int k = Math.Max(1, (int)(a / 0.5)); k < Slots.Count; k++)
+            {
+                double r = (Slots[k - 1] + Slots[k]) / 2.0;
+                n++;
+                if (r > target * 1.1) above++;
+                else if (r < target * 0.9) below++;
+                else inside++;
+            }
+            return (100.0 * inside / n, 100.0 * above / n, 100.0 * below / n);
+        }
+
         /// <summary>
         /// Seconds from after until the rate is in (target − tolerance at a limit no higher than the oracle's, or at most
         /// the larger of target + tolerance and the oracle's own rate without a cap; going up: once at target − tolerance),
@@ -302,12 +400,15 @@ namespace Scarlett.Tests
     internal static class DynamicReplay
     {
         internal static DynamicReplayRun Run(DynamicReplayPlant plant, Func<double, int> targetAt, int start, double seconds, double settle,
-            ulong seed, int floor = 5, int ceiling = 35, double startTime = 0, DynamicPower? rule = null)
+            ulong seed, int floor = 5, int ceiling = 35, double startTime = 0, DynamicPower? rule = null, double delay = 0)
         {
             rule ??= new DynamicPower();
             var noise = new DynamicReplayNoise(seed);
             var run = new DynamicReplayRun { Plant = plant, TargetAt = targetAt, Rule = rule, Start = start, Seconds = seconds };
-            int limit = start;
+            // limit: in force; chosen: written. With a delay, a write takes effect delay seconds after the call (the
+            // device confirms it about 0.9 s later), and the settle time runs from there.
+            int limit = start, chosen = start;
+            double applyAt = double.PositiveInfinity;
             double prev = double.NaN;
             bool lowered = false;
             double nextCall = 1.0;
@@ -316,6 +417,11 @@ namespace Scarlett.Tests
             for (int k = 0; k < total;)
             {
                 double ts = startTime + k * 0.5;
+                if (k * 0.5 >= applyAt)
+                {
+                    limit = chosen;
+                    applyAt = double.PositiveInfinity;
+                }
                 plant.Target = targetAt(k * 0.5);
                 double baseRate = plant.Rate(ts, limit);
                 bool capped = plant.Cap && plant.Free(ts, limit) >= plant.Target;
@@ -323,6 +429,7 @@ namespace Scarlett.Tests
                 if (plant.Relative && !capped) nz *= baseRate;
                 double rate = baseRate + nz;
                 if (rate < 0.0) rate = 0.0;
+                run.Slots.Add(baseRate);
                 k++;
                 double t = k * 0.5;
                 double target = targetAt(t - 0.5);
@@ -337,15 +444,17 @@ namespace Scarlett.Tests
                     double fps = (prev + rate) / 2.0;
                     int callTarget = targetAt(t);
                     double? gpu = plant.Gpu(ts, limit, fps, plant.Free(ts, limit), noise);
-                    int next = rule.Next(t, limit, callTarget, new DynamicSample(fps, gpu), floor, ceiling);
+                    int next = rule.Next(t, chosen, callTarget, new DynamicSample(fps, gpu), floor, ceiling);
                     run.Readings.Add((t, fps, limit, rule.Reachable));
                     if (next != limit)
                     {
                         if (next > limit && lowered) run.Backs.Add((t, plant.Rate(ts, limit)));
                         lowered = next < limit;
-                        run.Changes.Add((t, next));
-                        limit = next;
-                        nextCall = t + settle;
+                        run.Changes.Add((t + delay, next));
+                        chosen = next;
+                        if (delay <= 0) limit = next;
+                        else applyAt = t + delay;
+                        nextCall = t + delay + settle;
                     }
                     else
                     {
@@ -357,7 +466,7 @@ namespace Scarlett.Tests
             }
             run.Watts = wattSum / total;
             run.OracleWatts = oracleSum / total;
-            run.End = limit;
+            run.End = chosen;
             return run;
         }
     }

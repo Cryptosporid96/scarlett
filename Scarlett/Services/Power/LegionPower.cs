@@ -133,9 +133,14 @@ namespace Scarlett.Services.Power
         /// limit is asked for until its own read-back, whatever became of the write. True through the older helper, which
         /// gives no read-back to go by.
         /// </summary>
-        public bool LimitConfirmed => _preview || !LegionLink.Ready || _readBack;
+        public bool LimitConfirmed => _preview || !LegionLink.Ready || (_last is { } wanted && wanted == _readBack);
 
-        private volatile bool _readBack = true;
+        // The limit a read-back last showed in the firmware, while it was still the one wanted (Write); null: none, or
+        // the last write was not read back as written. A record, compared by value: the same limit asked for again at
+        // a check stays confirmed.
+        private volatile Target? _readBack;
+        // A gap between two requests said the device slept, and nothing has been written since (1: yes).
+        private int _woke;
         private static readonly TimeSpan PendingAtMost = TimeSpan.FromSeconds(5);
         private int _finished;
         private long _queuedAt;
@@ -184,8 +189,6 @@ namespace Scarlett.Services.Power
                 if (changed) DebugLogger.Log($"[Lenovo] preview: would switch to Custom mode and write {watts} W");
                 return;
             }
-            // A new limit is not in force until it was read back (Write).
-            if (changed && LegionLink.Ready) _readBack = false;
             // PowerService asks every 15 s (Enforce) while a limit is applied, so a gap over LegionLimitRecovery.WakeGap
             // means the device slept (or no limit was applied for that long, where waiting costs nothing). The helper's
             // own "resume" event didn't arrive once in seven wakes on a Go 2 (2026-12-13), so the 3 s it was meant to give
@@ -194,22 +197,27 @@ namespace Scarlett.Services.Power
             var now = DateTime.UtcNow;
             var previous = new DateTime(Interlocked.Exchange(ref _lastAsked, now.Ticks), DateTimeKind.Utc);
             bool woke = LegionLimitRecovery.LooksLikeAWake(previous, now);
-            if (woke && LegionLink.Ready)
+            if (woke)
             {
                 DebugLogger.Log($"[Lenovo] the limit checks paused for {(now - previous).TotalSeconds:0} s (sleep): waiting 3 s for the firmware before the first one");
-                Queue(() =>
-                {
-                    Thread.Sleep(3000);
-                    _recovery.Urgent("the checks paused (sleep)");
-                    // Another limit asked for during the wait is queued behind this one: left to it.
-                    if (ReferenceEquals(_last, target)) Write(target, verify: !changed);
-                });
+                // Kept until a write goes out: a newer request can overtake this one in the queue (Queue skips it), and
+                // the wait is for whatever is written first after the wake.
+                Volatile.Write(ref _woke, 1);
             }
-            else if (LegionLink.Ready)
+            if (LegionLink.Ready)
             {
                 long asked = Stopwatch.GetTimestamp();
                 Queue(() =>
                 {
+                    if (Interlocked.Exchange(ref _woke, 0) == 1)
+                    {
+                        Thread.Sleep(3000);
+                        _recovery.Urgent("the checks paused (sleep)");
+                        // Another limit asked for during the wait is queued behind this one: left to it.
+                        if (!ReferenceEquals(_last, target)) return;
+                        Write(target, verify: !changed);
+                        return;
+                    }
                     Write(target, verify: !changed);
                     if (changed) Took(asked);
                 });
@@ -365,8 +373,11 @@ namespace Scarlett.Services.Power
                 newest: () => PowerService.ScarlettControl && _last is { } last ? ((int Target, uint Fallback)?)Wanted(last.Watts) : null,
                 restartHelper: LegionLink.Kind == LegionLinkKind.Helper ? new Func<bool>(LegionLink.RestartHelper) : null);
             if (result.Wrote) _unconfirmed.Sent(watts, answered: result.Answered);
-            // For a way of control (LimitConfirmed): only a limit the firmware has is judged by the frame rate.
-            _readBack = result.Outcome == LimitOutcome.Held;
+            // For a way of control (LimitConfirmed): only a limit the firmware has is judged by the frame rate. The
+            // read-back is about the limit this call wrote last (result.Target), which confirms the limit wanted now
+            // only if that is still the same one: a newer limit asked for meanwhile waits for its own read-back.
+            _readBack = result.Outcome == LimitOutcome.Held && _last is { } still && still.Source == source
+                && Wanted(still.Watts).Target == result.Target ? still : null;
             var followUp = LegionLimitRecovery.FollowUp(result, wanted: PowerService.ScarlettControl && _last != null);
             if (followUp.Forget)
             {

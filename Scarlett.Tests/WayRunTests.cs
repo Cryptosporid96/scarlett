@@ -332,5 +332,38 @@ namespace Scarlett.Tests
             Assert.Equal(1000 + 2, ProcessDescent.AncestorAmong(last, chain, new[] { 1000 + 2 }));
             Assert.Equal(0, ProcessDescent.AncestorAmong(last, chain, new[] { 1000 }));
         }
+
+        // ── The frame rate after a limit change ─────────────────────────
+
+        [Fact]
+        public void AMoveIsFollowedForFourSecondsAndSaidInOneLine()
+        {
+            var trace = new MoveTrace();
+            Assert.Null(trace.Sample(0.5, 30, null));   // nothing moved yet
+            Assert.Null(trace.Moved(10, 17, 16, 30.9));
+            string? line = null;
+            for (int i = 1; i <= MoveTrace.Readings; i++)
+            {
+                Assert.Null(line);
+                // In force after 0.9 s, known from the second reading on; later values don't replace it.
+                line = trace.Sample(10 + i * 0.5, i == 3 ? null : 31.0 - i, i < 2 ? null : 0.9 + i);
+            }
+            Assert.Equal("after 17 → 16 W (30.9 fps before, in force after 2.9 s): 0.5 s 30.0, 1.0 s 29.0, 1.5 s –, 2.0 s 27.0, 2.5 s 26.0, 3.0 s 25.0, 3.5 s 24.0, 4.0 s 23.0", line);
+            Assert.Null(trace.Sample(15, 30, null));    // said: closed
+        }
+
+        [Fact]
+        public void TheNextMoveClosesTheOneBeforeAndAHoldDropsIt()
+        {
+            var trace = new MoveTrace();
+            trace.Moved(10, 17, 16, 30.9);
+            trace.Sample(10.5, 27.0, null);
+            Assert.Equal("after 17 → 16 W (30.9 fps before): 0.5 s 27.0", trace.Moved(11, 16, 17, 27.0));
+            // Nothing read before the next move: no line.
+            Assert.Null(trace.Moved(11.5, 17, 18, null));
+            trace.Sample(12, 28.0, 0.8);
+            trace.Drop();
+            Assert.Null(trace.Moved(20, 18, 17, 31.0));
+        }
     }
 }
