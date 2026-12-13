@@ -140,17 +140,30 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The program whose window is in front, and its process (a Store app's window is a frame of ApplicationFrameHost:
-        /// the app inside it, as DesktopControlsService reads it). Null when there's no window or it can't be read, and for
-        /// a window that doesn't answer: with Scarlett gone, a game frozen by Quick Resume can end up in front, and the
-        /// player wasn't playing it (as the power button daemon's restart sees it too).
+        /// the app inside it, as DesktopControlsService reads it). Null when there's no window or it can't be read. A
+        /// window that doesn't answer still counts as its program: a game that is slow, or not answering, just after a
+        /// resume is when restarts like these happen, so leaving it out would leave out the case this is for. For the same
+        /// reason the window Windows shows in place of one that doesn't answer (its "not responding" ghost, which belongs
+        /// to Windows) counts as the window it stands for. (The power button daemon doesn't put a window that doesn't
+        /// answer back in front; that is about what Scarlett shows, and doesn't change what is counted here.)
         /// </summary>
         private static (string? Program, int Pid) ProgramInFront()
         {
             var window = GetForegroundWindow();
-            if (window == IntPtr.Zero || IsHungAppWindow(window)) return (null, 0);
-            GetWindowThreadProcessId(window, out uint pid);
+            if (window == IntPtr.Zero) return (null, 0);
             var cls = new StringBuilder(256);
-            if (GetClassName(window, cls, cls.Capacity) > 0 && cls.ToString() == "ApplicationFrameWindow")
+            string name = GetClassName(window, cls, cls.Capacity) > 0 ? cls.ToString() : "";
+            if (name == "Ghost")
+            {
+                try
+                {
+                    var hung = HungWindowFromGhostWindow(window);
+                    if (hung != IntPtr.Zero) window = hung;
+                }
+                catch (EntryPointNotFoundException) { }
+            }
+            GetWindowThreadProcessId(window, out uint pid);
+            if (name == "ApplicationFrameWindow")
             {
                 var core = FindWindowEx(window, IntPtr.Zero, "Windows.UI.Core.CoreWindow", null);
                 if (core != IntPtr.Zero && GetWindowThreadProcessId(core, out uint hosted) != 0 && hosted != 0) pid = hosted;
@@ -168,7 +181,7 @@ namespace Scarlett.Services
         }
 
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
-        [DllImport("user32.dll")] private static extern bool IsHungAppWindow(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern IntPtr HungWindowFromGhostWindow(IntPtr ghost);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? cls, string? title);

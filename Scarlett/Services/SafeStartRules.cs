@@ -41,8 +41,8 @@ namespace Scarlett.Services
         /// <summary>
         /// The key a program in front is counted under: its path in lower case, or "" when it isn't a game: nothing in
         /// front, Scarlett itself (<paramref name="ownProgram"/>: the power button daemon is the same program), or
-        /// anything in the Windows folder (File Explorer and the shell, Task Manager, the window Windows shows for one that
-        /// doesn't answer).
+        /// anything in the Windows folder (File Explorer and the shell, Task Manager). A program whose window doesn't
+        /// answer is counted like any other (SafeStart reads the window behind Windows' "not responding" ghost).
         /// </summary>
         public static string GameKey(string? program, string ownProgram, string windowsFolder)
         {
