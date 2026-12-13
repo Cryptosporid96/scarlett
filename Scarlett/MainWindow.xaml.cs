@@ -773,6 +773,9 @@ namespace Scarlett
             PointerHider.Stop();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             ForegroundMonitor.Stop();
+            // No game preset switch starts from here on; one being written gets a moment to finish (the next start puts
+            // back what applies then, as before).
+            GamePresets.ShutDown();
             Services.Sleep.SleepCoordinator.ShutDown();
             Services.Sleep.Hibernation.ShutDown();
             Services.Sleep.PowerButtonService.Stop("Scarlett is closing");

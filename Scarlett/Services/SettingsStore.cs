@@ -90,10 +90,17 @@ namespace Scarlett.Services
             Changed?.Invoke();
         }
 
+        // One save at a time: game presets save from their own worker while the UI thread may save too, and two writes of
+        // the file at once would fail one of them.
+        private static readonly object WriteGate = new();
+
         private static void Write(ScarlettSettingsData data)
         {
-            try { File.WriteAllText(PathOnDisk, JsonSerializer.Serialize(data, ScarlettJsonContext.Default.ScarlettSettingsData)); }
-            catch (Exception ex) { DebugLogger.Log($"[Settings] save failed: {ex.Message}"); }
+            lock (WriteGate)
+            {
+                try { File.WriteAllText(PathOnDisk, JsonSerializer.Serialize(data, ScarlettJsonContext.Default.ScarlettSettingsData)); }
+                catch (Exception ex) { DebugLogger.Log($"[Settings] save failed: {ex.Message}"); }
+            }
         }
 
         /// <summary>Older versions saved API keys in the settings file; move them to the Credential Locker once.</summary>

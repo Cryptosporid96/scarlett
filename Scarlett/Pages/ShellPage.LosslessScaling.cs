@@ -37,7 +37,7 @@ namespace Scarlett.Pages
                 L10n.Get("LosslessScaleWhenStartsDescription"));
             row(L10n.Get("LosslessOpen"), () => "", MenuOpenLossless, null, L10n.Get("LosslessOpenMenuDescription"));
             // Driver frame generation on top of Lossless Scaling's generates frames twice over.
-            if (AmdGraphics.Read().FrameGen.On)
+            if (AmdGraphics.Shown().FrameGen.On)
                 body.Children.Add(new TextBlock { FontSize = TypeRamp.BodySmall, Foreground = Palette.Paint(Palette.Warning), TextWrapping = TextWrapping.WrapWholeWords,
                     Margin = new Thickness(6, 4, 0, 0), Text = L10n.Get("LosslessAndAfmf") });
         }
