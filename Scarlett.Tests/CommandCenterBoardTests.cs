@@ -374,7 +374,7 @@ namespace Scarlett.Tests
             Assert.Equal("res", model.Board[^1].Id);
             Assert.DoesNotContain("res", Ids(model.BoardPanel(Ally, model.Context).SelectMany(g => g.Tiles)));
             Assert.True(model.EditBoard(b => CommandCenterBoard.Remove(b, "vol")));
-            Assert.Contains("System: vol charge", Groups(model.BoardPanel(Ally, model.Context)));
+            Assert.Contains("System: vol charge keyboard", Groups(model.BoardPanel(Ally, model.Context)));
             model.StopEditing();
             Assert.Empty(model.BoardPanel(Ally, model.Context));
         }
