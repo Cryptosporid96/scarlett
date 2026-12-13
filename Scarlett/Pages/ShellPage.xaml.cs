@@ -478,6 +478,9 @@ namespace Scarlett.Pages
 
         private Version? _updateAnnounced;
         private bool _updating;
+
+        /// <summary>Scarlett's update is downloading or its Setup starting: no theme preview or theme change begins (ShellRebuildBlock.Updating).</summary>
+        private bool _installingUpdate;
         private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _updateTimer;
 
         /// <summary>The name at the top of Home: your own (Settings → Accounts) or the Windows account name.</summary>
@@ -588,10 +591,12 @@ namespace Scarlett.Pages
             PushSettingsPage(p, L10n.Get("Drivers"), question);
         }
 
-        /// <summary>Automatic updates close Scarlett: only on Home, with nothing open and no game running.</summary>
+        /// <summary>Automatic updates close Scarlett: only on Home, with nothing open, no game running and no theme preview or Keep theme prompt on.</summary>
         private bool GoodMomentToUpdate() =>
             LauncherIsActive && ShowingTab == _homeSurface && _panels.Count == 0 && !_gamePage.IsOpen
-            && !QuickResume.HasSuspendedGames && PowerService.ForegroundGame == null && !Services.Drivers.DriverUpdates.Installing;
+            && !QuickResume.HasSuspendedGames && PowerService.ForegroundGame == null && !Services.Drivers.DriverUpdates.Installing
+            // A theme preview or the Keep theme prompt is on: installing would close Scarlett in the middle of it.
+            && !Surfaces.Themes.ThemeChange.TrialOn;
 
         private async void CheckForUpdate()
         {
@@ -627,6 +632,7 @@ namespace Scarlett.Pages
         {
             if (_updating) return;
             _updating = true;
+            _installingUpdate = true;
             ShowToast(L10n.Format("DownloadingScarlett0", release.Version), NoticeKind.Working);
             try
             {
@@ -638,7 +644,7 @@ namespace Scarlett.Pages
                 DebugLogger.Log($"[Update] setup failed: {ex}");
                 ShowToast(L10n.Get("CouldnStartUpdateSelectUpdatesTry"), NoticeKind.Error);
             }
-            finally { _updating = false; }
+            finally { _updating = _installingUpdate = false; }
         }
 
         private void RepairScarlett() => Confirm(PanelSide.Full,

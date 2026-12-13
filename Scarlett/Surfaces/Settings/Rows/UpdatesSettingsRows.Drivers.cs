@@ -1,6 +1,7 @@
 using Scarlett.Controls;
 using Scarlett.Services;
 using Scarlett.Services.Drivers;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -173,6 +174,7 @@ namespace Scarlett.Surfaces
 
         private void StartInstall(IReadOnlyList<DriverOffer> offers)
         {
+            if (ThemePreview.Holds(PreviewGate.Install)) return;
             if (BlockText(DriverUpdates.Block()) is { } reason) { Host.ShowToast(reason); return; }
             // No question first: Windows' administrator prompt is the one.
             if (!DriverUpdates.Install(offers)) Host.ShowToast(L10n.Get("DriverBlockedBusy"));
@@ -180,6 +182,7 @@ namespace Scarlett.Surfaces
 
         private void ConfirmRollBack(KeptDriver kept)
         {
+            if (ThemePreview.Holds(PreviewGate.Install)) return;
             if (BlockText(DriverUpdates.Block()) is { } reason) { Host.ShowToast(reason); return; }
             Host.Confirm(PanelSide.Full, L10n.Format("PutBackDriverQuestion01", kept.Device.Length > 0 ? kept.Device : kept.Title, kept.Version), L10n.Get("PutBack"), () =>
             {

@@ -1,6 +1,7 @@
 using Scarlett.Controls;
 using Scarlett.HostApi;
 using Scarlett.Services;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 
@@ -51,6 +52,9 @@ namespace Scarlett.Surfaces
         /// <param name="setting">The setting's name in ScarlettSettingsData.</param>
         internal static void Saved(string setting)
         {
+            // The last stop before the file: Settings' lists hold a theme preview's changes back before they are made
+            // (PadList), so this only catches a row that changed a setting some other way; it isn't written or announced.
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             SettingsStore.Save();
             HostEvents.SettingChanged(setting);
         }

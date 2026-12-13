@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -34,6 +35,11 @@ namespace Scarlett.Controls
         /// </summary>
         public string? ImageUrl { get; init; }
         public bool OpensPage { get; init; }
+        /// <summary>
+        /// The row's action changes nothing (it only shows something, as a theme's Preview does), so a theme preview lets
+        /// it through in a settings list (<see cref="ThemePreview.RowChanges"/>).
+        /// </summary>
+        public bool ChangesNothing { get; init; }
         public string? PreviewDetail { get; init; }
         public Func<UIElement>? Preview { get; init; }
         /// <summary>Current value shown on the right (re-read on every refresh). Switches and pickers fill it themselves when not given.</summary>
@@ -584,7 +590,13 @@ namespace Scarlett.Controls
                     Background = new SolidColorBrush(Colors.Transparent),
                     Children = { parts.SwitchText, parts.Track },
                 };
-                OnControlTap(right, index, () => { UiSound.Play(ElementSoundKind.Invoke); r.Adjust?.Invoke(+1); RefreshValues(); });
+                OnControlTap(right, index, () =>
+                {
+                    if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                    UiSound.Play(ElementSoundKind.Invoke);
+                    r.Adjust?.Invoke(+1);
+                    RefreshValues();
+                });
             }
             else if (r.IsPicker && r.Invoke == null && r.Options!.Count == 2 && !r.ChoiceList)
             {
@@ -599,7 +611,7 @@ namespace Scarlett.Controls
                     segments.Children.Add(box);
                     OnControlTap(box, index, () =>
                     {
-                        if (chosen == r.SelectedIndex) return;
+                        if (chosen == r.SelectedIndex || ThemePreview.Holds(PreviewGate.SaveSetting)) return;
                         UiSound.Play(ElementSoundKind.Invoke);
                         r.Choose!(chosen);
                         RefreshValues();
@@ -732,7 +744,7 @@ namespace Scarlett.Controls
         {
             UiSound.Play(ElementSoundKind.Invoke);
             if (ChoicesRequested != null) ChoicesRequested(r);
-            else { r.Adjust?.Invoke(+1); RefreshValues(); }
+            else if (!ThemePreview.Holds(PreviewGate.SaveSetting)) { r.Adjust?.Invoke(+1); RefreshValues(); }
         }
 
         public void RefreshValues()
@@ -869,6 +881,7 @@ namespace Scarlett.Controls
         /// <summary>Left / right on an adjustable row; at either end the value knocks against it instead.</summary>
         private bool Step(int dir)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return true;
             var row = Current!;
             string? before = row.Value?.Invoke();
             double? fBefore = row.Fraction?.Invoke();
@@ -889,6 +902,7 @@ namespace Scarlett.Controls
         /// <summary>The focused row picked up (<see cref="MoveRow"/>): the highlight is drawn held until it is put down.</summary>
         private void PickUp()
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             _heldFrom = Index;
             UiSound.Play(ElementSoundKind.Invoke);
             SetHighlight(_lookFocused, _lookRail);
@@ -952,6 +966,9 @@ namespace Scarlett.Controls
                 if (r.Stepper) return;
                 if (r.IsPicker && (r.Options!.Count > 2 || r.ChoiceList)) { OpenChoices(r); return; }
             }
+            // A theme preview holds back every change a list makes (docs/theme-packages.md, section 4).
+            bool changes = ThemePreview.RowChanges(r.Invoke != null, r.Adjust != null, _settingsRows, r.OpensPage, r.ChangesNothing);
+            if (changes && ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             UiSound.Play(ElementSoundKind.Invoke);
             if (r.Invoke != null) r.Invoke();
             else r.Adjust?.Invoke(+1);

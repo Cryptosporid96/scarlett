@@ -128,7 +128,10 @@ namespace Scarlett.Controls
                 _window.Content = ground;
                 // Over whatever is in front, on its display; Scarlett's own window when nothing is.
                 var front = LaunchMonitor.Foreground;
-                _window.ShowPopup(front != IntPtr.Zero ? front : App.MainHwnd, WindowWidth, WindowHeight, AchievementPopupLook.Top, Edge, Side);
+                var over = front != IntPtr.Zero ? front : App.MainHwnd;
+                // Over Scarlett during a theme preview, below the preview's bar rather than across its edge.
+                double edge = Edge + (over == App.MainHwnd && Surfaces.Themes.ThemePreview.Active ? Surfaces.Recovery.RecoveryLook.BarHeight : 0);
+                _window.ShowPopup(over, WindowWidth, WindowHeight, AchievementPopupLook.Top, edge, Side);
                 Showing = true;
             }
             catch (Exception ex)

@@ -218,6 +218,31 @@ drawn by Scarlett above every overlay and never by the theme, says "Previewing <
 View opens Scarlett's own dialog: **Apply** (goes on to the Keep theme prompt), **Keep looking**, **Leave** (rebuilds
 the previous theme and returns to the theme's page). Two minutes without a press leaves the preview.
 
+As built (step 8): the preview starts on Home. While the bar shows, the shell is drawn a little smaller below it,
+laid out at its full size (`ThemePreview.BelowBar`), so the theme's own spacing shows as it is; Scarlett's background
+fills the strips beside it, and toasts sit below the bar. View opens the dialog when it is let go having been pressed on its own (so View
+held with ≡ for the recovery panel never opens it); V on a keyboard or a tap on the bar opens it too. A wake from sleep
+counts as a press, and sleep pauses the Keep prompt's countdown. Quick access over Home opens, but its rows' changes
+are held back; its Game tab and lists run actions that ask the gate one by one, so Home and Resume go on. A theme's
+Preview rows change nothing, so another theme can be previewed from a preview. Apply from the dialog proposes the
+theme without a second rebuild (the preview already shows it) and goes straight to the Keep prompt. The automatic
+update waits while a preview or the prompt is on, and neither a preview nor a theme change begins while Scarlett's
+update is downloading ("Wait for Scarlett's update"). Touch, mouse and keyboard are read from Windows' last-input
+time at each look and counted by the time moving on, as it comes up to a second late and dated when it happened.
+Preview on the theme being previewed opens its dialog. Input counts toward the two minutes only while Scarlett is in
+front: any of its own windows, Quick access over Home included. When a library game comes to the front during a
+preview, the preview ends as soon as Scarlett is in front again ("Went back to <name>"), leaving the player where they
+came back to (the dialog's Leave and the two minutes go back to the theme's page); another program for a while
+(Quick Settings, Game Bar, a maker's overlay, a pop-up) doesn't end it. The menu button over a game brings Scarlett to
+the front instead of opening the menu, and Task View, Game Bar and Task Manager go on while Scarlett is behind. The gate is
+`ThemePreview.Holds(PreviewGate)` (`Surfaces/Themes/ThemePreview.cs`), called where each action begins;
+`ThemePreviewGateTests` lists every entry point and fails if one stops asking. Not held back: what Scarlett does on its
+own (the automatic per-game power profile, the charge limit, lighting, background settings writes, plugin timers and
+events) and device shortcuts that stay inside Scarlett (a screenshot, a recording, the touch keyboard, sleep, Quick
+access); desktop controls are always held back, Task View, Game Bar (the shortcut and the Command Center button) and
+Task Manager while Scarlett is in front. A theme for the store starts a preview with `ThemePreview.Start(id)` once
+`ImportFile(path)` has installed it.
+
 ### 5. The Keep theme prompt
 
 After Apply (from the theme's page, from the preview, after import, or Reset theme) the shell is rebuilt in the new
@@ -583,3 +608,21 @@ The design above follows the code where they differ.
   nothing has been seen on screen; the build and tests pass (tests for the state round trip, the state file, the rule
   and the lifetime), but no rebuild has run in the VM or on a device, so the picture, the fade, focus after a rebuild,
   the leak check's numbers and the fallback restart are untried.
+- **Step 8, Preview and the Keep theme prompt** (branch `theme-preview`). `Surfaces/Themes/ThemePreview.cs` is the
+  gate (`PreviewGate`, `Holds`, `Start`, `RowChanges`). `Surfaces/Themes/ThemeTrialFlow.cs` (free of WinUI, tested)
+  holds the decisions: which stage follows which event (none, previewing, asking), what each way out draws and where it
+  lands, the two minutes (`PreviewIdle`) and the 15 s countdown (`KeepPromptClock`), and what the restart after a failed
+  rebuild says. `MainWindow.Preview.cs` carries them out on the rebuild of step 7 (the rebuild calls, the store's
+  writes, a 250 ms clock). `Surfaces/Themes/PreviewScreens.cs` holds the page's `PreviewBar`, `PreviewDialog` and
+  `KeepThemePrompt`, drawn from `RecoveryLook` on layers 90000 and 95000, below the recovery panel;
+  `ShellPage.Preview.cs` only wires them to the page's root, controller reader and input chain. Apply, Reset theme and
+  import's Apply go through `ThemeChange.Propose`: the theme is selected as pending (`ThemeStore.Propose`), this start
+  is set aside (`ThemeStore.SetStartAside`: the marker keeps the unfinished starts before it, and a crash meanwhile
+  counts against no theme; it is set aside once the pending entry is written), and the next start after a crash takes
+  the previous theme. A preview's or a prompt's
+  rebuild that fails and restarts Scarlett says so at the next start (`ShellStateFile` keeps the purpose; Leave's and
+  Go back's rebuilds have the plain text). Verified in
+  the VM (Debug, ARM64): Scarlett Default ↔ Blades, both Settings layouts — the bar, the dialog, Apply, the prompt
+  counting down and going back on its own, each rebuild about 250 ms. Not tried: a device, a game coming to the front
+  during a preview, a theme that draws badly, the recovery hold during a preview, sleep during the prompt, a crash with
+  the prompt up.

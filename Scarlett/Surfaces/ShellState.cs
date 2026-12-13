@@ -81,18 +81,21 @@ namespace Scarlett.Surfaces
     {
         public const string Name = "shell-state.json";
 
-        /// <summary>The file's contents: the state to put back, and the theme that was drawn before the rebuild failed.</summary>
-        internal sealed record Saved(ShellState State, string PreviousThemeId);
+        /// <summary>
+        /// The file's contents: the state to put back, the theme that was drawn before the rebuild failed, and what the
+        /// rebuild was for (what the next start tells the player).
+        /// </summary>
+        internal sealed record Saved(ShellState State, string PreviousThemeId, Themes.RebuildPurpose Purpose = Themes.RebuildPurpose.Apply);
 
-        private sealed record Contents(ShellState State, string PreviousThemeId);
+        private sealed record Contents(ShellState State, string PreviousThemeId, Themes.RebuildPurpose Purpose = Themes.RebuildPurpose.Apply);
 
         /// <summary>Writes the file through a temporary one, so a start never reads half of it. False when it couldn't be written.</summary>
-        public static bool Write(string path, ShellState state, string previousThemeId)
+        public static bool Write(string path, ShellState state, string previousThemeId, Themes.RebuildPurpose purpose = Themes.RebuildPurpose.Apply)
         {
             try
             {
                 string temp = path + ".tmp";
-                File.WriteAllText(temp, JsonSerializer.Serialize(new Contents(state, previousThemeId), new JsonSerializerOptions { WriteIndented = true }));
+                File.WriteAllText(temp, JsonSerializer.Serialize(new Contents(state, previousThemeId, purpose), new JsonSerializerOptions { WriteIndented = true }));
                 File.Move(temp, path, overwrite: true);
                 return true;
             }
@@ -111,7 +114,7 @@ namespace Scarlett.Surfaces
             try
             {
                 var contents = JsonSerializer.Deserialize<Contents>(File.ReadAllText(path));
-                if (contents?.State != null) saved = new Saved(contents.State, contents.PreviousThemeId ?? "");
+                if (contents?.State != null) saved = new Saved(contents.State, contents.PreviousThemeId ?? "", contents.Purpose);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
             {

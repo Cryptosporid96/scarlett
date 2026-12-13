@@ -291,7 +291,8 @@ namespace Scarlett.Services
         /// without any setting. On an Ally: the older Allys' Armoury Crate code (56) always, the others while Scarlett
         /// is in control (Armoury Crate acts on them otherwise). On a Legion Go: while Scarlett is in control (Legion
         /// Space opens itself on them otherwise). Never on a living-room PC, and a third-party app in control keeps
-        /// the Library button.
+        /// the Library button. On the Xbox Ally X20 code 56 never gets here: there it is taken for a held Command Center
+        /// button (AllyButtonGestures), which asks as that button (166) and so needs Scarlett in control.
         /// </summary>
         internal static bool Applies(byte code, DeviceButtonFamily? family, bool scarlettControl, bool thirdPartyHasButtons)
         {

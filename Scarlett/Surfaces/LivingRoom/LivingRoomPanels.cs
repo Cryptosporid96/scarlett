@@ -6,6 +6,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -101,8 +102,13 @@ namespace Scarlett.Surfaces
                 case LivingRoomViewModel.Controllers: OpenConnectedPads(); break;
                 case LivingRoomViewModel.OpenRunningGames: ShowRunningGames(); break;
                 case LivingRoomViewModel.OpenRunningGame when argument is Game game: ShowRunningGame(game); break;
-                case LivingRoomViewModel.ReturnToGame when argument is Game game: _host.CloseAllPanels(); _home.ReturnToRunning(game); break;
+                case LivingRoomViewModel.ReturnToGame when argument is Game game:
+                    if (ThemePreview.Holds(PreviewGate.Resume)) break;
+                    _host.CloseAllPanels();
+                    _home.ReturnToRunning(game);
+                    break;
                 case LivingRoomViewModel.AskToClose when argument is Game game:
+                    if (ThemePreview.Holds(PreviewGate.Close)) break;
                     GameSession.RequestClose(game);
                     _host.ShowToast(L10n.Get("SentACloseRequest"));
                     break;

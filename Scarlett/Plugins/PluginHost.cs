@@ -6,6 +6,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Surfaces;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -375,6 +376,8 @@ namespace Scarlett.Plugins
                     Label = head.Label, Detail = head.Detail, Glyph = PluginTabHead.DefaultGlyph,
                     Invoke = () =>
                     {
+                        // ≡ Options stays open in a theme preview, and the plugin isn't called (docs/theme-packages.md, section 4).
+                        if (ThemePreview.Holds(PreviewGate.PluginAction)) return;
                         var info = GameInfo.From(game, PlayStats.SecondsPlayed(game));
                         _closePanels()?.Invoke();
                         runtime.RunAction(head.ActionId, info);

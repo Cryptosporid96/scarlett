@@ -91,6 +91,8 @@ namespace Scarlett
             _session.CanRebuild = CanRebuildShell;
             _session.Rebuild = RebuildShell;
             _session.RebuildRepeatedly = RebuildRepeatedlyAsync;
+            // The theme preview and the Keep theme prompt (MainWindow.Preview.cs).
+            InitThemePreview();
             // A rebuild that failed and restarted Scarlett left where the player was: put back once the shell is up.
             _session.RestoreAtStart = TakeSavedShellState();
             PointerHider.Init(DispatcherQueue);
@@ -1285,6 +1287,14 @@ namespace Scarlett
         private void RunHoldAction(string action)
         {
             action = DeviceButtons.EffectiveAction(action, ControllerMap.QuickAccessReplacesGameBar);
+            // A theme preview holds back what changes how the controller works (desktop controls) and, with Scarlett in front,
+            // what leaves it (Task View, Game Bar, Task Manager). With a game in front they go on: the player has left
+            // Scarlett already, and the preview ends when it is back in front. A screenshot, a recording, the touch
+            // keyboard, sleep and Quick access always go on.
+            if ((action == HoldShortcuts.DesktopControls
+                    || (ScarlettInFront && action is HoldShortcuts.TaskView or HoldShortcuts.GameBar or HoldShortcuts.TaskManager))
+                && Surfaces.Themes.ThemePreview.Holds(Surfaces.Themes.PreviewGate.LeaveScarlett))
+                return;
             if (action == HoldShortcuts.QuickMenu)
             {
                 RunQuickMenuAction("action");
@@ -1702,6 +1712,10 @@ namespace Scarlett
 
         private void OpenWidget()
         {
+            // A theme preview with Scarlett in front holds Game Bar back, as the Game Bar shortcut is. Over a game it opens:
+            // the widget's commands ask the gate themselves (CommandCenterBridge.Execute), and its menu button brings
+            // Scarlett back, where the preview ends.
+            if (ScarlettInFront && Surfaces.Themes.ThemePreview.Holds(Surfaces.Themes.PreviewGate.LeaveScarlett)) return;
             // Without Scarlett's widget the Game Bar link can only open Game Bar on whatever is in its device slot
             // (Armoury Crate's widget, reported on a ROG Ally with 0.2.0): Scarlett's own menu, on its System tab, instead.
             if (ArmouryCrateServices.WidgetInstalled == false)
@@ -1873,7 +1887,9 @@ namespace Scarlett
 
         private async void OpenGameMenu(Game game, IntPtr hwnd, bool preferKeyboard)
         {
-            if (_menuOpening) return;
+            // A theme preview opens no menu over a game: nothing is paused, copied or moved (docs/theme-packages.md, section 4).
+            // Scarlett comes to the front instead, where the preview ends, so the button is never a dead end.
+            if (_menuOpening || BackToScarlettFromPreview()) return;
             _menuOpening = true;
             bool paused = false;
             bool allowFreeze = false;

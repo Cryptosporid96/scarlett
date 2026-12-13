@@ -501,6 +501,40 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AStartSetAsideForAPreviewKeepsTheUnfinishedStartsBeforeIt()
+        {
+            var store = Store();
+            Install(store, Theme());
+            store.Select("example.midnight");
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: true));
+
+            // The player previews another theme in the first ten seconds: this start counts against no theme, and its ten
+            // seconds don't clear the count from before it.
+            var start = Store();
+            Assert.Equal(new StartPlan("example.midnight", null), start.BeginStart());
+            start.ShellInFront(true);
+            start.SetStartAside();
+            start.ShellInFront(false);
+            start.ShellInFront(true);
+            start.ShellInteractive();
+
+            Assert.Equal(new StartPlan("example.midnight", null), UnfinishedStart(inFront: true));
+            Assert.Equal(new StartPlan(ThemeLoader.DefaultId, "example.midnight"), Store().BeginStart());
+        }
+
+        [Fact]
+        public void AFirstStartSetAsideLeavesNoMarker()
+        {
+            var store = Store();
+            Install(store, Theme());
+            store.Select("example.midnight");
+            var start = Store();
+            start.BeginStart();
+            start.SetStartAside();
+            Assert.False(File.Exists(Path.Combine(_root, ThemeStore.MarkerFile)));
+        }
+
+        [Fact]
         public void ScarlettDefaultNeverFallsBack()
         {
             for (int i = 0; i < 4; i++) Assert.Equal(new StartPlan(ThemeLoader.DefaultId, null), Store().BeginStart());
