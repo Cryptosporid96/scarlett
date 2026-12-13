@@ -82,6 +82,30 @@ namespace Scarlett.Services
             return Math.Max(RowRoom, room);
         }
 
+        /// <summary>
+        /// The card's height under which the lines under it (last played, friends) give way, so the card gets their
+        /// room: about where the smallest logo and the source pill above it still fit on the card
+        /// (<see cref="LogoAbove"/>, a 40 logo, the pill's 22 and a gap, <see cref="PillInset"/>).
+        /// </summary>
+        internal const double LinesFloor = 92;
+        /// <summary>The least room between the card's top and the source pill on it.</summary>
+        internal const double PillInset = 4;
+
+        /// <summary>
+        /// Whether the lines under the card give way: the card, fitted with them (<paramref name="cardHeight"/>), is
+        /// both under <see cref="LinesFloor"/> and held short (<paramref name="heldShort"/>; a card that is small because
+        /// its art is wide and its Home narrow gains nothing from their room).
+        /// </summary>
+        internal static bool LinesGiveWay(double cardHeight, bool heldShort) => heldShort && cardHeight < LinesFloor;
+
+        /// <summary>
+        /// Whether the source pill fits on a card <paramref name="cardHeight"/> tall, above a logo <paramref name="logo"/>
+        /// tall, taking <paramref name="pillRoom"/> (its height and the gap under it). When it doesn't it is hidden, so it
+        /// never rides up into the header above the card.
+        /// </summary>
+        internal static bool PillFits(double cardHeight, double logo, double pillRoom) =>
+            cardHeight - LogoAbove - logo - pillRoom >= PillInset;
+
         /// <summary>The logo's widest on the banner (ShellPage.xaml's HeroLogo).</summary>
         internal const double BannerLogoWidth = 420;
 

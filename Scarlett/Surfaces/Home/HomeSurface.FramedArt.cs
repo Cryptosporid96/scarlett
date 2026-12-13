@@ -255,14 +255,40 @@ namespace Scarlett.Surfaces
         private double FramedRowRoom(double height)
         {
             bool strip = QrStripRow.Visibility == Visibility.Visible;
-            double? top = null;
-            if (strip && QrStripRow.ActualHeight > 0)
-            {
-                // Not in the tree for a moment while the shell draws its frame again: the stand-in is used then.
-                try { top = QrStripRow.TransformToVisual(Root).TransformPoint(new Windows.Foundation.Point(0, 0)).Y; }
-                catch (Exception) { }
-            }
+            double? top = strip ? StripTop() : null;
+            _framedStripTop = top;
             return HomeFramedArt.RowRoomFor(height, strip, top);
+        }
+
+        /// <summary>The strip's top from the top of Home, where the layout put it; null before it is laid out.</summary>
+        private double? StripTop()
+        {
+            if (QrStripRow.ActualHeight <= 0) return null;
+            // Not in the tree for a moment while the shell draws its frame again: the stand-in is used then.
+            try { return QrStripRow.TransformToVisual(Root).TransformPoint(new Windows.Foundation.Point(0, 0)).Y; }
+            catch (Exception) { return null; }
+        }
+
+        // The strip's top the card was last fitted to (FramedRowRoom), and how many fits in a row a move of it has asked for.
+        private double? _framedStripTop;
+        private int _stripRefits;
+
+        /// <summary>
+        /// The strip's place in the layout changed (its EffectiveViewportChanged): when its top is no longer the one the
+        /// card was fitted to, fit again. A move with no change of size, which its SizeChanged doesn't tell of: what
+        /// stands under it changed height. In a layout where the strip follows the card, each fit would move it again,
+        /// so two in a row is the most.
+        /// </summary>
+        private void RefitIfStripMoved()
+        {
+            if (!_framedArt || QrStripRow.Visibility != Visibility.Visible) return;
+            if (StripTop() is not { } top || (_framedStripTop is { } fitted && Math.Abs(top - fitted) < 0.5))
+            {
+                _stripRefits = 0;
+                return;
+            }
+            if (++_stripRefits > 2) return;
+            FitHero();
         }
     }
 }

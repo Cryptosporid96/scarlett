@@ -238,6 +238,8 @@ namespace Scarlett.Surfaces
             if (HeroHost.Parent is FrameworkElement backdrop) backdrop.SizeChanged += (_, _) => FitHero();
             // The framed card (Blades) stays clear of Quick Resume's strip, by where the strip is once it is laid out.
             QrStripRow.SizeChanged += (_, _) => { if (_framedArt) FitHero(); };
+            // And when the strip moves without changing size (what is under it got taller or shorter).
+            QrStripRow.EffectiveViewportChanged += (_, _) => RefitIfStripMoved();
             RowHost.SizeChanged += (_, e) =>
             {
                 RowClip.Rect = new Rect(0, 0, e.NewSize.Width, e.NewSize.Height);
@@ -850,7 +852,7 @@ namespace Scarlett.Surfaces
         {
             if (!_homePresenting) return;
             bool onGame = HeroGame != null;
-            HeroSourcePill.Visibility = SettingsStore.Data.MinimalHomeUi ? Visibility.Collapsed : Visibility.Visible;
+            HeroSourcePill.Visibility = SettingsStore.Data.MinimalHomeUi || _heroPillHidden ? Visibility.Collapsed : Visibility.Visible;
             if (!onGame) ShowPlay(L10n.Get("OpenLibrary"), running: false);
             OptionsButton.Visibility = onGame ? Visibility.Visible : Visibility.Collapsed;
             if (!onGame)
@@ -865,6 +867,7 @@ namespace Scarlett.Surfaces
                 HeroLogo.Opacity = 0;
                 int stores = LibraryService.Games.Select(g => g.Source).Distinct().Count();
                 HeroMeta.Text = L10n.Format("Text0Games1Apps2Sources", LibraryService.Games.Count, LibraryService.Apps.Count, stores);
+                _heroFriendLine = false;
                 HeroFriendActivity.Visibility = Visibility.Collapsed;
                 SetHero(null);
                 return;
@@ -955,7 +958,8 @@ namespace Scarlett.Surfaces
             }
             var activity = _friends.Activity(g.MatchName);
             HeroFriendActivity.Text = activity ?? "";
-            HeroFriendActivity.Visibility = activity == null ? Visibility.Collapsed : Visibility.Visible;
+            _heroFriendLine = activity != null;
+            HeroFriendActivity.Visibility = _heroFriendLine && !_heroLinesHidden ? Visibility.Visible : Visibility.Collapsed;
             HeroMeta.Text = text;
             ShowHeroStats(g);
         }
@@ -1732,6 +1736,11 @@ namespace Scarlett.Surfaces
         private bool _heroCompact;
 
         /// <summary>Make room for the strip: the hero moves up and its logo area gets a little smaller.</summary>
+        // The framed card's squeeze (FitHero): the lines under the card hidden for its room, the source pill hidden
+        // because it doesn't fit on the card; whether the friends' line has something to show; the meta line's height.
+        private bool _heroLinesHidden, _heroPillHidden, _heroFriendLine;
+        private double _heroLineHeight = 24;
+
         private void CompactHero(bool compact)
         {
             _heroCompact = compact;
@@ -1770,13 +1779,33 @@ namespace Scarlett.Surfaces
             {
                 // The logo on the card's lower left, the line and the buttons under the card. The lines under it: the meta
                 // line, the friends' line when it shows, then the buttons (46 tall, 6 below the line above them).
-                double line = HeroMeta.ActualHeight > 0 ? HeroMeta.ActualHeight : 24;
-                double under = line + (HeroFriendActivity.Visibility == Visibility.Visible ? line + gap : 0) + gap + 6 + 46;
+                // The line's height while it shows; kept for when it is hidden, so the choice below doesn't flip with it.
+                if (HeroMeta.ActualHeight > 0) _heroLineHeight = HeroMeta.ActualHeight;
+                double line = _heroLineHeight;
+                double buttons = gap + 6 + 46;
+                double under = line + (_heroFriendLine ? line + gap : 0) + buttons;
                 var (cardWidth, cardHeight) = FitFramedArt(across, height, under);
+                // A short Home (a larger Interface size) with Quick Resume's strip leaves the card almost no room: under
+                // HomeFramedArt.LinesFloor the lines under the card give way and the card takes their room.
+                bool heldShort = cardWidth < across - 2 * HomeFramedArt.Side - 0.5;
+                bool hideLines = HomeFramedArt.LinesGiveWay(cardHeight, heldShort);
+                if (hideLines) (cardWidth, cardHeight) = FitFramedArt(across, height, buttons);
+                if (hideLines != _heroLinesHidden)
+                {
+                    _heroLinesHidden = hideLines;
+                    // Kept in the panel (its margin is what puts the buttons under the card), with no height.
+                    HeroMeta.MaxHeight = hideLines ? 0 : double.PositiveInfinity;
+                    HeroFriendActivity.Visibility = _heroFriendLine && !hideLines ? Visibility.Visible : Visibility.Collapsed;
+                }
                 double cardBottom = HomeFramedArt.Top + cardHeight;
                 // The logo sits on the card, so a small card (16:9 art held short) gets a smaller logo.
                 logo = HomeFramedArt.LogoHeight(logo, cardHeight);
                 HeroLogo.MaxWidth = HomeFramedArt.LogoWidth(cardWidth);
+                // The source pill sits on the card above the logo; on a card too short for both it is hidden, so it
+                // never rides up into the header.
+                bool pillWanted = !SettingsStore.Data.MinimalHomeUi;
+                _heroPillHidden = pillWanted && !HomeFramedArt.PillFits(cardHeight, logo, HeroSourcePill.Height + gap);
+                HeroSourcePill.Visibility = pillWanted && !_heroPillHidden ? Visibility.Visible : Visibility.Collapsed;
                 double pill = HeroSourcePill.Visibility == Visibility.Visible ? HeroSourcePill.Height + gap : 0;
                 double logoTop = cardBottom - HomeFramedArt.LogoAbove - logo;
                 HeroPanel.Margin = new Thickness(HomeFramedArt.Side + HomeFramedArt.LogoInset, logoTop - pill, 0, 0);
@@ -1786,6 +1815,18 @@ namespace Scarlett.Surfaces
             {
                 HeroPanel.Margin = new Thickness(64, top - fromTop, 0, 0);
                 HeroMeta.Margin = new Thickness(0);
+                // What a framed card held back (a theme switched away from it) comes back.
+                if (_heroLinesHidden)
+                {
+                    _heroLinesHidden = false;
+                    HeroMeta.MaxHeight = double.PositiveInfinity;
+                    HeroFriendActivity.Visibility = _heroFriendLine ? Visibility.Visible : Visibility.Collapsed;
+                }
+                if (_heroPillHidden)
+                {
+                    _heroPillHidden = false;
+                    HeroSourcePill.Visibility = SettingsStore.Data.MinimalHomeUi ? Visibility.Collapsed : Visibility.Visible;
+                }
                 HeroLogo.MaxWidth = HomeFramedArt.BannerLogoWidth;
             }
             HeroPanel.Spacing = gap;
