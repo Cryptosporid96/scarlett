@@ -354,7 +354,7 @@ namespace Scarlett.Surfaces
         /// A controller-friendly file browser on one page: drives, then folders and the files <paramref name="accepts"/>
         /// lets through. A on a folder opens it in place, "Up" goes back out, and A on a file hands it to
         /// <paramref name="picked"/> with this page, which the caller closes when it is done with it. It opens in
-        /// <paramref name="startIn"/> when that folder exists (Settings → Extensions' theme import opens in Downloads),
+        /// <paramref name="startIn"/> when that folder exists (Settings → Appearance's theme import opens in Downloads),
         /// otherwise at the drives; <paramref name="pickHint"/> names what A does on a file.
         /// </summary>
         internal void BrowseForFile(string title, string subtitle, Func<string, bool> accepts, Action<string, PadPanel> picked,

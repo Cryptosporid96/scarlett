@@ -53,7 +53,7 @@ namespace Scarlett.Surfaces
         /// <summary>The rows showing read their values again, when Settings is the top panel.</summary>
         public void Refresh() => Active?.Refresh();
 
-        /// <summary>Settings → System → Settings layout: the tiles ("hub") rather than the sidebar ("rail").</summary>
+        /// <summary>Settings → Appearance → Settings layout: the tiles ("hub") rather than the sidebar ("rail").</summary>
         public static bool HubLayout => SettingsPlaces.IsHub(SettingsStore.Data.SettingsLayout);
 
         /// <summary>Save the layout choice: the Settings layout row, and the setup and update screens' page (FeatureSteps).</summary>
@@ -118,10 +118,27 @@ namespace Scarlett.Surfaces
             {
                 if (Active != old || old.IsHub == HubLayout) return;
                 var where = old.Where();
-                // Sleep is a tile of its own only on the hub; in the rail it is a section of Quick Resume.
-                where = where with { Id = SettingsViewModel.InLayout(where.Id, HubLayout) };
                 old.Detach();
                 ShowView(_panels[^1], where);
+                _host.FocusShell();
+            });
+        }
+
+        /// <summary>
+        /// Settings, while open, goes to <paramref name="place"/> (a category entered at one of its rows), the way a layout
+        /// switch puts it at the same place: for a row that points at a setting kept in another category.
+        /// </summary>
+        public void GoTo(SettingsView.Position place)
+        {
+            if (Active is not { } old) return;
+            // After the press that asked for it has finished with the old view.
+            old.DispatcherQueue.TryEnqueue(() =>
+            {
+                if (Active != old) return;
+                // Every other category keeps the row it was on.
+                var rows = old.Where().Rows;
+                old.Detach();
+                ShowView(_panels[^1], place with { Rows = rows });
                 _host.FocusShell();
             });
         }

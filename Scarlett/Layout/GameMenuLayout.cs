@@ -8,7 +8,7 @@ namespace Scarlett.Layout
     /// What the in-game menu's code needs of its layout, free of XAML: its parts, the check a plan must pass before the
     /// full menu over a game is drawn from it, and the last-resort arrangement used when it can't be. The menu's cursor
     /// moves on screen among the page's items, as before, so the page is the layout's one region and nothing asks it for
-    /// a move. The side rail (Settings → System → Menu layout) is still arranged by the menu's code.
+    /// a move. The side rail (Settings → Appearance → Menu layout) is still arranged by the menu's code.
     /// </summary>
     internal static class GameMenuLayout
     {

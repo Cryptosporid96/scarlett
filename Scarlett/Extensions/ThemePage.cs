@@ -49,7 +49,7 @@ namespace Scarlett.Extensions
     }
 
     /// <summary>
-    /// What Settings → Extensions → Themes shows, free of XAML (docs/theme-packages.md, section 2): the themes in their
+    /// What Settings → Appearance → Themes shows, free of XAML (docs/theme-packages.md, section 2): the themes in their
     /// order with the one in use marked, each theme's state and problems, and what a checked archive is. The rows that
     /// draw it are <c>ExtensionsSettingsRows</c>.
     /// </summary>

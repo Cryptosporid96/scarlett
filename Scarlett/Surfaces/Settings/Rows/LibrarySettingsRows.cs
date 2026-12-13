@@ -1,7 +1,6 @@
 using Scarlett.Controls;
 using Scarlett.HostApi;
 using Scarlett.Services;
-using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using System;
 using System.Collections.Generic;
@@ -10,8 +9,9 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → Library: the sources the library takes games from, adding games, apps and emulated games by hand, what
-    /// the Library shows, and its upkeep, a group of rows each. The Library follows a change by itself (setting.changed).
+    /// Settings → Library: adding games, apps and emulated games by hand, the sources the library takes games from, what
+    /// the Library shows, where game details and art come from, and its upkeep, a group of rows each. The Library follows
+    /// a change by itself (setting.changed).
     /// </summary>
     internal sealed class LibrarySettingsRows : SettingsRowsBase
     {
@@ -22,8 +22,8 @@ namespace Scarlett.Surfaces
         public override void Register()
         {
             AddCategory(SettingsViewModel.LibraryId, rail: 500, hub: 800, () => new(L10n.Get("Library"), "\uE8F1", LibrarySummary));
-            AddRows("library.sources", SettingsViewModel.LibraryId, 0, SourceRows);
-            AddRows("library.add", SettingsViewModel.LibraryId, 100, AddingRows);
+            AddRows("library.add", SettingsViewModel.LibraryId, 0, AddingRows);
+            AddRows("library.sources", SettingsViewModel.LibraryId, 100, SourceRows);
             AddRows("library.display", SettingsViewModel.LibraryId, 200, DisplayRows);
             AddRows("library.metadata", SettingsViewModel.LibraryId, 250, MetadataRows);
             AddRows("library.maintenance", SettingsViewModel.LibraryId, 300, MaintenanceRows);
@@ -105,15 +105,16 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// LaunchBox's games database as a source of descriptions, screenshots and artwork for games no store describes
-        /// (library.metadata): on or off, and downloading it again (the first time too).
+        /// Game details and art (library.metadata): LaunchBox's games database as a source of descriptions, screenshots and
+        /// artwork for games no store describes, on or off, and downloading it again (the first time too); then the
+        /// SteamGridDB key, which is kept with the other API keys under Accounts: its row here opens Accounts on it.
         /// </summary>
         private PadRow[] MetadataRows()
         {
             var d = SettingsStore.Data;
             return
             [
-                PadRow.Section(L10n.Get("Metadata")),
+                PadRow.Section(L10n.Get("GameDetailsAndArt")),
                 new() { Label = L10n.Get("LaunchBoxMetadata"), Glyph = "\ue8f1",
                     Detail = L10n.Get("UseLaunchBoxMetadataForGames"),
                     IsOn = () => d.LaunchBoxMetadataEnabled,
@@ -126,13 +127,18 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("UpdateLaunchBoxMetadata"), Glyph = "\ue72c",
                     Detail = L10n.Get("UpdateLaunchBoxMetadataDescription"),
                     Invoke = UpdateLaunchBoxMetadata },
+                new() { Label = L10n.Get("SteamGridDBAPIKey"), Glyph = "\uE8D7", OpensPage = true,
+                    Detail = L10n.Get("SteamGridDBKeyInAccountsDescription"),
+                    Value = () => SettingsPlaces.Path(L10n.Get("Accounts"), L10n.Get("APIKeys")),
+                    Invoke = () => Settings.GoTo(new SettingsView.Position(SettingsViewModel.AccountsId, L10n.Get("SteamGridDBAPIKey"),
+                        InCategory: true, new Dictionary<string, string>())) },
             ];
         }
 
         /// <summary>Downloads the database and builds the index, with a toast while it runs (a few minutes) and when done.</summary>
         private void UpdateLaunchBoxMetadata() => _ = GameMetadataService.UpdateLaunchBoxWithNoticesAsync(Host.ShowToast);
 
-        /// <summary>Scanning the sources again, the artwork, the store lists, and where Epic games are installed (library.maintenance).</summary>
+        /// <summary>Scanning the sources again, the artwork and the store lists (library.maintenance).</summary>
         private PadRow[] MaintenanceRows()
         {
             return
@@ -145,7 +151,6 @@ namespace Scarlett.Surfaces
                     Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("DeleteAllCachedArtworkAndDownloadItAgain"), L10n.Get("ReDownload"), () => { ArtworkService.ClearAll(); HostEvents.ArtworkCleared(); Host.ShowToast(L10n.Get("DownloadingArtwork")); }) },
                 new() { Label = L10n.Get("RefreshStoreLists"), Glyph = "", Detail = L10n.Get("ReloadTheStoreAndGamePassListings"),
                     Invoke = () => { Shell.RefreshStoreLists(); Host.ShowToast(L10n.Get("StoreListsWillRefresh")); } },
-                new() { Label = L10n.Get("EpicInstallFolder"), Glyph = "", Fact = true, Value = () => Legendary.InstallBase },
             ];
         }
 

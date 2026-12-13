@@ -13,17 +13,21 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → System → Stick lighting: the rings around an Ally's sticks, where Scarlett knows how to set them
-    /// (AllyLighting). It sits in System rather than Controller: the lights belong to the device, not to a controller map,
-    /// and the Controller category is the map editor, whose every page is about one map.
+    /// Settings → System → Lights: the rings around an Ally's sticks, where Scarlett knows how to set them
+    /// (AllyLighting), and the X20's Xbox button light. It sits in System rather than Controller: the lights belong to the
+    /// device, not to a controller map, and the Controller category is the map editor, whose every page is about one map.
+    /// The power button light follows, last of the Lights (SystemSettingsRows).
     /// </summary>
     internal sealed class StickLightingSettingsRows : SettingsRowsBase
     {
         public StickLightingSettingsRows(SettingsRowsContext context) : base(context) { }
 
-        /// <summary>No category of its own: a group of System's, after its own rows.</summary>
+        /// <summary>No category of its own: a group of System's, after how Scarlett starts.</summary>
         public override void Register() =>
-            AddRows("system.stickLighting", SettingsViewModel.SystemId, 200, StickLightingRows);
+            AddRows("system.stickLighting", SettingsViewModel.SystemId, 400, StickLightingRows);
+
+        /// <summary>The stick lighting rows show (and with them the Lights heading): the device's lights are ones Scarlett can set.</summary>
+        internal static bool HasLights => Services.Devices.Handheld.Current.Lighting?.Supported == true;
 
         /// <summary>
         /// On, brightness, colour and effect. Every change saves and is written at once; nothing is written before the
@@ -32,7 +36,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private PadRow[] StickLightingRows()
         {
-            if (Services.Devices.Handheld.Current.Lighting?.Supported != true) return Array.Empty<PadRow>();
+            if (!HasLights) return Array.Empty<PadRow>();
             var d = SettingsStore.Data;
             // What the rows show before the first change: the defaults, which are what the first change starts from.
             StickLighting Shown() => d.StickLighting ?? new StickLighting();
@@ -112,7 +116,7 @@ namespace Scarlett.Surfaces
                     } });
             return
             [
-                PadRow.Section(L10n.Get("StickLighting")),
+                PadRow.Section(L10n.Get("Lights")),
                 new() { Label = L10n.Get("StickLighting"), Glyph = "\uEA80",
                     Detail = L10n.Get("StickLightingDescription"),
                     Blocked = StickLightingBlocked,
@@ -170,7 +174,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Settings → System → Stick lighting → Colour → Custom: three channel steppers for an exact colour, with the
+        /// Settings → System → Lights → Colour → Custom: three channel steppers for an exact colour, with the
         /// rings beside them showing it. Picking Custom again reopens this page.
         /// </summary>
         private void OpenStickColourPage(Action<Action<StickLighting>> change, Func<StickLighting> shown)

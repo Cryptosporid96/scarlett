@@ -518,7 +518,7 @@ other two. The rows and the preview are one part now, the page (`settings.page`,
 and spacing, the preview's column still set to nothing by the code for a wide page), so a column as wide as the rail
 (236 and 18 of margin) gives the page exactly the room it had.
 
-- Settings has two layouts chosen by a setting (System → Settings layout), and a view is built for one of them: the
+- Settings has two layouts chosen by a setting (Appearance → Settings layout), and a view is built for one of them: the
   rail (`settings.rail`, the categories in a column beside the page) or the hub (`settings.hub`, the categories as
   tiles, in the page's place and over it, shown until a category is opened). Like Quick Resume's strip and dock, each
   shows only in its own layout, so the layout places both and needs no `when`: in the other layout Settings hands the
@@ -607,8 +607,8 @@ from the game page's, because it is arranged differently and a part belongs to o
     { "type": "part", "name": "quickaccess.foot", "row": 3, "margin": [0, 12, 0, 0] } ] } } }
 ```
 
-- **The full menu** (`layouts/gamemenu.json`) is the top bar (layout A, the default of Settings → System → Menu
-  layout). `gamemenu.tabs` is the whole bar: the band, the pause chip, LB, the tabs' icons with their dot, RB, and the
+- **The full menu** (`layouts/gamemenu.json`) is the top bar (layout A, the default of Settings → Appearance →
+  Menu layout). `gamemenu.tabs` is the whole bar: the band, the pause chip, LB, the tabs' icons with their dot, RB, and the
   battery and time; `gamemenu.page` is the tab's contents with the hints in a footer row under them. The bar keeps the
   `gameMenu.topBarHeight` token as its own height and the page the `gameMenu.footerHeight` row, so the layout's rows are
   `auto` and `*` and the tokens go on working (a layout could name them as measure tokens now, but Scarlett Default's

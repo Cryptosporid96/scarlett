@@ -75,7 +75,7 @@ namespace Scarlett.Theming
         /// <summary>The fill behind a focused list row.</summary>
         public static Color FocusFill { get; internal set; } = Argb(0x26FFFFFF);
 
-        // Accent and states. The accent is the user's choice in Settings → System → Colors (ApplyChoices): by default the
+        // Accent and states. The accent is the user's choice in Settings → Appearance → Colors (ApplyChoices): by default the
         // one picked in Windows (Settings → Personalization → Colors), in the shades Windows' dark theme uses, or one of
         // the AccentSwatches. Scarlett's own greens are the fallback when Windows can't say.
         /// <summary>Running state, selection, toggles, progress, update dot. Windows: SystemAccentColorLight2

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Scarlett.Theming
 {
     /// <summary>
-    /// The Theme entry of Settings → System → Accent colour, Highlight colour and Background (docs/theme-packages.md,
+    /// The Theme entry of Settings → Appearance → Accent colour, Highlight colour and Background (docs/theme-packages.md,
     /// decision 3). A theme that sets an accent adds a Theme entry to the accent's choices, one that sets the highlight
     /// (<c>focusRing</c>) to the highlight's, and one that sets any of the background family to the background's. The
     /// accent is one pick for every theme: picked as Theme, each theme that gives an accent shows its own, and applying
