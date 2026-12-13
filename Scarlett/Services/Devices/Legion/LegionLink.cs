@@ -193,6 +193,24 @@ namespace Scarlett.Services.Devices
             }
         }
 
+        /// <summary>
+        /// End the helper and start it again: a new process with new firmware objects (LegionLimitRecovery's last step). True
+        /// when it answers again. Blocks for seconds: on the queue only. Nothing to do when the firmware is reached another way.
+        /// </summary>
+        internal static bool RestartHelper()
+        {
+            if (Kind != LegionLinkKind.Helper || _paused || _client is not { } client) return false;
+            DebugLogger.Log("[Lenovo] helper: ended to start it again");
+            client.Call("quit");
+            client.Close();
+            // Its process has to be gone before its task is started again: a start while it runs is ignored.
+            Thread.Sleep(2000);
+            // One try: a failed EnsureConnected waits 10 s before it tries again, so a second call would only return false.
+            bool answering = client.EnsureConnected();
+            DebugLogger.Log(answering ? "[Lenovo] helper: started again and answering" : "[Lenovo] helper: not answering after starting it again");
+            return answering;
+        }
+
         /// <summary>Run firmware work in order, off the UI thread; a failure is logged, never thrown.</summary>
         internal static void Queue(Action action)
         {

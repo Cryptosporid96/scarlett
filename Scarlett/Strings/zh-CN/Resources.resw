@@ -9039,6 +9039,18 @@ X / Y · X / Y
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>固件没有保持 {0} W 的限制：过去 30 秒内整机平均功耗为 {1} W。</value>
   </data>
+  <data name="LimitNotAppliedMode01" xml:space="preserve">
+    <value>固件没有采用 {0} W 的限制。在此之前将使用联想的 {1} 模式，Scarlett 会继续尝试。重启设备可能会解决此问题。</value>
+  </data>
+  <data name="LimitNotApplied0123" xml:space="preserve">
+    <value>固件没有采用 {0} W 的限制：读数为 {1}/{2}/{3} W。Scarlett 会继续尝试。重启设备可能会解决此问题。</value>
+  </data>
+  <data name="LimitNotAppliedToast01" xml:space="preserve">
+    <value>{0} W 功耗限制未生效。目前使用联想的 {1} 模式。</value>
+  </data>
+  <data name="LimitNotAppliedToast0" xml:space="preserve">
+    <value>{0} W 功耗限制未生效。</value>
+  </data>
   <data name="GameDetailsAndArt" xml:space="preserve">
     <value>游戏详情和图像</value>
     <comment>LibrarySettingsRows.cs — Settings → Library: section heading over LaunchBox metadata and the SteamGridDB key (was "Metadata")</comment>

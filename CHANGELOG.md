@@ -5,6 +5,20 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Legion Go 2: the power limit is checked and recovered when the firmware stops taking it.** After the first resume
+  from hibernate (which Scarlett's own experimental setting brings about: Enhanced sleep → Hibernate, Standard or
+  Adaptive), a Go 2's firmware kept saying it was in Custom mode but ignored every limit Scarlett wrote: on battery the
+  chip ran at 35 W sustained with 37 / 45 W boosts while Scarlett showed 7 W, until Performance control was handed to
+  Legion Space. Scarlett wrote the same limit again every 15 seconds without effect and said nothing. Now a
+  limit that doesn't read back is read again, written once more, and if it still isn't taken Scarlett leaves Custom
+  mode for Lenovo's mode nearest at or below the limit and enters Custom again (what clears the same fault on Linux,
+  in panel-de-control), then once starts its helper again. If none of that works Lenovo's mode stays in force (Quiet's
+  7 W sustained with its own boosts, not 35 W), a notification and the Power card say so, and Scarlett tries again
+  after 1 minute, then 5, then every 15, and at once after a wake, a charger change or a mode change. The first check
+  after a wake now waits 3 seconds for the firmware, and the "limit isn't holding" check no longer misses this fault
+  (a rewrite that wasn't confirmed used to restart its timer). The helper is unchanged, so there is nothing to
+  approve. Not tried on a device: the fault was found on one Go 2 running a dev build, and the fix is built from its
+  log and the code.
 - **Quick access: Microphone, Keyboard and Record tiles.** Three more tiles can be added to the Command Center board
   (Menu on Command Center, then pick them under System). Microphone shows On or Muted for Windows' default recording
   device, and A mutes it or turns it back on. Keyboard closes Quick access and opens the touch keyboard for the game or

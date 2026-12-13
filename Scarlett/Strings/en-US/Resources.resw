@@ -9275,6 +9275,22 @@
     <value>The firmware isn’t keeping the {0} W limit: the whole device drew {1} W on average over the last 30 seconds.</value>
     <comment>In-game menu, Power card — the limit check found the whole device over the limit ({0} limit W, {1} average W)</comment>
   </data>
+  <data name="LimitNotAppliedMode01" xml:space="preserve">
+    <value>The firmware isn’t taking the {0} W limit. Lenovo’s {1} mode is in use until it does, and Scarlett keeps trying. Restarting the device may clear it.</value>
+    <comment>In-game menu, Power card — a Legion Go's firmware ignores the limit; {0} limit W, {1} Lenovo's mode name (Quiet, Balanced, Performance)</comment>
+  </data>
+  <data name="LimitNotApplied0123" xml:space="preserve">
+    <value>The firmware isn’t taking the {0} W limit: it reads {1}/{2}/{3} W. Scarlett keeps trying. Restarting the device may clear it.</value>
+    <comment>Same card, when Lenovo's mode couldn't be set either; {0} limit W, {1}/{2}/{3} sustained / slow boost / fast boost W as read</comment>
+  </data>
+  <data name="LimitNotAppliedToast01" xml:space="preserve">
+    <value>The {0} W power limit isn’t being applied. Lenovo’s {1} mode is in use for now.</value>
+    <comment>Notification (error), once when it is found; {0} limit W, {1} Lenovo's mode name</comment>
+  </data>
+  <data name="LimitNotAppliedToast0" xml:space="preserve">
+    <value>The {0} W power limit isn’t being applied.</value>
+    <comment>Notification (error), when Lenovo's mode couldn't be set either; {0} limit W</comment>
+  </data>
   <data name="ArrangeTabs" xml:space="preserve">
     <value>Arrange tabs</value>
     <comment>Settings → In game — row that opens the tab order page, its title, and the row at the foot of the menu's System tab</comment>
