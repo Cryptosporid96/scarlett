@@ -62,6 +62,21 @@ namespace Scarlett.Services
 
         private readonly Surfaces.Recovery.RecoveryHold _recoveryHold = new();
 
+        /// <summary>
+        /// View was pressed on its own and let go (Surfaces.Themes.ViewAlone): no other button was down while it was, so
+        /// never View and ≡ together, the recovery panel's hold. Never while this reads the controller over a game. The
+        /// theme preview opens its dialog with it; the View press itself is still a <see cref="Pressed"/> as it went down.
+        /// </summary>
+        internal event Action? ViewReleasedAlone;
+
+        private readonly Surfaces.Themes.ViewAlone _viewAlone = new();
+
+        /// <summary>
+        /// True while a <see cref="Pressed"/> handler runs for a press read from a controller; false for a press that comes
+        /// from elsewhere (a key on the keyboard handed to the same handler).
+        /// </summary>
+        internal bool Delivering { get; private set; }
+
         public ControllerInput(DispatcherQueue dispatcher)
         {
             _timer = dispatcher.CreateTimer();
@@ -80,6 +95,7 @@ namespace Scarlett.Services
             _rawAloneSince = 0;
             _ownSeen = false;
             _recoveryHold.Reset(); // a hold counts only while this reads
+            _viewAlone.Reset();
             WatchFront(true);
             _timer.Start();
         }
@@ -112,6 +128,7 @@ namespace Scarlett.Services
             _background = enabled;
             _priming = true;
             _held.Clear();
+            _viewAlone.Reset();
         }
 
         private bool _polling;
@@ -274,6 +291,11 @@ namespace Scarlett.Services
                 return;
             }
 
+            // View on its own, let go (the theme preview's dialog): any other button down meanwhile, ≡ above all, spoils it.
+            bool viewDown = now.Contains(PadButton.View);
+            if (_viewAlone.Update(viewDown, now.Count > (viewDown ? 1 : 0), counting: !_background))
+                ViewReleasedAlone?.Invoke();
+
             // The sticks navigate again (the dead zones page was left): a stick still held from testing is not a press,
             // and doesn't repeat, until it is let go.
             if (sticksBack)
@@ -311,7 +333,9 @@ namespace Scarlett.Services
                 DebugLogger.Log($"[Input] first press since the reader started: {button}{(_rawStandsIn ? " (from the controller's own reports)" : "")}");
             }
             _delivering = button;
-            Pressed?.Invoke(button);
+            Delivering = true;
+            try { Pressed?.Invoke(button); }
+            finally { Delivering = false; }
         }
 
         /// <summary>A button down, a trigger pulled past the press, or the left stick past where it moves the focus.</summary>

@@ -2,6 +2,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -320,6 +321,7 @@ namespace Scarlett.Surfaces
                 Detail = L10n.Format("AddToEmulatedDescription", emulator.Def.Name),
                 Invoke = () =>
                 {
+                    if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
                     var command = core != null ? Emulators.Command(core.RetroArch, rom, core.Path) : Emulators.Command(emulator, rom);
                     var game = LibraryService.AddEmulatedByHand(name, platform, rom, EmulatorId(), command);
                     _librarySurface.ShowNext(LibraryViewModel.Emulated);
@@ -412,6 +414,7 @@ namespace Scarlett.Surfaces
 
         private void AddEmulated(IReadOnlyCollection<FoundRom> games)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             int added = LibraryService.AddEmulated(games);
             if (added == 0) return;
             // Show them where they landed the next time the Library is in view.

@@ -52,7 +52,7 @@ namespace Scarlett.Tests
 
         private PluginLibrary Library() => new(() => _games, game => game.Name == "Hades" ? 3600 : null, () => _version);
 
-        private PluginRuntime Start(string script, string permissions = Contributions)
+        private PluginRuntime Start(string script, string permissions = Contributions, TimeSpan? uiBudget = null)
         {
             var files = new MemoryPackageFiles(new Dictionary<string, string>
             {
@@ -61,7 +61,7 @@ namespace Scarlett.Tests
             });
             var manifest = PluginManifest.Parse(Encoding.UTF8.GetBytes(PluginPackageTests.Manifest(permissions: permissions)), new List<LayoutProblem>())!;
             var runtime = new PluginRuntime(new PluginLoad(manifest, script, new string('a', 64), files), new PluginStorage(_data),
-                new PluginServices(_bus, new HttpClient(), _sink, Library()));
+                new PluginServices(_bus, new HttpClient(), _sink, Library(), uiBudget));
             _started.Add(runtime);
             runtime.Start();
             return runtime;
@@ -445,7 +445,9 @@ namespace Scarlett.Tests
             _games[1].LastPlayed = DateTimeOffset.UtcNow.AddDays(-1).ToUnixTimeSeconds();
             _games[2].LastPlayed = DateTimeOffset.UtcNow.AddDays(-2).ToUnixTimeSeconds();
             string folder = Path.Combine(ThemeSchemaTests.RepoRoot(), "samples", "plugins", "recently-played");
-            var runtime = Start(File.ReadAllText(Path.Combine(folder, "main.js")));
+            // What the sample does, not how fast: a loaded runner can starve the plugin's below-normal thread past the
+            // 250 ms a UI callback has, which would be a strike and skip the refresh this waits for.
+            var runtime = Start(File.ReadAllText(Path.Combine(folder, "main.js")), uiBudget: TimeSpan.FromSeconds(5));
             Assert.True(TestSink.Wait(() => _sink.Pages.Count == 1 && _sink.Actions.Count == 1 && _sink.ListSets.Count == 2));
             var shelf = _sink.ListSets.First(l => l.Kind == PluginListKind.Shelf);
             Assert.Equal(new[] { Id(1), Id(2) }, shelf.Ids); // played last first; Hades was never played

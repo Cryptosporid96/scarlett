@@ -60,8 +60,19 @@ namespace Scarlett.Theming
         /// <summary>Whether a choice is one of the tints (not Scarlett's own, the Theme entry or anything unknown).</summary>
         public static bool IsTint(string? id) => id != null && id != Scarlett && Array.IndexOf(Ids, id) >= 0;
 
-        /// <summary>Whether a theme gives a background of its own: it sets any token of the family (its colour token names).</summary>
-        public static bool Gives(IEnumerable<string> colorTokens) => colorTokens.Any(name => Tokens.Contains(name));
+        /// <summary>
+        /// Whether a theme gives a background of its own: it sets a token of the family to something other than Scarlett's
+        /// own value. A theme based on Scarlett Default carries all of Default's values, and one may set a token to the
+        /// value it already has; neither is a background of its own, so neither adds a Theme entry that looks just like
+        /// Scarlett's.
+        /// </summary>
+        public static bool Gives(IReadOnlyDictionary<string, uint> themeColors)
+        {
+            var own = Family(Scarlett);
+            foreach (var name in Tokens)
+                if (themeColors.TryGetValue(name, out uint argb) && argb != own[name]) return true;
+            return false;
+        }
 
         /// <summary>
         /// The family a choice sets, by token name: the tint's (with its brighter outlines), or Scarlett's own for

@@ -248,7 +248,7 @@ namespace Scarlett.Tests
                 var layout = LayoutParser.ParseLayout("layouts/test.json",
                     $$"""{ "surface": "{{surface}}", "variants": { "default": { "type": "layer", "children": [ {{children}} ] } } }""", parsed);
                 Assert.Empty(parsed);
-                return LayoutValidator.ValidateLayout(layout!, LayoutCatalog.BuiltInTemplates);
+                return LayoutGenericTests.WithoutUnplacedActions(LayoutValidator.ValidateLayout(layout!, LayoutCatalog.BuiltInTemplates));
             }
             Assert.DoesNotContain(Validate("game-page", """{ "type": "hints", "align": "bottomRight" }"""), p => p.IsError);
             Assert.Contains(Validate("game-page", """{ "type": "hints", "padding": 4 }"""),

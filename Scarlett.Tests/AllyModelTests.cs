@@ -38,12 +38,37 @@ namespace Scarlett.Tests
         [Theory]
         [InlineData(8, 8)]    // low limits apply as set: no boost floors
         [InlineData(20, 20)]
-        [InlineData(3, 7)]    // the firmware minimum
+        [InlineData(5, 5)]    // the Z2 Extreme's lowest manual limit
+        [InlineData(3, 5)]
         [InlineData(50, 35)]  // the X20's maximum
         public void X20LimitsApplyAsSet(int watts, int expected)
         {
             var x20 = AllyModel.Match(Asustek, Asustek, "ROG XBOX Ally X RC74XA RC74XA", "RC74XA")!;
             Assert.Equal((expected, expected, expected), x20.PowerLimits(watts));
+        }
+
+        [Theory]
+        [InlineData("ROG XBOX Ally X RC74XA RC74XA", "RC74XA", 5)]  // X20: Z2 Extreme
+        [InlineData("ROG XBOX Ally X RC74XB RC74XB", "RC74XB", 5)]  // a later X20 revision
+        [InlineData("ROG Xbox Ally X RC73XA_RC73XA", "RC73XA", 5)]  // Xbox Ally X: Z2 Extreme
+        [InlineData("ROG Xbox Ally RC73YA_RC73YA", "RC73YA", 7)]    // Z2 A
+        [InlineData("ROG Ally X RC72LA_RC72LA_000123206", "RC72LA", 7)]
+        [InlineData("ROG Ally RC71L_RC71L", "RC71L", 7)]
+        public void LowestManualLimitFollowsTheModel(string product, string board, int lowest)
+        {
+            var model = AllyModel.Match(Asustek, Asustek, product, board)!;
+            Assert.Equal(lowest, model.MinWatts);
+            Assert.Equal((lowest, lowest, lowest), model.PowerLimits(5));
+            Assert.Equal((3, 3, 3), model.PowerLimits(3, floor: 3)); // download mode's dark override still goes below
+            Assert.Equal((12, 12, 12), model.PowerLimits(12));
+        }
+
+        [Fact]
+        public void AnUnrecognizedAllyKeepsSevenWatts()
+        {
+            var model = AllyModel.MatchUnrecognized(Asustek, Asustek, "ROG Ally Z RC75XA_RC75XA", "RC75XA")!;
+            Assert.Equal(AllyModel.StandardMinWatts, model.MinWatts);
+            Assert.Equal((7, 7, 7), model.PowerLimits(5));
         }
 
         [Theory]

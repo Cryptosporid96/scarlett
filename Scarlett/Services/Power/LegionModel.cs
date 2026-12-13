@@ -23,8 +23,18 @@ namespace Scarlett.Services.Power
     internal sealed record LegionModel(string Id, string Name, int MaxWatts, (string Name, int Watts)[] Presets,
         LegionControllerKind Controller, params string[] ProductIds)
     {
-        /// <summary>Lowest limit Scarlett writes. Handheld Daemon treats anything under 7 W as outside the device's spec.</summary>
+        /// <summary>
+        /// Scarlett's standard lowest limit, and the lowest of the fixed levels. Handheld Daemon treats anything under 7 W as
+        /// outside the device's spec; only <see cref="LowestWatts"/> goes lower, where the firmware's own range does.
+        /// </summary>
         internal const int MinWatts = 7;
+
+        /// <summary>
+        /// The lowest limit Scarlett writes on this model when the firmware's own range for the power source in use goes
+        /// that low (<see cref="Clamp"/>); <see cref="MinWatts"/> elsewhere. The Go 2's chip is not recorded anywhere here;
+        /// it is taken to run at 5 W. Unverified on a device.
+        /// </summary>
+        internal int LowestWatts => Id == "legion-go-2" ? 5 : MinWatts;
 
         // Handheld Companion gives every model 8, 15 and 25 W. Handheld Daemon puts the original Go's Performance mode at
         // 20 W and the Go S's at 25 W (performance_tdp in
@@ -64,16 +74,20 @@ namespace Scarlett.Services.Power
         internal bool FanSpeedReadable => Id is "legion-go-s" or "legion-go-2";
 
         /// <summary>
-        /// The limit to write: <paramref name="watts"/> inside Scarlett's range for the model, narrowed to the firmware's own
-        /// range when it gave one that makes sense. The firmware's range never widens Scarlett's.
+        /// The limit to write: <paramref name="watts"/> inside Scarlett's range for the model (<see cref="MinWatts"/> up to
+        /// <paramref name="maxWatts"/>), narrowed to the firmware's own range when it gave one that makes sense. Only a
+        /// firmware range that starts below <see cref="MinWatts"/> lowers the bottom, and never past
+        /// <paramref name="lowest"/> (the model's <see cref="LowestWatts"/>, or <see cref="MinWatts"/> where the link to the
+        /// firmware can't take less); nothing goes past <paramref name="maxWatts"/>.
         /// </summary>
-        internal static int Clamp(int watts, int maxWatts, (uint Min, uint Max, uint Step)? firmware)
+        internal static int Clamp(int watts, int lowest, int maxWatts, (uint Min, uint Max, uint Step)? firmware)
         {
             int low = MinWatts, high = maxWatts;
             if (firmware is { } r && r.Max >= r.Min && r.Max >= MinWatts)
             {
                 if (r.Max < high) high = (int)r.Max;
                 if (r.Min > low && r.Min <= high) low = (int)r.Min;
+                if (r.Min < MinWatts) low = Math.Max(lowest, (int)r.Min);
             }
             return Math.Clamp(watts, low, high);
         }

@@ -65,7 +65,9 @@ namespace Scarlett.Tests
             AssertLine(lines, "layouts/home.json: $.variants.default.children[0].type: error: \"stak\" isn't a node type. Did you mean \"stack\"?");
             AssertLine(lines, "layouts/home.json: $.variants.default.children[1].feed: error: \"home.gmes\" isn't a feed of home. Did you mean \"home.games\"?");
             AssertLine(lines, "layouts/home.json: $.variants.default.children[2].colour: warning: A \"text\" has no property \"colour\", so it is ignored.");
-            Assert.Matches(@"^Midnight \(example\.midnight 1\.0\.0\): \d+ errors, \d+ warnings\.$", ThemeCheck.Summary(result));
+            // A home layout that carries none of Home's Required actions is an error too.
+            AssertLine(lines, "layouts/home.json: $.variants.default: error: The Required action \"home.open\" isn't on any region of this variant, so the player can't use it. Bind it on a region the cursor can reach.");
+            Assert.Matches(@"^Midnight \(example\.midnight 1\.0\.0\): \d+ errors, \d+ warnings?\.$", ThemeCheck.Summary(result));
         }
 
         /// <summary>Asserts a line starts as given: the rest is the validator's hint, which may name more.</summary>

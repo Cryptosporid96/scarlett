@@ -55,8 +55,15 @@ namespace Scarlett.Tests
             var layout = LayoutParser.ParseLayout(File, $$"""{ "surface": "home", "variants": { "default": {{variant}} } }""", parsed);
             Assert.Empty(parsed);
             var all = LayoutCatalog.BuiltInTemplates.Concat(templates.Select(t => t.Name)).ToList();
-            return LayoutValidator.ValidateLayout(layout!, all, templates.Select(t => t.Name).ToList());
+            return WithoutUnplacedActions(LayoutValidator.ValidateLayout(layout!, all, templates.Select(t => t.Name).ToList()));
         }
+
+        /// <summary>
+        /// A fragment of a surface lays out none of its Required actions, which is an error of its own; left out where a
+        /// test looks at something else, so an error it expects isn't met by that one.
+        /// </summary>
+        internal static List<LayoutProblem> WithoutUnplacedActions(List<LayoutProblem> problems) =>
+            problems.Where(p => !p.Message.Contains("isn't on any region of this variant", StringComparison.Ordinal)).ToList();
 
         private static string Report(IEnumerable<LayoutProblem> problems) => string.Join("\n", problems);
 
@@ -233,6 +240,36 @@ namespace Scarlett.Tests
             Assert.True(region.Generic);
             Assert.Empty(region.Carries);
             Assert.Equal("gamepage.primary", region.Buttons["activate"]);
+        }
+
+        // A variant that names no moves (or no start) leaves reachability to the on-screen check, which only looks at the
+        // regions that carry a Required action: one that no region carries at all is reported from the file.
+        [Fact]
+        public void ARequiredActionNoRegionCarriesIsAnErrorEvenWithoutMoves()
+        {
+            const string page = """
+                { "surface": "game-page", "variants": { "default": { "type": "layer", "children": [
+                  { "type": "button", "id": "a", "activate": "gamepage.primary" },
+                  { "type": "button", "id": "b", "activate": "gamepage.primary" } ] } } }
+                """;
+            var parsed = new List<LayoutProblem>();
+            var layout = LayoutParser.ParseLayout(File, page, parsed);
+            Assert.Empty(parsed);
+            var found = LayoutValidator.ValidateLayout(layout!, LayoutCatalog.BuiltInTemplates.ToList(), new List<string>());
+            foreach (var action in new[] { "gamepage.media.next", "gamepage.media.previous" })
+                Assert.Contains(found, p => p.IsError && p.Message.Contains($"\"{action}\" isn't on any region of this variant"));
+
+            // With a start but no moves, the same; and an action a region does carry is left to the on-screen check.
+            const string friends = """
+                { "surface": "friends", "variants": { "default": { "type": "layer", "focus": { "start": "a" }, "children": [
+                  { "type": "button", "id": "a", "activate": "friends.play", "x": "friends.select.next", "y": "friends.select.previous" },
+                  { "type": "button", "id": "b", "activate": "friends.play" } ] } } }
+                """;
+            layout = LayoutParser.ParseLayout(File, friends, parsed);
+            Assert.Empty(parsed);
+            found = LayoutValidator.ValidateLayout(layout!, LayoutCatalog.BuiltInTemplates.ToList(), new List<string>());
+            foreach (var action in new[] { "friends.play", "friends.select.next", "friends.select.previous" })
+                Assert.DoesNotContain(found, p => p.Message.Contains($"\"{action}\" isn't on any region"));
         }
 
         // On a tab a button's bound actions count now: a Friends button that plays and steps carries those actions.

@@ -3050,9 +3050,9 @@
     <value>Senyap {0} W · Performa {1} W · Turbo {2} W · Manual</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
-    <value>7–35 W (mengubahnya akan beralih ke Manual)</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+  <data name="ManualPowerLimitRange01" xml:space="preserve">
+    <value>{0}–{1} W (mengubahnya akan beralih ke Manual)</value>
+    <comment>GameMenuSurface.cs: {0} and {1} are this model's lowest and highest manual power limit, in watts</comment>
   </data>
   <data name="PowerPluggedIn" xml:space="preserve">
     <value>Daya · Tersambung Daya</value>
@@ -8281,6 +8281,9 @@
   <data name="ThemeFellBackToast" xml:space="preserve">
     <value>{0} gagal dimulai dengan benar dua kali berturut-turut, jadi {1} digunakan sekarang.</value>
   </data>
+  <data name="SafeStartNotice" xml:space="preserve">
+    <value>Scarlett dimulai ulang dua kali saat {0} berjalan, jadi beberapa fitur dalam game dijeda sampai kamu menutup {0}.</value>
+  </data>
   <data name="ThemeCantBeUsedToast" xml:space="preserve">
     <value>{0} tidak bisa digunakan, jadi Scarlett Default digunakan untuk sementara.</value>
   </data>
@@ -8373,6 +8376,9 @@
   </data>
   <data name="ThemeApplyWaitSignIn" xml:space="preserve">
     <value>Selesaikan proses masuk, lalu terapkan tema.</value>
+  </data>
+  <data name="ThemeApplyWaitUpdate" xml:space="preserve">
+    <value>Tunggu pembaruan Scarlett selesai, lalu coba temanya.</value>
   </data>
   <data name="ThemeApplyNotNow" xml:space="preserve">
     <value>Tema tidak dapat diterapkan sekarang. Coba lagi sebentar lagi.</value>
@@ -9086,5 +9092,101 @@
   <data name="AmdSoftwareChanged0" xml:space="preserve">
     <value>{0} diubah melalui AMD Software.</value>
     <comment>ShellPage.xaml.cs: toast when the change took on the second try, with AMD Software running; {0} is the setting, such as "frame generation"</comment>
+  </data>
+  <data name="Microphone" xml:space="preserve">
+    <value>Mikrofon</value>
+    <comment>GameMenuSurface.ActionTiles.cs — Command Center tile name: the default recording device, On or Muted; A mutes it or turns it back on</comment>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Dibisukan</value>
+    <comment>GameMenuSurface.ActionTiles.cs — the Microphone tile's value while the microphone is muted (it says On otherwise)</comment>
+  </data>
+  <data name="Keyboard" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>GameMenuSurface.ActionTiles.cs — Command Center tile name: A opens or closes the touch keyboard for the game or app in front; keep it short</comment>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Rekam</value>
+    <comment>GameMenuSurface.ActionTiles.cs — Command Center tile name: A starts a video recording of the game or app in front with Windows' own recorder, or stops the one running; keep it short</comment>
+  </data>
+  <data name="RecordStartOrStop" xml:space="preserve">
+    <value>Mulai atau hentikan</value>
+    <comment>GameMenuSurface.ActionTiles.cs — the Record tile's value: what A does (Windows doesn't say whether a recording is running); keep it short</comment>
+  </data>
+  <data name="NotWhilePreviewing" xml:space="preserve">
+    <value>Tidak bisa saat melihat pratinjau tema.</value>
+    <comment>ThemePreview — notification when an action (a launch, a setting, a power change...) is held back while a theme is previewed</comment>
+  </data>
+  <data name="PreviewTheme" xml:space="preserve">
+    <value>Pratinjau</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme's page (and after installing one), shows the whole launcher in the theme without applying it</comment>
+  </data>
+  <data name="PreviewThemeDescription" xml:space="preserve">
+    <value>Lihat seluruh launcher dengan tema ini sebelum menerapkannya</value>
+    <comment>ExtensionsSettingsRows.cs — the line under Preview on a theme's page</comment>
+  </data>
+  <data name="PreviewingTheme0" xml:space="preserve">
+    <value>Pratinjau {0}</value>
+    <comment>PreviewBar / PreviewDialog — the theme preview's bar along the top edge, and its dialog's title; {0} is the theme's name</comment>
+  </data>
+  <data name="PreviewBarHint" xml:space="preserve">
+    <value>View: Terapkan atau keluar</value>
+    <comment>PreviewBar — the right end of the theme preview's bar: pressing View opens a dialog to apply the theme or leave the preview</comment>
+  </data>
+  <data name="PreviewDialogBody" xml:space="preserve">
+    <value>Lihat-lihat sepuasnya. Tidak ada yang berubah sampai kamu menerapkannya.</value>
+    <comment>PreviewDialog — the theme preview's dialog (View during a preview), under its title</comment>
+  </data>
+  <data name="PreviewApplyDetail" xml:space="preserve">
+    <value>Gunakan tema ini. Kamu masih bisa kembali.</value>
+    <comment>PreviewDialog — the line under Apply in the theme preview's dialog; a 'Keep this theme?' prompt follows</comment>
+  </data>
+  <data name="PreviewKeepLooking" xml:space="preserve">
+    <value>Terus melihat</value>
+    <comment>PreviewDialog — closes the theme preview's dialog and goes on previewing</comment>
+  </data>
+  <data name="PreviewLeave" xml:space="preserve">
+    <value>Keluar</value>
+    <comment>PreviewDialog — ends the theme preview</comment>
+  </data>
+  <data name="PreviewLeaveDetail" xml:space="preserve">
+    <value>Kembali ke tema yang kamu gunakan sekarang</value>
+    <comment>PreviewDialog — the line under Leave: the launcher goes back to the theme in use, on the theme's page in Settings</comment>
+  </data>
+  <data name="KeepTheme0" xml:space="preserve">
+    <value>Pertahankan {0}?</value>
+    <comment>KeepThemePrompt — the prompt after applying a theme; {0} is the theme's name</comment>
+  </data>
+  <data name="GoingBackIn0" xml:space="preserve">
+    <value>Kembali dalam {0} dtk</value>
+    <comment>KeepThemePrompt — the countdown under the prompt's title; {0} is the seconds left (15 down to 1)</comment>
+  </data>
+  <data name="KeepThemeKeep" xml:space="preserve">
+    <value>Pertahankan</value>
+    <comment>KeepThemePrompt — keeps the theme just applied</comment>
+  </data>
+  <data name="KeepThemeGoBack" xml:space="preserve">
+    <value>Kembali</value>
+    <comment>KeepThemePrompt — goes back to the theme used before</comment>
+  </data>
+  <data name="ThemeKept0" xml:space="preserve">
+    <value>{0} sekarang menjadi temamu.</value>
+    <comment>MainWindow.Preview.cs — notification after Keep on the Keep theme prompt; {0} is the theme's name</comment>
+  </data>
+  <data name="WentBackToTheme0" xml:space="preserve">
+    <value>Kembali ke {0}.</value>
+    <comment>MainWindow.Preview.cs — notification when the Keep theme prompt's countdown ran out; {0} is the name of the theme gone back to</comment>
+  </data>
+  <data name="PreviewNotShownRestarted0" xml:space="preserve">
+    <value>Pratinjau tidak dapat ditampilkan, jadi Scarlett dimulai ulang dengan {0}.</value>
+    <comment>Toast after start-up: showing a theme preview failed and Scarlett restarted; {0} is the name of the theme in use again</comment>
+  </data>
+  <data name="ThemeNotAppliedRestarted0" xml:space="preserve">
+    <value>Tema tidak dapat diterapkan, jadi Scarlett dimulai ulang dengan {0}.</value>
+    <comment>Toast after start-up: building the shell for the Keep theme prompt failed and Scarlett restarted; {0} is the name of the theme in use again</comment>
+  </data>
+  <data name="NetworkWithVpn" xml:space="preserve">
+    <value>{0}, VPN</value>
+    <comment>NetworkIndicator.cs: what a screen reader calls the network icon while a VPN is connected; {0} is the connection, such as "Wi-Fi"</comment>
   </data>
 </root>

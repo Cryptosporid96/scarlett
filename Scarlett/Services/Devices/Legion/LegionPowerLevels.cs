@@ -23,8 +23,12 @@ namespace Scarlett.Services.Devices
         /// <summary>Lenovo's own watts for Quiet, Balanced and Performance: the firmware's once LegionPower read them, this model's table until then.</summary>
         private int[] Firmware => Array.ConvertAll(PowerService.Backend is LegionPower power ? power.Presets : _model.Presets, preset => preset.Watts);
 
-        /// <summary>The limits Scarlett writes on this device: its range, narrowed by the firmware's once read.</summary>
-        private (int Min, int Max) Limits => PowerService.Backend is LegionPower power ? power.LimitRange : (LegionModel.MinWatts, _model.MaxWatts);
+        /// <summary>
+        /// The levels' range on this device: Scarlett's, narrowed by the firmware's once read. The levels never go below
+        /// <see cref="LegionModel.MinWatts"/>, even where the firmware lets a manual limit go lower (a Legion Go 2's can).
+        /// </summary>
+        private (int Min, int Max) Limits => PowerService.Backend is LegionPower { LimitRange: var (min, max) }
+            ? (Math.Max(LegionModel.MinWatts, min), max) : (LegionModel.MinWatts, _model.MaxWatts);
 
         private int[] All()
         {

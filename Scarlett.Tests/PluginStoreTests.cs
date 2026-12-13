@@ -95,6 +95,26 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ImportingTheKeptVersionAgainKeepsItsApprovalSoItRunsAtOnce()
+        {
+            // PluginHost.InstallAsync stops the plugin, installs, then starts it when it Runs: going back to the kept
+            // version this way must leave it able to run, as Go back to version does.
+            var store = Store();
+            var first = Install(store, Plugin());
+            store.Approve(Id, first.Check.Hash!);
+            Install(store, Plugin(Manifest(version: "1.1.0")));
+            Assert.False(store.Find(Id)!.Runs);
+
+            var again = Check(store, Plugin());
+            Assert.Equal(ImportKind.OtherVersion, again.Kind);
+            Assert.Equal(StoreResult.Done, store.Install(again));
+            var back = store.Find(Id)!;
+            Assert.Equal("1.0.0", back.Current.Version);
+            Assert.True(back.Enabled);
+            Assert.True(back.Runs);
+        }
+
+        [Fact]
         public void FilesChangedOnDiskDontLoad()
         {
             var store = Store();

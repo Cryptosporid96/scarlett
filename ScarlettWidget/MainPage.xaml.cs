@@ -67,7 +67,7 @@ namespace ScarlettWidget
         private static readonly string[] StickLevels = { "Low", "Medium", "High" };
         /// <summary>Resolution steps by height ("720p", "1080p", …): the tile steps through the ones the display offers.</summary>
         private static readonly int[] ResolutionSteps = { 720, 800, 1080, 1200, 1440, 1600, 2160 };
-        private const int MinWatts = 7;
+        private int MinWatts => _state?.Int("minW") ?? 7; // per model, from the app
         private int MaxWatts => _state?.Int("maxW") ?? 35; // per model, from the app
 
         private readonly DispatcherTimer _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };

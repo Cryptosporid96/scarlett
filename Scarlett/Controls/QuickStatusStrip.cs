@@ -35,7 +35,7 @@ namespace Scarlett.Controls
         private readonly double _margin;
         private GameSurfaceWindow? _window;
         private Border? _body;
-        private FrameworkElement? _networkPart, _batteryPart;
+        private FrameworkElement? _networkPart, _batteryPart, _vpn;
         private FontIcon? _network, _networkMissing, _battery;
         private TextBlock? _batteryText, _clock;
         private IntPtr _over;
@@ -45,7 +45,7 @@ namespace Scarlett.Controls
         private int _ticks;
         private bool _fitted, _networkKnown, _watchingNetwork;
         // The network as last read, so the next showing has it from its first frame.
-        private (NetworkLink Link, int? Bars)? _lastNetwork;
+        private (NetworkLink Link, int? Bars, bool Vpn)? _lastNetwork;
 
         /// <param name="fill">The card's fill.</param>
         /// <param name="edge">The card's edge.</param>
@@ -140,7 +140,7 @@ namespace Scarlett.Controls
             }
             catch (Exception ex) { DebugLogger.Log($"[QuickMenu] hiding the status strip failed: {ex.Message}"); }
             _body = null;
-            _networkPart = _batteryPart = null;
+            _networkPart = _batteryPart = _vpn = null;
             _network = _networkMissing = _battery = null;
             _batteryText = _clock = null;
         }
@@ -162,8 +162,14 @@ namespace Scarlett.Controls
         {
             _networkMissing = Icon(Palette.LightAt(Opacity.Strong));
             _network = Icon(Palette.Text);
-            // The bars a weak Wi-Fi signal doesn't have show faintly under the ones it has (QuickStatus.ShowsMissingBars).
-            var network = new Grid { Children = { _networkMissing, _network }, Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center };
+            _vpn = NetworkIndicator.VpnMark();
+            // The bars a weak Wi-Fi signal doesn't have show faintly under the ones it has (QuickStatus.ShowsMissingBars);
+            // the VPN mark goes after the icon.
+            var network = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center,
+                Children = { new Grid { Children = { _networkMissing, _network } }, _vpn },
+            };
             _networkPart = network;
             _networkKnown = false;
 
@@ -314,19 +320,26 @@ namespace Scarlett.Controls
             });
         }
 
-        /// <summary>How the PC is online now, as Windows' internet connection profile says; null when it can't be read.</summary>
-        internal static (NetworkLink Link, int? Bars)? NetworkNow()
+        /// <summary>
+        /// How the PC is online now, as Windows' internet connection profile says, and whether a VPN carries it: the
+        /// link is then the one the VPN rides on (<see cref="UnderVpn"/>). Null when it can't be read.
+        /// </summary>
+        internal static (NetworkLink Link, int? Bars, bool Vpn)? NetworkNow()
         {
             try
             {
+#if DEBUG
+                if (DevPreview.Network is { } pretended) return pretended;
+#endif
                 var profile = NetworkInformation.GetInternetConnectionProfile();
-                if (profile == null) return (NetworkLink.Offline, (int?)null);
+                if (profile == null) return (NetworkLink.Offline, null, false);
                 var level = profile.GetNetworkConnectivityLevel();
                 bool internet = level is NetworkConnectivityLevel.InternetAccess or NetworkConnectivityLevel.ConstrainedInternetAccess;
                 bool wlan = profile.IsWlanConnectionProfile;
-                bool ethernet = profile.NetworkAdapter?.IanaInterfaceType == 6; // IANA ethernetCsmacd
+                uint? adapterType = profile.NetworkAdapter?.IanaInterfaceType;
+                if (!wlan && QuickStatus.IsVpn(internet, adapterType)) return UnderVpn();
                 int? bars = wlan && profile.GetSignalBars() is byte signal ? signal : null;
-                return (QuickStatus.Link(connected: true, internet, wlan, ethernet), bars);
+                return (QuickStatus.Link(connected: true, internet, wlan, adapterType == QuickStatus.EthernetType), bars, false);
             }
             catch (Exception ex)
             {
@@ -335,19 +348,46 @@ namespace Scarlett.Controls
             }
         }
 
-        private void ShowNetwork((NetworkLink Link, int? Bars) network)
+        /// <summary>
+        /// The link a VPN rides on, among Windows' other connections: its Wi-Fi and Ethernet ones by how far they reach
+        /// (QuickStatus.LinkUnderVpn), with the Wi-Fi's signal. A second read of Windows, about as long as the first,
+        /// so only made while a VPN holds the internet connection profile.
+        /// </summary>
+        private static (NetworkLink Link, int? Bars, bool Vpn) UnderVpn()
+        {
+            NetworkReach wifi = NetworkReach.None, ethernet = NetworkReach.None;
+            int? bars = null;
+            foreach (var profile in NetworkInformation.GetConnectionProfiles())
+            {
+                var reach = profile.GetNetworkConnectivityLevel() switch
+                {
+                    NetworkConnectivityLevel.None => NetworkReach.None,
+                    NetworkConnectivityLevel.LocalAccess => NetworkReach.Local,
+                    _ => NetworkReach.Internet,
+                };
+                if (reach == NetworkReach.None) continue;
+                if (profile.IsWlanConnectionProfile)
+                {
+                    if (reach <= wifi) continue;
+                    wifi = reach;
+                    bars = profile.GetSignalBars() is byte signal ? signal : null;
+                }
+                else if (profile.NetworkAdapter?.IanaInterfaceType == QuickStatus.EthernetType && reach > ethernet) ethernet = reach;
+            }
+            var link = QuickStatus.LinkUnderVpn(wifi, ethernet);
+            return (link, link == NetworkLink.WiFi ? bars : null, true);
+        }
+
+        private void ShowNetwork((NetworkLink Link, int? Bars, bool Vpn) network)
         {
             if (_networkPart == null || _network == null || _networkMissing == null) return;
-            var (link, bars) = network;
+            var (link, bars, vpn) = network;
             _network.Glyph = QuickStatus.NetworkGlyph(link, bars);
             _networkMissing.Glyph = QuickStatus.WiFiGlyph;
             _networkMissing.Visibility = QuickStatus.ShowsMissingBars(link, bars) ? Visibility.Visible : Visibility.Collapsed;
-            AutomationProperties.SetName(_networkPart, L10n.Get(link switch
-            {
-                NetworkLink.Offline => "Offline",
-                NetworkLink.WiFi => "WiFi",
-                _ => "Connected",
-            }));
+            // The strip is as wide as what it shows: the mark coming or going fits it again (the body's SizeChanged).
+            if (_vpn != null) _vpn.Visibility = vpn ? Visibility.Visible : Visibility.Collapsed;
+            AutomationProperties.SetName(_networkPart, NetworkIndicator.Name(link, vpn));
             _networkPart.Visibility = Visibility.Visible;
             if (_networkKnown) return;
             _networkKnown = true;

@@ -63,6 +63,13 @@ namespace Scarlett.Services.Devices
             UnavailableReasonKey ?? (Kind == LegionLinkKind.Helper && _helperVersion < since ? "LegionHelperNeeded" : null);
 
         /// <summary>
+        /// Requests of helper protocol <paramref name="version"/> can be made now: Scarlett calls the firmware itself, or the
+        /// helper in use is that version or newer. False in a preview, with an older helper and with none.
+        /// </summary>
+        internal static bool HelperAtLeast(int version) =>
+            Kind == LegionLinkKind.Direct || (Kind == LegionLinkKind.Helper && _helperVersion >= version);
+
+        /// <summary>
         /// The helper in use serves the pipe but is an older one than this Scarlett installs (<see cref="LegionHelperProtocol.Version"/>):
         /// everything works through it, and the handoff should run again to put the current one in its place.
         /// </summary>

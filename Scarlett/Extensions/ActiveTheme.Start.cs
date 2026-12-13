@@ -75,6 +75,17 @@ namespace Scarlett.Extensions
 
         private static readonly Func<string, IPackageFiles?> Official = OfficialThemes.In(typeof(ActiveTheme).Assembly);
 
+        /// <summary>
+        /// The shell read whether it is in front (<see cref="ThemeStore.ShellInFront"/>): a start that began behind a
+        /// game doesn't count against the theme until Scarlett comes to the front. Nothing for a start that wrote no
+        /// marker (safe mode, Scarlett Default, a development theme). UI thread; the marker is written at most twice a
+        /// start, and after that each call only takes the store's lock.
+        /// </summary>
+        public static void ShellInFront(bool inFront)
+        {
+            if (Start.Marked) Store.ShellInFront(inFront);
+        }
+
         /// <summary>The shell has been interactive for ten seconds: this start finished, so the marker goes, and what an operation that stopped half-way left is cleaned up. Off the UI thread.</summary>
         public static void ShellInteractive()
         {

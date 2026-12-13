@@ -31,8 +31,39 @@ namespace Scarlett.Extensions
             return Start;
         }
 
+        /// <summary>
+        /// The theme the shell is built again in, loaded and checked already (the theme preview, Apply and the Keep theme
+        /// prompt check it before anything is torn down), or a state saved before (the theme drawn before a preview or a
+        /// prompt, drawn again), becomes the one every arrangement takes. As with <see cref="UseForRebuild(string)"/>, this
+        /// start's marker is kept as it is. Returns the new state.
+        /// </summary>
+        public static ThemeStartState UseChecked(ThemeStartState next)
+        {
+            Start = next with { Marked = Start.Marked };
+            return Start;
+        }
+
         /// <summary>Puts a state saved before a rebuild back (the rebuild failed and the previous theme is drawn again).</summary>
         public static void UseAgain(ThemeStartState state) => Start = state;
+
+        /// <summary>
+        /// A theme other than this start's is about to be drawn (a preview, or Apply with the Keep theme prompt): this
+        /// start is set aside (<see cref="ThemeStore.SetStartAside"/>). The marker keeps the unfinished starts from before
+        /// it, and a crash while the other theme is on screen counts against no theme: not against the theme previewed or
+        /// pending, which the marker never names, nor against this start's. UI thread; one small file written, once.
+        /// </summary>
+        public static void SetStartAside()
+        {
+            if (!Start.Marked) return;
+            try
+            {
+                Store.SetStartAside();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                DebugLogger.Log("[Themes] start not set aside: " + e.Message);
+            }
+        }
 
         /// <summary><c>LocalState\shell-state.json</c>: what a rebuild that failed leaves for the restart after it (<see cref="ShellStateFile"/>).</summary>
         public static string ShellStateFilePath => Path.Combine(ApplicationData.Current.LocalFolder.Path, ShellStateFile.Name);

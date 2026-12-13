@@ -19,6 +19,8 @@ namespace Scarlett.Surfaces
         Asleep,
         /// <summary>A rebuild is running already.</summary>
         Rebuilding,
+        /// <summary>Scarlett's update is downloading or its Setup starting, which closes Scarlett.</summary>
+        Updating,
     }
 
     /// <summary>What the shell is doing, as the rule below reads it.</summary>
@@ -29,11 +31,12 @@ namespace Scarlett.Surfaces
         bool SignInOpen,
         bool MenuOverGame,
         bool Asleep,
-        bool Rebuilding);
+        bool Rebuilding,
+        bool Updating = false);
 
     /// <summary>
     /// When the shell may be torn down and built again in a new theme: only with the launcher in front and nothing in
-    /// flight. Games frozen in Quick Resume, downloads, the frame counter overlay and the widget don't stop it: none of
+    /// flight, Scarlett's own update included. Games frozen in Quick Resume, game downloads, the frame counter overlay and the widget don't stop it: none of
     /// them belongs to the shell page. Free of WinUI.
     /// </summary>
     internal static class ShellRebuildRules
@@ -42,6 +45,8 @@ namespace Scarlett.Surfaces
         public static ShellRebuildBlock Check(ShellRebuildFacts facts)
         {
             if (facts.Rebuilding) return ShellRebuildBlock.Rebuilding;
+            // Setup will close Scarlett: no preview, prompt or new theme is begun that it would cut short.
+            if (facts.Updating) return ShellRebuildBlock.Updating;
             if (facts.Asleep) return ShellRebuildBlock.Asleep;
             // A game starting or the menu over a game is the more useful thing to say, though Scarlett isn't in front then.
             if (facts.GameStarting) return ShellRebuildBlock.GameStarting;

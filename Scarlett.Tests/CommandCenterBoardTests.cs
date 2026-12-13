@@ -44,7 +44,7 @@ namespace Scarlett.Tests
             Assert.Equal(TileSize.Wide, CommandCenterBoard.Find("lossless")!.Size);
             Assert.Null(CommandCenterBoard.Find("gone"));
             // The new tiles come after the old ones, a hundred apart, and never show on the full menu's Game tab.
-            Assert.Equal(new[] { 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200 }, GameMenuEntries.Tiles.Skip(11).Select(e => e.Order));
+            Assert.Equal(new[] { 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500 }, GameMenuEntries.Tiles.Skip(11).Select(e => e.Order));
             Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf" }, GameMenuViewModel.TilesFor(Ally, GameMenuViewModel.OverGameContext));
         }
 
@@ -227,6 +227,123 @@ namespace Scarlett.Tests
             Assert.False(CommandCenterBoard.ToggleSize(added, "lossless")[^1].Wide);
         }
 
+        [Fact]
+        public void MicrophoneKeyboardAndRecordAreOfferedToAddNotOnTheBoardAsItComes()
+        {
+            var board = CommandCenterBoard.Default;
+            Assert.DoesNotContain(Ids(board), id => id is "mic" or "keyboard" or "record");
+            // Each Normal when added, after the older tiles under System.
+            var all = Ally with { Microphone = true, Capture = true };
+            Assert.Contains("System: charge mic keyboard record", Groups(CommandCenterBoard.PanelGroups(board, all, GameMenuViewModel.QuickContext)));
+            Assert.Equal(new[] { N("mic"), N("keyboard"), N("record") },
+                PanelTiles(board, all, GameMenuViewModel.QuickContext).Where(t => t.Id is "mic" or "keyboard" or "record"));
+
+            var mine = new[] { N("vol"), N("mic"), N("keyboard"), N("record") };
+            // Beside a game or app: all three.
+            Assert.Equal(new[] { "vol", "mic", "keyboard", "record" }, Ids(CommandCenterBoard.Shown(mine, all, GameMenuViewModel.QuickContext)));
+            // Over Home nothing is in front to type into or to record: only the microphone, which is the device's.
+            Assert.Equal(new[] { "vol", "mic" }, Ids(CommandCenterBoard.Shown(mine, all, GameMenuViewModel.OverHomeContext)));
+            Assert.Equal(new[] { "mic" }, Ids(PanelTiles(new[] { N("vol") }, all, GameMenuViewModel.OverHomeContext)).Where(id => id is "mic" or "keyboard" or "record"));
+            // No recording device: no Microphone tile. Windows' captures turned off: no Record tile. Each keeps its place.
+            Assert.Equal(new[] { "vol", "keyboard", "record" }, Ids(CommandCenterBoard.Shown(mine, all with { Microphone = false }, GameMenuViewModel.QuickContext)));
+            Assert.Equal(new[] { "vol", "mic", "keyboard" }, Ids(CommandCenterBoard.Shown(mine, all with { Capture = false }, GameMenuViewModel.QuickContext)));
+            Assert.Equal(new[] { "vol" }, Ids(CommandCenterBoard.Shown(mine, all with { Microphone = false }, GameMenuViewModel.OverHomeContext)));
+            // A living-room PC has them like any other.
+            Assert.Equal(new[] { "vol", "mic", "keyboard", "record" },
+                Ids(CommandCenterBoard.Shown(mine, all with { Power = false, LivingRoom = true }, GameMenuViewModel.QuickContext)));
+            // Never on the full menu's Game tab.
+            Assert.DoesNotContain(GameMenuViewModel.TilesFor(all, GameMenuViewModel.OverGameContext), id => id is "mic" or "keyboard" or "record");
+        }
+
+        [Fact]
+        public void TheMicrophoneIsOnlyReadWhileItsTileIsOnTheCardsBoardOrOfferedInTheEdit()
+        {
+            // The board as it comes has no Microphone tile: nothing reads the microphone, wherever the menu is open.
+            var model = Model();
+            model.OpenQuick("steam:a", fullMenu: false);
+            Assert.False(model.ReadsMicrophone);
+            model.OpenOverHome(MenuTab.Performance);
+            Assert.False(model.ReadsMicrophone);
+            model.OpenOverGame("steam:a");
+            Assert.False(model.ReadsMicrophone);
+
+            // While the board is edited the panel offers the tile (with a recording device), and one added must work at once.
+            model.OpenOverHome(MenuTab.Performance);
+            Assert.True(model.StartEditing());
+            Assert.True(model.ReadsMicrophone);
+            model.StopEditing();
+            Assert.False(model.ReadsMicrophone); // nothing added: nothing read from here on
+
+            // Added: read on the card, beside a game or app and over Home, on any of its tabs; not in the full menu.
+            Assert.True(model.StartEditing());
+            Assert.True(model.EditBoard(b => CommandCenterBoard.Add(b, "mic")));
+            model.StopEditing();
+            Assert.True(model.ReadsMicrophone);
+            model.OpenQuick("steam:a", fullMenu: false);
+            Assert.True(model.ReadsMicrophone);
+            model.OpenOverGame("steam:a");
+            Assert.False(model.ReadsMicrophone);
+
+            // Removed again: not read.
+            model.OpenQuick("steam:a", fullMenu: false);
+            model.Run(GameMenuViewModel.SelectTab, MenuTab.Performance);
+            Assert.True(model.StartEditing());
+            Assert.True(model.EditBoard(b => CommandCenterBoard.Remove(b, "mic")));
+            model.StopEditing();
+            Assert.False(model.ReadsMicrophone);
+        }
+
+        [Fact]
+        public void WindowsCapturesAreOnlyAskedAboutWhereTheRecordTileCanShow()
+        {
+            // Not on the board: never, but while the board is edited beside a game or app (the panel offers the tile there).
+            var model = Model();
+            model.OpenQuick("steam:a", fullMenu: false);
+            Assert.False(model.ReadsCapture);
+            model.Run(GameMenuViewModel.SelectTab, MenuTab.Performance);
+            Assert.True(model.StartEditing());
+            Assert.True(model.ReadsCapture);
+            model.StopEditing();
+            Assert.False(model.ReadsCapture);
+
+            // On the board: beside a game or app only. Over Home and in the full menu the tile never shows.
+            model.LoadBoard(CommandCenterBoard.Add(CommandCenterBoard.Default, "record"));
+            Assert.True(model.ReadsCapture);
+            model.OpenOverHome(MenuTab.Performance);
+            Assert.False(model.ReadsCapture);
+            Assert.True(model.StartEditing()); // nor is it offered over Home
+            Assert.False(model.ReadsCapture);
+            model.OpenOverGame("steam:a");
+            Assert.False(model.ReadsCapture);
+        }
+
+        [Fact]
+        public void ARefusedCommandLeavesASwitchTilesValueAlone()
+        {
+            // Done (the command's sender says nothing): the tile shows the other value, the one that was sent.
+            bool? sent = null;
+            Assert.Equal(true, GameMenuState.Toggled(false, on => { sent = on; return null; }));
+            Assert.Equal(true, sent);
+            Assert.Equal(false, GameMenuState.Toggled(true, on => { sent = on; return null; }));
+            Assert.Equal(false, sent);
+            // Refused (a theme preview holds every change back) or failed: no value to show, so the tile keeps its own.
+            Assert.Null(GameMenuState.Toggled(false, _ => "Not while previewing a theme"));
+            Assert.Null(GameMenuState.Toggled(true, _ => "Not while previewing a theme"));
+        }
+
+        [Fact]
+        public void WindowsCapturesAreOnUnlessTheUserOrThePolicyTurnedThemOff()
+        {
+            // Windows leaves both values out until something sets them.
+            Assert.True(GameCaptureRules.Available(null, null));
+            Assert.True(GameCaptureRules.Available(1, null));
+            Assert.True(GameCaptureRules.Available(1, 1));
+            Assert.False(GameCaptureRules.Available(0, null));
+            Assert.False(GameCaptureRules.Available(null, 0));
+            Assert.False(GameCaptureRules.Available(1, 0));
+            Assert.False(GameCaptureRules.Available(0, 1));
+        }
+
         private static BoardTile[] PanelTiles(IReadOnlyList<BoardTile> board, GameMenuDevice device, string context) =>
             CommandCenterBoard.PanelGroups(board, device, context).SelectMany(g => g.Tiles).ToArray();
 
@@ -246,7 +363,8 @@ namespace Scarlett.Tests
                 ["afmf"] = TileCategory.Graphics, ["lossless"] = TileCategory.Graphics,
                 ["ov"] = TileCategory.Overlay, ["ovpos"] = TileCategory.Overlay,
                 ["vol"] = TileCategory.System, ["charge"] = TileCategory.System, ["desk"] = TileCategory.System,
-                ["builtin"] = TileCategory.System,
+                ["builtin"] = TileCategory.System, ["mic"] = TileCategory.System, ["keyboard"] = TileCategory.System,
+                ["record"] = TileCategory.System,
                 ["wifi"] = TileCategory.Connections, ["bt"] = TileCategory.Connections, ["plane"] = TileCategory.Connections,
                 ["winset"] = TileCategory.Connections,
             };
@@ -265,7 +383,7 @@ namespace Scarlett.Tests
                 "Graphics: sharp",
                 "Overlay: ovpos",
                 "Connections: plane winset",
-                "System: charge",
+                "System: charge keyboard",
             }, Groups(CommandCenterBoard.PanelGroups(CommandCenterBoard.Default, Ally, GameMenuViewModel.QuickContext)));
 
             // Nearly empty: every tile the device has here, each at the size it takes when added (Power Wide).
@@ -277,7 +395,7 @@ namespace Scarlett.Tests
                 "Graphics: rsr fsr4 afmf sharp",
                 "Overlay: ov ovpos",
                 "Connections: wifi bt plane winset",
-                "System: desk charge",
+                "System: desk charge keyboard",
             }, Groups(CommandCenterBoard.PanelGroups(board, Ally, GameMenuViewModel.QuickContext)));
             Assert.Equal(W("power"), PanelTiles(board, Ally, GameMenuViewModel.QuickContext)[0]);
 
@@ -287,13 +405,14 @@ namespace Scarlett.Tests
             Assert.DoesNotContain("profile", Ids(PanelTiles(board, Ally, GameMenuViewModel.QuickContext)));
 
             // A living-room PC without Scarlett's power control or radios: none of the driver's, power, device or radio
-            // tiles (Windows Settings stays), and a heading with nothing under it is left out.
+            // tiles (Windows Settings and the touch keyboard stay), and a heading with nothing under it is left out.
             var tv = new GameMenuDevice(Power: false, LivingRoom: true, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true);
             Assert.Equal(new[]
             {
                 "Display: hz res",
                 "Overlay: ov ovpos",
                 "Connections: winset",
+                "System: keyboard",
             }, Groups(CommandCenterBoard.PanelGroups(board, tv, GameMenuViewModel.QuickContext)));
 
             // Everything on the board: no headings at all.
@@ -305,11 +424,12 @@ namespace Scarlett.Tests
         [Fact]
         public void AfterAnAddTheCursorGoesToThePanelsNextTile()
         {
-            // draw boost fan | res | sharp | ovpos | plane winset | charge
+            // draw boost fan | res | sharp | ovpos | plane winset | charge keyboard
             var panel = CommandCenterBoard.PanelGroups(CommandCenterBoard.Default, Ally, GameMenuViewModel.QuickContext);
             Assert.Equal("boost", CommandCenterBoard.NextInPanel(panel, "draw"));
             Assert.Equal("res", CommandCenterBoard.NextInPanel(panel, "fan")); // across headings
-            Assert.Equal("winset", CommandCenterBoard.NextInPanel(panel, "charge")); // the last: the one before it
+            Assert.Equal("charge", CommandCenterBoard.NextInPanel(panel, "winset")); // across headings again
+            Assert.Equal("charge", CommandCenterBoard.NextInPanel(panel, "keyboard")); // the last: the one before it
             Assert.Null(CommandCenterBoard.NextInPanel(panel, "vol")); // not in the panel
             // The panel's only tile: back to the board.
             var one = new[] { new TileGroup(TileCategory.Display, new[] { N("res") }) };
@@ -330,7 +450,7 @@ namespace Scarlett.Tests
             Assert.Equal("res", model.Board[^1].Id);
             Assert.DoesNotContain("res", Ids(model.BoardPanel(Ally, model.Context).SelectMany(g => g.Tiles)));
             Assert.True(model.EditBoard(b => CommandCenterBoard.Remove(b, "vol")));
-            Assert.Contains("System: vol charge", Groups(model.BoardPanel(Ally, model.Context)));
+            Assert.Contains("System: vol charge keyboard", Groups(model.BoardPanel(Ally, model.Context)));
             model.StopEditing();
             Assert.Empty(model.BoardPanel(Ally, model.Context));
         }
