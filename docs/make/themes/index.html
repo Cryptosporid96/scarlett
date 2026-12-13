@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What a theme can change | Scarlett themes</title>
+<meta name="description" content="What a Scarlett theme is, what it can and can&#x27;t change, the two official themes, and how players install and use a theme.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/make/themes/">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/make/themes/">
+<meta property="og:title" content="What a theme can change | Scarlett themes">
+<meta property="og:description" content="What a Scarlett theme is, what it can and can&#x27;t change, the two official themes, and how players install and use a theme.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/make.css">
+<script src="../../assets/make.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Guide"><a href="../">Start here</a><a href="../themes/" data-part="Themes">Themes</a><a href="../plugins/" data-part="Plugins">Plugins</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<div class="doc">
+  <details class="side" id="side"><summary>All pages</summary><div class="list"><ul class="all"><li><a href="../">Every page of the guide</a></li></ul></div></details>
+
+  <main id="main">
+    <article class="prose">
+      <p class="label">Themes</p>
+      <h1>What a theme can change</h1>
+      <p class="lede">A theme changes how Scarlett looks: its colors and sizes, where things sit on each screen, and how items are drawn. This page says what that covers, what it doesn't, and where to start.</p>
+      <p class="for">For Scarlett 0.2.6</p>
+
+      <h2 id="what-a-theme-is">What a theme is</h2>
+      <p>A theme is a handful of JSON files packed into one file whose name ends in <code>.scarlett-theme</code>. The files describe how Scarlett should look; Scarlett does the drawing. A theme is data only: it runs no code.</p>
+      <p>Every theme builds on another one, its <strong>base</strong>. Anything your theme doesn't set comes from the base, and in the end from Scarlett Default. So a theme can be as small as two files that change three colors, or it can lay out every screen again.</p>
+      <p>Scarlett checks every file before it installs a theme, and it won't install one with any error in it. The same checks are available to you before you share anything: see <a href="check-and-share.html">Check, fix and share</a>.</p>
+
+      <h2 id="what-it-can-change">What a theme can change</h2>
+      <p>A theme can change three kinds of things.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>What</th><th>For example</th><th>Where you set it</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Design tokens</strong>: named values Scarlett draws with</td><td>Colors, text sizes, how round corners are, how fast things move, sizes and distances such as the width of the highlight ring or the room left for the tab bar</td><td><code>theme.json</code>, in the sections <code>colors</code>, <code>type</code>, <code>radii</code>, <code>durations</code> and <code>measures</code></td></tr>
+          <tr><td><strong>Layouts</strong>: where things sit on a screen</td><td>The tab bar at the bottom, the button hints on the left, tabs folded into blades</td><td>One layout file per screen, named in <code>theme.json</code> under <code>layouts</code></td></tr>
+          <tr><td><strong>Templates</strong>: how one item is drawn</td><td>What a game's tile or a row shows, and how it changes when it has the cursor</td><td>One template file per item, named in <code>theme.json</code> under <code>templates</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Scarlett calls each screen a <strong>surface</strong> and gives it an ID. Scarlett Default has a layout for each of these, and a theme can replace any of them: <code>shell</code> (the frame around every tab: the tab bar, the buttons at the top and the button hints), <code>home</code>, <code>library</code>, <code>friends</code>, <code>store</code>, <code>game-pass</code>, <code>game-page</code>, <code>media-viewer</code>, <code>launch</code> (the loading screen), <code>settings</code>, <code>panel</code> (side panels), <code>game-menu</code> (the menu over a game) and <code>quick-access</code>. Each screen has its own rules about what its layout must keep, so the controller always reaches everything; <a href="screens.html">Screen reference</a> lists them.</p>
+      <p>Your theme replaces only what it names. A theme with a layout for <code>shell</code> and nothing else keeps Scarlett Default's layout for every other screen.</p>
+
+      <h2 id="what-it-cannot-change">What a theme can't do</h2>
+      <ul>
+        <li><strong>Run code.</strong> A theme has no scripts. Adding behavior is what <a href="../plugins/">plugins</a> are for.</li>
+        <li><strong>Bring pictures, fonts or sounds.</strong> In Scarlett 0.2.6, <code>theme.json</code> has no way to name a picture or a font, so a theme can't use one. The checker leaves such files out of a package, and an import warns that nothing uses them.</li>
+        <li><strong>Change anything outside Scarlett:</strong> Windows, your games, or other apps.</li>
+        <li><strong>Change the way back.</strong> Safe mode's page and the theme recovery panel are always drawn by Scarlett itself, never by a theme.</li>
+        <li><strong>Override the player's color choices.</strong> Settings → System → Colors has <strong>Accent color</strong>, <strong>Highlight color</strong> and <strong>Background</strong>. A theme that sets these colors adds a <strong>Theme</strong> choice to each. Highlight and Background show your theme's colors until the player picks something else for your theme; the accent is one choice for every theme, so your accent shows only once the player sets Accent color to Theme.</li>
+      </ul>
+
+      <h2 id="official-themes">The two official themes</h2>
+      <p>Scarlett comes with two themes. Both are marked <strong>Official</strong> in Settings, update with Scarlett, and can't be removed.</p>
+      <ul>
+        <li><strong>Scarlett Default</strong> (<code>scarlett.default</code>) lays out every screen and sets nearly every token; it leaves the accent and highlight colors to the player's own choices. Every other theme builds on it, directly or through Blades.</li>
+        <li><strong>Blades</strong> (<code>scarlett.blades</code>) builds on Scarlett Default and changes only the frame: every tab but the open one folds into a tall blade at the edge of the screen, in the order Friends, Library, Home, Game Pass, Store, and <kbd>LB</kbd> and <kbd>RB</kbd> slide the next one open. It sets no colors, so the player's own color choices apply. With the tabs drawn as blades, Scarlett shows Home's game art whole, as a card across the top, so the blades don't hide part of it.</li>
+      </ul>
+      <p>Both are plain theme packages you can read in Scarlett's source, in <code>Scarlett/Themes/scarlett.default/</code> and <code>Scarlett/Themes/scarlett.blades/</code>. Scarlett Default's files are the best reference there is for every token's value and every screen's layout.</p>
+
+      <h2 id="building-on-a-base">Building on a base</h2>
+      <p>A theme names its base in <code>theme.json</code>:</p>
+      <pre><code class="lang-json">"base": "scarlett.blades"</code></pre>
+      <p>Leave <code>base</code> out and the theme builds on Scarlett Default. A theme you import can build only on an official theme, <code>scarlett.default</code> or <code>scarlett.blades</code>, never on another imported theme, so it keeps working when other themes are removed or updated. To start from someone else's theme, copy what you need from its files into yours.</p>
+
+      <h2 id="how-players-use-a-theme">How players get and use a theme</h2>
+      <p>There is no theme catalog in Scarlett: a theme travels as a file. A player copies the <code>.scarlett-theme</code> file to the device and either opens <strong>Settings → Extensions → Import a theme</strong> (a file browser that works with the controller and starts in the Downloads folder) or opens the file in File Explorer. Scarlett checks it, shows what it is, and offers <strong>Install</strong>. After that the theme is listed under <strong>Themes</strong>, and <strong>Apply</strong> switches to it without restarting Scarlett.</p>
+      <p>Each theme's page in Settings also has <strong>Go back to version</strong> (Scarlett keeps the version before the current one) and <strong>Remove</strong>, and <strong>Reset theme</strong> goes back to Scarlett Default. <a href="check-and-share.html#sharing">Sharing a theme</a> has the details.</p>
+
+      <h2 id="safety">Safety</h2>
+      <ul>
+        <li>Every imported theme says <strong>Publisher not verified</strong>. Anyone can make a theme, and nobody checks who made one. The name in <strong>Made by</strong> is whatever the theme's maker wrote.</li>
+        <li>A theme can't run code, and Scarlett reads only the files the theme names. Before anything is written to disk, Scarlett checks the file itself (its size, every name in it, no links, nothing that leads outside the theme's folder) and then every JSON file in it.</li>
+        <li>A theme can't lock the player out. Text and highlight colors must stay readable against the background, or the theme isn't installed. <strong>Reset theme</strong> in Settings, <strong>Restart in safe mode</strong>, and holding <kbd>View</kbd> and <kbd>Menu</kbd> together for three seconds all lead back to Scarlett Default, and if Scarlett fails to start properly twice in a row with a theme, it drops that theme by itself. <a href="check-and-share.html#getting-back">Getting back from a broken theme</a> explains each one.</li>
+      </ul>
+
+      <h2 id="next">Where to go next</h2>
+      <ul class="cards">
+        <li><a class="card" href="first-theme.html"><h3>Your first theme</h3><p>From an empty folder to your own colors in Scarlett, then a small change to a screen.</p></a></li>
+        <li><a class="card" href="package.html"><h3>Package and manifest</h3><p>The files of a theme, every key of manifest.json and theme.json, and the limits.</p></a></li>
+        <li><a class="card" href="tokens.html"><h3>Design tokens</h3><p>Every color, size, corner, speed and measure a theme can set, and the contrast rules.</p></a></li>
+        <li><a class="card" href="layouts.html"><h3>Layouts</h3><p>How a layout file places things on a screen and moves the cursor between them.</p></a></li>
+        <li><a class="card" href="nodes.html"><h3>Node reference</h3><p>Every kind of node a layout or template can use, and its fields.</p></a></li>
+        <li><a class="card" href="screens.html"><h3>Screen reference</h3><p>Each screen's ID, its parts, and what its layout must keep.</p></a></li>
+        <li><a class="card" href="check-and-share.html"><h3>Check, fix and share</h3><p>The checker, what each mistake costs, getting back from a broken theme, and releasing updates.</p></a></li>
+      </ul>
+    </article>
+    <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "kind": "plugin",
+  "apiVersion": 1,
+  "id": "example.dice-and-coin",
+  "name": "Dice and Coin",
+  "version": "0.2.0",
+  "author": "Your name",
+  "description": "Roll dice and flip a coin for couch games, from Quick access.",
+  "main": "main.js",
+  "permissions": ["quickaccess.tab"],
+  "network": []
+}

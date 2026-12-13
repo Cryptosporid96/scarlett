@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first theme | Scarlett themes</title>
+<meta name="description" content="Make a Scarlett theme from an empty folder: your own colors, checked, packed and imported, then one small change to a screen&#x27;s layout.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/make/themes/first-theme.html">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/make/themes/first-theme.html">
+<meta property="og:title" content="Your first theme | Scarlett themes">
+<meta property="og:description" content="Make a Scarlett theme from an empty folder: your own colors, checked, packed and imported, then one small change to a screen&#x27;s layout.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/make.css">
+<script src="../../assets/make.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Guide"><a href="../">Start here</a><a href="../themes/" data-part="Themes">Themes</a><a href="../plugins/" data-part="Plugins">Plugins</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<div class="doc">
+  <details class="side" id="side"><summary>All pages</summary><div class="list"><ul class="all"><li><a href="../">Every page of the guide</a></li></ul></div></details>
+
+  <main id="main" data-toc="deep">
+    <article class="prose">
+      <p class="label">Themes</p>
+      <h1>Your first theme</h1>
+      <p class="lede">Build a theme from an empty folder to seeing it in Scarlett: first your own colors, then one small change to where things sit on a screen. On the way you learn the loop you will use for every change: edit, check, pack, import.</p>
+      <p class="for">For Scarlett 0.2.6</p>
+
+      <h2 id="what-you-need">What you need</h2>
+      <ul>
+        <li><strong>Scarlett 0.2.6</strong> on the device you want to see the theme on.</li>
+        <li><strong>A text editor.</strong> Any will do. One that reads JSON Schemas, such as Visual Studio Code, points out mistakes as you type (<a href="check-and-share.html#editor-help">Editor help</a>).</li>
+        <li><strong>The theme checker</strong>, which checks a theme exactly as Scarlett will and packs it into a <code>.scarlett-theme</code> file. It needs the <a href="https://dotnet.microsoft.com/download/dotnet/9.0">.NET 9 SDK</a> and a copy of Scarlett's source code: either <code>git clone https://github.com/Eltarras/scarlett.git</code>, or <strong>Code → Download ZIP</strong> on <a href="https://github.com/Eltarras/scarlett">Scarlett's GitHub page</a>, unzipped. The first time it runs it downloads one package it needs from NuGet, so be online then. The steps below assume the source is in <code>C:\scarlett</code>.</li>
+        <li><strong>A way to copy a file onto the device</strong>: a USB stick, a network folder, a cloud drive. If you make the theme on the device itself, you don't need one.</li>
+      </ul>
+      <p>Both versions of the theme this page builds are in Scarlett's repository, in <a href="https://github.com/Eltarras/scarlett/tree/main/docs/make/examples/themes/first-theme"><code>docs/make/examples/themes/first-theme/</code></a>, if you'd rather start from the finished files.</p>
+
+      <h2 id="part-1-colors">Part 1: your own colors</h2>
+      <p>The first theme changes only colors. Colors are <strong>tokens</strong>: named values such as <code>background</code> or <code>text</code> that Scarlett draws every screen with. Your theme sets a few of them; every token it doesn't set keeps Scarlett Default's value.</p>
+      <ol class="steps">
+        <li>
+          <h3 id="make-the-folder">Make the folder</h3>
+          <p>Make an empty folder for the theme, for example <code>C:\Themes\example.first-theme</code>. Its name doesn't matter to Scarlett; naming it after the theme's ID keeps things tidy. By the end of Part 1 it holds two files:</p>
+          <pre class="tree"><b>example.first-theme/</b>
+  <b>manifest.json</b>      <i>what the package is: its ID, name and version</i>
+  <b>theme.json</b>         <i>what it changes</i></pre>
+        </li>
+        <li>
+          <h3 id="write-the-manifest">Write manifest.json</h3>
+          <p>Make a file named <code>manifest.json</code> in the folder with this in it:</p>
+          <figure class="code"><figcaption>manifest.json</figcaption><pre><code class="lang-json">{
+  "$schema": "https://eltarras.github.io/scarlett/theme-schema/manifest.schema.json",
+  "schemaVersion": 1,
+  "kind": "theme",
+  "apiVersion": 1,
+  "id": "example.first-theme",
+  "name": "My first theme",
+  "version": "1.0.0",
+  "theme": "theme.json",
+  "author": "Your name",
+  "description": "Deep blue screens with a light blue highlight."
+}</code></pre></figure>
+          <p>Change three things to your own:</p>
+          <ul>
+            <li><code>id</code>: the theme's ID. It is lowercase letters, digits and hyphens, in at least two parts joined by dots, such as <code>yourname.first-theme</code>. It can't start with <code>scarlett.</code>, which is kept for Scarlett's own themes. <strong>Keep the ID the same from now on</strong>: it is how Scarlett knows a new file is a new version of the same theme.</li>
+            <li><code>name</code>: the name Settings shows.</li>
+            <li><code>author</code>: your name, shown as <strong>Made by</strong>. It and <code>description</code> are optional.</li>
+          </ul>
+          <p>The first line, <code>$schema</code>, is for your editor only: it tells it where the rules for this file are. Scarlett skips it. <code>schemaVersion</code>, <code>kind</code>, <code>apiVersion</code> and <code>theme</code> stay as they are. <a href="package.html">Package and manifest</a> explains every key.</p>
+        </li>
+        <li>
+          <h3 id="write-theme-json">Write theme.json</h3>
+          <p>Make <code>theme.json</code> beside it:</p>
+          <figure class="code"><figcaption>theme.json</figcaption><pre><code class="lang-json">{
+  "$schema": "https://eltarras.github.io/scarlett/theme-schema/theme.schema.json",
+  "apiVersion": 1,
+  "colors": {
+    "background": "#0B1020",
+    "surfaceSunken": "#0E1428",
+    "surface": "#172036",
+    "surfaceRaised": "#222E4C",
+    "surfaceFocused": "#31406A",
+    "border": "#3A4A75",
+    "text": "#F2F5FF",
+    "textSecondary": "#AAB6D3",
+    "focusRing": "#8AB4FF",
+    "accent": "#5B8CFF",
+    "accentMuted": "#4A76DB",
+    "accentDim": "#2B4A8F"
+  }
+}</code></pre></figure>
+          <p>This turns Scarlett's dark greys into deep blues. <code>background</code> is behind the screens; <code>surface</code> fills side panels, Settings and cards, and <code>surfaceRaised</code> dialogs and the controls of the menu over a game; <code>surfaceFocused</code> fills the row the cursor is on in Settings; <code>surfaceSunken</code> and <code>border</code> are a darker fill and the outline of cards and windows; <code>text</code> and <code>textSecondary</code> are the two main text colors; <code>focusRing</code> is the highlight ring around whatever the cursor is on; the three <code>accent</code> colors are for switches that are on, progress bars and the running game. <a href="tokens.html">Design tokens</a> lists every color and what it paints.</p>
+          <p>Some pairs of colors have to stay readable, because Settings and the way back from a broken theme are drawn with them. A theme that breaks one of these rules isn't installed. The ratios are measured as the WCAG 2 contrast ratio, the same way the web measures it:</p>
+          <div class="scroll"><table class="keys">
+            <thead><tr><th>Color</th><th>On</th><th>Needs at least</th><th>This theme</th></tr></thead>
+            <tbody>
+              <tr><td><code>text</code></td><td><code>background</code></td><td>4.5:1</td><td>17.38:1</td></tr>
+              <tr><td><code>text</code></td><td><code>surface</code></td><td>4.5:1</td><td>14.87:1</td></tr>
+              <tr><td><code>text</code></td><td><code>surfaceRaised</code></td><td>4.5:1</td><td>12.33:1</td></tr>
+              <tr><td><code>textSecondary</code></td><td><code>background</code></td><td>3:1</td><td>9.32:1</td></tr>
+              <tr><td><code>textSecondary</code></td><td><code>surface</code></td><td>3:1</td><td>7.97:1</td></tr>
+              <tr><td><code>textSecondary</code></td><td><code>surfaceRaised</code></td><td>3:1</td><td>6.61:1</td></tr>
+              <tr><td><code>focusRing</code></td><td><code>background</code></td><td>3:1</td><td>9.06:1</td></tr>
+            </tbody>
+          </table></div>
+          <p>A color you leave out is checked with Scarlett Default's value, so changing <code>background</code> alone can still break a rule against Scarlett's white text. You don't have to work the ratios out yourself: the checker in the next step does. <a href="tokens.html#contrast">Design tokens</a> has the rules in full.</p>
+        </li>
+        <li>
+          <h3 id="check-it">Check it</h3>
+          <p>Open a terminal (PowerShell or Command Prompt) in the folder with Scarlett's source and run the checker on your theme's folder:</p>
+          <pre><code class="lang-sh">cd C:\scarlett
+dotnet run --project tools/theme-check -- C:\Themes\example.first-theme</code></pre>
+          <p>The first run builds the checker, which takes a minute. When the theme is fine, the last line says so:</p>
+          <pre><code>My first theme (example.first-theme 1.0.0): no problems.</code></pre>
+          <p>When something is wrong, each problem is one line: the file, where in the file, <code>error</code> or <code>warning</code>, and what to change. Try it: set <code>focusRing</code> to <code>"#1E2A4A"</code>, a dark blue, and check again.</p>
+          <pre><code>theme.json: $.colors.focusRing: error: "focusRing" on "background" has a contrast of 1.33:1, and it needs at least 3:1 so Settings and the way back from a theme stay readable. Make one lighter or the other darker.
+My first theme (example.first-theme 1.0.0): 1 error, 0 warnings.</code></pre>
+          <p>Put it back to <code>"#8AB4FF"</code> before you go on. An <strong>error</strong> stops the theme from being installed; a <strong>warning</strong> doesn't. <a href="check-and-share.html#the-checker">The checker</a> explains its output in full.</p>
+        </li>
+        <li>
+          <h3 id="pack-it">Pack it</h3>
+          <p>Pack the folder into one file:</p>
+          <pre><code class="lang-sh">dotnet run --project tools/theme-check -- pack C:\Themes\example.first-theme --out C:\Themes\example.first-theme.scarlett-theme</code></pre>
+          <pre><code>My first theme (example.first-theme 1.0.0): no problems.
+Packed 2 files into C:\Themes\example.first-theme.scarlett-theme, which passes an import's checks.</code></pre>
+          <p>The packer checks the theme first and packs nothing if it has an error. It takes <code>manifest.json</code>, <code>theme.json</code>, the files <code>theme.json</code> names, and any <code>.txt</code> or <code>.md</code> file in the folder (a readme or a licence); it leaves out anything else and says so. Then it opens the file it wrote and checks it again, as Scarlett's import will. Without <code>--out</code>, the file is named after the theme's ID and written to the folder you ran the command in.</p>
+          <p>If you can't run the checker, a plain ZIP of the files with the right name works too: <a href="package.html#archive">Package and manifest</a> has the commands for Windows and for a Mac. Scarlett's import makes the same checks either way.</p>
+        </li>
+        <li>
+          <h3 id="copy-it-to-the-device">Copy it to the device</h3>
+          <p>Copy <code>example.first-theme.scarlett-theme</code> to the <strong>Downloads</strong> folder of the Windows account Scarlett runs in on the device. That is where Scarlett's file browser opens. The file's name doesn't matter, as long as it ends in <code>.scarlett-theme</code>.</p>
+        </li>
+        <li>
+          <h3 id="import-it">Import it</h3>
+          <p>In Scarlett, open <strong>Settings → Extensions</strong> and choose <strong>Import a theme</strong>. The file browser shows <code>.scarlett-theme</code> files; choose yours. (Opening the file from File Explorer on the device does the same: Scarlett comes to the front with Settings → Extensions open and checks it.)</p>
+          <p>Scarlett says <strong>Checking the theme…</strong>, then shows what it found:</p>
+          <div class="scroll"><table>
+            <thead><tr><th>Row</th><th>Shows</th></tr></thead>
+            <tbody>
+              <tr><td>(heading)</td><td><strong>Ready to install</strong></td></tr>
+              <tr><td>Version</td><td>1.0.0</td></tr>
+              <tr><td>Made by</td><td>Your name</td></tr>
+              <tr><td>Publisher</td><td>Publisher not verified</td></tr>
+              <tr><td>Changes</td><td>Screens: 0 · Templates: 0 · Colors and sizes: 12</td></tr>
+              <tr><td><strong>Install</strong></td><td></td></tr>
+            </tbody>
+          </table></div>
+          <p><strong>Changes</strong> counts what your own files set: no screens laid out, no templates, and the 12 color values. Choose <strong>Install</strong>. Scarlett says <strong>Installed My first theme</strong> and offers <strong>Apply</strong> and <strong>Later</strong>.</p>
+          <p>If Scarlett says <strong>This theme can't be imported</strong> instead, the problems are listed under it, errors first, each with the file and the field it is in. Fix them in your folder and pack again.</p>
+        </li>
+        <li>
+          <h3 id="apply-it">Apply it and look</h3>
+          <p>Choose <strong>Apply</strong>. Scarlett builds its screens again in the new theme while it runs, with no restart: a picture of the old screen fades out over the new one, and Settings stays open where you were. Your theme is now listed under <strong>Themes</strong> with <strong>In use</strong> beside it.</p>
+          <p>All of the theme's colors apply at once; none of them waits for a restart. There are three things to know about the colors the player can choose in <strong>Settings → System → Colors</strong>:</p>
+          <ul>
+            <li><strong>Background</strong> and <strong>Highlight color</strong> show your theme's colors, because a theme that sets them adds a <strong>Theme</strong> choice to each, and that is the choice until the player picks another one while your theme is in use.</li>
+            <li><strong>Accent color</strong> is one choice for every theme, and applying a theme doesn't change it. To see your accent, set Accent color to <strong>Theme</strong>.</li>
+            <li>A choice the player makes there wins over the theme's colors.</li>
+          </ul>
+          <p>Apply doesn't work while a game is starting, while Scarlett's menu or Quick access is over a game, during a control switch or a store sign-in, while the device goes to sleep or wakes, or while Scarlett isn't the app on screen. Scarlett then applies nothing and says why, for example <strong>Wait until the game has started, then apply the theme.</strong></p>
+        </li>
+        <li>
+          <h3 id="change-and-import-again">Change it and import it again</h3>
+          <p>Working on a theme is a loop: edit the files in your folder, check, pack, copy the file to the device and import it again. Try it with a yellow highlight. In <code>theme.json</code>, set:</p>
+          <pre><code class="lang-json">"focusRing": "#FFD166"</code></pre>
+          <p>and in <code>manifest.json</code>, raise the version:</p>
+          <pre><code class="lang-json">"version": "1.0.1"</code></pre>
+          <p>Check, pack and copy the file as before, then import it. This time Scarlett says <strong>Another version of a theme you have</strong>, with <strong>Version</strong> 1.0.1 and <strong>Installed version</strong> 1.0.0, and the install row reads <strong>Replace version 1.0.0 with 1.0.1</strong>. Choose it.</p>
+          <p>Because the theme is the one in use, Scarlett offers <strong>Restart now</strong> instead of Apply, and asks <strong>Restart Scarlett to use My first theme?</strong> The new version shows once Scarlett has started again. If a game is running or frozen in Quick Resume, the question also says that the game isn't closed and you can go back to it. If you'd rather not restart, choose <strong>Later</strong>, then <strong>Reset theme</strong> (which switches to Scarlett Default) and Apply your theme again: Apply always reads the theme's current version.</p>
+          <p>What an import does depends on what is installed already:</p>
+          <div class="scroll"><table>
+            <thead><tr><th>You import</th><th>Scarlett says</th><th>What happens</th></tr></thead>
+            <tbody>
+              <tr><td>A theme whose ID isn't installed</td><td>Ready to install</td><td><strong>Install</strong> adds it.</td></tr>
+              <tr><td>Exactly the same file as the installed version</td><td>This theme is already installed</td><td>Nothing: there is no Install row. The packer always packs the same files into the same file, so this is what you see if you packed without changing anything.</td></tr>
+              <tr><td>A changed file with the same ID and the same version number</td><td>Another version of a theme you have</td><td><strong>Replace version 1.0.0 with 1.0.0</strong> installs it. Scarlett tells versions apart by the file's contents, not by the number.</td></tr>
+              <tr><td>The same ID with a higher version</td><td>Another version of a theme you have</td><td><strong>Replace version 1.0.0 with 1.0.1</strong> installs it.</td></tr>
+              <tr><td>The same ID with a lower version</td><td>Older than the version you have</td><td>The install row says so too, and still installs it if you choose it.</td></tr>
+              <tr><td>The file of the version kept before the current one</td><td>Another version of a theme you have (or Older than the version you have, when its number is lower)</td><td>Installing it swaps the two back, as <strong>Go back to version</strong> does.</td></tr>
+            </tbody>
+          </table></div>
+          <p>Scarlett keeps two versions of each theme: the current one and the one before it. Installing a third deletes the oldest. While a previous version is kept, the theme's page in Settings has <strong>Go back to version 1.0.0</strong>; for the theme in use it switches at once, without a restart. Raising the version each time is still the clearest way to work, because the number is what Settings shows.</p>
+        </li>
+      </ol>
+
+      <h2 id="part-2-layout">Part 2: move something on a screen</h2>
+      <p>Tokens change how things look. A <strong>layout</strong> changes where they are. Each screen Scarlett draws from a layout file: a tree of <strong>nodes</strong>, each one a box, a piece of the screen, or something that arranges the nodes inside it. This part moves one thing on the <code>shell</code> screen, the frame around every tab: the button hints (<kbd>A</kbd> Select, <kbd>B</kbd> Back and so on) go from the bottom right to the bottom left. It is a small change, but it shows the whole way a layout gets into a theme.</p>
+      <ol class="steps">
+        <li>
+          <h3 id="copy-the-shell-layout">Copy Scarlett Default's frame</h3>
+          <p>A theme's layout for a screen replaces the base's layout for it completely, so start from the one you are changing. Make a folder named <code>layouts</code> in your theme's folder and copy Scarlett Default's frame into it from Scarlett's source:</p>
+          <pre><code class="lang-sh">mkdir C:\Themes\example.first-theme\layouts
+copy C:\scarlett\Scarlett\Themes\scarlett.default\layouts\shell.json C:\Themes\example.first-theme\layouts\shell.json</code></pre>
+        </li>
+        <li>
+          <h3 id="move-the-hints">Move the hints</h3>
+          <p>Open <code>layouts/shell.json</code>. Near the end is the node that draws the hints:</p>
+          <pre><code class="lang-json">{ "type": "hints", "align": "bottomRight", "height": 48, "padding": [40, 0] }</code></pre>
+          <p>Change <code>bottomRight</code> to <code>bottomLeft</code>. Then add a <code>$schema</code> line at the top, so your editor checks the file as a layout. The whole file now reads:</p>
+          <figure class="code"><figcaption>layouts/shell.json</figcaption><pre><code class="lang-json">{
+  "$schema": "https://eltarras.github.io/scarlett/theme-schema/layout.schema.json",
+  "surface": "shell",
+  "variants": {
+    "default": {
+      "type": "layer",
+      "focus": { "start": "content" },
+      "children": [
+        { "type": "part", "name": "shell.backdrop" },
+        { "type": "part", "name": "shell.content", "id": "content", "up": "power" },
+        { "type": "layer", "id": "header", "alignY": "top", "height": 72, "padding": [40, 0], "children": [
+          { "type": "part", "name": "shell.profile", "align": "left" },
+          { "type": "tabStrip", "align": "center" },
+          { "type": "stack", "id": "status", "orientation": "horizontal", "spacing": 14, "align": "right", "children": [
+            { "type": "part", "name": "shell.downloads", "id": "downloads", "right": "settings", "down": "content", "back": "content" },
+            { "type": "statusArea", "alignY": "center" },
+            { "type": "clock", "alignY": "center", "margin": [0, 0, 6, 0] },
+            { "type": "part", "name": "shell.settings", "id": "settings", "left": "downloads", "right": "power", "down": "content", "back": "content" },
+            { "type": "part", "name": "shell.power", "id": "power", "left": "settings", "down": "content", "back": "content" } ] } ] },
+        { "type": "hints", "align": "bottomLeft", "height": 48, "padding": [40, 0] }
+      ]
+    }
+  }
+}</code></pre></figure>
+          <p>Leave everything else as it is. The frame's layout has to place each of its pieces exactly once (the backdrop, the tab content, the profile, the Downloads, Settings and power buttons, the tab strip, the status area, the clock and the hints), and the <code>up</code>, <code>down</code>, <code>left</code>, <code>right</code> and <code>back</code> fields say where the cursor goes from each button. <a href="layouts.html">Layouts</a> explains how they work, and <a href="screens.html">Screen reference</a> lists what each screen must keep.</p>
+        </li>
+        <li>
+          <h3 id="name-the-layout">Name the layout in theme.json</h3>
+          <p>Scarlett reads only the files <code>theme.json</code> names. Add a <code>layouts</code> section that names your file as the layout for <code>shell</code>:</p>
+          <figure class="code"><figcaption>theme.json</figcaption><pre><code class="lang-json">{
+  "$schema": "https://eltarras.github.io/scarlett/theme-schema/theme.schema.json",
+  "apiVersion": 1,
+  "colors": {
+    "background": "#0B1020",
+    "surfaceSunken": "#0E1428",
+    "surface": "#172036",
+    "surfaceRaised": "#222E4C",
+    "surfaceFocused": "#31406A",
+    "border": "#3A4A75",
+    "text": "#F2F5FF",
+    "textSecondary": "#AAB6D3",
+    "focusRing": "#8AB4FF",
+    "accent": "#5B8CFF",
+    "accentMuted": "#4A76DB",
+    "accentDim": "#2B4A8F"
+  },
+  "layouts": {
+    "shell": "layouts/shell.json"
+  }
+}</code></pre></figure>
+          <p>This keeps the blue colors from Part 1 (put <code>focusRing</code> back to <code>"#8AB4FF"</code> if you made it yellow). Then raise the version in <code>manifest.json</code> to show this is a bigger change:</p>
+          <figure class="code"><figcaption>manifest.json</figcaption><pre><code class="lang-json">{
+  "$schema": "https://eltarras.github.io/scarlett/theme-schema/manifest.schema.json",
+  "schemaVersion": 1,
+  "kind": "theme",
+  "apiVersion": 1,
+  "id": "example.first-theme",
+  "name": "My first theme",
+  "version": "1.1.0",
+  "theme": "theme.json",
+  "author": "Your name",
+  "description": "Deep blue screens with a light blue highlight, and the button hints at the bottom left."
+}</code></pre></figure>
+          <p>The folder now holds:</p>
+          <pre class="tree"><b>example.first-theme/</b>
+  <b>manifest.json</b>
+  <b>theme.json</b>
+  <b>layouts/</b>
+    <b>shell.json</b>       <i>the frame, with the hints moved</i></pre>
+        </li>
+        <li>
+          <h3 id="check-pack-import">Check, pack and import</h3>
+          <p>Check and pack as before. The packer now takes three files:</p>
+          <pre><code>My first theme (example.first-theme 1.1.0): no problems.
+Packed 3 files into C:\Themes\example.first-theme.scarlett-theme, which passes an import's checks.</code></pre>
+          <p>Import the new file. <strong>Changes</strong> now says <strong>Screens: 1</strong>. Install it and choose <strong>Restart now</strong> (or Reset theme and Apply, as before). The button hints now sit at the bottom left of every tab.</p>
+          <p>The theme's page in Settings now offers <strong>Go back to version</strong> with the version you had before, so you can compare the two.</p>
+        </li>
+        <li>
+          <h3 id="another-way">Another way to change the frame</h3>
+          <p>You don't always need a layout of your own. To keep your colors and take Blades' frame, with the tabs folded into blades, take the <code>layouts</code> section out of <code>theme.json</code> again and add:</p>
+          <pre><code class="lang-json">"base": "scarlett.blades"</code></pre>
+          <p>Your theme then builds on Blades, which builds on Scarlett Default.</p>
+        </li>
+      </ol>
+
+      <h2 id="when-it-goes-wrong">When it goes wrong</h2>
+      <ul>
+        <li><strong>The checker reports an error.</strong> Read the line: it names the file, the place in it and what to change. <a href="check-and-share.html#common-messages">The most common messages</a> has fixes.</li>
+        <li><strong>Scarlett shows a notice at start that your theme can't be used.</strong> Scarlett Default is in use for now and your theme stays selected; its page in Settings lists the problems.</li>
+        <li><strong>A screen looks like Scarlett Default's.</strong> Its layout couldn't be used, so Scarlett drew that screen with Scarlett Default's layout. The reason is in Scarlett's log.</li>
+        <li><strong>You can't read anything or can't get around.</strong> Hold <kbd>View</kbd> and <kbd>Menu</kbd> together for three seconds and choose <strong>Reset theme</strong>.</li>
+      </ul>
+      <p><a href="check-and-share.html#getting-back">Getting back from a broken theme</a> has every way back.</p>
+
+      <h2 id="where-next">Where next</h2>
+      <ul class="cards">
+        <li><a class="card" href="tokens.html"><h3>Design tokens</h3><p>Every color, text size, corner, speed and measure you can set.</p></a></li>
+        <li><a class="card" href="layouts.html"><h3>Layouts</h3><p>How layout files place things and move the cursor.</p></a></li>
+        <li><a class="card" href="screens.html"><h3>Screen reference</h3><p>Each screen, its parts, and what its layout must keep.</p></a></li>
+        <li><a class="card" href="check-and-share.html"><h3>Check, fix and share</h3><p>The checker in full, and how to share and update a theme.</p></a></li>
+      </ul>
+    </article>
+    <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>
