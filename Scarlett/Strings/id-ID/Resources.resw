@@ -9087,4 +9087,8 @@
     <value>{0} diubah melalui AMD Software.</value>
     <comment>ShellPage.xaml.cs: toast when the change took on the second try, with AMD Software running; {0} is the setting, such as "frame generation"</comment>
   </data>
+  <data name="NotWhilePreviewing" xml:space="preserve">
+    <value>Tidak bisa saat melihat pratinjau tema.</value>
+    <comment>ThemePreview — notification when an action (a launch, a setting, a power change...) is held back while a theme is previewed</comment>
+  </data>
 </root>

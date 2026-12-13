@@ -2908,4 +2908,8 @@
     <value>Mostrar</value>
     <comment>Settings → In game → Arrange tabs — X hint on a hidden tab (Hide on a shown one)</comment>
   </data>
+  <data name="NotWhilePreviewing" xml:space="preserve">
+    <value>No mientras previsualizas un tema.</value>
+    <comment>ThemePreview — notification when an action (a launch, a setting, a power change...) is held back while a theme is previewed</comment>
+  </data>
 </root>
