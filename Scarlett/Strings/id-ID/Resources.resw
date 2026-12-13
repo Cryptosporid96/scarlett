@@ -8985,6 +8985,18 @@
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>Firmware tidak menahan batas {0} W: seluruh perangkat memakai rata-rata {1} W selama 30 detik terakhir.</value>
   </data>
+  <data name="LimitNotAppliedMode01" xml:space="preserve">
+    <value>Firmware tidak menerapkan batas {0} W. Mode {1} Lenovo dipakai sampai batas itu diterapkan, dan Scarlett terus mencoba. Memulai ulang perangkat mungkin bisa mengatasinya.</value>
+  </data>
+  <data name="LimitNotApplied0123" xml:space="preserve">
+    <value>Firmware tidak menerapkan batas {0} W: terbaca {1}/{2}/{3} W. Scarlett terus mencoba. Memulai ulang perangkat mungkin bisa mengatasinya.</value>
+  </data>
+  <data name="LimitNotAppliedToast01" xml:space="preserve">
+    <value>Batas daya {0} W tidak diterapkan. Mode {1} Lenovo dipakai untuk sementara.</value>
+  </data>
+  <data name="LimitNotAppliedToast0" xml:space="preserve">
+    <value>Batas daya {0} W tidak diterapkan.</value>
+  </data>
   <data name="PermissionSettingsPage" xml:space="preserve">
     <value>Menambahkan halamannya sendiri ke Pengaturan</value>
     <comment>The settings.page permission in words</comment>

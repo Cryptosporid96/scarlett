@@ -74,5 +74,9 @@ namespace Scarlett.Services.Power
         /// choosing Scarlett again runs the handoff again, which renews it. Only the Legion Go has such a helper.
         /// </summary>
         bool HelperOutdated => false;
+
+        /// <summary>The limit asked for is not what the chip runs at right now (the firmware didn't take it, or a recovery is
+        /// under way): whoever steers by the limit should hold. False where the backend can't tell.</summary>
+        bool LimitUncertain => false;
     }
 }
