@@ -5,21 +5,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-## 0.2.7 (2026-12-13)
-
-- **The frame rate limit says when it isn't limiting a game.** The limit is the graphics driver's, and AMD's driver
-  only applies it to games running in exclusive full screen: in a borderless or windowed game it stayed "30 FPS" while
-  the game ran at 39, and nothing said so. Now, while the frame counter is on, a game that runs more than 5 % over the
-  limit for 10 seconds gets a "Not limiting this game" line on the Frame rate limit tile, and the same line beside the
-  Frame rate limit setting in the in-game menu. It goes once the game has stayed at the limit for 3 seconds, or the
-  limit changes. The setting's description now says it works in exclusive full screen, and that other games need
-  their own frame rate limit. With the frame counter off, or no limit on, nothing changes and nothing extra runs. Not
-  yet tried on a device.
-- **The manual power limit goes down to 5 W on the ROG Xbox Ally X and X20.** Their Z2 Extreme chip runs at 5 W, so
-  the manual limit there now starts at 5 W instead of 7 W; every other Ally stays at 7 W. On a Legion Go 2 it goes down
-  to 5 W as well where the firmware's own range for the power source in use goes that low. A Legion Go needs device
-  control switched to Scarlett once more, which renews its helper, before 5 W is offered. Silent, Performance and
-  Turbo, the limit over Home while games are frozen and download mode are unchanged. Not yet tried on a device.
 - **Dynamic and Battery life: two new ways to set the power limit.** X on the Power tile (in the in-game menu and on
   Quick access's Command Center) switches the profile in use between Manual (the levels and watts as before), Dynamic
   and Battery life, for each power source and for a game with its Game preset on. Dynamic holds a frame rate target
@@ -43,6 +28,22 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   does not. Choosing a level or watts (LT / RT, the slider, the Performance tab) goes back to Manual. The Game Bar
   widget shows Dynamic or Battery life and the limit in force but doesn't switch them. Earlier forms were tried on
   a ROG Xbox Ally X and a Legion Go 2; this one is not yet tried on a device.
+
+## 0.2.7 (2026-12-13)
+
+- **The frame rate limit says when it isn't limiting a game.** The limit is the graphics driver's, and AMD's driver
+  only applies it to games running in exclusive full screen: in a borderless or windowed game it stayed "30 FPS" while
+  the game ran at 39, and nothing said so. Now, while the frame counter is on, a game that runs more than 5 % over the
+  limit for 10 seconds gets a "Not limiting this game" line on the Frame rate limit tile, and the same line beside the
+  Frame rate limit setting in the in-game menu. It goes once the game has stayed at the limit for 3 seconds, or the
+  limit changes. The setting's description now says it works in exclusive full screen, and that other games need
+  their own frame rate limit. With the frame counter off, or no limit on, nothing changes and nothing extra runs. Not
+  yet tried on a device.
+- **The manual power limit goes down to 5 W on the ROG Xbox Ally X and X20.** Their Z2 Extreme chip runs at 5 W, so
+  the manual limit there now starts at 5 W instead of 7 W; every other Ally stays at 7 W. On a Legion Go 2 it goes down
+  to 5 W as well where the firmware's own range for the power source in use goes that low. A Legion Go needs device
+  control switched to Scarlett once more, which renews its helper, before 5 W is offered. Silent, Performance and
+  Turbo, the limit over Home while games are frozen and download mode are unchanged. Not yet tried on a device.
 - **Choosing Scarlett under Performance control works again on a Legion Go.** On a Legion Go, choosing Scarlett under
   Settings → Performance → Performance control could do nothing: no admin prompt came and Legion Space kept the device.
   The handoff to Scarlett carries the power helper, and with it the command Windows was asked to run came to more than
