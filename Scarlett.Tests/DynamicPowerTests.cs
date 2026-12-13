@@ -10,7 +10,7 @@ namespace Scarlett.Tests
     {
         private const int Target = 60, Floor = 5, Ceiling = 30;
 
-        // 60 fps target: clearly below is under 58, far below under 51, well above over 63.
+        // 60 fps target: clearly below is under 58 (before any wobble is seen), far below under 51, well above over 63.
         private static readonly DynamicSample Below = new(55, 99);
         private static readonly DynamicSample FarBelow = new(45, 99);
         private static readonly DynamicSample AtTargetBusy = new(59, 99);
@@ -36,8 +36,18 @@ namespace Scarlett.Tests
             throw new Xunit.Sdk.XunitException("The limit never came down.");
         }
 
+        /// <summary>Three readings clearly below at 10 W: the third makes a full window, whose average raises to 12 W.</summary>
+        private static void RaiseFromTen(DynamicPower rule)
+        {
+            for (int i = 1; i < DynamicPower.AverageChecks; i++) Assert.Equal(10, Step(rule, 10, Below));
+            Assert.Equal(12, Step(rule, 10, Below));
+        }
+
         [Fact]
-        public void ClearlyBelowRaisesByTwo() => Assert.Equal(12, Step(new DynamicPower(), 10, Below));
+        public void AnAverageClearlyBelowRaisesByTwo() => RaiseFromTen(new DynamicPower());
+
+        [Fact]
+        public void OneReadingClearlyBelowButNotFarBelowDoesNotRaise() => Assert.Equal(10, Step(new DynamicPower(), 10, Below));
 
         [Fact]
         public void FarBelowRaisesByFour() => Assert.Equal(14, Step(new DynamicPower(), 10, FarBelow));
@@ -47,8 +57,11 @@ namespace Scarlett.Tests
         {
             // A rule each: with one rule the third check would judge the raise to 30 (55 then 45 fps: no gain) and go back.
             Assert.Equal(30, Step(new DynamicPower(), 28, FarBelow));
-            Assert.Equal(30, Step(new DynamicPower(), 29, Below));
             var rule = new DynamicPower();
+            Assert.Equal(29, Step(rule, 29, Below));
+            Assert.Equal(29, Step(rule, 29, Below));
+            Assert.Equal(30, Step(rule, 29, Below));
+            rule = new DynamicPower();
             Assert.Equal(30, Step(rule, 30, FarBelow));
             // At the ceiling there is nothing to raise: no verdict, no reachable rate.
             Assert.Equal(30, Step(rule, 30, FarBelow));
@@ -122,14 +135,25 @@ namespace Scarlett.Tests
         public void NoLoweringForHoldChecksAfterARaise()
         {
             var rule = new DynamicPower();
-            int limit = Step(rule, 10, Below);
-            Assert.Equal(12, limit);
+            RaiseFromTen(rule);
+            int limit = 12;
             Assert.Equal(DynamicPower.HoldChecks + 1, ChecksUntilLowered(rule, ref limit));
             Assert.Equal(11, limit);
         }
 
+        /// <summary>
+        /// The rule's own lowering on trial, and its first full window clearly below 60: the watt goes back on the third
+        /// reading.
+        /// </summary>
+        private static void GiveBack(DynamicPower rule, ref int limit)
+        {
+            for (int i = 1; i < DynamicPower.AverageChecks; i++) Assert.Equal(limit, Step(rule, limit, Below));
+            Assert.Equal(limit + DynamicPower.LowerStep, Step(rule, limit, Below));
+            limit += DynamicPower.LowerStep;
+        }
+
         [Fact]
-        public void TheHoldDoublesWhenARaiseFollowsTheRulesOwnLowering()
+        public void TheHoldDoublesWhenTheRulesOwnLoweringIsGivenBack()
         {
             var rule = new DynamicPower();
             int limit = 12;
@@ -137,22 +161,24 @@ namespace Scarlett.Tests
             Assert.Equal(DynamicPower.CalmChecks, ChecksUntilLowered(rule, ref limit));
             foreach (int hold in new[] { 30, 60, 120, DynamicPower.MaxHoldChecks, DynamicPower.MaxHoldChecks })
             {
-                // The watt taken was needed: raised on the very next check.
-                int raised = Step(rule, limit, Below);
-                Assert.Equal(limit + DynamicPower.RaiseStep, raised);
-                limit = raised;
+                // The watt taken was needed: given back once the window at the lower limit is in.
+                GiveBack(rule, ref limit);
+                Assert.Equal(hold, rule.Hold);
                 Assert.Equal(hold + 1, ChecksUntilLowered(rule, ref limit));
             }
         }
 
         [Fact]
-        public void ARaiseLaterThanBounceChecksDoesNotDoubleTheHold()
+        public void ARaiseAfterTheDescentHasHeldDoesNotDoubleTheHold()
         {
             var rule = new DynamicPower();
             int limit = 12;
             ChecksUntilLowered(rule, ref limit);
-            for (int i = 0; i < DynamicPower.BounceChecks; i++) Assert.Equal(limit, Step(rule, limit, AtTargetBusy));
-            limit = Step(rule, limit, Below);
+            // The lower limit holds for the whole hold: the descent is over. 59, 59, 55 then averages 57.7, clearly below.
+            for (int i = 0; i < DynamicPower.HoldChecks; i++) Assert.Equal(limit, Step(rule, limit, AtTargetBusy));
+            Assert.Equal(limit + DynamicPower.RaiseStep, Step(rule, limit, Below));
+            limit += DynamicPower.RaiseStep;
+            Assert.Equal(DynamicPower.HoldChecks, rule.Hold);
             Assert.Equal(DynamicPower.HoldChecks + 1, ChecksUntilLowered(rule, ref limit));
         }
 
@@ -162,14 +188,33 @@ namespace Scarlett.Tests
             var rule = new DynamicPower();
             int limit = 12;
             ChecksUntilLowered(rule, ref limit);
-            limit = Step(rule, limit, Below);                               // bounce: hold 30
+            GiveBack(rule, ref limit);                                      // hold 30
             Assert.Equal(31, ChecksUntilLowered(rule, ref limit));
-            limit = Step(rule, limit, Below);                               // bounce: hold 60
+            GiveBack(rule, ref limit);                                      // hold 60
             Assert.Equal(61, ChecksUntilLowered(rule, ref limit));
-            // This lowering holds: more than BounceChecks checks at the target with nothing to raise for.
-            for (int i = 0; i <= DynamicPower.BounceChecks; i++) Assert.Equal(limit, Step(rule, limit, AtTargetBusy));
-            limit = Step(rule, limit, Below);
+            // This lowering holds: the whole hold (60 checks) at the target with nothing to raise for.
+            for (int i = 0; i < 60; i++) Assert.Equal(limit, Step(rule, limit, AtTargetBusy));
+            Assert.Equal(limit + DynamicPower.RaiseStep, Step(rule, limit, Below));
+            limit += DynamicPower.RaiseStep;
             Assert.Equal(DynamicPower.HoldChecks + 1, ChecksUntilLowered(rule, ref limit));
+        }
+
+        [Fact]
+        public void TheHoldIsNotResetBetweenTheStepsOfOneDescent()
+        {
+            var rule = new DynamicPower();
+            int limit = 12;
+            ChecksUntilLowered(rule, ref limit);
+            GiveBack(rule, ref limit);                                      // hold 30
+            Assert.Equal(31, ChecksUntilLowered(rule, ref limit));          // a descent begins: 12 → 11
+            // A while at 11 W with the GPU busy, then calm again: 11 → 10, the same descent, so the hold is still 30.
+            for (int i = 0; i < 8; i++) Assert.Equal(limit, Step(rule, limit, AtTargetBusy));
+            Assert.Equal(DynamicPower.CalmChecks, ChecksUntilLowered(rule, ref limit));
+            Assert.Equal(10, limit);
+            Assert.Equal(30, rule.Hold);
+            // 10 W was one step too far: given back, and the hold doubles from 30, not from 15.
+            GiveBack(rule, ref limit);
+            Assert.Equal(60, rule.Hold);
         }
 
         [Fact]
@@ -207,7 +252,8 @@ namespace Scarlett.Tests
 
             // A raise's hold is forgotten too.
             rule = new DynamicPower();
-            int limit = Step(rule, 10, Below);
+            int limit = Step(rule, 10, FarBelow);
+            Assert.Equal(14, limit);
             rule.Reset();
             Assert.Equal(DynamicPower.CalmChecks, ChecksUntilLowered(rule, ref limit));
         }
@@ -424,14 +470,16 @@ namespace Scarlett.Tests
             var (limits, reachable) = Run(new DynamicPower(), CpuBound(70, new Wobble(seed)), HighTarget, 15, 180);
 
             Assert.All(limits, limit => Assert.True(limit <= 15 + DynamicPower.BigRaiseStep, $"{limit} W"));
-            // After the first minute: the first no-gain verdict comes at check 3, so probes are due about 15 + 3, then
-            // 30 + 3, 60 + 3 and 120 + 3 checks after the one before: two of them (checks ~51 and ~114) fall in checks
-            // 30..179, two changes each. The tries at 11 W follow the hold (30, then 60, then 120 checks after the last
-            // one was taken back): two of them, two changes each, plus the taking back of the first try when its 66 fps
-            // is only seen as clearly below 70 after check 30. So at most 9 changes.
-            int late = Changes(15, limits).Count(i => i >= 30);
-            Assert.True(late <= 9, $"{late} changes after the first minute");
-            Assert.All(reachable.Skip(30), r => Assert.InRange(r ?? 0, 70 - 2, 70 + 2));
+            // After the first minute: probes (12 → 14 W and back) and tries at 11 W (66 fps, given back once the first
+            // window there is in), each pair two changes and each less often as the waits double. Seeds 1, 2, 3: 8, 8, 9.
+            var late = Changes(15, limits).Where(i => i >= 30).ToList();
+            Assert.True(late.Count <= 9, $"{late.Count} changes after the first minute");
+            // It settles at 12 W, the lowest limit that gives 70 (6 × 12 = 72): never above 12 W but for a probe, and at
+            // 11 W (66 fps, 4 under the reachable rate) only while a try there is on trial: at most 8 of the 150 checks.
+            Assert.All(limits.Skip(30), limit => Assert.InRange(limit, 11, 12 + DynamicPower.RaiseStep));
+            Assert.True(limits.Skip(30).Count(limit => limit == 11) <= 8, "too long at 11 W");
+            Assert.Equal(12, limits[^1]);
+            Assert.All(reachable.Skip(30), r => Assert.InRange(r ?? 0, 70 - 1, 70 + 1));
         }
 
         [Theory]
@@ -453,13 +501,19 @@ namespace Scarlett.Tests
             var noise = new Wobble(seed);
             var (limits, _) = Run(new DynamicPower(),
                 w => (Math.Min(200, 6.0 * w) + noise.Next(4), 6.0 * w < 60 ? 99 : 60), Target, 15, 180);
-            // After the first minute, each try below 12 W is a step at a time (12 → 11 → 10, sometimes 9) and one raise
-            // back, at most four changes, and the hold doubles each time (30, then 60, then 120 checks): two tries.
+            // By the first minute it is at 10 W. After that, each try at 9 W (54 fps) is a lowering and the watt given back
+            // once the window there is in: two changes, and the hold doubles each time (30, then 60 checks). Two tries.
             int late = Changes(15, limits).Count(i => i >= 30);
-            Assert.True(late <= 8, $"{late} changes after the first minute");
-            // Never sits below 10 W: a check below it is followed by a raise.
-            for (int i = 30; i + 1 < limits.Count; i++)
-                Assert.False(limits[i] < 10 && limits[i + 1] < 10, $"checks {i} and {i + 1} below 10 W");
+            Assert.True(late <= 4, $"{late} changes after the first minute");
+            Assert.All(limits.Skip(30), limit => Assert.InRange(limit, 9, 10));
+            Assert.Equal(10, limits[^1]);
+            // Never longer at 9 W than the one window it takes to see it is not enough.
+            int run = 0;
+            foreach (int limit in limits.Skip(30))
+            {
+                run = limit < 10 ? run + 1 : 0;
+                Assert.True(run <= DynamicPower.AverageChecks, "too long below 10 W");
+            }
         }
 
         [Theory]
@@ -482,6 +536,117 @@ namespace Scarlett.Tests
             }
             Assert.All(limits, l => Assert.True(l >= 19, $"back to {l} W"));
             Assert.Equal(23, limits[3]);
+        }
+
+        public static readonly TheoryData<int, int, int> SeedsAndStarts = new()
+        {
+            { 1, 15, 2 }, { 2, 15, 2 }, { 3, 15, 2 },
+            { 1, 9, 2 }, { 2, 9, 2 }, { 3, 9, 2 },
+            // From 25 W the descent (a watt every three checks) only reaches 15 W at checks 32–35: its last step falls
+            // after the first minute, so one change more.
+            { 1, 25, 3 }, { 2, 25, 3 }, { 3, 25, 3 },
+        };
+
+        [Theory]
+        [MemberData(nameof(SeedsAndStarts))]
+        public void ANoisyGpuBusyGameAtAReachableTargetSettlesWithoutHunting(int seed, int start, int maxLateChanges)
+        {
+            // 30 fps + 3 per watt over 5 W, ± 3, target 60: 15 W holds it. The GPU reads 95 % while the reading is under
+            // 62 fps and 70 % above. One reading in six at 15 W is under 58: no single one of them raises, only an average
+            // clearly below (or a reading far below, under 51). Now and then three readings in a row over 62 look like
+            // room: 14 W is tried (57 fps), given back once its window is in, and the hold doubles.
+            var noise = new Wobble(seed);
+            var (limits, reachable) = Run(new DynamicPower(), w =>
+            {
+                double fps = 30 + 3.0 * (w - 5) + noise.Next(3);
+                return (fps, fps < 62 ? 95 : 70);
+            }, Target, start, 180);
+            int late = Changes(start, limits).Count(i => i >= 30);
+            Assert.True(late <= maxLateChanges, $"{late} changes after the first minute");
+            // From check 40 (25 W: the descent is down by then) only 15 W and the 14 W tries.
+            Assert.All(limits.Skip(40), limit => Assert.InRange(limit, 14, 15));
+            Assert.Equal(15, limits[^1]);
+            Assert.All(reachable, r => Assert.Null(r));
+        }
+
+        [Theory]
+        [MemberData(nameof(Seeds))]
+        public void AProbeOnAGameGainingThreeFpsPerWattWithNoiseCountsAsAGain(int seed)
+        {
+            // Target 120, GPU busy, ± 4. For the first 40 checks the game runs 60 whatever the watts, so the rule sets a
+            // reachable rate of 60 at 15 W. Then it answers watts again, 60 + 3 per watt over 15 W: a 2 W probe gains
+            // 6 fps against a typical wobble of about 4, which counts as a gain, and the climb runs to the ceiling.
+            var noise = new Wobble(seed);
+            var rule = new DynamicPower();
+            int limit = 15;
+            var limits = new List<int>();
+            for (int i = 0; i < 180; i++)
+            {
+                double fps = (i < 40 ? 60 : 60 + 3.0 * (limit - 15)) + noise.Next(4);
+                limit = rule.Next(limit, HighTarget, new DynamicSample(fps, 99), SimFloor, SimCeiling);
+                limits.Add(limit);
+                if (i == 39) Assert.InRange(rule.Reachable ?? 0, 60 - 2, 60 + 2);
+            }
+            // Seeds 1, 2, 3 are at 33 W or more from checks 126, 84 and 63, and end at the ceiling.
+            Assert.Equal(SimCeiling, limits[^1]);
+            Assert.Null(rule.Reachable);
+        }
+
+        [Fact]
+        public void AFarBelowReadingDuringALoweringTrialIsAHeavierSceneNotTheLowering()
+        {
+            // 70 fps whatever the watts, GPU at 60 %: a reachable rate of 70 at 15 W, then down to 14 W after the calm
+            // checks, on trial. 70 there, then 50: far below 70 (under 59.5) after a fine reading. A heavier scene: the
+            // reachable rate ends and the rule raises by four at once from 14 W, without blaming the lowering (no watt
+            // given back, the hold not doubled).
+            static DynamicPower Lowered(out Func<int, double, int> nextOf)
+            {
+                var lowered = new DynamicPower();
+                Func<int, double, int> n = (limit, fps) =>
+                    lowered.Next(limit, HighTarget, new DynamicSample(fps, 60), SimFloor, SimCeiling);
+                Assert.Equal(19, n(15, 70));
+                for (int i = 1; i < DynamicPower.AverageChecks; i++) Assert.Equal(19, n(19, 70));
+                Assert.Equal(15, n(19, 70));
+                Assert.Equal(70, lowered.Reachable);
+                for (int i = 1; i < DynamicPower.CalmChecks; i++) Assert.Equal(15, n(15, 70));
+                Assert.Equal(14, n(15, 70));
+                nextOf = n;
+                return lowered;
+            }
+
+            var rule = Lowered(out var next);
+            Assert.Equal(14, next(14, 70));
+            Assert.Equal(14 + DynamicPower.BigRaiseStep, next(14, 50));
+            Assert.Null(rule.Reachable);
+            Assert.Equal(DynamicPower.HoldChecks, rule.Hold);
+
+            // The same 50 as the first reading after the lowering cannot be told from what 14 W gives: the lowering is
+            // blamed, the watt goes back and the hold doubles; the reachable rate stays.
+            rule = Lowered(out next);
+            Assert.Equal(15, next(14, 50));
+            Assert.Equal(70, rule.Reachable);
+            Assert.Equal(2 * DynamicPower.HoldChecks, rule.Hold);
+        }
+
+        [Fact]
+        public void AFarBelowReadingDuringADescentIsAHeavierSceneNotABounce()
+        {
+            // No reachable rate: 12 → 11 W after the calm checks. 60 there, then 45, far below 60 after a fine reading: a
+            // heavier scene, so up by four with the hold left at HoldChecks. (Before, any raise within BounceChecks of the
+            // rule's own lowering doubled the hold, a heavier scene included.)
+            var rule = new DynamicPower();
+            int limit = 12;
+            Assert.Equal(DynamicPower.CalmChecks, ChecksUntilLowered(rule, ref limit));
+            Assert.Equal(11, Step(rule, 11, AtTargetFree));
+            Assert.Equal(11 + DynamicPower.BigRaiseStep, Step(rule, 11, FarBelow));
+            Assert.Equal(DynamicPower.HoldChecks, rule.Hold);
+
+            // 45 as the first reading at 11 W: the lowering is blamed, the watt goes back and the hold doubles.
+            rule = new DynamicPower();
+            limit = 12;
+            ChecksUntilLowered(rule, ref limit);
+            Assert.Equal(12, Step(rule, 11, FarBelow));
+            Assert.Equal(2 * DynamicPower.HoldChecks, rule.Hold);
         }
 
         [Fact]
@@ -522,7 +687,7 @@ namespace Scarlett.Tests
         public void AVerdictWaitsForAFullWindow()
         {
             var rule = new DynamicPower();
-            Assert.Equal(12, Step(rule, 10, Below));
+            RaiseFromTen(rule);
             // 55 fps again after the raise: no gain, but only once AverageChecks readings at 12 W are in.
             for (int i = 1; i < DynamicPower.AverageChecks; i++) Assert.Equal(12, Step(rule, 12, Below));
             Assert.Equal(10, Step(rule, 12, Below));
@@ -533,7 +698,7 @@ namespace Scarlett.Tests
         public void SkippedChecksAndChecksWithoutFrameDataDoNotCountTowardsTheWindow()
         {
             var rule = new DynamicPower();
-            Assert.Equal(12, Step(rule, 10, Below));
+            RaiseFromTen(rule);
             rule.Skip();
             Assert.Equal(12, Step(rule, 12, new DynamicSample(null, 20)));
             Assert.Equal(12, Step(rule, 12, Below));
@@ -547,7 +712,7 @@ namespace Scarlett.Tests
         public void AClearlyWorseVerdictKeepsTheRaiseAndSetsNoReachableRate()
         {
             var rule = new DynamicPower();
-            Assert.Equal(12, Step(rule, 10, Below));
+            RaiseFromTen(rule);
             Assert.Equal(12, Step(rule, 12, FarBelow));
             Assert.Equal(12, Step(rule, 12, FarBelow));
             // 45 after 55: the scene got heavier. The raise stays, and 45 is far below 60, so up by four.
@@ -594,7 +759,8 @@ namespace Scarlett.Tests
         public void SkipAdvancesTheHoldAfterARaise()
         {
             var rule = new DynamicPower();
-            int limit = Step(rule, 10, Below);
+            int limit = Step(rule, 10, FarBelow);
+            Assert.Equal(14, limit);
             for (int i = 0; i < DynamicPower.HoldChecks; i++) rule.Skip();
             // The hold ran out while skipped: what is left is the verdict's window (its last check is the first calm one)
             // and the calm checks.
@@ -605,7 +771,7 @@ namespace Scarlett.Tests
         public void SkipAdvancesTheProbeWait()
         {
             var rule = new DynamicPower();
-            Assert.Equal(12, Step(rule, 10, Below));
+            RaiseFromTen(rule);
             for (int i = 1; i < DynamicPower.AverageChecks; i++) Assert.Equal(12, Step(rule, 12, Below));
             Assert.Equal(10, Step(rule, 12, Below));   // no gain: reachable 55, the probe wait starts
             for (int i = 1; i < DynamicPower.AverageChecks; i++) Assert.Equal(10, Step(rule, 10, Below));
@@ -660,8 +826,10 @@ namespace Scarlett.Tests
         public void AVerdictIsDroppedWhenTheLimitIsNotTheRaisedOne()
         {
             var rule = new DynamicPower();
-            Assert.Equal(12, Step(rule, 10, Below));
-            // Someone else set 11 W: the raise to 12 is not judged, and 11 W at 55 fps raises as usual.
+            RaiseFromTen(rule);
+            // Someone else set 11 W: the raise to 12 is not judged, and 11 W at 55 fps raises as usual once its window is in.
+            Assert.Equal(11, Step(rule, 11, Below));
+            Assert.Equal(11, Step(rule, 11, Below));
             Assert.Equal(13, Step(rule, 11, Below));
             Assert.Equal(13, Step(rule, 13, Below));
             Assert.Equal(13, Step(rule, 13, Below));
@@ -674,7 +842,7 @@ namespace Scarlett.Tests
         public void ACeilingThatComesDownMidClimbDropsTheVerdict()
         {
             var rule = new DynamicPower();
-            Assert.Equal(12, Step(rule, 10, Below));
+            RaiseFromTen(rule);
             Assert.Equal(11, rule.Next(12, Target, Below, Floor, 11));
             // At the ceiling and still below the target: nothing to raise, nothing to judge.
             for (int i = 0; i < 5; i++) Assert.Equal(11, rule.Next(11, Target, Below, Floor, 11));
@@ -685,12 +853,12 @@ namespace Scarlett.Tests
         public void ResetForgetsTheReachableRate()
         {
             var rule = new DynamicPower();
-            Step(rule, 10, Below);
+            RaiseFromTen(rule);
             for (int i = 0; i < DynamicPower.AverageChecks; i++) Step(rule, 12, Below);
             Assert.Equal(55, rule.Reachable);
             rule.Reset();
             Assert.Null(rule.Reachable);
-            Assert.Equal(12, Step(rule, 10, Below));   // clearly below 60 again: raises
+            RaiseFromTen(rule);                         // clearly below 60 again: raises
         }
     }
 }
