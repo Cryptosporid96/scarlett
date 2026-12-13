@@ -2275,6 +2275,8 @@ namespace Scarlett.Surfaces
             int applied = (int)(Num(st, "applied") ?? 0);
             if (way == PowerWays.BatteryId && Bool(Obj(st, "dyn"), "short") == true)
                 return L10n.Format("PowerWayCantLast0W", applied > 0 ? applied : (int)(Num(st, "minW") ?? PowerService.MinWatts));
+            // The way runs but reads no frame from the game: say why the limit stands still.
+            if (applied > 0 && Bool(Obj(st, "dyn"), "quiet") == true) return L10n.Format("PowerWayNoFrames0W", applied);
             return applied > 0 ? L10n.Format("PowerWayNow0W", applied) : "";
         }
 

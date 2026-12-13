@@ -3046,6 +3046,10 @@
     <value>No llega a tanto · se mantiene en {0} W</value>
     <comment>GameMenuSurface.cs: Battery life when the time asked for can't be reached even at the lowest limit; {0} is the watts held</comment>
   </data>
+  <data name="PowerWayNoFrames0W" xml:space="preserve">
+    <value>Sin fotogramas del juego · se mantiene en {0} W</value>
+    <comment>GameMenuSurface.cs: under Dynamic or Battery life on the Power tile when no frame can be read from the running game, so the limit stands still; {0} is the watts held</comment>
+  </data>
   <data name="PowerWayNeedsFrameCounter" xml:space="preserve">
     <value>Dinámico necesita configurar una vez el contador de fotogramas: Ajustes → Superposición → Configurar el contador de fotogramas</value>
     <comment>GameMenuSurface.cs: toast when X on the Power tile has nothing to switch to (plugged in, frame counter not set up); names where the setup is</comment>

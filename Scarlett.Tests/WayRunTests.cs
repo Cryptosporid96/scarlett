@@ -141,6 +141,105 @@ namespace Scarlett.Tests
         public void WhatAHoldKeeps(double seconds, bool sameLimit, bool expected) =>
             Assert.Equal(expected, WayRun.KeepsWhatWasLearned(TimeSpan.FromSeconds(seconds), sameLimit));
 
+        // ── Has it run, and does the game present ───────────────────────
+
+        [Fact]
+        public void AWayHasRunOnceItsGameWasInFront()
+        {
+            var run = new WayRun();
+            Assert.False(run.RanFor("game|battery"));
+            Step(run, PowerWay.Dynamic, PowerWayState.Run, 0);
+            Assert.True(run.RanFor("game|battery"));
+            Assert.False(run.RanFor("other|battery"));
+            // Behind Home: still the game the way has run for, so its limit is held.
+            Step(run, PowerWay.Dynamic, PowerWayState.Hold, 2);
+            Assert.True(run.RanFor("game|battery"));
+            // Frozen, closed, or the charger: over.
+            run.Stop();
+            Assert.False(run.RanFor("game|battery"));
+            Step(run, PowerWay.Dynamic, PowerWayState.Run, 4);
+            Step(run, PowerWay.Dynamic, PowerWayState.Run, 6, profile: "game|plugged");
+            Assert.False(run.RanFor("game|battery"));
+            Assert.True(run.RanFor("game|plugged"));
+        }
+
+        [Fact]
+        public void AGameThatPresentsNothingIsSaidOnceAfterAFewSamples()
+        {
+            var run = new WayRun();
+            Step(run, PowerWay.Dynamic, PowerWayState.Run, 0);
+            Assert.False(run.Presented(true));
+            for (int i = 1; i < PowerWays.QuietChecks; i++) Assert.False(run.Presented(false)); // a loading screen
+            Assert.False(run.Quiet);
+            Assert.True(run.Presented(false));   // said now
+            Assert.True(run.Quiet);
+            Assert.False(run.Presented(false));  // and not again
+            Assert.True(run.Presented(true));    // frames again: said once
+            Assert.False(run.Quiet);
+            Assert.False(run.Presented(true));
+            // A sample with frames in between starts the count over.
+            Assert.False(run.Presented(false));
+            Assert.False(run.Presented(true));
+            Assert.False(run.Presented(false));
+            Assert.False(run.Presented(false));
+            Assert.False(run.Quiet);
+            // A hold ends it: back in front the count starts over.
+            Assert.True(run.Presented(false));
+            Step(run, PowerWay.Dynamic, PowerWayState.Hold, 10);
+            Assert.False(run.Quiet);
+        }
+
+        // ── A fault in the way's work ───────────────────────────────────
+
+        [Fact]
+        public void ARuleThatThrowsTurnsTheWayOffAndIsLoggedOnce()
+        {
+            var run = new WayRun();
+            var guard = new WayGuard();
+            var log = new List<string>();
+            int stops = 0;
+            void Stop() { stops++; run.Stop(); }
+            // The tick's part: the limit the way gives.
+            int? Tick() => guard.Limit(() => Step(run, PowerWay.Dynamic, PowerWayState.Run, 0), Stop, log.Add);
+            // A sample's part: the rule decides. This rule throws.
+            void Sample(Func<int> rule) => guard.Step(() => run.Chosen = rule(), Stop, log.Add);
+
+            Assert.Equal(17, Tick());
+            Assert.True(run.TraceWanted);
+            Sample(() => run.Rule.Next(run.Chosen, 120, new DynamicSample(50, 99), Floor, Max));
+            Assert.False(guard.Faulted);
+
+            Sample(() => throw new InvalidOperationException("the rule broke"));
+            Assert.True(guard.Faulted);
+            Assert.Equal(1, stops);
+            Assert.False(run.Active);
+            Assert.False(run.TraceWanted);
+            Assert.Single(log);
+            Assert.Contains("the rule broke", log[0]);
+
+            // From here on no way is at work (the caller applies the profile's own limit), and nothing more is run or logged.
+            Assert.Null(Tick());
+            Sample(() => throw new InvalidOperationException("again"));
+            Assert.Null(Tick());
+            Assert.Equal(1, stops);
+            Assert.Single(log);
+            Assert.False(run.Active);
+        }
+
+        [Fact]
+        public void AFaultInTheTickItselfGivesNoLimitAndDoesNotEscape()
+        {
+            var guard = new WayGuard();
+            var log = new List<string>();
+            Assert.Null(guard.Limit(() => throw new NullReferenceException(), () => throw new InvalidOperationException("stop failed too"), log.Add));
+            Assert.True(guard.Faulted);
+            Assert.Single(log);
+            // A log that throws does not escape either.
+            var other = new WayGuard();
+            other.Step(() => throw new Exception("x"), () => { }, _ => throw new Exception("log failed"));
+            Assert.True(other.Faulted);
+        }
+
         // ── Whose process is in front ───────────────────────────────────
 
         [Fact]

@@ -7150,6 +7150,10 @@ Menu · M    View · V</value>
     <value>Non può durare così tanto · resta a {0} W</value>
     <comment>GameMenuSurface.cs: Battery life when the time asked for can't be reached even at the lowest limit; {0} is the watts held</comment>
   </data>
+  <data name="PowerWayNoFrames0W" xml:space="preserve">
+    <value>Nessun fotogramma dal gioco · resta a {0} W</value>
+    <comment>GameMenuSurface.cs: under Dynamic or Battery life on the Power tile when no frame can be read from the running game, so the limit stands still; {0} is the watts held</comment>
+  </data>
   <data name="PowerWayNeedsFrameCounter" xml:space="preserve">
     <value>Dinamico richiede la configurazione una tantum del contatore FPS: Impostazioni → Overlay → Configura il contatore FPS</value>
     <comment>GameMenuSurface.cs: toast when X on the Power tile has nothing to switch to (plugged in, frame counter not set up); names where the setup is</comment>

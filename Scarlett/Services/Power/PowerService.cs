@@ -950,7 +950,7 @@ namespace Scarlett.Services.Power
                 if (_applied > 0) backend.Restore();
                 _applied = -1;
                 _appliedDynamic = false;
-                if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(); }
+                if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.NoControl); }
                 return;
             }
             var source = Source;
@@ -961,7 +961,7 @@ namespace Scarlett.Services.Power
                 if (_applied > 0) { DebugLogger.Log($"[Power] {backend.OemSoftware} in charge"); backend.Restore(); }
                 _applied = -1;
                 _appliedDynamic = false;
-                if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(); }
+                if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.NoControl); }
                 return;
             }
             int target = EffectiveWatts(ForegroundGame, source);
@@ -984,7 +984,7 @@ namespace Scarlett.Services.Power
                 if (DynamicPowerControl.Limit(ForegroundGame, source, target) is int moved) { target = moved; level = null; dynamic = true; }
                 _wayInForce = dynamic;
             }
-            else if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(); }
+            else if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(WayReason.Override); }
             // The lowest limit written is this model's; only the override may go below it (SetOverrideWatts allows that
             // only where the backend can).
             int floor = MinWatts;

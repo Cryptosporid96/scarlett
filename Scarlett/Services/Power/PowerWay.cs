@@ -14,6 +14,29 @@ namespace Scarlett.Services.Power
     /// </summary>
     public enum PowerWayState { Off, Hold, Run }
 
+    /// <summary>Why a way is in the state it is in: for the log, one line per change (PowerWays.Say).</summary>
+    public enum WayReason
+    {
+        Running,
+        /// <summary>The profile in use is on Manual.</summary>
+        Manual,
+        /// <summary>Scarlett does not control power (the maker's software does, or the device is not supported).</summary>
+        NoControl,
+        /// <summary>A limit forced from elsewhere is in force (download mode).</summary>
+        Override,
+        NoGame,
+        Frozen,
+        /// <summary>Dynamic, and frame times cannot be read (no setup, or a safe start).</summary>
+        NoFrameTimes,
+        /// <summary>The game runs but has not been in front since the way came into force for it: nothing to hold yet.</summary>
+        NotYetInFront,
+        Sleep,
+        ScarlettInFront,
+        OtherInFront,
+        /// <summary>The way's part of the tick failed: off until Scarlett is started again.</summary>
+        Fault,
+    }
+
     /// <summary>The ways' ids as saved, and the rules for which way is in force. Free of Windows calls so it can be tested.</summary>
     internal static class PowerWays
     {
@@ -70,6 +93,54 @@ namespace Scarlett.Services.Power
             if (way == PowerWay.Dynamic && !frames) return PowerWayState.Off;
             if (!gameInFront || !awake) return PowerWayState.Hold;
             return PowerWayState.Run;
+        }
+
+        /// <summary>
+        /// How many samples in a row without a frame from the game's processes (with the trace on) before that is said in
+        /// the log and on the tile: a loading screen of a few seconds says nothing.
+        /// </summary>
+        internal const int QuietChecks = 3;
+
+        /// <summary>
+        /// The way's state with the reason for it. As <see cref="State"/>, and one thing more: until the way has run for
+        /// the game (<paramref name="ran"/>: it was in front with the way in force), a game that is not in front is Off,
+        /// not Hold. There is no limit of the way's to hold yet, so the profile's own limit and plan stay; once it has
+        /// run, Hold keeps the limit it last chose. <paramref name="shellInFront"/> only names who is in front.
+        /// </summary>
+        internal static (PowerWayState State, WayReason Why) Status(PowerWay way, bool control, bool gameRunning, bool frozen,
+            bool gameInFront, bool awake, bool frames, bool ran, bool shellInFront)
+        {
+            if (way == PowerWay.Manual) return (PowerWayState.Off, WayReason.Manual);
+            if (!control) return (PowerWayState.Off, WayReason.NoControl);
+            if (!gameRunning) return (PowerWayState.Off, WayReason.NoGame);
+            if (frozen) return (PowerWayState.Off, WayReason.Frozen);
+            if (way == PowerWay.Dynamic && !frames) return (PowerWayState.Off, WayReason.NoFrameTimes);
+            if (gameInFront && awake) return (PowerWayState.Run, WayReason.Running);
+            if (!ran) return (PowerWayState.Off, WayReason.NotYetInFront);
+            if (!awake) return (PowerWayState.Hold, WayReason.Sleep);
+            return (PowerWayState.Hold, shellInFront ? WayReason.ScarlettInFront : WayReason.OtherInFront);
+        }
+
+        /// <summary>A state and its reason as the log has them: "running", "hold (Scarlett in front)", "off (game frozen)".</summary>
+        internal static string Say(PowerWayState state, WayReason why)
+        {
+            string reason = why switch
+            {
+                WayReason.Manual => "the profile in use is on Manual",
+                WayReason.NoControl => "Scarlett does not control power",
+                WayReason.Override => "another limit is forced",
+                WayReason.NoGame => "no game running",
+                WayReason.Frozen => "game frozen",
+                WayReason.NoFrameTimes => "frame times can't be read",
+                WayReason.NotYetInFront => "the game has not been in front yet",
+                WayReason.Sleep => "going to sleep",
+                WayReason.ScarlettInFront => "Scarlett in front",
+                WayReason.OtherInFront => "another program in front",
+                WayReason.Fault => "it failed; off until Scarlett is started again",
+                _ => "",
+            };
+            string name = state switch { PowerWayState.Run => "running", PowerWayState.Hold => "hold", _ => "off" };
+            return reason.Length > 0 ? $"{name} ({reason})" : name;
         }
 
         /// <summary>

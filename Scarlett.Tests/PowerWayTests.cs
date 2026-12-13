@@ -203,5 +203,67 @@ namespace Scarlett.Tests
         [InlineData(12, 12, 3.0, 3.0, true)]
         public void TheRuleDecidesOncePerWrite(int chosen, int applied, double sinceWrite, double settle, bool expected) =>
             Assert.Equal(expected, PowerWays.MayDecide(chosen, applied, TimeSpan.FromSeconds(sinceWrite), TimeSpan.FromSeconds(settle)));
+
+        // ── The state with its reason ───────────────────────────────────
+
+        private static (PowerWayState, WayReason) Status(PowerWay way = PowerWay.Dynamic, bool control = true, bool game = true, bool frozen = false,
+            bool inFront = true, bool awake = true, bool frames = true, bool ran = true, bool shell = false) =>
+            PowerWays.Status(way, control, game, frozen, inFront, awake, frames, ran, shell);
+
+        [Fact]
+        public void EveryStateHasItsReason()
+        {
+            Assert.Equal((PowerWayState.Run, WayReason.Running), Status());
+            Assert.Equal((PowerWayState.Off, WayReason.Manual), Status(way: PowerWay.Manual));
+            Assert.Equal((PowerWayState.Off, WayReason.NoControl), Status(control: false));
+            Assert.Equal((PowerWayState.Off, WayReason.NoGame), Status(game: false));
+            Assert.Equal((PowerWayState.Off, WayReason.Frozen), Status(frozen: true));
+            Assert.Equal((PowerWayState.Off, WayReason.NoFrameTimes), Status(frames: false));
+            Assert.Equal((PowerWayState.Run, WayReason.Running), Status(way: PowerWay.BatteryLife, frames: false));
+            Assert.Equal((PowerWayState.Hold, WayReason.ScarlettInFront), Status(inFront: false, shell: true));
+            Assert.Equal((PowerWayState.Hold, WayReason.OtherInFront), Status(inFront: false));
+            Assert.Equal((PowerWayState.Hold, WayReason.Sleep), Status(awake: false));
+            Assert.Equal((PowerWayState.Hold, WayReason.Sleep), Status(inFront: false, awake: false, shell: true));
+        }
+
+        [Fact]
+        public void UntilTheWayHasRunAGameBehindHomeIsOffNotHeld()
+        {
+            // A way saved, the game running behind Home, never in front since: the profile's own limit and plan stay.
+            Assert.Equal((PowerWayState.Off, WayReason.NotYetInFront), Status(inFront: false, shell: true, ran: false));
+            Assert.Equal((PowerWayState.Off, WayReason.NotYetInFront), Status(way: PowerWay.BatteryLife, inFront: false, ran: false));
+            Assert.Equal((PowerWayState.Off, WayReason.NotYetInFront), Status(awake: false, ran: false));
+            // In front: it runs, whether or not it has before.
+            Assert.Equal((PowerWayState.Run, WayReason.Running), Status(ran: false));
+            // Once it has run, leaving the front holds the limit it last chose.
+            Assert.Equal((PowerWayState.Hold, WayReason.ScarlettInFront), Status(inFront: false, shell: true, ran: true));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void StatusAgreesWithStateOnceTheWayHasRun(bool shell)
+        {
+            foreach (var way in new[] { PowerWay.Manual, PowerWay.Dynamic, PowerWay.BatteryLife })
+                for (int bits = 0; bits < 64; bits++)
+                {
+                    bool control = (bits & 1) != 0, game = (bits & 2) != 0, frozen = (bits & 4) != 0, inFront = (bits & 8) != 0, awake = (bits & 16) != 0, frames = (bits & 32) != 0;
+                    Assert.Equal(PowerWays.State(way, control, game, frozen, inFront, awake, frames),
+                        PowerWays.Status(way, control, game, frozen, inFront, awake, frames, ran: true, shell).State);
+                }
+        }
+
+        [Fact]
+        public void TheLogNamesTheStateAndWhy()
+        {
+            Assert.Equal("running", PowerWays.Say(PowerWayState.Run, WayReason.Running));
+            Assert.Equal("hold (Scarlett in front)", PowerWays.Say(PowerWayState.Hold, WayReason.ScarlettInFront));
+            Assert.Equal("hold (another program in front)", PowerWays.Say(PowerWayState.Hold, WayReason.OtherInFront));
+            Assert.Equal("off (game frozen)", PowerWays.Say(PowerWayState.Off, WayReason.Frozen));
+            Assert.Equal("off (the game has not been in front yet)", PowerWays.Say(PowerWayState.Off, WayReason.NotYetInFront));
+            // Every reason but Running has words.
+            foreach (WayReason why in Enum.GetValues<WayReason>())
+                if (why != WayReason.Running) Assert.Contains("(", PowerWays.Say(PowerWayState.Off, why));
+        }
     }
 }

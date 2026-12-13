@@ -38,8 +38,37 @@ namespace Scarlett.Services.Power
         /// <summary>When the way last began to run (after starting, or after a hold): the first sample after it is not judged.</summary>
         internal DateTime RunSince { get; private set; }
 
+        /// <summary>
+        /// Whether the way has run for the profile it is active for (the game was in front with the way in force): from
+        /// then on a game that leaves the front is held at the limit last chosen (PowerWays.Status).
+        /// </summary>
+        internal bool Ran { get; private set; }
+        internal bool RanFor(string profile) => Active && Ran && profile == Profile;
+
+        /// <summary>
+        /// The way runs with the frame trace on and none of the game's known processes has presented a frame for
+        /// PowerWays.QuietChecks samples in a row (<see cref="Presented"/>): Dynamic can only hold its limit.
+        /// </summary>
+        internal bool Quiet { get; private set; }
+
         private DateTime _heldAt;
         private int _heldLimit;
+        private int _quiet;
+
+        /// <summary>One sample taken with the trace on: whether the game presented frames. True when <see cref="Quiet"/> changed.</summary>
+        internal bool Presented(bool frames)
+        {
+            if (frames)
+            {
+                _quiet = 0;
+                if (!Quiet) return false;
+                Quiet = false;
+                return true;
+            }
+            if (Quiet || ++_quiet < PowerWays.QuietChecks) return false;
+            Quiet = true;
+            return true;
+        }
 
         /// <summary>
         /// One tick with a way that is not Off (<paramref name="state"/> Hold or Run): the limit to apply. Another profile
@@ -68,7 +97,13 @@ namespace Scarlett.Services.Power
                 }
                 else if (!(sameWay && State == PowerWayState.Hold && state == PowerWayState.Run && KeepsWhatWasLearned(now - _heldAt, Chosen == _heldLimit)))
                     Rule.Reset();
-                if (state == PowerWayState.Run) RunSince = now;
+                if (state == PowerWayState.Run)
+                {
+                    RunSince = now;
+                    Ran = true;
+                }
+                _quiet = 0;
+                Quiet = false;
                 Generation++;
                 Way = way;
                 State = state;
@@ -106,9 +141,54 @@ namespace Scarlett.Services.Power
             Ceiling = 0;
             Generation++;
             TraceWanted = false;
+            Ran = false;
+            Quiet = false;
+            _quiet = 0;
             _heldAt = default;
             _heldLimit = 0;
             Rule.Reset();
+        }
+    }
+
+    /// <summary>
+    /// Keeps a fault in a way's work from ending the app: that work runs in dispatcher callbacks (PowerService's tick, a
+    /// sample handled back on the UI thread), where an exception nobody catches does. The first one turns the ways off
+    /// until Scarlett is started again (the profile's own limit applies by the full path, as under Manual) and is logged
+    /// once; the saved choice is left alone.
+    /// </summary>
+    internal sealed class WayGuard
+    {
+        /// <summary>The ways are off for this run of the app.</summary>
+        internal bool Faulted { get; private set; }
+
+        /// <summary>
+        /// The limit <paramref name="limit"/> gives, or null (no way at work) once faulted. On an exception:
+        /// <paramref name="stop"/> (forget the way, drop the trace request), then <paramref name="log"/> with what failed.
+        /// </summary>
+        internal int? Limit(Func<int?> limit, Action stop, Action<string> log)
+        {
+            if (Faulted) return null;
+            try { return limit(); }
+            catch (Exception ex)
+            {
+                Fail(ex, stop, log);
+                return null;
+            }
+        }
+
+        /// <summary>One step of the way's work that gives no limit back (a sample's decision); skipped once faulted.</summary>
+        internal void Step(Action step, Action stop, Action<string> log)
+        {
+            if (Faulted) return;
+            try { step(); }
+            catch (Exception ex) { Fail(ex, stop, log); }
+        }
+
+        private void Fail(Exception ex, Action stop, Action<string> log)
+        {
+            Faulted = true;
+            try { stop(); } catch { }
+            try { log($"{ex.GetType().Name}: {ex.Message}"); } catch { }
         }
     }
 }

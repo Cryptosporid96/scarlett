@@ -9251,6 +9251,10 @@ X / Y · X / Y
     <value>无法撑这么久 · 保持 {0} W</value>
     <comment>GameMenuSurface.cs: Battery life when the time asked for can't be reached even at the lowest limit; {0} is the watts held</comment>
   </data>
+  <data name="PowerWayNoFrames0W" xml:space="preserve">
+    <value>未读到游戏的帧 · 保持 {0} W</value>
+    <comment>GameMenuSurface.cs: under Dynamic or Battery life on the Power tile when no frame can be read from the running game, so the limit stands still; {0} is the watts held</comment>
+  </data>
   <data name="PowerWayNeedsFrameCounter" xml:space="preserve">
     <value>动态需要先完成一次帧率计数器设置：设置 → 叠加层 → 设置帧率计数器</value>
     <comment>GameMenuSurface.cs: toast when X on the Power tile has nothing to switch to (plugged in, frame counter not set up); names where the setup is</comment>
