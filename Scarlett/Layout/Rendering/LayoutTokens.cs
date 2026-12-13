@@ -258,7 +258,10 @@ namespace Scarlett.Layout.Rendering
         // nothing a previous theme set lingers. The accent family and the highlight aren't here: Appearance owns them.
         // (After the tables above: static fields are set in the order they are written.)
         private static readonly Dictionary<string, Color> CompiledColors = Compiled(ColorTokens, name => !TokenValues.IsAppliedLive(name));
-        private static readonly Dictionary<string, double> CompiledNumbers = Compiled(NumberTokens, _ => true);
+        // The focus ring's radius is worked out from radiusMedium and ringGap unless a theme gives it: put back as a
+        // number, it would stay 11 whatever the next theme does to those two.
+        private static readonly TokenTable<double> Numbers = new(NumberTokens, _ => true,
+            new Dictionary<string, Func<bool>>(StringComparer.Ordinal) { ["focusRingRadius"] = Shape.DeriveFocusRingRadius });
 
         private static Dictionary<string, T> Compiled<T>(Dictionary<string, (Func<T> Get, Action<T> Set)> tokens, Func<string, bool> include)
         {
@@ -278,8 +281,7 @@ namespace Scarlett.Layout.Rendering
             int changed = 0;
             foreach (var (name, value) in CompiledColors)
                 if (SetColor(name, value)) changed++;
-            foreach (var (name, value) in CompiledNumbers)
-                if (SetNumber(name, value)) changed++;
+            changed += Numbers.ResetToCompiled();
             return changed;
         }
     }
@@ -351,7 +353,7 @@ namespace Scarlett.Layout.Rendering
         /// </summary>
         private static int ApplyBackground()
         {
-            Appearance.ThemeGivesBackground = BackgroundChoice.Gives(_atStart.ColorValues.Keys);
+            Appearance.ThemeGivesBackground = BackgroundChoice.Gives(_atStart.ColorValues);
             _background = BackgroundChoice.None;
             if (Appearance.ThemeBackgroundShows) return 0;
             string choice = Appearance.Background;
