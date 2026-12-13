@@ -13,6 +13,22 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   mode for a new power limit is done in the background too. Scarlett also brings the game forward without waiting on
   a window that isn't answering yet, and a preset switch cut short by Scarlett closing is written again at the next
   start. Reported by MontAle and Andoo1564 on Discord.
+- **Background colour's Theme entry.** Settings → Appearance → Background colour offered a Theme entry for every theme
+  but Scarlett Default, Blades included, though Blades' background is Scarlett's own, so picking it looked just like
+  Scarlett's. The entry now shows only for a theme that gives the background colours of its own.
+- **Focus ring corners after switching themes.** Switching themes without restarting could leave the focus ring's
+  corners at Scarlett Default's size: a theme that changed the corner radius or the ring's gap, after another theme
+  had changed either, drew its rings with the wrong corners until Scarlett restarted. The two themes that come with
+  Scarlett change neither, so only imported themes showed it.
+- **A plugin's slow regular expression.** A regular expression that ran past its 250 ms limit ended the plugin's work
+  without a word: no strike, no error on its page, and the plugin stayed On but did nothing until Scarlett restarted.
+  It is now a strike ("Took too long"), shown like any other, and the plugin goes on; anything else that ends one of a
+  plugin's calls is noted as its last error and no longer stops it.
+- **Importing a plugin's previous version again.** Importing the version Scarlett had kept from before an update left
+  the plugin On but not running until Scarlett restarted. It starts straight away now, as Go back to version does.
+- **The theme check finds a Required action no region carries.** In a layout that names no moves, or doesn't say where
+  the cursor starts, a Required action (one the player must be able to reach) that no region carried at all passed
+  both the theme check and the on-screen check. It is now an error.
 - **Indonesian, brought up to 0.2.6.** The strings 0.2.6 added now have Indonesian translations, and many earlier
   ones read better. Contributed by [trubus155-bit](https://github.com/trubus155-bit).
 - **Settings, rearranged.** A new Appearance category, second after Home, gathers how Scarlett looks:
