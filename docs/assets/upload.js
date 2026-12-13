@@ -7,7 +7,6 @@
 (() => {
   const CATALOGUE = 'https://eltarras.github.io/scarlett-catalogue/';
   const PULLS = 'https://github.com/Eltarras/scarlett-catalogue/';
-  const DISCORD = 'https://discord.gg/aXgXAAMtWu';
   const C = globalThis.ScarlettUploadCheck;
   const $ = id => document.getElementById(id);
   const MiB = 1024 * 1024;
@@ -43,7 +42,6 @@
   };
   const ERRORS = {
     denied: ['Signing in was cancelled, so nothing was shared. Sign in again when you’re ready.'],
-    'not-member': ['That Discord account isn’t in the Scarlett server. Join the ', ['Scarlett Discord', DISCORD], ', then sign in again.'],
     failed: ['Signing in didn’t work this time. Try again in a moment.'],
   };
   const note = parts => {
@@ -128,7 +126,6 @@
     const size = (v, d) => Number.isInteger(v) && v > 0 ? v : d;
     return {
       open: !!(raw && raw.open === true),
-      membership: !!(raw && raw.membership === true),
       caps: { theme: size(caps.theme, 8 * MiB), shot: size(caps.shot, 4 * MiB), shots: Math.min(size(caps.shots, 5), 5) },
     };
   };
@@ -139,7 +136,7 @@
     catch { show('unavailable'); return; }
     $('sign-in').href = $('tester-sign-in').href = service + '/login';
     $('shares').textContent = 'Discord tells Scarlett your account’s name and ID' +
-      (config.membership ? ' and whether you are in the Scarlett server' : '') + '. You stay signed in for an hour, in this tab only.';
+      ', and nothing else. You stay signed in for an hour, in this tab only.';
     if (!token()) { show(config.open ? 'signed-out' : 'soon'); return; }
 
     const p = payload(token());

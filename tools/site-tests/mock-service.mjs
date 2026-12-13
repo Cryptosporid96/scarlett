@@ -6,10 +6,10 @@ import { randomBytes } from 'node:crypto';
 const port = Number(process.argv[2] || 8790);
 const site = new URL(process.argv[3] || 'http://localhost:8780').origin;
 const page = `${site}/themes/upload.html?service=${encodeURIComponent(`http://localhost:${port}`)}`;
-const mode = { config: 'open', login: 'ok', post: 'ok', list: 'all', membership: true };
+const mode = { config: 'open', login: 'ok', post: 'ok', list: 'all' };
 const MODES = {
-  config: ['open', 'closed', 'down', 'slow'], login: ['ok', 'denied', 'not-member', 'failed', 'not-allowed'],
-  post: ['ok', 'limit', 'too-large', 'put-fails'], list: ['all', 'none'], membership: ['true', 'false'],
+  config: ['open', 'closed', 'down', 'slow'], login: ['ok', 'denied', 'failed', 'not-allowed'],
+  post: ['ok', 'limit', 'too-large', 'put-fails'], list: ['all', 'none'],
 };
 const tokens = new Set();
 let left = 3;
@@ -48,7 +48,7 @@ createServer(async (req, res) => {
     return res.end();
   }
   if (path === '/_mode') {
-    for (const [k, v] of url.searchParams) if (MODES[k] && MODES[k].includes(v)) mode[k] = k === 'membership' ? v === 'true' : v;
+    for (const [k, v] of url.searchParams) if (MODES[k] && MODES[k].includes(v)) mode[k] = v;
     if (url.searchParams.has('reset')) { subs = mode.list === 'all' ? canned() : []; left = 3; }
     if (url.searchParams.has('expire')) tokens.clear();
     res.writeHead(200, { 'Content-Type': 'text/plain' });
@@ -57,7 +57,7 @@ createServer(async (req, res) => {
   if (path === '/config') {
     if (mode.config === 'down') return fail(res, 502, 'down', 'Down for the mock.');
     if (mode.config === 'slow') return setTimeout(() => send(res, 200, {}), 8000);
-    return send(res, 200, { open: mode.config === 'open', membership: mode.membership, limits: { account: 3, total: 50 }, caps: { theme: 8388608, shot: 4194304, shots: 5 } });
+    return send(res, 200, { open: mode.config === 'open', limits: { account: 3, total: 50 }, caps: { theme: 8388608, shot: 4194304, shots: 5 } });
   }
   if (path === '/login') {
     if (mode.login !== 'ok' && mode.login !== 'not-allowed') { res.writeHead(302, { Location: `${page}#error=${mode.login}` }); return res.end(); }
