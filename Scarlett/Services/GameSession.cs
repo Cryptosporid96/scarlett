@@ -165,6 +165,9 @@ namespace Scarlett.Services
             }
         }
 
+        /// <summary>The window really in front, even when that is one of Scarlett's own; none while the focus changes hands.</summary>
+        internal static IntPtr ActualForegroundWindow => GetForegroundWindow();
+
         /// <summary>The process of the window really in front, even when that is the quick menu's own (Scarlett).</summary>
         internal static int ActualForegroundProcessId
         {

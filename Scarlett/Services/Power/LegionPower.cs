@@ -295,6 +295,9 @@ namespace Scarlett.Services.Power
         /// </summary>
         public bool OemSoftwareSwitchedOff() => false;
 
+        /// <summary>Every limit goes through the firmware queue (<see cref="Queue"/>), so its work is the write's.</summary>
+        public Task PendingWrite => LegionLink.Pending;
+
         /// <summary>A request that a newer one has already replaced is skipped. Runs on the firmware queue.</summary>
         private void Queue(Action action)
         {

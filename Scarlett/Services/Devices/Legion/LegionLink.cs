@@ -218,6 +218,9 @@ namespace Scarlett.Services.Devices
             return answering;
         }
 
+        /// <summary>The firmware work queued so far: done once all of it has run.</summary>
+        internal static Task Pending { get { lock (QueueGate) return _work; } }
+
         /// <summary>Run firmware work in order, off the UI thread; a failure is logged, never thrown.</summary>
         internal static void Queue(Action action)
         {
