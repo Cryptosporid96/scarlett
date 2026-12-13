@@ -261,4 +261,16 @@
     <Compile Include="../tools/theme-check/ThemeCheck.cs" Link="ThemeCheck/ThemeCheck.cs" />
     <Compile Include="../tools/theme-check/PluginTool.cs" Link="ThemeCheck/PluginTool.cs" />
   </ItemGroup>
+  <!-- The theme preview and the Keep theme prompt (theme step 8): their XAML-free logic. -->
+  <ItemGroup>
+    <Compile Include="../Scarlett/Surfaces/Themes/ViewAlone.cs" Link="Surfaces/Themes/ViewAlone.cs" />
+    <Compile Include="../Scarlett/Surfaces/Themes/KeepPromptClock.cs" Link="Surfaces/Themes/KeepPromptClock.cs" />
+    <Compile Include="../Scarlett/Surfaces/Themes/PreviewIdle.cs" Link="Surfaces/Themes/PreviewIdle.cs" />
+    <Compile Include="../Scarlett/Surfaces/Themes/PreviewLanding.cs" Link="Surfaces/Themes/PreviewLanding.cs" />
+    <Compile Include="../Scarlett/Surfaces/Themes/ThemeTrialFlow.cs" Link="Surfaces/Themes/ThemeTrialFlow.cs" />
+  </ItemGroup>
+  <!-- The theme preview's gate (docs/theme-packages.md, section 4): PluginRuntime asks it before a plugin's handlers run. -->
+  <ItemGroup>
+    <Compile Include="../Scarlett/Surfaces/Themes/ThemePreview.cs" Link="Surfaces/ThemePreview.cs" />
+  </ItemGroup>
 </Project>

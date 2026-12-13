@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Linq;
 using System.Text.Json;
@@ -15,7 +16,7 @@ namespace Scarlett.Surfaces
         /// <summary>Linking a Steam account, from Settings: Steam's sign-in page in Scarlett's browser.</summary>
         internal void OpenSteamSignIn()
         {
-            if (_settings.Active is not { } settings) return;
+            if (_settings.Active is not { } settings || ThemePreview.Holds(PreviewGate.SignIn)) return;
             var panel = new PadPanel(PanelSide.Full, "Steam", L10n.Get("LinkSteamAccount"));
             panel.List.Visibility = Visibility.Collapsed;
             panel.Extra = AccountSignIn.SteamBrowser(steamId =>

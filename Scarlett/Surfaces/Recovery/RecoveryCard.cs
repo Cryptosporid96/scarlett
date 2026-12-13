@@ -12,8 +12,9 @@ namespace Scarlett.Surfaces.Recovery
     internal sealed record RecoveryChoice(string Label, string? Detail, Action Invoke);
 
     /// <summary>
-    /// Scarlett's own card for getting back from a broken theme (docs/theme-packages.md, section 6): safe mode's page,
-    /// which fills the screen, and the recovery panel, over a shade. Built in code from <see cref="RecoveryLook"/> only,
+    /// Scarlett's own card for getting back from a broken theme (docs/theme-packages.md, sections 4 to 6): safe mode's
+    /// page, which fills the screen, and the recovery panel, the theme preview's dialog and the Keep theme prompt, each over
+    /// a shade. Built in code from <see cref="RecoveryLook"/> only,
     /// never from a layout, the token statics or the application's resources, so a theme can't move, hide or recolour
     /// it. It sits above everything in the shell's root and takes every press while it is open: Up and Down move
     /// between its buttons, A presses one, B is <c>back</c> when the card has one. Touch and a mouse work too. UI
@@ -21,7 +22,15 @@ namespace Scarlett.Surfaces.Recovery
     /// </summary>
     internal sealed class RecoveryCard
     {
+        /// <summary>The layer safe mode's page and the recovery panel sit on: above everything, the preview's screens included.</summary>
+        public const int TopLayer = 100000;
+
+        /// <summary>The layer the theme preview's dialog and the Keep theme prompt sit on: above every panel, below the recovery panel.</summary>
+        public const int PreviewLayer = 95000;
+
         private readonly Grid _root;
+        private readonly int _zIndex;
+        private TextBlock? _body;
         private Grid? _layer;
         private readonly List<Border> _buttons = new();
         private IReadOnlyList<RecoveryChoice> _choices = Array.Empty<RecoveryChoice>();
@@ -31,7 +40,12 @@ namespace Scarlett.Surfaces.Recovery
         private static readonly FontFamily Font = new("Segoe UI Variable");
 
         /// <param name="root">The shell's root grid: the card goes on top of all of it.</param>
-        public RecoveryCard(Grid root) => _root = root;
+        /// <param name="zIndex">Its layer in <paramref name="root"/>: <see cref="TopLayer"/>, or <see cref="PreviewLayer"/> for the preview's screens.</param>
+        public RecoveryCard(Grid root, int zIndex = TopLayer)
+        {
+            _root = root;
+            _zIndex = zIndex;
+        }
 
         /// <summary>The card is up.</summary>
         public bool IsOpen => _layer != null;
@@ -53,7 +67,7 @@ namespace Scarlett.Surfaces.Recovery
                 Text = title, FontFamily = Font, FontSize = RecoveryLook.TitleSize, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = Paint(RecoveryLook.Text), TextWrapping = TextWrapping.WrapWholeWords, IsTextScaleFactorEnabled = false,
             });
-            stack.Children.Add(new TextBlock
+            stack.Children.Add(_body = new TextBlock
             {
                 Text = body, FontFamily = Font, FontSize = RecoveryLook.BodySize, Foreground = Paint(RecoveryLook.TextSecondary),
                 TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(0, 0, 0, RecoveryLook.Gap), IsTextScaleFactorEnabled = false,
@@ -84,7 +98,7 @@ namespace Scarlett.Surfaces.Recovery
             };
             // A tap on the shade is Cancel, as B is; nothing behind the card can be reached.
             _layer.Tapped += (_, _) => { if (!fullScreen) _back?.Invoke(); };
-            Canvas.SetZIndex(_layer, 100000);
+            Canvas.SetZIndex(_layer, _zIndex);
             _root.Children.Add(_layer);
             Repaint();
         }
@@ -95,7 +109,14 @@ namespace Scarlett.Surfaces.Recovery
             if (_layer == null) return;
             _root.Children.Remove(_layer);
             _layer = null;
+            _body = null;
             _buttons.Clear();
+        }
+
+        /// <summary>Puts new text under the title of the card showing (the Keep theme prompt's countdown).</summary>
+        public void SetBody(string body)
+        {
+            if (_body != null) _body.Text = body;
         }
 
         /// <summary>A press while the card is up: it takes every one.</summary>

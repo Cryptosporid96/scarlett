@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Models;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -707,6 +708,9 @@ namespace Scarlett.Services.Power
         /// </summary>
         public static void SetGameWatts(Game g, PowerSource s, int watts)
         {
+            // The player's own change, held back in a theme preview (docs/theme-packages.md, section 4); what Scarlett
+            // applies by itself (Reapply) goes on.
+            if (ThemePreview.Holds(PreviewGate.Power)) return;
             // The level the limit stands for: before it is saved for a preset that is on, after for one this turns on (its
             // new profiles take the normal levels first, GamePresets.TurnOn). A preset that stays off is left as it is.
             bool wasOn = GamePresets.IsOn(g);
@@ -723,6 +727,7 @@ namespace Scarlett.Services.Power
 
         public static void SetDefaultWatts(PowerSource s, int watts)
         {
+            if (ThemePreview.Holds(PreviewGate.Power)) return;
             if (s == PowerSource.Battery) SettingsStore.Data.DefaultWattsBattery = watts;
             else SettingsStore.Data.DefaultWattsPlugged = watts;
             RecordLevel(null, s, watts);

@@ -14,6 +14,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -1946,7 +1947,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void SuspendFromHome(Game g)
         {
-            if (!CanSuspend(g)) return;
+            if (!CanSuspend(g) || ThemePreview.Holds(PreviewGate.Suspend)) return;
             bool paused = _feed.PausedKey == g.Key;
             var error = QuickResume.Suspend(g, paused);
             if (error != null) { _host.ShowToast(L10n.Format("CantSuspend0", error), NoticeKind.Error); return; }
@@ -1962,7 +1963,7 @@ namespace Scarlett.Surfaces
         /// <summary>Close a running or suspended game right away, after a warning about unsaved progress.</summary>
         private void CloseGameWithWarning(Game g)
         {
-            if (HomeFeed.RunState(g) == GameRunState.Closed) return;
+            if (HomeFeed.RunState(g) == GameRunState.Closed || ThemePreview.Holds(PreviewGate.Close)) return;
             _host.Confirm(PanelSide.Full, L10n.Format("Close0ClosesRightAwayAnything", g.Name), L10n.Get("CloseGame"), async () =>
             {
                 if (QuickResume.Games.FirstOrDefault(x => x.Key == g.Key) is { } entry)
@@ -1979,6 +1980,9 @@ namespace Scarlett.Surfaces
         private async Task PlayByStateAsync(Game g)
         {
             HomeFeed.ConfirmOpen(); // ended since Home showed it: started as usual below
+            // A theme preview returns to nothing and wakes nothing (nor suspends the game behind Home on the way); a closed
+            // game's page still opens, and its Play is held there.
+            if (HomeFeed.RunState(g) != GameRunState.Closed && ThemePreview.Holds(PreviewGate.Resume)) return;
             switch (HomeFeed.RunState(g))
             {
                 case GameRunState.Running:

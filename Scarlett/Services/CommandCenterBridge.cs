@@ -2,6 +2,7 @@ using Microsoft.UI.Dispatching;
 using Scarlett.Models;
 using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -182,6 +183,13 @@ namespace Scarlett.Services
             }
             DebugLogger.Log($"[Widget] {c.ToJsonString()}");
             _lastError = null;
+            // A theme preview holds back every change the widget asks for (power, performance, the screen and sound, Quick
+            // Resume); only the menu button's press goes on (docs/theme-packages.md, section 4).
+            if (type != "menu" && ThemePreview.Holds(type is "gfx" or "lossless" or "preset" ? PreviewGate.Performance : PreviewGate.Power))
+            {
+                _lastError = L10n.Get("NotWhilePreviewing");
+                return;
+            }
             switch (type)
             {
                 case "watts":

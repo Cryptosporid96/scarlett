@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.Services;
 using Scarlett.Surfaces;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 
@@ -79,6 +80,9 @@ namespace Scarlett.Pages
 
         private void Confirm(PanelSide side, string question, string yes, Action action)
         {
+            // Every question here comes before something that can't be undone (closing, removing, uninstalling, leaving
+            // Scarlett): a theme preview doesn't ask it (docs/theme-packages.md, section 4).
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             bool inSettings = ActiveSettings != null;
             var p = new PadPanel(side, L10n.Get("AreYouSure"), question, 360, settingsRows: inSettings);
             p.List.SetRows(new[]

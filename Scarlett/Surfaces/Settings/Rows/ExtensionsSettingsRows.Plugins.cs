@@ -3,6 +3,7 @@ using Scarlett.Extensions;
 using Scarlett.Layout;
 using Scarlett.Plugins;
 using Scarlett.Services;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -262,23 +263,27 @@ namespace Scarlett.Surfaces
                     PluginRowType.Value => new PadRow { Label = r.Label!, Fact = true, Value = () => Now().Text ?? "" },
                     PluginRowType.Toggle => new PadRow
                     {
-                        Label = r.Label!, Detail = r.Detail, IsOn = () => Now().IsOn, Adjust = _ => page.Change(rowId, Now().IsOn ? 0 : 1),
+                        Label = r.Label!, Detail = r.Detail, IsOn = () => Now().IsOn,
+                        Adjust = _ => { if (!Held()) page.Change(rowId, Now().IsOn ? 0 : 1); },
                     },
                     PluginRowType.Choice => new PadRow
                     {
                         Label = r.Label!, Detail = r.Detail, Options = r.Options, Selected = () => (int)Now().Number,
-                        Choose = index => page.Change(rowId, index),
+                        Choose = index => { if (!Held()) page.Change(rowId, index); },
                     },
                     PluginRowType.Slider => new PadRow
                     {
                         Label = r.Label!, Detail = r.Detail, Stepper = true, Value = () => Scarlett.Plugins.PluginRows.Format(Now()),
-                        Adjust = dir => page.Change(rowId, Now().Number + dir * r.Step),
+                        Adjust = dir => { if (!Held()) page.Change(rowId, Now().Number + dir * r.Step); },
                         Fraction = () => r.Max > r.Min ? (Now().Number - r.Min) / (r.Max - r.Min) : 0,
                     },
-                    _ => new PadRow { Label = r.Label!, Detail = r.Detail, Invoke = () => page.Press(rowId) },
+                    _ => new PadRow { Label = r.Label!, Detail = r.Detail, Invoke = () => { if (!Held()) page.Press(rowId); } },
                 });
             }
             return list;
+
+            // A theme preview holds back every change: the plugin's onChange and onAction aren't called.
+            static bool Held() => ThemePreview.Holds(PreviewGate.SaveSetting);
         }
 
         // ── Turning on: the approval page ────────────────────────────────────
@@ -313,6 +318,7 @@ namespace Scarlett.Surfaces
 
         private void TurnOn(string id, string hash, PadPanel? approval)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             var result = _plugins.Approve(id, hash);
             if (result == StoreResult.Stale)
             {
@@ -332,6 +338,7 @@ namespace Scarlett.Surfaces
 
         private void TurnOff(string id)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             if (_plugins.Disable(id) != StoreResult.Done) Host.ShowToast(L10n.Get("PluginNotChanged"), NoticeKind.Error);
             else DebugLogger.Log($"[Plugins] {id} turned off");
             RefreshPluginPage(id);
@@ -347,6 +354,7 @@ namespace Scarlett.Surfaces
 
         private void AskToGoBack(InstalledPlugin plugin, string version)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             Host.Confirm(PanelSide.Full, L10n.Format("GoBackToPluginVersion0Of1", version, plugin.Name), L10n.Format("GoBackToVersion0", version), () =>
             {
                 if (_plugins.RollBack(plugin.Id) != StoreResult.Done)
@@ -362,6 +370,7 @@ namespace Scarlett.Surfaces
 
         private void AskToRemove(InstalledPlugin plugin, PadPanel page)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             Host.Confirm(PanelSide.Full, L10n.Format("RemovePlugin0", plugin.Name), L10n.Get("Remove"), () =>
             {
                 if (_plugins.Remove(plugin.Id) != StoreResult.Done)
@@ -380,6 +389,7 @@ namespace Scarlett.Surfaces
         /// <summary>The file browser, filtered to plugin files and opening in Downloads.</summary>
         private void ImportPlugin()
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
             _files.BrowseForFile(L10n.Get("ImportAPlugin"), L10n.Get("ChooseAPluginFile"),
                 path => path.EndsWith(PluginPackage.Extension, StringComparison.OrdinalIgnoreCase),
@@ -476,7 +486,7 @@ namespace Scarlett.Surfaces
         /// <summary>Installs a checked archive, then opens its page in the import page's place, on Turn on.</summary>
         private async void InstallPlugin(PluginImportPlan plan, string name, PadPanel page)
         {
-            if (_busy) return;
+            if (_busy || ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             _busy = true;
             Host.ShowToast(L10n.Format("Installing0", name), NoticeKind.Working);
             StoreResult result;

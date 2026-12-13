@@ -8,6 +8,7 @@ using Scarlett.Layout;
 using Scarlett.Layout.Rendering;
 using Scarlett.Services;
 using Scarlett.Surfaces;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -688,6 +689,7 @@ namespace Scarlett.Controls
         private void RunExtra()
         {
             if (ExtraRow is not { ExtraAction: { } action } || ExtraLabel == null) return;
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             UiSound.Play(ElementSoundKind.Invoke);
             action();
             ActivePage.List.RefreshValues(); // redraws the preview and the hints

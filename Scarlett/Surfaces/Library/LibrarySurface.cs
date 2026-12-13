@@ -11,6 +11,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -1179,6 +1180,11 @@ namespace Scarlett.Surfaces
         private bool DownloadInput(PadButton b)
         {
             var job = FocusedJob;
+            // A theme preview starts, pauses, cancels, clears and reorders no download (docs/theme-packages.md, section 4);
+            // Y on one that ran out of room still opens Storage.
+            bool changes = b == PadButton.A && (_dlRow == -1 || job != null) || b == PadButton.X && job != null
+                || b == PadButton.Y && job != null && !NeedsSpace(job) && !job.Started;
+            if (changes && ThemePreview.Holds(PreviewGate.Install)) return true;
             switch (b)
             {
                 case PadButton.Up when _dlRow > -1: _dlRow--; break;
