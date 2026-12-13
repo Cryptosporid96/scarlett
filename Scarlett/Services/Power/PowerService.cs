@@ -688,20 +688,23 @@ namespace Scarlett.Services.Power
                 int i = Array.FindLastIndex(modes, m => m <= Math.Max(0, watts));
                 return modes[Math.Clamp(i + dir, 0, modes.Length - 1)];
             }
-            if (watts <= 0) return dir > 0 ? MinWatts : 0;
-            int next = watts + dir;
-            return next < MinWatts ? 0 : Math.Min(next, MaxWatts);
+            return PowerLimitRules.Step(watts, dir, MinWatts, MaxWatts);
         }
 
         /// <summary>Step a per-game value: -1 (use default) → 0 (Armoury Crate) → this model's range of watts.</summary>
         public static int StepGame(int watts, int dir) =>
             watts < 0 ? (dir > 0 ? 0 : -1) : watts == 0 ? (dir > 0 ? Step(0, 1) : -1) : Step(watts, dir);
 
-        /// <summary>The game's own limit for a power source (its Game preset's, while that is on), or -1 to use the default.</summary>
-        public static int GameWatts(Game g, PowerSource s) => Resolved(g.Key, s, GamePresets.Watts(g, s));
+        /// <summary>
+        /// The game's own limit for a power source (its Game preset's, while that is on), or -1 to use the default. One
+        /// saved below this model's floor (on a model with a lower one) is the floor: what is written for it.
+        /// </summary>
+        public static int GameWatts(Game g, PowerSource s) =>
+            PowerLimitRules.AsApplied(Resolved(g.Key, s, GamePresets.Watts(g, s)), MinWatts);
 
+        /// <summary>The default limit for a power source; one saved below this model's floor is the floor, as <see cref="GameWatts"/>.</summary>
         public static int DefaultWatts(PowerSource s) =>
-            Resolved(null, s, s == PowerSource.Battery ? SettingsStore.Data.DefaultWattsBattery : SettingsStore.Data.DefaultWattsPlugged);
+            PowerLimitRules.AsApplied(Resolved(null, s, s == PowerSource.Battery ? SettingsStore.Data.DefaultWattsBattery : SettingsStore.Data.DefaultWattsPlugged), MinWatts);
 
         /// <summary>What actually applies for this game on this power source.</summary>
         public static int EffectiveWatts(Game? g, PowerSource s) =>
@@ -852,7 +855,10 @@ namespace Scarlett.Services.Power
             string said = $"{write.Asked} W, {write.Describe()}";
             if (said == _lowWriteReported) return;
             _lowWriteReported = said;
-            DebugLogger.Log($"[Power] a limit below {StandardMinWatts} W: asked {said}{(write.Accepted ? "" : " (the firmware did not take it)")}");
+            // Asked below what this model takes (a limit from a model with a lower floor): what was written is its floor.
+            DebugLogger.Log(write.Sustained > write.Asked
+                ? $"[Power] asked {write.Asked} W, below this model's lowest: raised to it, {write.Describe()}"
+                : $"[Power] a limit below {StandardMinWatts} W: asked {said}{(write.Accepted ? "" : " (the firmware did not take it)")}");
         }
 
         private static void OnOverrideWritten(Sleep.LimitWrite write)
@@ -927,7 +933,7 @@ namespace Scarlett.Services.Power
             {
                 _limitSince = DateTime.UtcNow;
                 // A finding about another limit says nothing about this one.
-                if (LimitNotHolding is { } finding && finding.Limit != target) LimitNotHolding = null;
+                if (LimitNotHolding is { } finding && finding.Limit != WrittenLimit(target)) LimitNotHolding = null;
                 DebugLogger.Log($"[Power] {(ForegroundGame?.Name ?? "default")} {SourceName(source)}: {Describe(target)}");
                 Changed?.Invoke();
             }
@@ -968,7 +974,8 @@ namespace Scarlett.Services.Power
                 return;
             }
             if (Interlocked.Exchange(ref _holdSampling, 1) == 1) return;
-            int limit = _applied;
+            // The limit as the backend wrote it: what the draw is held to, should the one asked for be outside the range.
+            int limit = WrittenLimit(_applied);
             bool onBattery = Source == PowerSource.Battery;
             var since = _limitSince;
             var ui = _gameDispatcher;
@@ -985,6 +992,12 @@ namespace Scarlett.Services.Power
                 finally { Volatile.Write(ref _holdSampling, 0); }
             });
         }
+
+        /// <summary>
+        /// The limit the backend writes for <paramref name="watts"/>: inside this model's range (a limit saved on another
+        /// model, or the frozen-games 7 W, is never below this model's floor here, but the top end differs by model too).
+        /// </summary>
+        private static int WrittenLimit(int watts) => PowerLimitRules.Written(watts, MinWatts, MaxWatts);
 
         /// <summary>The APU's power from Windows' energy meter (W), or null where it has none. Off the UI thread.</summary>
         private static double? ApuWatts()
@@ -1007,7 +1020,7 @@ namespace Scarlett.Services.Power
         private static void OnLimitVerdict(LimitVerdict verdict)
         {
             // A verdict about a limit no longer applied says nothing.
-            if (verdict.Limit != _applied) return;
+            if (verdict.Limit != WrittenLimit(_applied)) return;
             string what = verdict.Kind == DrawKind.Apu ? "the APU" : "the whole device";
             if (!verdict.Holding)
             {
