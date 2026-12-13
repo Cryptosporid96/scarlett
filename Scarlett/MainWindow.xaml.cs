@@ -174,7 +174,13 @@ namespace Scarlett
             DesktopMode.Init(DispatcherQueue, this);
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
-            AppWindow.Closing += (_, _) => ShutDown();
+            AppWindow.Closing += (_, args) =>
+            {
+                // A close that arrives while the clean-up runs (its blocking waits let messages in): the window stays
+                // until the clean-up ends the process, so nothing it still uses goes from under it.
+                if (_shuttingDown) { args.Cancel = true; return; }
+                CloseWithWindows("Windows is closing the window");
+            };
 
             AllyButtons.Pressed += OnAllyButtonPressed;
             AllyButtons.Held += OnAllyButtonHeld;
@@ -623,8 +629,13 @@ namespace Scarlett
         /// </summary>
         private IntPtr WatchForFrame(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
         {
-            // Windows is signing out, restarting or shutting down and ends Scarlett without a close: still a clean exit.
-            if (message == 0x0016 /* WM_ENDSESSION */ && wParam != IntPtr.Zero) SafeStart.EndRun("Windows is ending the session");
+            // Windows is signing out, restarting, shutting down or installing an update over Scarlett, and ends it without
+            // a close, or with one a moment later: still a clean exit, and the last thing this thread does.
+            if (message == 0x0016 /* WM_ENDSESSION */ && wParam != IntPtr.Zero)
+            {
+                SafeStart.EndRun("Windows is ending the session");
+                CloseWithWindows("Windows is ending the session", EndSessionLimit);
+            }
             if (message == 0x007D /* WM_STYLECHANGED */)
             {
                 try
@@ -813,7 +824,11 @@ namespace Scarlett
             ShowShell(tab);
         }
 
-        /// <summary>Stop everything that polls or owns windows; called before the process exits.</summary>
+        /// <summary>
+        /// Stop everything that polls or owns windows; called before the process exits. Every caller ends the process
+        /// when this returns (Quit, App.ExitApp, App.RestartApp, CloseWithWindows): nothing may go back to the message
+        /// loop after it, as what is stopped here is no longer there for a callback to use.
+        /// </summary>
         public void ShutDown()
         {
             if (_shuttingDown) return;
@@ -867,9 +882,52 @@ namespace Scarlett
             // back what applies then, as before).
             GamePresets.ShutDown();
             Services.Sleep.SleepCoordinator.ShutDown();
+            // The way out of download mode asks for the normal power limit again; its write is on the power backend's
+            // own thread. An Ally whose mode changes with it pauses 1.5 s before the write, hence more than a second.
+            Services.Power.PowerService.WaitForWrite(PowerWriteWait);
             Services.Sleep.Hibernation.ShutDown();
-            Services.Sleep.PowerButtonService.Stop("Scarlett is closing");
+            Services.Sleep.PowerButtonService.Close("Scarlett is closing");
             FpsService.Shutdown();
+        }
+
+        /// <summary>
+        /// How long the clean-up gets once Windows is ending the session. Windows ends an app that is still answering
+        /// WM_ENDSESSION after about 5 s, wherever it is by then. The clean-up takes about a second on a handheld, but its
+        /// waits for hardware work caught under way (the controller being switched on, a game preset being written, the
+        /// way out of download mode, the power button daemon's goodbye) add up to more than that at their longest. Past
+        /// this, Scarlett ends itself as a clean exit: each of those is finished or written again at the next start.
+        /// </summary>
+        private static readonly TimeSpan EndSessionLimit = TimeSpan.FromSeconds(3);
+
+        /// <summary>How long the clean-up waits for a power limit still being written (PowerService.WaitForWrite).</summary>
+        private static readonly TimeSpan PowerWriteWait = TimeSpan.FromSeconds(2);
+
+        // Kept so the timer isn't collected while the clean-up runs.
+        private System.Threading.Timer? _closeDeadline;
+
+        /// <summary>
+        /// Windows closes Scarlett (the window's close, or the session ending: sign-out, restart, shutdown, an install
+        /// over the running app): clean up, then end the process here, on this thread, before it dispatches anything
+        /// else. ShutDown() alone left the message loop running with the services stopped and the window going: timers
+        /// and callbacks already queued then ran against that, and the first to throw inside the dispatcher's own
+        /// callback ended Scarlett as a crash (CoreMessagingXP.dll, 0xc000027b), which Application.UnhandledException
+        /// never sees. A clean-up already under way (Quit, ExitApp, RestartApp, or this) ends the process itself when
+        /// it is done, so a second message arriving meanwhile changes nothing.
+        /// </summary>
+        /// <param name="limit">The longest the clean-up may take before the process ends anyway; none for a plain close.</param>
+        private void CloseWithWindows(string why, TimeSpan? limit = null)
+        {
+            if (_shuttingDown) return;
+            DebugLogger.Log($"[App] closing: {why}");
+            if (limit is { } most)
+                _closeDeadline = new System.Threading.Timer(_ =>
+                {
+                    DebugLogger.Log($"[App] the clean-up is still running {most.TotalSeconds:0} s into closing; ending Scarlett now, the next start finishes what is left");
+                    Environment.Exit(0);
+                }, null, most, System.Threading.Timeout.InfiniteTimeSpan);
+            try { ShutDown(); }
+            catch (Exception ex) { DebugLogger.Log($"[App] clean-up while closing failed: {ex.Message}"); }
+            App.ExitApp();
         }
 
         /// <summary>
