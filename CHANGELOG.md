@@ -10,6 +10,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   to 5 W as well where the firmware's own range for the power source in use goes that low. A Legion Go needs device
   control switched to Scarlett once more, which renews its helper, before 5 W is offered. Silent, Performance and
   Turbo, the limit over Home while games are frozen and download mode are unchanged. Not yet tried on a device.
+- **Dynamic and Battery life: two new ways to set the power limit.** X on the Power tile (in the in-game menu and on
+  Quick access's Command Center) switches the profile in use between Manual (the levels and watts as before), Dynamic
+  and Battery life, for each power source and for a game with its Game preset on. Dynamic holds a frame rate target
+  with the fewest watts while a game is in front, moving the limit between the device's lowest and highest; held,
+  Left / Right set the target. Battery life, on battery only, makes the battery last for a time you set (held, Left /
+  Right in 15 minute steps): it sets the chip's limit from the energy left, that time and what the rest of the device
+  draws now, and moves it as that changes (brightness, downloads); with the frame counter set up it also saves power
+  as Dynamic does, under that limit. When the time can't be reached even at the lowest limit the tile says so. The
+  tile shows the way, its target or time left and the limit in force now. Both need Scarlett's power control, and
+  Dynamic needs the frame counter's one-time setup (Settings → Overlay); Battery life does not. Choosing a level or
+  watts (LT / RT, the slider, the Performance tab) goes back to Manual. The Game Bar widget shows Dynamic or Battery
+  life and the limit in force but doesn't switch them. Not yet tried on a device.
 - **Quick access: Microphone, Keyboard and Record tiles.** Three more tiles can be added to the Command Center board
   (Menu on Command Center, then pick them under System). Microphone shows On or Muted for Windows' default recording
   device, and A mutes it or turns it back on. Keyboard closes Quick access and opens the touch keyboard for the game or

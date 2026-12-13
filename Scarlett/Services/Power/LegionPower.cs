@@ -96,6 +96,13 @@ namespace Scarlett.Services.Power
         public TimeSpan Enforce => TimeSpan.FromSeconds(15);
         public bool Busy => false;
 
+        /// <summary>
+        /// A way of control moves the limit every few seconds. Each write here goes through the helper with a read-back and
+        /// logs a line, so a moving limit is written at most this often; the rule keeps deciding every 2 s and the write
+        /// takes the latest. Its writes are otherwise <see cref="Apply"/>'s: Custom mode at the watts.
+        /// </summary>
+        public TimeSpan DynamicWriteGap => TimeSpan.FromSeconds(6);
+
         /// <summary>Scarlett controls the device, but the helper it needs is an older Scarlett's or missing: the handoff should run again.</summary>
         public bool HelperOutdated => !_preview && PowerService.ScarlettControl
             && (LegionLink.Kind is LegionLinkKind.OldHelper or LegionLinkKind.None || (LegionLink.Kind == LegionLinkKind.Helper && LegionLink.HelperBehind));

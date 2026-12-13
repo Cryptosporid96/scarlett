@@ -140,7 +140,8 @@ namespace Scarlett.Services
         {
             var d = SettingsStore.Data;
             var (preset, created) = GamePresetRules.TurnOn(PresetOf(g), () => GamePresetRules.StartFrom(NormalNow(),
-                PowerService.DefaultWatts(PowerSource.Battery), PowerService.DefaultWatts(PowerSource.Plugged), d.DefaultFrameLimit));
+                PowerService.DefaultWatts(PowerSource.Battery), PowerService.DefaultWatts(PowerSource.Plugged), d.DefaultFrameLimit,
+                d.DefaultPowerWayBattery, d.DefaultPowerWayPlugged, d.DefaultDynamicFpsBattery, d.DefaultDynamicFpsPlugged));
             d.GamePresets[g.Key] = preset;
             if (!created) return;
             foreach (var source in new[] { PowerSource.Battery, PowerSource.Plugged })

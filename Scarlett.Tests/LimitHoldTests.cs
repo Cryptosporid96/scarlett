@@ -84,6 +84,46 @@ namespace Scarlett.Tests
             Assert.Equal(DrawKind.Device, verdict.Kind);
         }
 
+        /// <summary>
+        /// A limit that moves (as Dynamic's does), with draws far over every limit it takes. Each change moves LimitSince
+        /// with it, so each new limit must settle 20 s and then hold a 30 s window: moves less than 50 s apart never give
+        /// a verdict.
+        /// </summary>
+        [Theory]
+        [InlineData(2)]
+        [InlineData(4)]
+        [InlineData(6)]    // one Dynamic lowering every 3 checks
+        [InlineData(10)]
+        [InlineData(20)]
+        [InlineData(30)]   // a 15-check hold after a raise
+        [InlineData(48)]
+        public void AMovingLimitNeverGivesAVerdict(int periodSeconds)
+        {
+            var hold = new LimitHold();
+            for (int t = 0; t <= 600; t += 2)
+            {
+                int block = t / periodSeconds;
+                var sample = new DrawSample(Start.AddSeconds(t), 8 + block % 6, Start.AddSeconds(block * periodSeconds), true, 40.0, 50.0);
+                Assert.Null(hold.Add(sample));
+            }
+        }
+
+        [Fact]
+        public void ALimitThatStaysLongEnoughGivesAVerdictAgain()
+        {
+            // The same draws with the limit kept 60 s: 20 s to settle, then a full window.
+            var hold = new LimitHold();
+            LimitVerdict? first = null;
+            for (int t = 0; t <= 120 && first == null; t += 2)
+            {
+                int block = t / 60;
+                first = hold.Add(new DrawSample(Start.AddSeconds(t), 8 + block, Start.AddSeconds(block * 60), true, 40.0, 50.0));
+            }
+            Assert.NotNull(first);
+            Assert.False(first!.Value.Holding);
+            Assert.Equal(8, first.Value.Limit);
+        }
+
         [Fact]
         public void NoReadingAtAllSaysNothing()
         {

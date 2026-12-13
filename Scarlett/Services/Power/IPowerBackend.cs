@@ -46,6 +46,20 @@ namespace Scarlett.Services.Power
         /// </summary>
         void Apply(int watts, PowerSource source, bool changed, int floor, string? level) => Apply(watts, source, changed, floor);
 
+        /// <summary>
+        /// A limit chosen by a way of control (Dynamic, Battery life: DynamicPowerControl), which moves it every few seconds.
+        /// <paramref name="entering"/> is true for the first write in a way (or after a change of power source or a
+        /// Reapply), when whatever the backend needs once can be done; after that only the limit moves. By default the
+        /// same as <see cref="Apply(int, PowerSource, bool, int)"/>.
+        /// </summary>
+        void ApplyDynamic(int watts, PowerSource source, bool entering, bool changed, int floor) => Apply(watts, source, changed, floor);
+
+        /// <summary>
+        /// The shortest time between two writes of a way's moving limit; a move asked for sooner waits for a later tick,
+        /// which writes the latest limit. Zero by default: every move is written at once.
+        /// </summary>
+        TimeSpan DynamicWriteGap => TimeSpan.Zero;
+
         /// <summary>Give the limits back to the firmware or the maker's software.</summary>
         void Restore();
 

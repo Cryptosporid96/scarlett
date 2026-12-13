@@ -191,6 +191,12 @@ namespace Scarlett.Services.Power
         private static string? _appliedLevel;
         private static PowerSource _appliedSource;
         private static DateTime _lastApply;
+        /// <summary>The limit applied was chosen by a way of control (DynamicPowerControl), not by the profile.</summary>
+        private static bool _appliedDynamic;
+        /// <summary>A way of control was at work at the last tick: Tick's other paths stop it (no call on the common path).</summary>
+        private static bool _wayInForce;
+        /// <summary>When a way's limit was last written (IPowerBackend.DynamicWriteGap).</summary>
+        private static DateTime _lastDynamicWrite;
         private static readonly SemaphoreSlim ControlChange = new(1, 1);
 
         internal static bool HardwareSupported { get; private set; }
@@ -732,6 +738,8 @@ namespace Scarlett.Services.Power
                 RecordLevel(g.Key, s, watts);
                 SettingsStore.Save();
             }
+            // A limit chosen by hand puts the profile back to Manual at that limit (a new preset copied the default's way).
+            DynamicPowerControl.ToManual(g, s);
             Reapply();
             FrameLimit.Apply();
         }
@@ -743,6 +751,8 @@ namespace Scarlett.Services.Power
             else SettingsStore.Data.DefaultWattsPlugged = watts;
             RecordLevel(null, s, watts);
             SettingsStore.Save();
+            // A limit chosen by hand puts the profile back to Manual at that limit.
+            DynamicPowerControl.ToManual(null, s);
             Reapply();
         }
 
@@ -782,8 +792,19 @@ namespace Scarlett.Services.Power
         public static void Reapply()
         {
             _applied = -1;
+            // The next apply goes the full way, also into a way of control (fan mode and control changes rely on it).
+            _appliedDynamic = false;
             Tick();
         }
+
+        /// <summary>
+        /// DynamicPowerControl chose another limit (UI thread): apply it now rather than at the next 2 s tick, so a raise
+        /// isn't late.
+        /// </summary>
+        internal static void DynamicMoved() => Tick();
+
+        /// <summary>Run <paramref name="action"/> on the UI thread (DynamicPowerControl's samples come back this way). False once there is none.</summary>
+        internal static bool OnUi(Action action) => _gameDispatcher is { } ui && ui.TryEnqueue(() => action());
 
         private static int? _overrideWatts, _overrideRejected;
         // What was last said about the override's writes: logged again only when the firmware's answer changes.
@@ -889,6 +910,8 @@ namespace Scarlett.Services.Power
                 // The living-room profile on a device with power control: give back what was applied and stay out.
                 if (_applied > 0) backend.Restore();
                 _applied = -1;
+                _appliedDynamic = false;
+                if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(); }
                 return;
             }
             var source = Source;
@@ -898,6 +921,8 @@ namespace Scarlett.Services.Power
                 // its settings), so Scarlett doesn't touch power at all here; per-game limits need Scarlett control.
                 if (_applied > 0) { DebugLogger.Log($"[Power] {backend.OemSoftware} in charge"); backend.Restore(); }
                 _applied = -1;
+                _appliedDynamic = false;
+                if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(); }
                 return;
             }
             int target = EffectiveWatts(ForegroundGame, source);
@@ -912,14 +937,31 @@ namespace Scarlett.Services.Power
                 target = StandardMinWatts;
                 level = null;
             }
+            // A way of control (Dynamic, Battery life) chooses the limit itself while it is at work. A profile on Manual
+            // costs one settings read here. Held off while the override is set.
+            bool dynamic = false;
+            if (_overrideWatts == null)
+            {
+                if (DynamicPowerControl.Limit(ForegroundGame, source, target) is int moved) { target = moved; level = null; dynamic = true; }
+                _wayInForce = dynamic;
+            }
+            else if (_wayInForce) { _wayInForce = false; DynamicPowerControl.Stop(); }
             // The lowest limit written is this model's; only the override may go below it (SetOverrideWatts allows that
             // only where the backend can).
             int floor = MinWatts;
             if (_overrideWatts is int forced) { target = forced; floor = Math.Min(forced, MinWatts); level = null; }
-            bool changed = target != _applied || source != _appliedSource || level != _appliedLevel;
+            bool changed = target != _applied || source != _appliedSource || level != _appliedLevel || dynamic != _appliedDynamic;
+            // A move inside a way: the same source, only the watts differ.
+            bool move = changed && dynamic && _appliedDynamic && source == _appliedSource;
+            // A backend that wants a gap between such writes gets it; _applied stays, so a later tick tries again.
+            if (move && DateTime.UtcNow - _lastDynamicWrite < backend.DynamicWriteGap) return;
             if (!changed && (target <= 0 || DateTime.UtcNow - _lastApply < backend.Enforce)) return;
 
-            if (target > 0) backend.Apply(target, source, changed, floor, level);
+            if (target > 0)
+            {
+                if (dynamic) backend.ApplyDynamic(target, source, entering: !_appliedDynamic || source != _appliedSource, changed, floor);
+                else backend.Apply(target, source, changed, floor, level);
+            }
             else if (_applied > 0)
             {
                 DebugLogger.Log($"[Power] back to {backend.OemSoftware}");
@@ -928,14 +970,22 @@ namespace Scarlett.Services.Power
             _applied = target;
             _appliedSource = source;
             _appliedLevel = level;
+            _appliedDynamic = dynamic;
             _lastApply = DateTime.UtcNow;
+            if (dynamic && changed) _lastDynamicWrite = _lastApply;
             if (changed)
             {
+                // LimitHold starts over at every limit, moves inside a way too: its window needs the same limit for 20 s
+                // + 30 s, which is what keeps it from raising false alarms while Dynamic or Battery life moves the limit.
                 _limitSince = DateTime.UtcNow;
                 // A finding about another limit says nothing about this one.
                 if (LimitNotHolding is { } finding && finding.Limit != WrittenLimit(target)) LimitNotHolding = null;
-                DebugLogger.Log($"[Power] {(ForegroundGame?.Name ?? "default")} {SourceName(source)}: {Describe(target)}");
-                Changed?.Invoke();
+                // A move inside a way is DynamicPowerControl's to log, and nothing else changes for those listening.
+                if (!move)
+                {
+                    DebugLogger.Log($"[Power] {(ForegroundGame?.Name ?? "default")} {SourceName(source)}: {Describe(target)}{(dynamic ? " (set by " + PowerWays.Id(DynamicPowerControl.Way(ForegroundGame, source)) + ")" : "")}");
+                    Changed?.Invoke();
+                }
             }
         }
 

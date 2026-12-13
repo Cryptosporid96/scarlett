@@ -1,0 +1,487 @@
+using Scarlett.Models;
+using Scarlett.Surfaces.Themes;
+using System;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Scarlett.Services.Power
+{
+    /// <summary>
+    /// The ways of control beside Manual, per profile (the running game's Game preset while it is on, else the default; on
+    /// battery and plugged in): Dynamic holds a frame rate target with the fewest watts (<see cref="DynamicPower"/>), and
+    /// Battery life works out a ceiling for the chip from the energy left and the end time asked for
+    /// (<see cref="BatteryLifePlan"/>), recalculated on every check from what the rest of the device draws now, with
+    /// Dynamic running under it when frame times can be read and the limit simply at the ceiling when they can't.
+    ///
+    /// <see cref="PowerService"/>'s 2 s tick asks <see cref="Limit"/> for the limit to apply (UI thread). While a way runs,
+    /// one sample at a time is taken on a pool thread (frame rate, the shared metrics, the battery's energy) and handled
+    /// back on the UI thread, which decides the next limit and asks PowerService to apply it at once when it moved.
+    /// A profile on Manual costs one settings read per tick: no timer, no frame trace, no sensor read.
+    /// </summary>
+    internal static class DynamicPowerControl
+    {
+        /// <summary>The limit a way starts from when its profile has none of its own (0, Windows decides).</summary>
+        private const int StartWatts = 15;
+        /// <summary>Samples are about 2 s apart: the tick's interval, less some slack so every timer tick takes one.</summary>
+        private static readonly TimeSpan SampleGap = TimeSpan.FromMilliseconds(1800);
+        /// <summary>How often the screen's refresh rate and the driver's own frame rate limit are read again while a way runs.</summary>
+        private const long ContextMs = 30_000;
+
+        // UI thread only.
+        private static readonly DynamicPower Rule = new();
+        private static readonly RestOfDevice Rest = new();
+        private static bool _active;
+        private static string? _profile;
+        private static PowerWay _way;
+        private static PowerWayState _runState;
+        private static Game? _game;
+        private static PowerSource _source;
+        /// <summary>The limit last chosen (0: none yet).</summary>
+        private static int _chosen;
+        /// <summary>Battery life's ceiling in use (0: none yet; BatteryLifePlan.Settle starts afresh from it).</summary>
+        private static int _ceiling;
+        private static DateTime _lastSample;
+        /// <summary>Counts every change of profile, way or state: a sample started before one is dropped.</summary>
+        private static int _generation;
+
+        // Any thread.
+        private static int _sampling;
+        private static volatile Shown? _shown;
+        private static double _restWatts = BatteryLifePlan.DefaultRestWatts;
+        private static int _hz, _driverLimit;
+        private static long _hzAt = long.MinValue, _driverLimitAt = long.MinValue;
+
+        /// <summary>What the bridge's state says about the way at work: for which profile and way, its state, and the frame rate last sampled.</summary>
+        private sealed record Shown(string Profile, PowerWay Way, PowerWayState State, int? Fps);
+
+        /// <summary>What one sample read, off the UI thread.</summary>
+        private readonly record struct Reading(DateTime At, bool Frames, double? Fps, double? Gpu, double? Apu, double? Draw, double? EnergyWh);
+
+        // ── The profile's choices ──────────────────────────────────────
+
+        /// <summary>The game's preset while it is on (its profile is the one in use), else null: the default profile.</summary>
+        private static GamePreset? Preset(Game? game) =>
+            game != null && SettingsStore.Data.GamePresets.TryGetValue(game.Key, out var p) && p.On ? p : null;
+
+        private static string? SavedId(Game? game, PowerSource source)
+        {
+            bool battery = source == PowerSource.Battery;
+            if (Preset(game) is { } p) return battery ? p.WayBattery : p.WayPlugged;
+            var d = SettingsStore.Data;
+            return battery ? d.DefaultPowerWayBattery : d.DefaultPowerWayPlugged;
+        }
+
+        /// <summary>The saved way of a profile, resolved (an end time that passed makes Battery life Dynamic). Any thread.</summary>
+        internal static PowerWay Way(Game? game, PowerSource source)
+        {
+            // Nothing saved is Manual: the common case reads one field and stops.
+            if (SavedId(game, source) is not string id) return PowerWay.Manual;
+            var saved = PowerWays.Parse(id);
+            if (saved == PowerWay.Manual) return saved;
+            return PowerWays.Resolve(saved, source == PowerSource.Battery, SettingsStore.Data.BatteryLifeUntilUtc, DateTime.UtcNow);
+        }
+
+        /// <summary>
+        /// Choose a way for a profile. Returns a resource key saying why not, or null. Dynamic needs the frame counter's
+        /// setup; Battery life does not (its ceiling comes from the battery alone) but exists only for the battery profile;
+        /// both need Scarlett's power control on a supported device. UI thread.
+        /// </summary>
+        internal static string? SetWay(Game? game, PowerSource source, PowerWay way)
+        {
+            if (ThemePreview.Holds(PreviewGate.Power)) return "NotWhilePreviewing";
+            if (way != PowerWay.Manual)
+            {
+                if (!PowerService.Supported || !PowerService.ScarlettControl) return "ArmouryCrateControlSwitchScarlettPerformance2";
+                if (way == PowerWay.BatteryLife && source != PowerSource.Battery) return "PowerWayBatteryOnly";
+                if (way == PowerWay.Dynamic && FpsService.Status != "ok") return "PowerWayNeedsFrameCounter";
+            }
+            var d = SettingsStore.Data;
+            // Manual is saved as nothing, as settings from before the ways have it.
+            string? id = way == PowerWay.Manual ? null : PowerWays.Id(way);
+            bool battery = source == PowerSource.Battery;
+            if (Preset(game) is { } preset)
+            {
+                if (battery) preset.WayBattery = id;
+                else preset.WayPlugged = id;
+            }
+            else if (battery) d.DefaultPowerWayBattery = id;
+            else d.DefaultPowerWayPlugged = id;
+            string end = "";
+            var now = DateTime.UtcNow;
+            if (way == PowerWay.BatteryLife && (d.BatteryLifeUntilUtc is not DateTime until || until <= now))
+            {
+                // No end time ahead: what the battery gives at the limit in force now, so switching it on changes little.
+                if (EnergyWh() is double energy)
+                {
+                    double rest = RestWatts;
+                    var range = BatteryLifePlan.Range(energy, rest, PowerService.MinWatts, PowerService.MaxWatts);
+                    int watts = PowerService.AppliedWatts > 0 ? PowerService.AppliedWatts : StartWatts;
+                    var left = BatteryLifePlan.Start(energy, rest, watts, range);
+                    d.BatteryLifeUntilUtc = now + left;
+                    end = $", to last {Hours(left)} ({energy:0.0} Wh at {watts} W)";
+                }
+                else end = ", no battery reading: no end time set";
+            }
+            SettingsStore.Save();
+            DebugLogger.Log($"[Power] {(Preset(game) != null ? game!.Name : "default")} {PowerService.SourceName(source)}: way → {PowerWays.Id(way)}{end}");
+            PowerService.Reapply();
+            return null;
+        }
+
+        /// <summary>Dynamic's frame rate target for a profile: the one saved, inside what makes sense now (DynamicTarget). Any thread.</summary>
+        internal static int FpsTarget(Game? game, PowerSource source)
+        {
+            bool battery = source == PowerSource.Battery;
+            int saved = Preset(game) is { } p
+                ? (battery ? p.DynamicFpsBattery : p.DynamicFpsPlugged)
+                : (battery ? SettingsStore.Data.DefaultDynamicFpsBattery : SettingsStore.Data.DefaultDynamicFpsPlugged);
+            return DynamicTarget.Effective(saved, FrameLimitNow(game), RefreshHz());
+        }
+
+        /// <summary>Save Dynamic's frame rate target for a profile (kept inside Lowest..Highest as they are now). UI thread.</summary>
+        internal static void SetFpsTarget(Game? game, PowerSource source, int fps)
+        {
+            if (ThemePreview.Holds(PreviewGate.Power)) return;
+            int highest = DynamicTarget.Highest(FrameLimitNow(game), RefreshHz());
+            fps = Math.Clamp(fps, Math.Min(DynamicTarget.Lowest, highest), highest);
+            bool battery = source == PowerSource.Battery;
+            if (Preset(game) is { } p)
+            {
+                if (battery) p.DynamicFpsBattery = fps;
+                else p.DynamicFpsPlugged = fps;
+            }
+            else if (battery) SettingsStore.Data.DefaultDynamicFpsBattery = fps;
+            else SettingsStore.Data.DefaultDynamicFpsPlugged = fps;
+            SettingsStore.Save();
+            DebugLogger.Log($"[Power] {(Preset(game) != null ? game!.Name : "default")} {PowerService.SourceName(source)}: dynamic target {fps} fps");
+        }
+
+        /// <summary>
+        /// The battery should last this long from now, kept inside what can be asked for now (BatteryLifePlan.Range). The
+        /// ceiling is worked out afresh at the next sample. UI thread.
+        /// </summary>
+        internal static void SetBatteryLeft(TimeSpan left)
+        {
+            if (ThemePreview.Holds(PreviewGate.Power)) return;
+            if (EnergyWh() is not double energy)
+            {
+                DebugLogger.Log("[Power] battery life: no battery reading, the time asked for is not set");
+                return;
+            }
+            var (shortest, longest) = BatteryLifePlan.Range(energy, RestWatts, PowerService.MinWatts, PowerService.MaxWatts);
+            if (left < shortest) left = shortest;
+            if (left > longest) left = longest;
+            SettingsStore.Data.BatteryLifeUntilUtc = DateTime.UtcNow + left;
+            SettingsStore.Save();
+            _ceiling = 0;
+            DebugLogger.Log($"[Power] battery life: to last {Hours(left)} ({energy:0.0} Wh)");
+        }
+
+        /// <summary>
+        /// A limit was set by hand for a profile (LT / RT, a level, the watt slider): that profile goes back to Manual.
+        /// Saves when it changed something. UI thread. A game whose preset is off has no way of its own: nothing changes.
+        /// </summary>
+        internal static void ToManual(Game? game, PowerSource source)
+        {
+            bool battery = source == PowerSource.Battery;
+            var d = SettingsStore.Data;
+            if (game != null)
+            {
+                if (Preset(game) is not { } p) return;
+                if (PowerWays.Parse(battery ? p.WayBattery : p.WayPlugged) == PowerWay.Manual) return;
+                if (battery) p.WayBattery = null;
+                else p.WayPlugged = null;
+            }
+            else
+            {
+                if (PowerWays.Parse(battery ? d.DefaultPowerWayBattery : d.DefaultPowerWayPlugged) == PowerWay.Manual) return;
+                if (battery) d.DefaultPowerWayBattery = null;
+                else d.DefaultPowerWayPlugged = null;
+            }
+            SettingsStore.Save();
+            DebugLogger.Log($"[Power] {game?.Name ?? "default"} {PowerService.SourceName(source)}: way → manual (a limit was chosen by hand)");
+        }
+
+        // ── At work ─────────────────────────────────────────────────────
+
+        /// <summary>
+        /// PowerService.Tick, UI thread, only under Scarlett control on a supported device with no override: the limit to
+        /// apply now, or null while the way is Off (the profile's own limit applies). <paramref name="profileWatts"/> is
+        /// the limit the profile would have: where a way starts from.
+        /// </summary>
+        internal static int? Limit(Game? game, PowerSource source, int profileWatts)
+        {
+            var way = Way(game, source);
+            if (way == PowerWay.Manual)
+            {
+                if (_active) Stop();
+                return null;
+            }
+            // Read only for a game that runs: over Home every way is Off whatever they say.
+            bool frozen = game != null && QuickResume.IsSuspended(game.Key);
+            bool frames = game != null && FpsService.Status == "ok";
+            bool inFront = game != null && !GameSession.IsForeground(App.MainHwnd);
+            var state = PowerWays.State(way, true, game != null, frozen, inFront, !Sleep.SleepCoordinator.Active, frames);
+            if (state == PowerWayState.Off)
+            {
+                if (_active) Stop();
+                return null;
+            }
+
+            string profile = ProfileKey(game, source);
+            if (!_active || profile != _profile)
+            {
+                // Another game or power source: the rule starts over from the profile's limit.
+                Forget();
+                _active = true;
+                _profile = profile;
+            }
+            if (way != _way || state != _runState)
+            {
+                // Another way (Battery life whose end time passed is Dynamic from then on): the ceiling is worked out
+                // afresh, the limit chosen so far is kept. A sample under way belongs to the old one.
+                if (way != _way) _ceiling = 0;
+                _generation++;
+                _way = way;
+                _runState = state;
+            }
+            _game = game;
+            _source = source;
+
+            int floor = PowerService.MinWatts;
+            if (_chosen == 0)
+            {
+                int ceiling = way == PowerWay.BatteryLife && _ceiling > 0 ? _ceiling : PowerService.MaxWatts;
+                _chosen = Math.Clamp(profileWatts > 0 ? profileWatts : StartWatts, floor, Math.Max(floor, ceiling));
+            }
+
+            if (state == PowerWayState.Hold)
+            {
+                FpsService.WantedByPower = false;
+                Show(profile, way, state, null);
+                return _chosen;
+            }
+
+            // Run. Battery life without frame times needs no trace: its limit is the ceiling.
+            FpsService.WantedByPower = frames;
+            if (_shown is not { } shown || shown.Profile != profile || shown.Way != way || shown.State != state) Show(profile, way, state, null);
+            var now = DateTime.UtcNow;
+            if (now - _lastSample >= SampleGap && Interlocked.CompareExchange(ref _sampling, 1, 0) == 0)
+            {
+                _lastSample = now;
+                StartSample(_generation, game, frames, way == PowerWay.BatteryLife);
+            }
+            return _chosen;
+        }
+
+        /// <summary>Forget everything; the frame trace is no longer wanted. Tick's other paths (no control, the override). UI thread.</summary>
+        internal static void Stop()
+        {
+            if (!_active && !FpsService.WantedByPower && _shown == null) return;
+            Forget();
+            FpsService.WantedByPower = false;
+        }
+
+        private static void Forget()
+        {
+            _active = false;
+            _profile = null;
+            _way = PowerWay.Manual;
+            _runState = PowerWayState.Off;
+            _game = null;
+            _chosen = 0;
+            _ceiling = 0;
+            _generation++;
+            Rule.Reset();
+            Rest.Reset();
+            Volatile.Write(ref _restWatts, BatteryLifePlan.DefaultRestWatts);
+            _shown = null;
+        }
+
+        private static string ProfileKey(Game? game, PowerSource source) => (game?.Key ?? "") + "|" + (source == PowerSource.Plugged ? "plugged" : "battery");
+
+        private static void Show(string profile, PowerWay way, PowerWayState state, int? fps)
+        {
+            if (_shown is { } s && s.Profile == profile && s.Way == way && s.State == state && s.Fps == fps) return;
+            _shown = new Shown(profile, way, state, fps);
+        }
+
+        /// <summary>
+        /// One look, on a pool thread: the game's frame rate (when frame times are wanted), the GPU, APU and whole-device
+        /// draw from the metrics the overlay and the widget share (at most 0.8 s old), and for Battery life the battery's
+        /// energy; every <see cref="ContextMs"/> also the refresh rate and the driver's own frame rate limit. Handled back
+        /// on the UI thread (<see cref="OnSample"/>).
+        /// </summary>
+        private static void StartSample(int generation, Game? game, bool frames, bool battery)
+        {
+            // Only when Scarlett has never chosen a frame rate limit does the driver's own one count.
+            bool driverLimit = ScarlettFrameLimit(game) == null;
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    double? fps = frames && FpsService.Current() is { } f ? (double?)f.Fps : null;
+                    var m = CommandCenterBridge.Metrics.Latest();
+                    double? energy = battery ? EnergyWh() : null;
+                    RefreshHz();
+                    if (driverLimit) DriverLimit();
+                    var reading = new Reading(DateTime.UtcNow, frames, fps, (double?)m["gpu"], (double?)m["apu"], (double?)m["draw"], energy);
+                    PowerService.OnUi(() => OnSample(generation, reading));
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Power] dynamic sample failed: {ex.Message}"); }
+                finally { Volatile.Write(ref _sampling, 0); }
+            });
+        }
+
+        /// <summary>A sample is back (UI thread): the ceiling, the next limit, and the limit applied at once when it moved.</summary>
+        private static void OnSample(int generation, Reading r)
+        {
+            try
+            {
+                if (generation != _generation || !_active || _runState != PowerWayState.Run || _profile == null) return;
+                int floor = PowerService.MinWatts, max = PowerService.MaxWatts;
+                bool batteryLife = _way == PowerWay.BatteryLife;
+                // The whole device's draw exists only on battery, where Battery life runs.
+                if (_source == PowerSource.Battery)
+                {
+                    Rest.Add(r.At, r.Draw, r.Apu);
+                    Volatile.Write(ref _restWatts, Rest.Watts);
+                }
+                int ceiling = max;
+                int ceilingBefore = _ceiling;
+                TimeSpan left = TimeSpan.Zero;
+                double chip = double.MaxValue;
+                if (batteryLife)
+                {
+                    if (SettingsStore.Data.BatteryLifeUntilUtc is DateTime until) left = until - r.At;
+                    if (r.EnergyWh is double energy)
+                    {
+                        chip = BatteryLifePlan.ChipBudget(energy, left, Rest.Watts);
+                        _ceiling = BatteryLifePlan.Settle(_ceiling, chip, floor, max);
+                    }
+                    ceiling = _ceiling > 0 ? _ceiling : max;
+                }
+                // Frame times were read for this sample: Dynamic's rule decides under the ceiling; otherwise the limit is the ceiling.
+                bool frames = r.Frames;
+                int target = FpsTarget(_game, _source);
+                // Battery life with neither frame times nor a ceiling yet (no battery reading): the limit stays where it is.
+                int next = frames ? Rule.Next(_chosen, target, new DynamicSample(r.Fps, r.Gpu), floor, ceiling)
+                    : batteryLife && _ceiling <= 0 ? _chosen
+                    : Math.Clamp(ceiling, floor, Math.Max(floor, max));
+                Show(_profile, _way, _runState, r.Fps is double now ? (int?)(int)Math.Round(now) : null);
+                bool moved = next != _chosen;
+                if (moved || (batteryLife && _ceiling != ceilingBefore))
+                {
+                    string fpsPart = frames
+                        ? $"{target} fps target, {(r.Fps is double f ? $"{f:0} fps" : "nothing presenting")}, GPU {(r.Gpu is double g ? $"{g:0} %" : "?")}"
+                        : "";
+                    DebugLogger.Log(batteryLife
+                        ? $"[Power] battery life: {Hours(left)} left, {(r.EnergyWh is double e ? $"{e:0.0} Wh" : "no battery reading")}, rest {Rest.Watts:0.0} W"
+                            + $"{(chip < floor ? " (can't last that long)" : "")}{(fpsPart.Length > 0 ? ", " + fpsPart : "")} → ceiling {ceiling} W, limit {next} W"
+                        : $"[Power] dynamic: {fpsPart} → {next} W");
+                }
+                if (!moved) return;
+                _chosen = next;
+                // Applied now rather than at the next 2 s tick, so a raise isn't late; that tick takes no new sample
+                // (SampleGap), as this one is less than a second old.
+                PowerService.DynamicMoved();
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Power] dynamic step failed: {ex.Message}"); }
+        }
+
+        // ── For the Command Center bridge ───────────────────────────────
+
+        /// <summary>
+        /// The way of the profile in use for the bridge's state, or null while it is Manual (nothing else read then).
+        /// Any thread: the bridge builds its state on a pool thread.
+        /// </summary>
+        internal static JsonObject? State(Game? game, PowerSource source)
+        {
+            var way = Way(game, source);
+            if (way == PowerWay.Manual) return null;
+            var shown = _shown;
+            bool mine = shown != null && shown.Profile == ProfileKey(game, source) && shown.Way == way;
+            var state = mine ? shown!.State : PowerWayState.Off;
+            var o = new JsonObject
+            {
+                ["way"] = PowerWays.Id(way),
+                ["state"] = state switch { PowerWayState.Run => "run", PowerWayState.Hold => "hold", _ => "off" },
+                ["fps"] = FpsTarget(game, source),
+                ["fpsMax"] = DynamicTarget.Highest(FrameLimitNow(game), RefreshHz()),
+                ["now"] = state == PowerWayState.Run ? shown!.Fps : null,
+                ["left"] = null,
+                ["leftMin"] = null,
+                ["leftMax"] = null,
+                ["short"] = false,
+            };
+            if (way != PowerWay.BatteryLife) return o;
+            var now = DateTime.UtcNow;
+            var left = SettingsStore.Data.BatteryLifeUntilUtc is DateTime until && until > now ? until - now : TimeSpan.Zero;
+            o["left"] = (int)Math.Round(left.TotalMinutes);
+            if (EnergyWh() is double energy)
+            {
+                double rest = RestWatts;
+                var (shortest, longest) = BatteryLifePlan.Range(energy, rest, PowerService.MinWatts, PowerService.MaxWatts);
+                o["leftMin"] = (int)Math.Round(shortest.TotalMinutes);
+                o["leftMax"] = (int)Math.Round(longest.TotalMinutes);
+                o["short"] = BatteryLifePlan.ChipBudget(energy, left, rest) < PowerService.MinWatts;
+            }
+            return o;
+        }
+
+        // ── Readings ────────────────────────────────────────────────────
+
+        /// <summary>What the rest of the device draws, as last worked out (the default until there is a pair of readings). Any thread.</summary>
+        private static double RestWatts => Volatile.Read(ref _restWatts);
+
+        /// <summary>The battery's remaining energy (Wh), or null without a reading. A Windows call: never on the Manual path.</summary>
+        private static double? EnergyWh()
+        {
+            try
+            {
+                return Windows.Devices.Power.Battery.AggregateBattery.GetReport().RemainingCapacityInMilliwattHours is int mwh && mwh > 0
+                    ? mwh / 1000.0 : null;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>The frame rate limit Scarlett keeps for the profile in use (FrameLimit's rule), or null while none was ever chosen in Scarlett.</summary>
+        private static int? ScarlettFrameLimit(Game? game) =>
+            FrameRateLimits.Target(GamePresetRules.FrameLimit(Preset(game)), SettingsStore.Data.DefaultFrameLimit);
+
+        /// <summary>The frame rate limit in force (0 = none): Scarlett's, else the driver's own as last read by a sample.</summary>
+        private static int FrameLimitNow(Game? game) => ScarlettFrameLimit(game) ?? Volatile.Read(ref _driverLimit);
+
+        /// <summary>The driver's own frame rate limit, read at most every <see cref="ContextMs"/>. Off the UI thread (a driver call).</summary>
+        private static void DriverLimit()
+        {
+            long now = Environment.TickCount64;
+            long at = Volatile.Read(ref _driverLimitAt);
+            if (at != long.MinValue && now - at < ContextMs) return;
+            Volatile.Write(ref _driverLimitAt, now);
+            try
+            {
+                var limit = AmdGraphics.Read().FrameLimit;
+                Volatile.Write(ref _driverLimit, limit.Supported && limit.On ? limit.Fps : 0);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Power] dynamic: the driver's frame rate limit not read: {ex.Message}"); }
+        }
+
+        /// <summary>The screen's refresh rate (0: unknown), read at most every <see cref="ContextMs"/> (one display call). Any thread.</summary>
+        private static int RefreshHz()
+        {
+            long now = Environment.TickCount64;
+            long at = Volatile.Read(ref _hzAt);
+            if (at != long.MinValue && now - at < ContextMs) return Volatile.Read(ref _hz);
+            Volatile.Write(ref _hzAt, now);
+            int hz = 0;
+            try { hz = CommandCenterBridge.CurrentRefreshHz(); }
+            catch { }
+            Volatile.Write(ref _hz, hz);
+            return hz;
+        }
+
+        private static string Hours(TimeSpan t) => t.TotalMinutes < 60 ? $"{Math.Max(0, (int)t.TotalMinutes)} min" : $"{(int)t.TotalHours} h {t.Minutes:00}";
+    }
+}

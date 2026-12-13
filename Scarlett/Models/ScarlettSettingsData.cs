@@ -257,6 +257,20 @@ namespace Scarlett.Models
         /// <summary>Default limits (W) per power source. 0 = Armoury Crate.</summary>
         public int DefaultWattsBattery { get; set; }
         public int DefaultWattsPlugged { get; set; }
+        /// <summary>
+        /// The default profiles' way of control per power source (a Services.Power.PowerWays id: "manual", "dynamic",
+        /// "battery"). Null is Manual, so settings from before the ways load unchanged.
+        /// </summary>
+        public string? DefaultPowerWayBattery { get; set; }
+        public string? DefaultPowerWayPlugged { get; set; }
+        /// <summary>Dynamic's frame rate target for the default profiles per power source (FPS); 0 = never chosen (the highest that makes sense).</summary>
+        public int DefaultDynamicFpsBattery { get; set; }
+        public int DefaultDynamicFpsPlugged { get; set; }
+        /// <summary>
+        /// Battery life's end time (UTC): when the battery should last until. One for the device, as it is about the battery,
+        /// not a game. Null: none asked for; once it has passed, Battery life works as Dynamic.
+        /// </summary>
+        public System.DateTime? BatteryLifeUntilUtc { get; set; }
         /// <summary>Until Game preset: per-game limits (W) per power source, 0 = Armoury Crate. Moved into <see cref="GamePresets"/> as Scarlett starts.</summary>
         public Dictionary<string, int> GameWattsBattery { get; set; } = new();
         public Dictionary<string, int> GameWattsPlugged { get; set; } = new();

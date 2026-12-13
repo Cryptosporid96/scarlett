@@ -80,6 +80,9 @@
     <Compile Include="../Scarlett/Services/SecondaryLayer.cs" Link="Services/SecondaryLayer.cs" />
     <Compile Include="../Scarlett/Services/Power/LimitHold.cs" Link="Power/LimitHold.cs" />
     <Compile Include="../Scarlett/Services/Power/PowerLimitRules.cs" Link="Power/PowerLimitRules.cs" />
+    <Compile Include="../Scarlett/Services/Power/PowerWay.cs" Link="Power/PowerWay.cs" />
+    <Compile Include="../Scarlett/Services/Power/DynamicPower.cs" Link="Power/DynamicPower.cs" />
+    <Compile Include="../Scarlett/Services/Power/BatteryLifePlan.cs" Link="Power/BatteryLifePlan.cs" />
     <Compile Include="../Scarlett/Services/SecondarySilence.cs" Link="Services/SecondarySilence.cs" />
     <Compile Include="../Scarlett/Services/StickLightingReports.cs" Link="Services/StickLightingReports.cs" />
     <Compile Include="../Scarlett/Services/StickLightingLamps.cs" Link="Services/StickLightingLamps.cs" />

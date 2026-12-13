@@ -16,6 +16,14 @@ namespace Scarlett.Models
         public int WattsPlugged { get; set; } = -1;
         /// <summary>Frame rate limit (FPS, 0 = off); null = the normal limit.</summary>
         public int? FrameLimit { get; set; }
+        /// <summary>The way of control on battery (a Services.Power.PowerWays id); null = Manual.</summary>
+        public string? WayBattery { get; set; }
+        /// <summary>The way of control plugged in (a Services.Power.PowerWays id); null = Manual.</summary>
+        public string? WayPlugged { get; set; }
+        /// <summary>Dynamic's frame rate target on battery (FPS); 0 = never chosen.</summary>
+        public int DynamicFpsBattery { get; set; }
+        /// <summary>Dynamic's frame rate target plugged in (FPS); 0 = never chosen.</summary>
+        public int DynamicFpsPlugged { get; set; }
         /// <summary>The screen, the graphics driver's features, CPU boost and the fan mode. Never null.</summary>
         public PresetValues Values { get; set; } = new();
     }

@@ -76,9 +76,27 @@ namespace Scarlett.Services.Power
                 // switch is a call into Windows' power service, both at every change of game, a resume's too. Busy from
                 // here on, so PowerService.Tick neither starts a second switch nor queues a limit write meanwhile.
                 _switchingPlan = true;
-                _ = Task.Run(() => SwitchModeThenApplyAsync(watts, source, floor));
+                _ = Task.Run(() => SwitchModeThenApplyAsync(watts, source, floor, watts));
             }
             else QueueWriteLimits(watts, floor); // enforce exact limits
+        }
+
+        /// <summary>
+        /// A limit chosen by Dynamic or Battery life, which move it every few seconds. Entering, the full path once, in the
+        /// Armoury Crate plan and fan mode for the model's maximum (<see cref="AllyModel.MaxWatts"/>): low modes cap power in
+        /// firmware whatever is written, so the ways run in the plan whose ceiling covers the whole range, and every limit
+        /// in it can then be reached by writing the three limits alone, with no plan switch, no 1.5 s wait and no fan mode
+        /// write per move. Whether that plan's fan behaviour is acceptable at low limits is unverified on a device.
+        /// </summary>
+        public void ApplyDynamic(int watts, PowerSource source, bool entering, bool changed, int floor)
+        {
+            if (entering)
+            {
+                if (_preview) { DebugLogger.Log($"[Power] preview: would switch Armoury Crate's mode for {_model.MaxWatts} W and write {watts} W (a way of control)"); return; }
+                _switchingPlan = true;
+                _ = Task.Run(() => SwitchModeThenApplyAsync(watts, source, floor, _model.MaxWatts));
+            }
+            else if (!_preview) QueueWriteLimits(watts, floor);
         }
 
         private Task _writes = Task.CompletedTask;
@@ -176,14 +194,16 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// Low Armoury Crate modes cap power in firmware, so first pick the mode whose ceiling covers the target,
         /// give Armoury Crate a moment to apply it, then write our exact limits on top. On a pool thread, with
-        /// <see cref="Busy"/> set by <see cref="Apply"/> and cleared once the writes are queued.
+        /// <see cref="Busy"/> set by <see cref="Apply"/> and cleared once the writes are queued. The plan and the fan
+        /// mode follow <paramref name="planWatts"/>: the target itself, or the model's maximum for a way of control
+        /// (<see cref="ApplyDynamic"/>).
         /// </summary>
-        private async Task SwitchModeThenApplyAsync(int watts, PowerSource source, int floor)
+        private async Task SwitchModeThenApplyAsync(int watts, PowerSource source, int floor, int planWatts)
         {
             Task limits;
             try
             {
-                var mode = PowerService.ModeFor(watts);
+                var mode = PowerService.ModeFor(planWatts);
                 var found = PlanFor(mode, source);
                 if (found is { } plan && ActivePlan() is Guid current && current != plan.Plan)
                 {
@@ -197,7 +217,7 @@ namespace Scarlett.Services.Power
                 // The fan profile first (it can reset the limits), then the exact limits on top of that mode's headroom.
                 _writes = _writes.ContinueWith(_ =>
                 {
-                    try { WriteFanMode(watts); }
+                    try { WriteFanMode(planWatts); }
                     catch (Exception ex) { DebugLogger.Log($"[Power] writing the fan mode failed: {ex.Message}"); }
                 }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
                 limits = QueueWriteLimits(watts, floor);

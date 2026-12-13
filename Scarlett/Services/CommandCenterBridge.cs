@@ -217,6 +217,26 @@ namespace Scarlett.Services
                     }
                     break;
                 }
+                // The power limit's way of control for a profile (DynamicPowerControl): "scope" "game" is the running game
+                // while its preset is on, anything else the default; "src" "battery" or "plugged"; "way" a PowerWays id.
+                case "way":
+                {
+                    if (!PowerService.Supported) break;
+                    var src = (string?)c["src"] == "plugged" ? PowerSource.Plugged : PowerSource.Battery;
+                    if (DynamicPowerControl.SetWay(ProfileGame(c), src, PowerWays.Parse((string?)c["way"])) is string why)
+                        _lastError = PowerService.Oem(L10n.Get(why));
+                    break;
+                }
+                case "dynFps": // Dynamic's frame rate target for a profile ("scope", "src" as for "way")
+                {
+                    if (!PowerService.Supported) break;
+                    var src = (string?)c["src"] == "plugged" ? PowerSource.Plugged : PowerSource.Battery;
+                    DynamicPowerControl.SetFpsTarget(ProfileGame(c), src, (int?)c["fps"] ?? 0);
+                    break;
+                }
+                case "batteryLeft": // Battery life: how many minutes from now the battery should last
+                    if (PowerService.Supported) DynamicPowerControl.SetBatteryLeft(TimeSpan.FromMinutes(Math.Max(0, (int?)c["min"] ?? 0)));
+                    break;
                 case "preset": // Game preset on or off for the running game (GamePresets)
                     if (PowerService.ForegroundGame is Game pg) _lastError = GamePresets.SetOn(pg, (bool?)c["on"] ?? !GamePresets.IsOn(pg));
                     break;
@@ -339,6 +359,13 @@ namespace Scarlett.Services
         /// "scope": "default" (the menu over Home) keeps it in the normal settings instead.
         /// </summary>
         private static void Keep(PresetPart parts, JsonObject c) => GamePresets.Keep(parts, forGame: (string?)c["scope"] != "default");
+
+        /// <summary>
+        /// The game whose profile a power command is for: the running game while its preset is on and "scope" is "game";
+        /// otherwise null, the default. A preset that is off is not turned on by these commands.
+        /// </summary>
+        private static Game? ProfileGame(JsonObject c) =>
+            (string?)c["scope"] == "game" && PowerService.ForegroundGame is Game g && GamePresets.IsOn(g) ? g : null;
 
         /// <summary>What the player is told after the frame counter's setup (null when it waits for a sign-out: the caller says that its own way).</summary>
         internal static string? FpsSetupMessage(FpsSetupResult result) => result switch
@@ -562,6 +589,9 @@ namespace Scarlett.Services
         /// <summary>The built-in screen's display mode as Windows keeps it (a game's own full-screen mode doesn't change it): what a game preset holds.</summary>
         internal static (int W, int H, int Hz) SavedDisplayMode() => Display.Saved();
 
+        /// <summary>The main display's refresh rate now (Hz, 0 when it can't be read): one display call.</summary>
+        internal static int CurrentRefreshHz() => Display.CurrentHz();
+
         /// <summary>Change the built-in screen's display mode, as the "display" command does (0 keeps a value). Returns an error, or null.</summary>
         internal static string? SetDisplayMode(int w, int h, int hz) => Display.Set(w, h, hz);
 
@@ -612,6 +642,12 @@ namespace Scarlett.Services
                     {
                         ["default"] = new JsonObject { ["battery"] = PowerService.IsManual(null, PowerSource.Battery), ["plugged"] = PowerService.IsManual(null, PowerSource.Plugged) },
                         ["game"] = game == null ? null : new JsonObject { ["battery"] = PowerService.IsManual(game, PowerSource.Battery), ["plugged"] = PowerService.IsManual(game, PowerSource.Plugged) },
+                    };
+                    // The way of control of each profile, resolved (PowerWays ids); settings reads only.
+                    watts["way"] = new JsonObject
+                    {
+                        ["default"] = new JsonObject { ["battery"] = PowerWays.Id(DynamicPowerControl.Way(null, PowerSource.Battery)), ["plugged"] = PowerWays.Id(DynamicPowerControl.Way(null, PowerSource.Plugged)) },
+                        ["game"] = game == null ? null : new JsonObject { ["battery"] = PowerWays.Id(DynamicPowerControl.Way(game, PowerSource.Battery)), ["plugged"] = PowerWays.Id(DynamicPowerControl.Way(game, PowerSource.Plugged)) },
                     };
                     watts["lastManual"] = new JsonObject
                     {
@@ -664,6 +700,8 @@ namespace Scarlett.Services
                         // The watts Silent, Performance and Turbo stand for, on a device with power levels of its own (LevelWatts).
                         ["levels"] = LevelWatts.State(),
                         ["applied"] = PowerService.AppliedWatts,
+                        // The way of control of the profile in use now, null while it is Manual (DynamicPowerControl.State).
+                        ["dyn"] = DynamicPowerControl.State(game, PowerService.Source),
                         ["m"] = m,
                         ["disp"] = new JsonObject
                         {
@@ -873,6 +911,12 @@ namespace Scarlett.Services
                 var rates = all.Where(m => m.dmPelsWidth == dm.dmPelsWidth && m.dmPelsHeight == dm.dmPelsHeight)
                                .Select(m => m.dmDisplayFrequency).Distinct().OrderByDescending(r => r).ToList();
                 return (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency, modes, rates);
+            }
+
+            public static int CurrentHz()
+            {
+                var dm = NewMode();
+                return EnumDisplaySettings(null, -1 /* ENUM_CURRENT_SETTINGS */, ref dm) && dm.dmPelsHeight > 0 ? dm.dmDisplayFrequency : 0;
             }
 
             /// <summary>The mode Windows keeps in the registry for the main display (the current one where that can't be read); zeros when neither can.</summary>

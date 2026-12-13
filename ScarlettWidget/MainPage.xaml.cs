@@ -408,6 +408,20 @@ namespace ScarlettWidget
         private static int LevelWatts(JsonObject s, string id) =>
             s.Obj("levels").Int(id) is int w && w > 0 ? w : Modes.First(m => m.Id == id).Watts;
 
+        /// <summary>
+        /// The way of control Scarlett's menu switched the profile in use to ("dynamic" or "battery", from "dyn"), or null
+        /// in Manual. The widget doesn't switch them; a watts change made here goes back to Manual, so while it is pending
+        /// the tile shows Manual at once.
+        /// </summary>
+        private string WayOn(JsonObject s)
+        {
+            if (Pending("watts") != null) return null;
+            string way = s?.Obj("dyn")?.Str("way");
+            return way == "dynamic" || way == "battery" ? way : null;
+        }
+
+        private static string WayName(string way) => way == "battery" ? "Battery life" : "Dynamic";
+
         private object Pending(string key) =>
             _pending.TryGetValue(key, out var v) && DateTime.UtcNow - v.At < TimeSpan.FromSeconds(2.5) ? v.Value : null;
 
@@ -1450,15 +1464,17 @@ namespace ScarlettWidget
                 bool ours = st.Bool("scarlett") == true;
                 var others = AlsoRunning(st);
                 string also = others.Count > 0 ? "Also running: " + string.Join(", ", others) + "." : "";
-                mode.Text = ours ? Modes.First(x => x.Id == EditMode(st)).Label : Owner(st);
+                // Dynamic or Battery life (switched in Scarlett's menu): named, no mode lit, the limit in force as it moves.
+                string way = ours ? WayOn(st) : null;
+                mode.Text = !ours ? Owner(st) : way != null ? WayName(way) : Modes.First(x => x.Id == EditMode(st)).Label;
                 marks.Visibility = limit.Visibility = ours ? Visibility.Visible : Visibility.Collapsed;
                 note.Text = ours
                     ? (also.Length > 0 ? also + (others.Count == 1 ? " It" : " They") + " can change what Scarlett sets." : "")
                     : "In control of performance. A lets Scarlett control it instead." + (also.Length > 0 ? " " + also : "");
                 note.Visibility = note.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-                string lit = ours ? EditMode(st) : null;
+                string lit = ours && way == null ? EditMode(st) : null;
                 for (int i = 0; i < QuickModes.Length; i++) markEls[i].Background = QuickModes[i] == lit ? Accent : Mark;
-                w = EditWatts(st);
+                w = way != null && st.Int("applied") is int applied && applied > 0 ? applied : EditWatts(st);
                 manualW = LastManual(st);
                 watts.Text = w > 0 ? w + " W" : "—"; // Windows mode: Windows sets the limit
                 Place();

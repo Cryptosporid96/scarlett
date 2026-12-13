@@ -1,0 +1,115 @@
+using System;
+
+namespace Scarlett.Services.Power
+{
+    /// <summary>
+    /// How a power profile's limit is chosen: by hand (a level or watts), by Dynamic (the fewest watts that hold a frame
+    /// rate target), or by Battery life (a ceiling worked out from the energy left and the time the battery should last).
+    /// </summary>
+    public enum PowerWay { Manual, Dynamic, BatteryLife }
+
+    /// <summary>
+    /// Whether a way does its work now. Off: the profile's own limit applies, as under Manual. Hold: the limit it last
+    /// chose stays and nothing is sampled. Run: it samples and moves the limit.
+    /// </summary>
+    public enum PowerWayState { Off, Hold, Run }
+
+    /// <summary>The ways' ids as saved, and the rules for which way is in force. Free of Windows calls so it can be tested.</summary>
+    internal static class PowerWays
+    {
+        internal const string ManualId = "manual", DynamicId = "dynamic", BatteryId = "battery";
+
+        internal static string Id(PowerWay way) => way switch
+        {
+            PowerWay.Dynamic => DynamicId,
+            PowerWay.BatteryLife => BatteryId,
+            _ => ManualId,
+        };
+
+        /// <summary>null, empty or anything unknown is Manual, so old settings and stray values load as today's behaviour.</summary>
+        internal static PowerWay Parse(string? id) => id switch
+        {
+            DynamicId => PowerWay.Dynamic,
+            BatteryId => PowerWay.BatteryLife,
+            _ => PowerWay.Manual,
+        };
+
+        /// <summary>
+        /// The way a saved choice stands for now. BatteryLife on battery with an end time still ahead stays BatteryLife;
+        /// with no end time or one that has passed it is Dynamic (once the time is up, the frame rate target still
+        /// saves power); BatteryLife saved for plugged in (never offered there) is Manual. Manual and Dynamic are themselves.
+        /// </summary>
+        internal static PowerWay Resolve(PowerWay saved, bool onBattery, DateTime? untilUtc, DateTime nowUtc)
+        {
+            if (saved != PowerWay.BatteryLife) return saved;
+            if (!onBattery) return PowerWay.Manual;
+            return untilUtc is DateTime until && until > nowUtc ? PowerWay.BatteryLife : PowerWay.Dynamic;
+        }
+
+        /// <summary>
+        /// X on the tile: the next way offered after <paramref name="current"/> in the order Manual, Dynamic, BatteryLife,
+        /// ending at Manual. Dynamic is offered only when frame times can be read (<paramref name="frames"/>), Battery
+        /// life only on battery. With neither offered Manual stays Manual (the caller says why).
+        /// </summary>
+        internal static PowerWay Next(PowerWay current, bool onBattery, bool frames)
+        {
+            if (current < PowerWay.Dynamic && frames) return PowerWay.Dynamic;
+            if (current < PowerWay.BatteryLife && onBattery) return PowerWay.BatteryLife;
+            return PowerWay.Manual;
+        }
+
+        /// <summary>
+        /// Whether a way does its work now. Off (the profile's own limit applies, as today): the way is Manual, Scarlett is
+        /// not in control, no game runs, the game is frozen, or the way is Dynamic and frame times cannot be read
+        /// (Battery life works from the energy left and needs no frame times). Hold (keep the limit it last chose, no
+        /// sampling, no frame trace): the game runs but is not in front, or the device is going to sleep. Run otherwise.
+        /// </summary>
+        internal static PowerWayState State(PowerWay way, bool control, bool gameRunning, bool frozen, bool gameInFront, bool awake, bool frames)
+        {
+            if (way == PowerWay.Manual || !control || !gameRunning || frozen) return PowerWayState.Off;
+            if (way == PowerWay.Dynamic && !frames) return PowerWayState.Off;
+            if (!gameInFront || !awake) return PowerWayState.Hold;
+            return PowerWayState.Run;
+        }
+    }
+
+    /// <summary>Dynamic's frame rate target.</summary>
+    internal static class DynamicTarget
+    {
+        internal const int Lowest = 20, Step = 5;
+
+        /// <summary>
+        /// The highest target that makes sense: the frame rate limit in force when one is set (above 0), else the
+        /// screen's refresh rate, else 60. A target above the frame limit could never be met and would keep the limit at
+        /// the maximum.
+        /// </summary>
+        internal static int Highest(int frameLimit, int refreshHz) =>
+            frameLimit > 0 ? frameLimit : refreshHz > 0 ? refreshHz : 60;
+
+        /// <summary>
+        /// The target in use: the saved one (0 = never chosen: Highest) kept inside Lowest..Highest (when Highest is below
+        /// Lowest, Highest).
+        /// </summary>
+        internal static int Effective(int saved, int frameLimit, int refreshHz)
+        {
+            int highest = Highest(frameLimit, refreshHz);
+            if (highest < Lowest || saved <= 0) return highest;
+            return Math.Clamp(saved, Lowest, highest);
+        }
+
+        /// <summary>
+        /// Left / Right: the next multiple of Step below / above current, inside Lowest..highest; highest itself is a stop
+        /// even when it is not a multiple of Step (a 144 Hz screen or a 50 fps limit).
+        /// </summary>
+        internal static int Stepped(int current, int dir, int highest)
+        {
+            if (highest < Lowest) return highest;
+            int next = current;
+            if (dir > 0)
+                next = (current / Step + 1) * Step;
+            else if (dir < 0)
+                next = current % Step == 0 ? current - Step : current - current % Step;
+            return Math.Clamp(next, Lowest, highest);
+        }
+    }
+}

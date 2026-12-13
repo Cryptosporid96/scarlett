@@ -10,8 +10,9 @@ namespace Scarlett.Services
 {
     /// <summary>
     /// Frame rate of the game in front, read from Windows' graphics events by Scarlett's own trace (<see cref="FrameTrace"/>),
-    /// which runs only while the overlay shows frames. Windows lets an ordinary account read them once the one-time
-    /// setup gave it the trace's rights (<see cref="FpsSetup.TraceFragment"/>), which counts at once; the same setup
+    /// which runs only while the overlay shows frames or a way of control of the power limit (Dynamic, Battery life) wants
+    /// them. Windows lets an ordinary account read them once the one-time setup gave it the trace's rights
+    /// (<see cref="FpsSetup.TraceFragment"/>), which counts at once; the same setup
     /// still adds it to "Performance Log Users", which Enhanced sleep needs and which works from the next sign-in.
     /// Whether this account may trace is observed (the reader runs, or a probe passed), never guessed from the group.
     /// </summary>
@@ -271,12 +272,21 @@ namespace Scarlett.Services
         private static extern int NetApiBufferFree(IntPtr buffer);
 
         /// <summary>
-        /// Keep the reader running while the overlay shows frames (<paramref name="wanted"/>), stopped otherwise. Called
-        /// on every overlay tick, so it must not hammer Windows: without access it tries again every 10 seconds (a setup
-        /// run makes it try at once), after another failure every 5, and a failure is logged once until it changes.
+        /// The power limit's ways of control want frame times: Dynamic, or Battery life where they can be read, at work
+        /// with a game in front (Power.DynamicPowerControl, UI thread). False for anyone who leaves the ways alone.
+        /// </summary>
+        internal static volatile bool WantedByPower;
+
+        /// <summary>
+        /// Keep the reader running while the overlay shows frames (<paramref name="wanted"/>) or the power limit's ways of
+        /// control want them (<see cref="WantedByPower"/>), stopped otherwise. Called on every overlay tick, which runs
+        /// whether or not the overlay shows, so it must not hammer Windows: without access it tries again every 10
+        /// seconds (a setup run makes it try at once), after another failure every 5, and a failure is logged once until
+        /// it changes.
         /// </summary>
         public static void Ensure(bool wanted)
         {
+            wanted |= WantedByPower;
             lock (Gate)
             {
                 // Never on a safe start (SafeStart): the graphics events aren't read at all.
