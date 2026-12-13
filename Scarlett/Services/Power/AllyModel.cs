@@ -16,7 +16,10 @@ namespace Scarlett.Services.Power
         internal const string XboxAllyX20Board = "RC74X";
         /// <summary>The X20's code in 0.1.7, still saved as the device profile on some installs.</summary>
         internal const string OldXboxAllyX20Board = "RC74XA";
-        internal const int MinWatts = 7;
+        /// <summary>The lowest manual limit on every Ally without the Z2 Extreme chip.</summary>
+        internal const int StandardMinWatts = 7;
+        /// <summary>The lowest manual limit on the Z2 Extreme models (<see cref="IsZ2Extreme"/>).</summary>
+        internal const int Z2ExtremeMinWatts = 5;
         /// <summary>Limit for an Ally Scarlett doesn't know yet: the lowest maximum of any Ally (the Xbox Ally's), safe on all of them.</summary>
         internal const int UnrecognizedMaxWatts = 20;
 
@@ -35,6 +38,16 @@ namespace Scarlett.Services.Power
         /// </summary>
         public bool HasXboxButton => BoardPrefix is not ("RC71L" or "RC72L");
 
+        /// <summary>
+        /// The Xbox Ally X and the X20 have the Z2 Extreme chip (Models.DeviceProfile names it), which runs at 5 W. There is
+        /// no chip detection: the model comes from the board code. Whether ASUS firmware takes 5 W is unverified on a
+        /// device; the firmware's answer to each write is logged.
+        /// </summary>
+        internal bool IsZ2Extreme => BoardPrefix is "RC73X" or XboxAllyX20Board;
+
+        /// <summary>The lowest manual limit on this model.</summary>
+        public int MinWatts => IsZ2Extreme ? Z2ExtremeMinWatts : StandardMinWatts;
+
         private static readonly Lazy<(AllyModel? Known, AllyModel? Unrecognized)> Detected = new(Detect);
 
         /// <summary>Development only (see DevPreview): detect an Ally with this board code instead of the PC Scarlett runs on.</summary>
@@ -49,11 +62,11 @@ namespace Scarlett.Services.Power
         /// </summary>
         public static AllyModel? Unrecognized => Detected.Value.Unrecognized;
 
-        /// <param name="floor">Lowest limit written: <see cref="MinWatts"/>, lower only for download mode's dark override.</param>
-        internal (int Sustained, int SlowBoost, int FastBoost) PowerLimits(int watts, int floor = MinWatts)
+        /// <param name="floor">Lowest limit written: null for this model's <see cref="MinWatts"/>, lower only for download mode's dark override.</param>
+        internal (int Sustained, int SlowBoost, int FastBoost) PowerLimits(int watts, int? floor = null)
         {
             // Boost limits match the sustained one, so the setting is what the handheld draws (on every model, the X20 too).
-            int sustained = Math.Clamp(watts, Math.Min(floor, MinWatts), MaxWatts);
+            int sustained = Math.Clamp(watts, Math.Min(floor ?? MinWatts, MinWatts), MaxWatts);
             return (sustained, sustained, sustained);
         }
 

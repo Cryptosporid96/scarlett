@@ -892,6 +892,21 @@ namespace Scarlett.Layout
             foreach (var action in surface.Actions)
                 if (action.Required && (action.RequiredWith == null || action.RequiredWith.Any(parts.Contains))) required.Add(action);
 
+            // A Required action no region carries at all can't be used however the cursor moves. The walk below reports
+            // it; where the walk is left to the on-screen check (no start, no moves, or spatial moves), say it here, as
+            // the on-screen check only looks at the regions that carry one.
+            bool walks = start != null && (anyMoves || regions.Count <= 1) && !root.FocusSpatial;
+            if (!walks)
+            {
+                var carriedAnywhere = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var region in regions) carriedAnywhere.UnionWith(Carries(region, surface));
+                foreach (var action in required.Where(a => !carriedAnywhere.Contains(a.Id)).ToList())
+                {
+                    context.Error(root.Path, $"The Required action \"{action.Id}\"{RequiredWhile(action)} isn't on any region of this variant, so the player can't use it. Bind it on a region the cursor can reach.");
+                    required.Remove(action);
+                }
+            }
+
             if (start == null || (!anyMoves && regions.Count > 1 && !root.FocusSpatial))
             {
                 // The on-screen check, which lays the screen out, decides these; nothing can be said from the file alone.
@@ -924,7 +939,7 @@ namespace Scarlett.Layout
             foreach (var action in required)
             {
                 if (carried.Contains(action.Id)) continue;
-                string why = action.RequiredWith != null ? $" (it is Required while {string.Join(" or ", action.RequiredWith)} is in the layout)" : "";
+                string why = RequiredWhile(action);
                 var on = regions.Where(r => !reached.Contains(r) && Carries(r, surface).Contains(action.Id, StringComparer.Ordinal)).ToList();
                 named.UnionWith(on);
                 context.Error(root.Path, on.Count == 0
@@ -978,6 +993,10 @@ namespace Scarlett.Layout
                 return node.Name != null && surface.Parts.TryGetValue(node.Name, out var part) && part.TakesCursor;
             return spec.TakesCursor;
         }
+
+        /// <summary>" (it is Required while … is in the layout)" for an action Required only with a part, otherwise "".</summary>
+        private static string RequiredWhile(ActionSpec action) =>
+            action.RequiredWith != null ? $" (it is Required while {string.Join(" or ", action.RequiredWith)} is in the layout)" : "";
 
         /// <summary>
         /// The actions a region runs: those its properties bind, and a part's own. A generic region's bound actions count

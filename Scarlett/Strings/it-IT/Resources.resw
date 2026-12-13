@@ -1198,9 +1198,9 @@
   </data>  <data name="0WasClosed" xml:space="preserve">
     <value>{0} è stato chiuso</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>  <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
-    <value>7-35 W (modificando si passa in Manuale)</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+  </data>  <data name="ManualPowerLimitRange01" xml:space="preserve">
+    <value>{0}-{1} W (modificando si passa in Manuale)</value>
+    <comment>GameMenuSurface.cs: {0} and {1} are this model's lowest and highest manual power limit, in watts</comment>
   </data>  <data name="Brightness" xml:space="preserve">
     <value>Luminosità</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -6712,6 +6712,9 @@ Menu · M    View · V</value>
   <data name="ThemeFellBackToast" xml:space="preserve">
     <value>{0} non si è avviato correttamente due volte di fila, quindi ora è in uso {1}.</value>
   </data>
+  <data name="SafeStartNotice" xml:space="preserve">
+    <value>Scarlett si è riavviato due volte mentre {0} era in esecuzione, quindi alcune funzioni di gioco sono in pausa finché non chiudi {0}.</value>
+  </data>
   <data name="ThemeCantBeUsedToast" xml:space="preserve">
     <value>{0} non può essere usato, quindi per ora è in uso Scarlett Default.</value>
   </data>
@@ -6804,6 +6807,9 @@ Menu · M    View · V</value>
   </data>
   <data name="ThemeApplyWaitSignIn" xml:space="preserve">
     <value>Completa l’accesso, poi applica il tema.</value>
+  </data>
+  <data name="ThemeApplyWaitUpdate" xml:space="preserve">
+    <value>Attendi l’aggiornamento di Scarlett, poi prova il tema.</value>
   </data>
   <data name="ThemeApplyNotNow" xml:space="preserve">
     <value>Il tema non si può applicare adesso. Riprova tra un momento.</value>
@@ -7011,5 +7017,101 @@ Menu · M    View · V</value>
   <data name="Show" xml:space="preserve">
     <value>Mostra</value>
     <comment>Settings → In game → Arrange tabs — X hint on a hidden tab (Hide on a shown one)</comment>
+  </data>
+  <data name="Microphone" xml:space="preserve">
+    <value>Microfono</value>
+    <comment>GameMenuSurface.ActionTiles.cs — Command Center tile name: the default recording device, On or Muted; A mutes it or turns it back on</comment>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Silenziato</value>
+    <comment>GameMenuSurface.ActionTiles.cs — the Microphone tile's value while the microphone is muted (it says On otherwise)</comment>
+  </data>
+  <data name="Keyboard" xml:space="preserve">
+    <value>Tastiera</value>
+    <comment>GameMenuSurface.ActionTiles.cs — Command Center tile name: A opens or closes the touch keyboard for the game or app in front; keep it short</comment>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Registra</value>
+    <comment>GameMenuSurface.ActionTiles.cs — Command Center tile name: A starts a video recording of the game or app in front with Windows' own recorder, or stops the one running; keep it short</comment>
+  </data>
+  <data name="RecordStartOrStop" xml:space="preserve">
+    <value>Avvia o interrompi</value>
+    <comment>GameMenuSurface.ActionTiles.cs — the Record tile's value: what A does (Windows doesn't say whether a recording is running); keep it short</comment>
+  </data>
+  <data name="NotWhilePreviewing" xml:space="preserve">
+    <value>Non durante l'anteprima di un tema.</value>
+    <comment>ThemePreview — notification when an action (a launch, a setting, a power change...) is held back while a theme is previewed</comment>
+  </data>
+  <data name="PreviewTheme" xml:space="preserve">
+    <value>Anteprima</value>
+    <comment>ExtensionsSettingsRows.cs — Settings → Appearance → Themes: a theme's page (and after installing one), shows the whole launcher in the theme without applying it</comment>
+  </data>
+  <data name="PreviewThemeDescription" xml:space="preserve">
+    <value>Guarda tutto il launcher con questo tema prima di applicarlo</value>
+    <comment>ExtensionsSettingsRows.cs — the line under Preview on a theme's page</comment>
+  </data>
+  <data name="PreviewingTheme0" xml:space="preserve">
+    <value>Anteprima di {0}</value>
+    <comment>PreviewBar / PreviewDialog — the theme preview's bar along the top edge, and its dialog's title; {0} is the theme's name</comment>
+  </data>
+  <data name="PreviewBarHint" xml:space="preserve">
+    <value>View: applica o esci</value>
+    <comment>PreviewBar — the right end of the theme preview's bar: pressing View opens a dialog to apply the theme or leave the preview</comment>
+  </data>
+  <data name="PreviewDialogBody" xml:space="preserve">
+    <value>Guardati intorno quanto vuoi. Non cambia nulla finché non lo applichi.</value>
+    <comment>PreviewDialog — the theme preview's dialog (View during a preview), under its title</comment>
+  </data>
+  <data name="PreviewApplyDetail" xml:space="preserve">
+    <value>Usa questo tema. Potrai ancora tornare indietro.</value>
+    <comment>PreviewDialog — the line under Apply in the theme preview's dialog; a 'Keep this theme?' prompt follows</comment>
+  </data>
+  <data name="PreviewKeepLooking" xml:space="preserve">
+    <value>Continua a guardare</value>
+    <comment>PreviewDialog — closes the theme preview's dialog and goes on previewing</comment>
+  </data>
+  <data name="PreviewLeave" xml:space="preserve">
+    <value>Esci</value>
+    <comment>PreviewDialog — ends the theme preview</comment>
+  </data>
+  <data name="PreviewLeaveDetail" xml:space="preserve">
+    <value>Torna al tema che usi ora</value>
+    <comment>PreviewDialog — the line under Leave: the launcher goes back to the theme in use, on the theme's page in Settings</comment>
+  </data>
+  <data name="KeepTheme0" xml:space="preserve">
+    <value>Mantenere {0}?</value>
+    <comment>KeepThemePrompt — the prompt after applying a theme; {0} is the theme's name</comment>
+  </data>
+  <data name="GoingBackIn0" xml:space="preserve">
+    <value>Si torna indietro tra {0} s</value>
+    <comment>KeepThemePrompt — the countdown under the prompt's title; {0} is the seconds left (15 down to 1)</comment>
+  </data>
+  <data name="KeepThemeKeep" xml:space="preserve">
+    <value>Mantieni</value>
+    <comment>KeepThemePrompt — keeps the theme just applied</comment>
+  </data>
+  <data name="KeepThemeGoBack" xml:space="preserve">
+    <value>Torna indietro</value>
+    <comment>KeepThemePrompt — goes back to the theme used before</comment>
+  </data>
+  <data name="ThemeKept0" xml:space="preserve">
+    <value>{0} è ora il tuo tema.</value>
+    <comment>MainWindow.Preview.cs — notification after Keep on the Keep theme prompt; {0} is the theme's name</comment>
+  </data>
+  <data name="WentBackToTheme0" xml:space="preserve">
+    <value>Tornato a {0}.</value>
+    <comment>MainWindow.Preview.cs — notification when the Keep theme prompt's countdown ran out; {0} is the name of the theme gone back to</comment>
+  </data>
+  <data name="PreviewNotShownRestarted0" xml:space="preserve">
+    <value>Non è stato possibile mostrare l'anteprima, quindi Scarlett si è riavviato con {0}.</value>
+    <comment>Toast after start-up: showing a theme preview failed and Scarlett restarted; {0} is the name of the theme in use again</comment>
+  </data>
+  <data name="ThemeNotAppliedRestarted0" xml:space="preserve">
+    <value>Non è stato possibile applicare il tema, quindi Scarlett si è riavviato con {0}.</value>
+    <comment>Toast after start-up: building the shell for the Keep theme prompt failed and Scarlett restarted; {0} is the name of the theme in use again</comment>
+  </data>
+  <data name="NetworkWithVpn" xml:space="preserve">
+    <value>{0}, VPN</value>
+    <comment>NetworkIndicator.cs: what a screen reader calls the network icon while a VPN is connected; {0} is the connection, such as "Wi-Fi"</comment>
   </data>
 </root>

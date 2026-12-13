@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.Services;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using Windows.ApplicationModel.DataTransfer;
@@ -29,6 +30,8 @@ namespace Scarlett.Surfaces
         /// <param name="multiline">A box for a paragraph or more (a description): Enter starts a new line.</param>
         internal void Edit(string title, string hint, string? current, Action<string?> save, bool multiline = false)
         {
+            // Every page here saves what is typed (a name, a key, a game's details): a theme preview opens none of them.
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             var box = new TextBox
             {
                 Text = current ?? "",

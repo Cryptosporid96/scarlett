@@ -23,16 +23,20 @@ namespace Scarlett.Pages
 
         private RecoveryCard Recovery => _recoveryCard ??= new RecoveryCard(Root);
 
-        /// <summary>The constructor, once the controller reader is made: the hold that opens the recovery panel.</summary>
+        /// <summary>
+        /// The constructor, once the controller reader is made: the hold that opens the recovery panel, and the theme
+        /// preview's own input and bar (ShellPage.Preview.cs).
+        /// </summary>
         private void InitRecovery()
         {
             _input.RecoveryHoldAllowed = RecoveryHoldAllowed;
             _input.RecoveryHeld += OpenRecoveryPanel;
+            InitPreview();
         }
 
         /// <summary>
         /// The first time the shell comes to the front: the start marker's ten seconds begin, the player hears why the
-        /// picked theme isn't drawn, and safe mode shows its page.
+        /// picked theme isn't drawn or that this is a safe start, and safe mode shows its page.
         /// </summary>
         private void OnShellStarted()
         {
@@ -47,6 +51,10 @@ namespace Scarlett.Pages
             _startFinished.Tick += (_, _) => ActiveTheme.ShellInteractive();
             _startFinished.Start();
 
+            // A safe start (Services.SafeStart) is said once, over the game it started behind, in safe mode too.
+            if (SafeStart.Active)
+                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => ShowToast(SafeStart.NoticeText()));
+
             if (ActiveTheme.SafeMode)
             {
                 ShowSafeModePage();
@@ -56,6 +64,20 @@ namespace Scarlett.Pages
             _session.Plugins.StartSoon();
             if (ActiveTheme.NotUsedAtStart is { } notUsed)
                 DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => ShowToast(NotUsedText(notUsed.Id, notUsed.Why), NoticeKind.Error));
+        }
+
+        /// <summary>
+        /// Each time the shell reads whether it is in front: the start marker hears it, so a start that began behind a
+        /// game (Scarlett started again after a crash, or by Xbox mode, while the game kept the screen) doesn't count
+        /// against the theme until Scarlett comes to the front. Only once the shell is shown (<see cref="Activate"/>):
+        /// before that the window shows nothing of the theme. No window in front at all is no answer either way: Windows
+        /// reports that for a moment while it hands Scarlett the foreground, and a start in front must keep counting.
+        /// </summary>
+        private void NoteStartInFront()
+        {
+            if (!_shellActive) return;
+            if (LauncherIsActive) ActiveTheme.ShellInFront(true);
+            else if (LaunchMonitor.Foreground != IntPtr.Zero) ActiveTheme.ShellInFront(false);
         }
 
         /// <summary>What the toast says about a picked theme this start doesn't draw.</summary>
@@ -70,10 +92,14 @@ namespace Scarlett.Pages
             };
         }
 
-        /// <summary>A press while safe mode's page or the recovery panel is up: theirs, and nothing behind them gets it.</summary>
+        /// <summary>
+        /// A press while safe mode's page or the recovery panel is up: theirs, and nothing behind them gets it. Below them,
+        /// Scarlett's other own screens: the Keep theme prompt and the theme preview's dialog, and View during a preview
+        /// (<see cref="PreviewInput"/>).
+        /// </summary>
         private bool RecoveryInput(PadButton b)
         {
-            if (_recoveryCard is not { IsOpen: true } card) return false;
+            if (_recoveryCard is not { IsOpen: true } card) return PreviewInput(b);
             card.Press(b);
             return true;
         }
@@ -181,6 +207,9 @@ namespace Scarlett.Pages
                         return;
                     }
                     Recovery.Close();
+                    // A theme preview or a Keep theme prompt up ends: Scarlett Default is selected, which the prompt's
+                    // pending entry gave way to in the same write.
+                    Surfaces.Themes.ThemeChange.Abandon?.Invoke();
                     // Scarlett Default is drawn already when the theme in use is it: nothing to build again.
                     if (inUse == ThemeLoader.DefaultId) ShowToast(L10n.Get("ThemeResetDone"));
                     else if (((IShellHost)this).ApplyTheme(ThemeLoader.DefaultId) is { } why) ShowToast(why, NoticeKind.Error);

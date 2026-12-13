@@ -8,6 +8,7 @@ using Scarlett.Models;
 using Scarlett.Pages;
 using Scarlett.Services;
 using Scarlett.Surfaces;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -57,7 +58,13 @@ namespace Scarlett
         /// says why it can't now. The steps run from here and finish a frame or two later (the picture over the window is
         /// taken first); a step that throws falls back to a restart (<see cref="RebuildFailed"/>).
         /// </summary>
-        internal ShellRebuildBlock RebuildShell(string themeId)
+        internal ShellRebuildBlock RebuildShell(string themeId) => RebuildShell(themeId, null);
+
+        /// <summary>
+        /// The same, for the theme preview and the Keep theme prompt (<see cref="ThemeTrial"/>, MainWindow.Preview.cs): the
+        /// theme loaded and checked already, where the player lands, and what follows once the new page is up.
+        /// </summary>
+        private ShellRebuildBlock RebuildShell(string themeId, ThemeTrial? trial)
         {
             var block = CanRebuildShell();
             if (block != ShellRebuildBlock.None)
@@ -66,16 +73,17 @@ namespace Scarlett
                 return block;
             }
             _rebuilding = true;
-            _rebuildTask = RebuildShellAsync(themeId);
+            _rebuildTask = RebuildShellAsync(themeId, trial);
             return ShellRebuildBlock.None;
         }
 
-        private async Task RebuildShellAsync(string themeId)
+        private async Task RebuildShellAsync(string themeId, ThemeTrial? trial)
         {
             var old = ShellPageControl;
             var previous = ActiveTheme.Start;
             ShellState? state = null;
             FrameworkElement? cover = null;
+            ShellPage? built = null;
             long started = Stopwatch.GetTimestamp(), lap = started;
             double Lap()
             {
@@ -89,6 +97,7 @@ namespace Scarlett
                 // 1. Where the player is, then a picture of the screen over everything, so nothing flashes. No press
                 //    reaches the old page from here on.
                 state = old.SaveState();
+                trial?.Saved?.Invoke(state);
                 old.HoldInput();
                 var before = SubscriberCounts.Take(SessionFeeds());
                 int heldBefore = ShellLifetime.Alive;
@@ -97,7 +106,8 @@ namespace Scarlett
 
                 // 2. Every token back to its compiled value, then the new theme's (decision 3 for the accent family, which
                 //    the new page applies as start-up does), and the XAML resources again.
-                var next = ActiveTheme.UseForRebuild(themeId);
+                // A preview's or a prompt's theme was loaded and checked before anything was torn down.
+                var next = trial != null ? ActiveTheme.UseChecked(trial.Next) : ActiveTheme.UseForRebuild(themeId);
                 int changed = PackageTokens.ApplyLive(next.Loaded);
                 TokenResources.Install(Application.Current.Resources);
                 double tokens = Lap();
@@ -115,7 +125,7 @@ namespace Scarlett
                 page.Visibility = Visibility.Visible;
                 page.ActivateRebuilt();
                 double build = Lap();
-                var missed = page.RestoreState(state);
+                var missed = page.RestoreState(trial?.Land?.Invoke(state) ?? state);
                 double restore = Lap();
 
                 DebugLogger.Log($"[Theme] {next.ThemeId} applied in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms " +
@@ -125,21 +135,24 @@ namespace Scarlett
                 DebugLogger.Log($"[Shell] rebuild: page subscriptions {heldBefore} before, {left} left after the teardown, {ShellLifetime.Alive} now; " +
                     SubscriberCounts.Compare(before, SubscriberCounts.Take(SessionFeeds())));
 #endif
-                // The theme picked couldn't be used: Scarlett Default is drawn, and the player is told, as at start.
-                if (next.TellsPlayer) page.ShowShellToast(ShellPage.NotUsedText(next.NotUsedId!, next.Note));
+                // The theme picked couldn't be used: Scarlett Default is drawn, and the player is told, as at start. (A
+                // trial's theme was checked first, and the theme drawn again after one was drawn before without a word.)
+                if (next.TellsPlayer && trial == null) page.ShowShellToast(ShellPage.NotUsedText(next.NotUsedId!, next.Note));
 
                 // 5. The picture fades out over the new theme's durationNormal.
                 FadeOut(cover);
                 cover = null;
+                built = page;
             }
             catch (Exception ex)
             {
-                RebuildFailed(themeId, state, previous, cover, ex);
+                RebuildFailed(themeId, state, previous, cover, ex, trial);
             }
             finally
             {
                 _rebuilding = false;
             }
+            if (built != null) trial?.Done?.Invoke(built);
         }
 
         /// <summary>The session's feeds by name, for the Debug count of their subscribers.</summary>
@@ -191,19 +204,28 @@ namespace Scarlett
         /// screen. With a game running or frozen, the player can't be asked first (there may be no working screen to ask
         /// on), so Scarlett tries once to build the shell again in the theme drawn before, selected again, and says the
         /// theme wasn't applied; only if that fails too does it restart. A restart closes no game either way: a running
-        /// game goes on, and Quick Resume's list is in the settings file the next start reads.
+        /// game goes on, and Quick Resume's list is in the settings file the next start reads. A preview or a Keep theme
+        /// prompt (<paramref name="trial"/>) ends first, its pending entry dropped, and falls back to the theme drawn before
+        /// it began, which is the one selected, without selecting anything: a preview writes nothing.
         /// </summary>
-        private void RebuildFailed(string themeId, ShellState? state, ThemeStartState previous, FrameworkElement? cover, Exception ex)
+        private void RebuildFailed(string themeId, ShellState? state, ThemeStartState previous, FrameworkElement? cover, Exception ex, ThemeTrial? trial)
         {
             DebugLogger.Log($"[Theme] {themeId}: building the shell again failed: {ex}");
-            if (HasRunningOrFrozenGame() && TryRebuildPrevious(previous, state))
+            if (trial != null)
+            {
+                state = trial.FallbackState?.Invoke() ?? state;
+                previous = trial.Fallback;
+                AbandonThemeTrial();
+            }
+            if (HasRunningOrFrozenGame() && TryRebuildPrevious(previous, state, select: trial == null))
             {
                 if (cover != null) FadeOut(cover);
                 ShellPageControl.ShowShellToast(L10n.Get("ThemeNotApplied"));
                 return;
             }
-            ShellStateFile.Write(ActiveTheme.ShellStateFilePath, state ?? new ShellState { ThemeId = previous.ThemeId }, previous.ThemeId);
-            DebugLogger.Log($"[Theme] restarting to apply {themeId} (drawn before: {previous.ThemeId})");
+            var purpose = trial?.Purpose ?? RebuildPurpose.Apply;
+            ShellStateFile.Write(ActiveTheme.ShellStateFilePath, state ?? new ShellState { ThemeId = previous.ThemeId }, previous.ThemeId, purpose);
+            DebugLogger.Log($"[Theme] restarting after the rebuild for {themeId} failed ({purpose}; drawn before: {previous.ThemeId})");
             App.RestartApp();
         }
 
@@ -221,12 +243,15 @@ namespace Scarlett
             }
         }
 
-        /// <summary>The fallback's second chance: the theme drawn before, selected again, on a new page. False when that fails too.</summary>
-        private bool TryRebuildPrevious(ThemeStartState previous, ShellState? state)
+        /// <summary>
+        /// The fallback's second chance: the theme drawn before, selected again (<paramref name="select"/>; a preview's or
+        /// a prompt's is selected still), on a new page. False when that fails too.
+        /// </summary>
+        private bool TryRebuildPrevious(ThemeStartState previous, ShellState? state, bool select)
         {
             try
             {
-                ActiveTheme.Store.Select(previous.ThemeId);
+                if (select) ActiveTheme.Store.Select(previous.ThemeId);
                 ActiveTheme.UseAgain(previous);
                 PackageTokens.ApplyLive(previous.Loaded);
                 TokenResources.Install(Application.Current.Resources);
@@ -256,12 +281,16 @@ namespace Scarlett
         // ── After a restart ──────────────────────────────────────────────
 
         /// <summary>The state a failed rebuild left before restarting, read once and deleted (null when there is none).</summary>
-        private static ShellState? TakeSavedShellState()
+        private ShellState? TakeSavedShellState()
         {
             if (ShellStateFile.Take(ActiveTheme.ShellStateFilePath) is not { } saved) return null;
-            DebugLogger.Log($"[Theme] restarted after a failed rebuild (drawn before: {saved.PreviousThemeId}); putting the player back");
+            DebugLogger.Log($"[Theme] restarted after a failed rebuild ({saved.Purpose}; drawn before: {saved.PreviousThemeId}); putting the player back");
+            _restartNote = (saved.Purpose, saved.PreviousThemeId);
             return saved.State;
         }
+
+        /// <summary>What the failed rebuild before this start was for, and the theme drawn before it: what RestoreSavedShellState says.</summary>
+        private (RebuildPurpose Purpose, string PreviousThemeId)? _restartNote;
 
         /// <summary>The first time the shell shows after such a restart: the player is put back and told why Scarlett restarted.</summary>
         private void RestoreSavedShellState()
@@ -270,7 +299,9 @@ namespace Scarlett
             _session.RestoreAtStart = null;
             var missed = ShellPageControl.RestoreState(state);
             if (missed.Count > 0) DebugLogger.Log("[Theme] not put back after the restart: " + string.Join(", ", missed));
-            ShellPageControl.ShowShellToast(L10n.Get("ThemeAppliedAfterRestart"));
+            var (purpose, previousId) = _restartNote ?? (RebuildPurpose.Apply, ActiveTheme.InUseId);
+            _restartNote = null;
+            ShellPageControl.ShowShellToast(L10n.Format(ThemeTrialFlow.RestartNoteKey(purpose), ActiveTheme.NameOf(previousId)));
         }
 
         // ── The leak check ───────────────────────────────────────────────

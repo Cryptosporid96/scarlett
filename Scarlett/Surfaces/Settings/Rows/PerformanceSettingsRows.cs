@@ -5,6 +5,7 @@ using Scarlett.HostApi;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -251,7 +252,9 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void ChooseVideoMemory(Services.Devices.IGraphicsMemory memory, long megabytes)
         {
-            if (memory.StoredMb == megabytes) return;
+            // A firmware write: Settings' list holds it back in a theme preview already, and so does this, as close to it
+            // as the row goes (docs/theme-packages.md, section 4).
+            if (memory.StoredMb == megabytes || ThemePreview.Holds(PreviewGate.Performance)) return;
             bool taken = memory.Set(megabytes);
             Settings.Refresh();
             if (!taken)
@@ -367,7 +370,7 @@ namespace Scarlett.Surfaces
                 Value = () => L10n.Get(LosslessScaling.SettingsEditable ? "LosslessFrameGenReady" : "LosslessFrameGenUnavailable") });
             rows.Add(new() { Label = L10n.Get("LosslessOpen"), Glyph = "",
                 Detail = L10n.Get("LosslessOpenDescription"),
-                Invoke = () => LosslessScaling.Open(TimeSpan.Zero) });
+                Invoke = () => { if (!ThemePreview.Holds(PreviewGate.Performance)) LosslessScaling.Open(TimeSpan.Zero); } });
             return rows;
         }
 

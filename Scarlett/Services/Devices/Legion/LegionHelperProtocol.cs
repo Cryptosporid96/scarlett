@@ -14,18 +14,18 @@ namespace Scarlett.Services.Devices
     /// <summary>
     /// The helper's protocol, version <see cref="Version"/>. One line each way, ASCII words separated by single spaces:
     /// <code>
-    /// on connecting      helper:  hello scarlett-legion-helper 4
+    /// on connecting      helper:  hello scarlett-legion-helper 5
     /// a request          Scarlett: 17 state
     /// its answer         helper:  17 ok state mode 255 spl 15 sppt 15 fppt 15 full 0     ("17 error …" when refused)
     /// a firmware event   helper:  event mode 3   /   event resume
     /// </code>
     /// An answer is "ok", the request's verb, then name/value pairs ("-" for a value that couldn't be read). The requests:
     /// <list type="table">
-    /// <item><term>version</term><description>ok version is 4 (the helper's own version)</description></item>
+    /// <item><term>version</term><description>ok version is 5 (the helper's own version)</description></item>
     /// <item><term>state</term><description>mode, the three limits, full fan speed</description></item>
     /// <item><term>caps</term><description>the sustained limit's range in Custom, and its default in Quiet, Balanced and Performance</description></item>
     /// <item><term>mode [1|2|3]</term><description>read, or set one of Lenovo's own modes (never Custom: that is "watts")</description></item>
-    /// <item><term>watts N</term><description>Custom mode, then the three limits to N (this model's range, narrowed by the firmware's)</description></item>
+    /// <item><term>watts N</term><description>Custom mode, then the three limits to N (this model's range, narrowed by the firmware's; below 7 W only since 5: <see cref="LowFloorVersion"/>)</description></item>
     /// <item><term>fanfull 0|1</term><description>full fan speed off or on</description></item>
     /// <item><term>fanget</term><description>full fan speed and the fan table as read</description></item>
     /// <item><term>fantable s0,…,s9</term><description>a fan curve, only on a model with a known scale, never below its floor, never falling</description></item>
@@ -45,13 +45,16 @@ namespace Scarlett.Services.Devices
         /// <item>2: the first to serve the pipe.</item>
         /// <item>3: runs at normal task priority and above-normal process priority, and keeps its firmware objects.</item>
         /// <item>4: "light", the power button light (<see cref="LightVersion"/>).</item>
+        /// <item>5: the lowest limit is the model's own (5 W on a Legion Go 2 where the firmware's range goes that low; <see cref="LowFloorVersion"/>).</item>
         /// </list>
         /// A device with an older pipe helper keeps using it for what it takes and is offered the handoff again, which
         /// renews it; a request it lacks waits until then (LegionLink.UnavailableReasonKeyFor).
         /// </summary>
-        internal const int Version = 4;
+        internal const int Version = 5;
         /// <summary>The first helper that answers "light".</summary>
         internal const int LightVersion = 4;
+        /// <summary>The first helper that takes "watts" below 7 W (an older one answers "error bad request").</summary>
+        internal const int LowFloorVersion = 5;
         /// <summary>The first helper that serves the pipe: every version from it on speaks this protocol.</summary>
         internal const int FirstPipeVersion = 2;
         internal const string PipeName = "ScarlettLegionHelper";

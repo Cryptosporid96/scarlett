@@ -141,6 +141,7 @@ system or process. Its only way out is the `scarlett` object and the timer funct
 | Memory allocated during one call | 32 MiB |
 | Statements in one call | 10 million |
 | Recursion depth | 128 |
+| One regular expression match | 250 ms (a time strike when it runs past it; a `try` in the script can't catch it) |
 | Array length | 100,000 |
 | Storage | 256 KiB of JSON per plugin, keys of 1 to 128 characters |
 | `fetch` | https only, declared sites only, 4 at a time, request body 64 KiB, response 1 MiB, 15 s, up to 3 redirects (each to a declared site) |
@@ -155,7 +156,8 @@ system or process. Its only way out is the `scarlett` object and the timer funct
 
 Breaking a time, memory, statement or recursion limit stops that call and is a **strike**. A plugin with three
 strikes is turned off, with a toast saying so, until the player turns it on again (which clears its strikes). An
-error thrown by the script stops that call too, and is shown as the plugin's last error, but isn't a strike.
+error thrown by the script stops that call too, and is shown as the plugin's last error, but isn't a strike. Whatever
+ends a call, the plugin's thread goes on to its next job.
 
 Settings shows, for each plugin, its last error and the time its calls have taken this session.
 

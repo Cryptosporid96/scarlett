@@ -84,6 +84,11 @@ namespace Scarlett.Extensions
         private readonly string _root;
         private readonly Func<string, IPackageFiles?> _findOfficial;
         private ThemeIndex _index;
+        // This run's start while its marker can still change (see ShellInFront); null when the run wrote no marker, or
+        // once the start finished.
+        private StartMark? _start;
+        /// <summary>This start was set aside (<see cref="SetStartAside"/>): its ten seconds don't clear the marker.</summary>
+        private bool _startSetAside;
 
         /// <summary>
         /// Opens the store in <paramref name="root"/> and reads its index. <paramref name="findOfficial"/> gives the
@@ -371,7 +376,8 @@ namespace Scarlett.Extensions
         /// clears. A pending selection the player never kept is dropped, so the start uses the committed one. When the
         /// marker shows the selected theme's last <see cref="MaxUnfinishedStarts"/> starts all ended before the shell was
         /// up, this start uses the previous selection, or Scarlett Default, and selects it; the plan names the theme it
-        /// fell back from so the player can be told.
+        /// fell back from so the player can be told. The start counts against the theme until
+        /// <see cref="ShellInFront"/> hears the shell came up behind another window.
         /// </summary>
         public StartPlan BeginStart()
         {
@@ -386,18 +392,76 @@ namespace Scarlett.Extensions
                     // No previous selection is kept, so a fallback that fails in turn goes to Scarlett Default, not back.
                     Commit(_index with { Selected = fallback, Previous = null, Pending = null });
                     WriteMarker(fallback, 1);
+                    _start = new StartMark(fallback, 1, 0);
                     DebugLogger.Log($"[Themes] {selected} didn't finish {starts} starts in a row; starting with {fallback}");
                     return new StartPlan(fallback, selected);
                 }
-                WriteMarker(selected, markedTheme == selected ? starts + 1 : 1);
+                int before = markedTheme == selected ? starts : 0;
+                WriteMarker(selected, before + 1);
+                _start = new StartMark(selected, before + 1, before);
                 return new StartPlan(selected, null);
             }
         }
 
-        /// <summary>The shell has been up long enough: this start finished, so the marker is cleared.</summary>
+        /// <summary>
+        /// The shell read whether its window is in front, from the time it is shown. A start counts against its theme
+        /// only once Scarlett has been in front during it: one that began behind a game (Scarlett started again after a
+        /// crash, or by Xbox mode, while the game kept the screen) never showed the theme, so ending behind it says
+        /// nothing about the theme. The first reading behind another window takes this start out of the marker (it holds
+        /// the count from before it); the first in front puts it back, and from then on the start counts until
+        /// <see cref="ShellInteractive"/> clears the marker. Scarlett ending before the shell is shown still counts: the
+        /// marker <see cref="BeginStart"/> wrote stands.
+        /// </summary>
+        public void ShellInFront(bool inFront)
+        {
+            lock (_gate)
+            {
+                if (_start is not { InFront: false } start) return;
+                if (inFront)
+                {
+                    start.InFront = true;
+                    if (start.Counted) return;
+                    WriteMarker(start.Theme, start.With);
+                    start.Counted = true;
+                    DebugLogger.Log($"[Themes] Scarlett came to the front: this start counts against {start.Theme} again");
+                    return;
+                }
+                if (!start.Counted) return;
+                WriteMarker(start.Theme, start.Without);
+                start.Counted = false;
+                DebugLogger.Log($"[Themes] this start began behind another window: not counted against {start.Theme}");
+            }
+        }
+
+        /// <summary>
+        /// A theme other than this start's is drawn before the start finished (a preview, or Apply with the Keep theme
+        /// prompt): this start is set aside, as one that began behind a game is (<see cref="ShellInFront"/>). The marker
+        /// goes back to the count from before it (gone when that was none), so the unfinished starts before this one are
+        /// still counted, and a crash while the other theme is on screen counts against no theme. Nothing later puts this
+        /// start back or clears the marker for it: <see cref="ShellInteractive"/> leaves it.
+        /// </summary>
+        public void SetStartAside()
+        {
+            lock (_gate)
+            {
+                if (_start is not { } start) return;
+                _start = null;
+                _startSetAside = true;
+                if (start.Without > 0) WriteMarker(start.Theme, start.Without);
+                else TryDeleteFile(Path.Combine(_root, MarkerFile));
+                DebugLogger.Log($"[Themes] this start is set aside: another theme is drawn before it finished ({start.Without} unfinished before it)");
+            }
+        }
+
+        /// <summary>The shell has been up long enough: this start finished, so the marker is cleared (unless the start was set aside).</summary>
         public void ShellInteractive()
         {
-            lock (_gate) TryDeleteFile(Path.Combine(_root, MarkerFile));
+            lock (_gate)
+            {
+                if (_startSetAside) return;
+                _start = null;
+                TryDeleteFile(Path.Combine(_root, MarkerFile));
+            }
         }
 
         private (string? Theme, int Starts) ReadMarker()
@@ -476,5 +540,18 @@ namespace Scarlett.Extensions
         }
 
         private sealed record ThemeManifestName(string? Name, string? Version);
+
+        /// <summary>
+        /// This run's start in the marker: the theme it names, its count with this start and without it, whether the
+        /// marker holds this start now, and whether Scarlett has been in front during it.
+        /// </summary>
+        private sealed class StartMark(string theme, int with, int without)
+        {
+            public string Theme { get; } = theme;
+            public int With { get; } = with;
+            public int Without { get; } = without;
+            public bool Counted { get; set; } = true;
+            public bool InFront { get; set; }
+        }
     }
 }

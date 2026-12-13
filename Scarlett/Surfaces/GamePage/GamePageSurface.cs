@@ -13,6 +13,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -838,6 +839,7 @@ namespace Scarlett.Surfaces
                     Refresh();
                     break;
                 case CopyState.NotOwned when c.Offer?.CheckoutUri != null:
+                    if (ThemePreview.Holds(PreviewGate.Buy)) break;
                     if (DeviceProfile.IsLivingRoom) { _host.OpenPhoneCheckout(c.Offer.CheckoutUri); break; }
                     // Buying is the one hand-off to a store: its checkout. Come back and the game shows as owned.
                     _host.ShowToast(L10n.Format("OpeningCheckoutOn0", StoreName(c.Source)));
@@ -848,7 +850,7 @@ namespace Scarlett.Surfaces
 
         private void TogglePageDownload()
         {
-            if (CurrentJob is not DownloadJob j) return;
+            if (CurrentJob is not DownloadJob j || ThemePreview.Holds(PreviewGate.Install)) return;
             if (j.State == DownloadState.Paused) DownloadManager.Resume(j);
             else if (j.CanPause) DownloadManager.Pause(j);
             else _host.ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));

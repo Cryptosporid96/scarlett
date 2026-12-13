@@ -135,6 +135,34 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ARegularExpressionPastItsLimitIsAStrikeAndThePluginGoesOn()
+        {
+            // Catastrophic backtracking: the expression's own limit (250 ms) ends it, past the script's try, and Scarlett
+            // counts it as a call that took too long. The plugin's thread is still there for its next call.
+            var runtime = Start("""
+                let first = true;
+                scarlett.quickAccess.addTab({ id: 'slow', title: 'Slow', rows: () => {
+                  if (first) {
+                    first = false;
+                    try { /^(a+)+$/.test('a'.repeat(40) + '!'); } catch (e) { scarlett.log('caught'); }
+                  }
+                  return [{ type: 'heading', text: 'Fine' }];
+                } });
+                """);
+            Assert.True(TestSink.Wait(() => _sink.Tabs.Count == 1));
+            runtime.TabShown("slow", true);
+            Assert.True(TestSink.Wait(() => _sink.Problems == 1));
+            Assert.Equal(1, runtime.Account.Count);
+            Assert.Contains("Took too long in rows()", runtime.Account.LastError);
+            Assert.Empty(_sink.Logs);
+
+            runtime.TabShown("slow", false);
+            runtime.TabShown("slow", true);
+            Assert.True(TestSink.Wait(() => !_sink.RowSets.IsEmpty));
+            Assert.Equal(1, runtime.Account.Count);
+        }
+
+        [Fact]
         public void RecursionWithoutEndIsAStrike()
         {
             var runtime = Start("function f(n) { return f(n + 1) + 1; } f(0);");

@@ -36,6 +36,14 @@ namespace Scarlett.Tests
                 Assert.Equal(scarlettDefault.Color(name), family[name]);
         }
 
+        [Fact]
+        public void ScarlettDefaultsOwnValuesGiveNoBackgroundOfTheirOwn()
+        {
+            // Every theme based on Scarlett Default carries these, so none of them adds a Theme entry on their account.
+            var json = File.ReadAllText(Path.Combine(LayoutCatalogTests.DefaultPackageFolder(), "theme.json"));
+            Assert.False(BackgroundChoice.Gives(Values(json).ColorValues));
+        }
+
         // The steps a tint's outlines sit on: brighter than Scarlett's divider (0x2E) and border (0x4A).
         private static readonly Dictionary<string, int> TintOutlines = new() { ["divider"] = 0x3C, ["border"] = 0x5E };
 
@@ -129,11 +137,21 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void AThemeGivesABackgroundWhenItSetsAnyOfTheFamily()
+        public void AThemeGivesABackgroundWhenItSetsAnyOfTheFamilyToAColourOfItsOwn()
         {
-            Assert.True(BackgroundChoice.Gives(new[] { "text", "surfaceRaised" }));
-            Assert.False(BackgroundChoice.Gives(new[] { "text", "accent", "gameBarChrome" }));
-            Assert.False(BackgroundChoice.Gives(Array.Empty<string>()));
+            var own = BackgroundChoice.Family(BackgroundChoice.Scarlett);
+            Assert.True(BackgroundChoice.Gives(new Dictionary<string, uint> { ["text"] = 0xFFF4F4F4, ["surfaceRaised"] = 0xFF303040 }));
+            Assert.False(BackgroundChoice.Gives(new Dictionary<string, uint> { ["text"] = 0xFFF4F4F4, ["accent"] = 0xFF107C10, ["gameBarChrome"] = 0xFF202020 }));
+            Assert.False(BackgroundChoice.Gives(new Dictionary<string, uint>()));
+
+            // A theme based on Scarlett Default carries all of Default's values (Blades does): that is no background of its own.
+            var basedOnDefault = new Dictionary<string, uint>(own) { ["text"] = 0xFFF4F4F4 };
+            Assert.False(BackgroundChoice.Gives(basedOnDefault));
+            // Nor is setting one token to the value Default already gives it.
+            Assert.False(BackgroundChoice.Gives(new Dictionary<string, uint> { ["surface"] = own["surface"] }));
+            // One value of its own among Default's is.
+            basedOnDefault["border"] = 0xFF5A4A6A;
+            Assert.True(BackgroundChoice.Gives(basedOnDefault));
 
             var family = BackgroundChoice.ThemeFamily(new Dictionary<string, uint> { ["surface"] = 0xFF202030, ["text"] = 0xFFF4F4F4 });
             Assert.Equal(0xFF202030u, family["surface"]);

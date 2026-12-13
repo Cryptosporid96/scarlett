@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -132,6 +133,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void ResetLabel(ControllerMapEditor.Label label)
         {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             if (label.DeviceButton is { } device)
             {
                 UiSound.Play(ElementSoundKind.Invoke);
@@ -545,6 +547,8 @@ namespace Scarlett.Surfaces
         /// <summary>The key picker page: <paramref name="apply"/> takes the key picked (false: it couldn't), then back to the label's menu.</summary>
         private void OpenKeyPicker(string title, Func<int?> current, Func<UIElement> preview, Func<int, bool> apply, PadPanel assign, string detail)
         {
+            // Picking a key maps it at once: a theme preview opens no picker (docs/theme-packages.md, section 4).
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
             var panel = NewMappingPage(title);
             var picker = new KeyPicker(current, _lastPickedKey) { Margin = new Thickness(4, 4, 0, 0), VerticalAlignment = VerticalAlignment.Top, Touched = panel.RequestFocus };
             panel.SetBody(picker);

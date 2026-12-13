@@ -6,6 +6,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Surfaces;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -269,14 +270,17 @@ namespace Scarlett.Plugins
         }
 
         /// <summary>
-        /// Installs a checked archive away from the UI thread. A running plugin being updated stops first: the new version
-        /// needs approving before it runs.
+        /// Installs a checked archive away from the UI thread. A running plugin being updated stops first: a new version
+        /// needs approving before it runs. The version kept before this one keeps its approval, so going back to it by
+        /// importing it again starts it at once when the plugin is on (Start does nothing for one that can't run).
         /// </summary>
         public async Task<StoreResult> InstallAsync(PluginImportPlan plan)
         {
-            if (plan.Manifest?.Id is { } id) Stop(id);
+            string? id = plan.Manifest?.Id;
+            if (id != null) Stop(id);
             var result = await Task.Run(() => Store.Install(plan));
             Changed?.Invoke();
+            if (result == StoreResult.Done && id != null) Start(id);
             return result;
         }
 
@@ -372,6 +376,8 @@ namespace Scarlett.Plugins
                     Label = head.Label, Detail = head.Detail, Glyph = PluginTabHead.DefaultGlyph,
                     Invoke = () =>
                     {
+                        // ≡ Options stays open in a theme preview, and the plugin isn't called (docs/theme-packages.md, section 4).
+                        if (ThemePreview.Holds(PreviewGate.PluginAction)) return;
                         var info = GameInfo.From(game, PlayStats.SecondsPlayed(game));
                         _closePanels()?.Invoke();
                         runtime.RunAction(head.ActionId, info);

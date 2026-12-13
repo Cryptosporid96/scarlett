@@ -4,6 +4,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -98,7 +99,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         internal async void SwitchControl(string? target)
         {
-            if (_switchingControl) return;
+            if (_switchingControl || ThemePreview.Holds(PreviewGate.ControlSwitch)) return;
             _switchingControl = true;
             try
             {
@@ -502,7 +503,7 @@ namespace Scarlett.Surfaces
         /// <summary>Scarlett is in control but other apps came back: switch them off again, with the progress window.</summary>
         private async void RetakeArmouryCrate()
         {
-            if (_switchingControl) return;
+            if (_switchingControl || ThemePreview.Holds(PreviewGate.ControlSwitch)) return;
             _switchingControl = true;
             try
             {
@@ -606,7 +607,7 @@ namespace Scarlett.Surfaces
         /// <summary>Armoury Crate is already off: only the setting changes, so there is no admin prompt.</summary>
         private async void FinishScarlettControl()
         {
-            if (_switchingControl) return;
+            if (_switchingControl || ThemePreview.Holds(PreviewGate.ControlSwitch)) return;
             _switchingControl = true;
             try
             {
@@ -624,7 +625,7 @@ namespace Scarlett.Surfaces
 
         private async void TurnArmouryCrateBackOn()
         {
-            if (_switchingControl) return;
+            if (_switchingControl || ThemePreview.Holds(PreviewGate.ControlSwitch)) return;
             _switchingControl = true;
             try
             {

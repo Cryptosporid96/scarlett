@@ -69,14 +69,17 @@
     <Compile Include="../Scarlett/Services/MenuFrontRules.cs" Link="Services/MenuFrontRules.cs" />
     <Compile Include="../Scarlett/Services/QuickStatus.cs" Link="Services/QuickStatus.cs" />
     <Compile Include="../Scarlett/Services/EdgeSwipe.cs" Link="Services/EdgeSwipe.cs" />
+    <Compile Include="../Scarlett/Services/GameCaptureRules.cs" Link="Services/GameCaptureRules.cs" />
     <Compile Include="../Scarlett/Services/DesktopModeRules.cs" Link="Services/DesktopModeRules.cs" />
     <Compile Include="../Scarlett/Services/OpenNowRules.cs" Link="Services/OpenNowRules.cs" />
     <Compile Include="../Scarlett/Services/ConnectionRules.cs" Link="Services/ConnectionRules.cs" />
     <Compile Include="../Scarlett/Services/ExternalControllerRules.cs" Link="Services/ExternalControllerRules.cs" />
+    <Compile Include="../Scarlett/Services/SafeStartRules.cs" Link="Services/SafeStartRules.cs" />
     <Compile Include="../Scarlett/Services/KeyCombo.cs" Link="Services/KeyCombo.cs" />
     <Compile Include="../Scarlett/Services/HeldModifiers.cs" Link="Services/HeldModifiers.cs" />
     <Compile Include="../Scarlett/Services/SecondaryLayer.cs" Link="Services/SecondaryLayer.cs" />
     <Compile Include="../Scarlett/Services/Power/LimitHold.cs" Link="Power/LimitHold.cs" />
+    <Compile Include="../Scarlett/Services/Power/PowerLimitRules.cs" Link="Power/PowerLimitRules.cs" />
     <Compile Include="../Scarlett/Services/SecondarySilence.cs" Link="Services/SecondarySilence.cs" />
     <Compile Include="../Scarlett/Services/StickLightingReports.cs" Link="Services/StickLightingReports.cs" />
     <Compile Include="../Scarlett/Services/StickLightingLamps.cs" Link="Services/StickLightingLamps.cs" />
@@ -245,6 +248,8 @@
     <Compile Include="../Scarlett/Layout/ListPick.cs" Link="Layout/ListPick.cs" />
     <Compile Include="../Scarlett/Layout/ThemeTokens.cs" Link="Layout/ThemeTokens.cs" />
     <Compile Include="../Scarlett/Theming/WidgetTheme.cs" Link="Theming/WidgetTheme.cs" />
+    <Compile Include="../Scarlett/Layout/TokenTable.cs" Link="Layout/TokenTable.cs" />
+    <Compile Include="../Scarlett/Theming/SharedTokens.cs" Link="Theming/SharedTokens.cs" />
     <Compile Include="../Scarlett/Layout/SurfaceLayout.cs" Link="Layout/SurfaceLayout.cs" />
     <Compile Include="../Scarlett/Layout/HomeRegions.cs" Link="Layout/HomeRegions.cs" />
     <Compile Include="../Scarlett/Layout/FocusManager.cs" Link="Layout/FocusManager.cs" />
@@ -257,5 +262,17 @@
     <Compile Include="../tools/theme-check/ThemeSchemas.cs" Link="ThemeCheck/ThemeSchemas.cs" />
     <Compile Include="../tools/theme-check/ThemeCheck.cs" Link="ThemeCheck/ThemeCheck.cs" />
     <Compile Include="../tools/theme-check/PluginTool.cs" Link="ThemeCheck/PluginTool.cs" />
+  </ItemGroup>
+  <!-- The theme preview and the Keep theme prompt (theme step 8): their XAML-free logic. -->
+  <ItemGroup>
+    <Compile Include="../Scarlett/Surfaces/Themes/ViewAlone.cs" Link="Surfaces/Themes/ViewAlone.cs" />
+    <Compile Include="../Scarlett/Surfaces/Themes/KeepPromptClock.cs" Link="Surfaces/Themes/KeepPromptClock.cs" />
+    <Compile Include="../Scarlett/Surfaces/Themes/PreviewIdle.cs" Link="Surfaces/Themes/PreviewIdle.cs" />
+    <Compile Include="../Scarlett/Surfaces/Themes/PreviewLanding.cs" Link="Surfaces/Themes/PreviewLanding.cs" />
+    <Compile Include="../Scarlett/Surfaces/Themes/ThemeTrialFlow.cs" Link="Surfaces/Themes/ThemeTrialFlow.cs" />
+  </ItemGroup>
+  <!-- The theme preview's gate (docs/theme-packages.md, section 4): PluginRuntime asks it before a plugin's handlers run. -->
+  <ItemGroup>
+    <Compile Include="../Scarlett/Surfaces/Themes/ThemePreview.cs" Link="Surfaces/ThemePreview.cs" />
   </ItemGroup>
 </Project>

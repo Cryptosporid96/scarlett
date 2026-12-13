@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Models;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -26,8 +27,16 @@ namespace Scarlett.Services.Power
     /// </summary>
     public static class PowerService
     {
-        /// <summary>Lowest limit on every supported device (the Ally's and the Legion Go's are both 7 W).</summary>
-        public const int MinWatts = AllyModel.MinWatts;
+        /// <summary>
+        /// The floor every supported device takes (7 W): what is used over Home while games are frozen, and download
+        /// mode's fall-back.
+        /// </summary>
+        public const int StandardMinWatts = AllyModel.StandardMinWatts;
+        /// <summary>
+        /// Lowest manual limit on this model: 5 W on the Z2 Extreme Allys and on a Legion Go 2 whose firmware allows it,
+        /// else <see cref="StandardMinWatts"/>.
+        /// </summary>
+        public static int MinWatts => Backend?.MinWatts ?? StandardMinWatts;
         /// <summary>Highest limit this model supports (35 W when power control is unavailable; nothing is written then).</summary>
         public static int MaxWatts => Backend?.MaxWatts ?? 35;
 
@@ -206,7 +215,7 @@ namespace Scarlett.Services.Power
             // same interfaces with different ranges.
             UnavailableReason = Backend == null ? L10n.Get("PowerUnavailableNotAnAlly") : Backend.Unavailable();
             HardwareSupported = UnavailableReason == null;
-            DebugLogger.Log($"[Power] model: {Backend?.DeviceName ?? "no power control for this device"}, power limits supported: {Supported}, max {MaxWatts} W");
+            DebugLogger.Log($"[Power] model: {Backend?.DeviceName ?? "no power control for this device"}, power limits supported: {Supported}, range {MinWatts}–{MaxWatts} W");
             // Whether the firmware offers fan profiles: checked (and logged) once, here, rather than by the first menu that asks.
             if (Backend is AllyPower) _ = AllyPower.FanProfilesAvailable;
             MigrateOldSettings();
@@ -670,7 +679,7 @@ namespace Scarlett.Services.Power
             return $"{watts} W";
         }
 
-        /// <summary>Step through 0 (not set), 7…35 W — or, in Armoury Crate mode, its modes (Silent / Performance / Turbo).</summary>
+        /// <summary>Step through 0 (not set), then this model's range (<see cref="MinWatts"/>…<see cref="MaxWatts"/>) — or, in Armoury Crate mode, its modes (Silent / Performance / Turbo).</summary>
         public static int Step(int watts, int dir)
         {
             if (!ScarlettControl)
@@ -679,20 +688,23 @@ namespace Scarlett.Services.Power
                 int i = Array.FindLastIndex(modes, m => m <= Math.Max(0, watts));
                 return modes[Math.Clamp(i + dir, 0, modes.Length - 1)];
             }
-            if (watts <= 0) return dir > 0 ? MinWatts : 0;
-            int next = watts + dir;
-            return next < MinWatts ? 0 : Math.Min(next, MaxWatts);
+            return PowerLimitRules.Step(watts, dir, MinWatts, MaxWatts);
         }
 
-        /// <summary>Step a per-game value: -1 (use default) → 0 (Armoury Crate) → 7…35 W.</summary>
+        /// <summary>Step a per-game value: -1 (use default) → 0 (Armoury Crate) → this model's range of watts.</summary>
         public static int StepGame(int watts, int dir) =>
             watts < 0 ? (dir > 0 ? 0 : -1) : watts == 0 ? (dir > 0 ? Step(0, 1) : -1) : Step(watts, dir);
 
-        /// <summary>The game's own limit for a power source (its Game preset's, while that is on), or -1 to use the default.</summary>
-        public static int GameWatts(Game g, PowerSource s) => Resolved(g.Key, s, GamePresets.Watts(g, s));
+        /// <summary>
+        /// The game's own limit for a power source (its Game preset's, while that is on), or -1 to use the default. One
+        /// saved below this model's floor (on a model with a lower one) is the floor: what is written for it.
+        /// </summary>
+        public static int GameWatts(Game g, PowerSource s) =>
+            PowerLimitRules.AsApplied(Resolved(g.Key, s, GamePresets.Watts(g, s)), MinWatts);
 
+        /// <summary>The default limit for a power source; one saved below this model's floor is the floor, as <see cref="GameWatts"/>.</summary>
         public static int DefaultWatts(PowerSource s) =>
-            Resolved(null, s, s == PowerSource.Battery ? SettingsStore.Data.DefaultWattsBattery : SettingsStore.Data.DefaultWattsPlugged);
+            PowerLimitRules.AsApplied(Resolved(null, s, s == PowerSource.Battery ? SettingsStore.Data.DefaultWattsBattery : SettingsStore.Data.DefaultWattsPlugged), MinWatts);
 
         /// <summary>What actually applies for this game on this power source.</summary>
         public static int EffectiveWatts(Game? g, PowerSource s) =>
@@ -707,6 +719,9 @@ namespace Scarlett.Services.Power
         /// </summary>
         public static void SetGameWatts(Game g, PowerSource s, int watts)
         {
+            // The player's own change, held back in a theme preview (docs/theme-packages.md, section 4); what Scarlett
+            // applies by itself (Reapply) goes on.
+            if (ThemePreview.Holds(PreviewGate.Power)) return;
             // The level the limit stands for: before it is saved for a preset that is on, after for one this turns on (its
             // new profiles take the normal levels first, GamePresets.TurnOn). A preset that stays off is left as it is.
             bool wasOn = GamePresets.IsOn(g);
@@ -723,6 +738,7 @@ namespace Scarlett.Services.Power
 
         public static void SetDefaultWatts(PowerSource s, int watts)
         {
+            if (ThemePreview.Holds(PreviewGate.Power)) return;
             if (s == PowerSource.Battery) SettingsStore.Data.DefaultWattsBattery = watts;
             else SettingsStore.Data.DefaultWattsPlugged = watts;
             RecordLevel(null, s, watts);
@@ -783,14 +799,14 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// A limit that wins over every other while set (per-game and default limits, battery or plugged in, the idle
         /// limit with suspended games, the periodic re-write): Enhanced sleep's download mode holds the device low with the
-        /// screen off. Only this override may go below <see cref="MinWatts"/>, and only on a backend with
-        /// <see cref="IPowerBackend.LowerDarkLimit"/>; elsewhere it is raised to <see cref="MinWatts"/>. Null goes back to
+        /// screen off. Only this override may go below <see cref="StandardMinWatts"/>, and only on a backend with
+        /// <see cref="IPowerBackend.LowerDarkLimit"/>; elsewhere it is raised to <see cref="StandardMinWatts"/>. Null goes back to
         /// normal. Only applies under Scarlett control.
         /// </summary>
         internal static void SetOverrideWatts(int? watts)
         {
-            if (watts is int low && low < MinWatts)
-                watts = Backend?.LowerDarkLimit == true ? Math.Max(low, Sleep.DarkLimit.Lowest) : MinWatts;
+            if (watts is int low && low < StandardMinWatts)
+                watts = Backend?.LowerDarkLimit == true ? Math.Max(low, Sleep.DarkLimit.Lowest) : StandardMinWatts;
             if (_overrideWatts == watts) return;
             _overrideWatts = watts;
             _overrideRejected = null;
@@ -801,13 +817,18 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// The backend wrote the limits (its write thread). While the override is set: say once what the firmware answered
-        /// to it, call out a rejection, and fall back to <see cref="MinWatts"/> for the rest of the override when a value
+        /// to it, call out a rejection, and fall back to <see cref="StandardMinWatts"/> for the rest of the override when a value
         /// below it is rejected (the periodic re-write would otherwise keep asking for it).
         /// </summary>
         internal static void LimitWritten(Sleep.LimitWrite write)
         {
             _lastLimitWrite = write;
-            if (_overrideWatts == null || _gameDispatcher is not { } ui) return;
+            if (_overrideWatts == null)
+            {
+                ReportLowWrite(write);
+                return;
+            }
+            if (_gameDispatcher is not { } ui) return;
             ui.TryEnqueue(() =>
             {
                 try { OnOverrideWritten(write); }
@@ -815,10 +836,35 @@ namespace Scarlett.Services.Power
             });
         }
 
+        // What was last said about a manual limit below the standard floor; null while the limit is at or above it.
+        private static string? _lowWriteReported;
+
+        /// <summary>
+        /// A manual limit below <see cref="StandardMinWatts"/> (5 or 6 W on a Z2 Extreme Ally) was written: say what the
+        /// firmware answered, once per answer and again each time such a limit is chosen anew. There is no read-back, so
+        /// this line is all that tells whether the firmware took it. On the backend's write thread; nothing is done for a
+        /// limit at or above the standard floor.
+        /// </summary>
+        private static void ReportLowWrite(Sleep.LimitWrite write)
+        {
+            if (write.Asked >= StandardMinWatts)
+            {
+                _lowWriteReported = null;
+                return;
+            }
+            string said = $"{write.Asked} W, {write.Describe()}";
+            if (said == _lowWriteReported) return;
+            _lowWriteReported = said;
+            // Asked below what this model takes (a limit from a model with a lower floor): what was written is its floor.
+            DebugLogger.Log(write.Sustained > write.Asked
+                ? $"[Power] asked {write.Asked} W, below this model's lowest: raised to it, {write.Describe()}"
+                : $"[Power] a limit below {StandardMinWatts} W: asked {said}{(write.Accepted ? "" : " (the firmware did not take it)")}");
+        }
+
         private static void OnOverrideWritten(Sleep.LimitWrite write)
         {
             if (_overrideWatts is not int asked || write.Asked != asked) return;
-            if (write.Accepted || asked >= MinWatts)
+            if (write.Accepted || asked >= StandardMinWatts)
             {
                 string said = write.Describe();
                 if (_overrideReported == said) return;
@@ -828,8 +874,8 @@ namespace Scarlett.Services.Power
                     : $"[Sleep] power: the firmware rejected {asked} W ({said})");
                 return;
             }
-            DebugLogger.Log($"[Sleep] power: the firmware rejected {asked} W ({write.Describe()}); using {MinWatts} W until download mode ends");
-            _overrideWatts = MinWatts;
+            DebugLogger.Log($"[Sleep] power: the firmware rejected {asked} W ({write.Describe()}); using {StandardMinWatts} W until download mode ends");
+            _overrideWatts = StandardMinWatts;
             _overrideReported = null;
             _overrideRejected = asked;
             Reapply();
@@ -863,10 +909,11 @@ namespace Scarlett.Services.Power
             // button takes its colour from it), so it applies over Home too.
             if (ForegroundGame == null && GameSession.IsForeground(App.MainHwnd) && QuickResume.HasSuspendedGames && LevelWatts.Device == null)
             {
-                target = MinWatts;
+                target = StandardMinWatts;
                 level = null;
             }
-            // Only the override may go below MinWatts (SetOverrideWatts allows that only where the backend can).
+            // The lowest limit written is this model's; only the override may go below it (SetOverrideWatts allows that
+            // only where the backend can).
             int floor = MinWatts;
             if (_overrideWatts is int forced) { target = forced; floor = Math.Min(forced, MinWatts); level = null; }
             bool changed = target != _applied || source != _appliedSource || level != _appliedLevel;
@@ -886,7 +933,7 @@ namespace Scarlett.Services.Power
             {
                 _limitSince = DateTime.UtcNow;
                 // A finding about another limit says nothing about this one.
-                if (LimitNotHolding is { } finding && finding.Limit != target) LimitNotHolding = null;
+                if (LimitNotHolding is { } finding && finding.Limit != WrittenLimit(target)) LimitNotHolding = null;
                 DebugLogger.Log($"[Power] {(ForegroundGame?.Name ?? "default")} {SourceName(source)}: {Describe(target)}");
                 Changed?.Invoke();
             }
@@ -927,7 +974,8 @@ namespace Scarlett.Services.Power
                 return;
             }
             if (Interlocked.Exchange(ref _holdSampling, 1) == 1) return;
-            int limit = _applied;
+            // The limit as the backend wrote it: what the draw is held to, should the one asked for be outside the range.
+            int limit = WrittenLimit(_applied);
             bool onBattery = Source == PowerSource.Battery;
             var since = _limitSince;
             var ui = _gameDispatcher;
@@ -944,6 +992,12 @@ namespace Scarlett.Services.Power
                 finally { Volatile.Write(ref _holdSampling, 0); }
             });
         }
+
+        /// <summary>
+        /// The limit the backend writes for <paramref name="watts"/>: inside this model's range (a limit saved on another
+        /// model, or the frozen-games 7 W, is never below this model's floor here, but the top end differs by model too).
+        /// </summary>
+        private static int WrittenLimit(int watts) => PowerLimitRules.Written(watts, MinWatts, MaxWatts);
 
         /// <summary>The APU's power from Windows' energy meter (W), or null where it has none. Off the UI thread.</summary>
         private static double? ApuWatts()
@@ -966,7 +1020,7 @@ namespace Scarlett.Services.Power
         private static void OnLimitVerdict(LimitVerdict verdict)
         {
             // A verdict about a limit no longer applied says nothing.
-            if (verdict.Limit != _applied) return;
+            if (verdict.Limit != WrittenLimit(_applied)) return;
             string what = verdict.Kind == DrawKind.Apu ? "the APU" : "the whole device";
             if (!verdict.Holding)
             {

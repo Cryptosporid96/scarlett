@@ -114,6 +114,7 @@ namespace Scarlett.Tests
             Assert.Equal(ShellRebuildBlock.MenuOverGame, ShellRebuildRules.Check(Idle with { MenuOverGame = true }));
             Assert.Equal(ShellRebuildBlock.Asleep, ShellRebuildRules.Check(Idle with { Asleep = true }));
             Assert.Equal(ShellRebuildBlock.Rebuilding, ShellRebuildRules.Check(Idle with { Rebuilding = true }));
+            Assert.Equal(ShellRebuildBlock.Updating, ShellRebuildRules.Check(Idle with { Updating = true }));
         }
 
         [Fact]

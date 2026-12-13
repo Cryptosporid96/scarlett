@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Threading;
@@ -15,7 +16,7 @@ namespace Scarlett.Surfaces
         /// <summary>Xbox sign-in with a code entered on another device, so it works with a controller.</summary>
         internal async void OpenXboxSignIn()
         {
-            if (_settings.Active is not { } settings) return;
+            if (_settings.Active is not { } settings || ThemePreview.Holds(PreviewGate.SignIn)) return;
             if (XboxFriends.SignedIn)
             {
                 _host.Confirm(PanelSide.Right, L10n.Get("SignOutXboxXboxFriendsLeave"), L10n.Get("SignOut"), () =>

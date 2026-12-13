@@ -5,6 +5,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Surfaces;
+using Scarlett.Surfaces.Themes;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -182,6 +183,8 @@ namespace Scarlett.Pages
         {
             if (GameOptionsPanels.InstalledFor(s) is Game installed) { _gamePage.OpenGame(installed); return; }
             if (DownloadManager.Find(s) is DownloadJob job && job.Active) { _gameOptions.OpenOptions(); return; }
+            // A theme preview signs in to nothing and downloads nothing (docs/theme-packages.md, section 4).
+            if (ThemePreview.Holds(PreviewGate.Install)) return;
             if (s.Source == GameSource.Epic)
             {
                 try { _signIn.EpicSignedIn = await Legendary.IsSignedInAsync(); }

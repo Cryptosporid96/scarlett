@@ -9,6 +9,7 @@ using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using Scarlett.Surfaces;
+using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -198,9 +199,16 @@ namespace Scarlett.Pages
             if (ShowingTab == _storeSurface) _storeFeed.Load(force: true);
         }
 
-        void ISettingsHost.CheckForUpdate() => CheckForUpdate();
+        // Both end in Scarlett's installer, which a theme preview holds back (docs/theme-packages.md, section 4).
+        void ISettingsHost.CheckForUpdate()
+        {
+            if (!ThemePreview.Holds(PreviewGate.Install)) CheckForUpdate();
+        }
 
-        void ISettingsHost.RepairScarlett() => RepairScarlett();
+        void ISettingsHost.RepairScarlett()
+        {
+            if (!ThemePreview.Holds(PreviewGate.Install)) RepairScarlett();
+        }
 
         void ISettingsHost.RestartWelcomeTour() => RestartWelcomeTour();
 

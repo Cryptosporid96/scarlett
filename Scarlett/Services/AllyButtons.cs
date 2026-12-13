@@ -26,7 +26,8 @@ namespace Scarlett.Services
     public static partial class AllyButtons
     {
         // Button codes (second byte of the HID report). On the Xbox Ally models the Library button
-        // reports 147, and on some firmware 56 (the old "Armoury Crate" code).
+        // reports 147, and on some firmware 56 (the old "Armoury Crate" code). On the Xbox Ally X20, 56 is taken for a
+        // held Command Center button instead and never reaches Pressed (AllyButtonGestures, an inference).
         public const byte LibraryPress = AllyButtonGestures.LibraryPress, LegacyAcPress = AllyButtonGestures.ArmouryCratePress;
         /// <summary>The Command Center / Armoury Crate button (left side on the Xbox Ally models).</summary>
         public const byte CommandCenterPress = AllyButtonGestures.CommandCenterPress;
@@ -75,7 +76,9 @@ namespace Scarlett.Services
 
         private static Thread? _thread;
         private static WndProc? _proc; // keep the delegate alive
-        private static readonly AllyButtonGestures _gestures = new();
+        // Which model this is decides what the Armoury Crate button's codes mean (the Xbox Ally X20: a held Command Center).
+        private static readonly AllyButtonGestures _gestures =
+            new(AllyButtonGestures.CommandCenterHoldsByArmouryCrateCode(Power.AllyModel.Current?.BoardPrefix));
 
         /// <summary>
         /// Whether a back paddle's stand-in key (by virtual-key code) came up within the last <paramref name="withinMs"/>,
@@ -132,6 +135,8 @@ namespace Scarlett.Services
                     return;
                 }
                 DebugLogger.Log($"[AllyButtons] listening (usage page 0x{usagePage:X4}, usage 0x{usage:X4})");
+                if (_gestures.IsCommandCenterHoldCode(LegacyAcPress))
+                    DebugLogger.Log($"[AllyButtons] {Power.AllyModel.Current?.Name}: codes 56 and 167 count as a hold of Command Center (button {CommandCenterPress}), not as the Library button");
                 // The chip's keyboard types the holds. Registered even if it isn't listed yet (it may come and go with
                 // the controller's mode). Input sink only, never RIDEV_NOLEGACY: typing everywhere stays exactly as it was.
                 if (Power.AllyModel.Current != null || _rawLog)
@@ -480,7 +485,14 @@ namespace Scarlett.Services
                                         if (code == 0) continue;
                                         UserActivity.Note(); // Sleep when idle: a device button is input
                                         DebugLogger.Log($"[AllyButtons] button {code}");
-                                        Raise(_gestures.Report(code, Environment.TickCount64, HasHoldShortcut));
+                                        if (!AllyButtonGestures.IsKnownCode(code) && _loggedUnknownCodes.Add(code))
+                                            DebugLogger.Log($"[AllyButtons] unknown button code {code} (0x{code:X2}) first seen: report {ReportBytes(buf, dataOffset + i * reportSize, reportSize)}");
+                                        var gesture = _gestures.Report(code, Environment.TickCount64, HasHoldShortcut);
+                                        if (gesture == null && _gestures.IsCommandCenterHoldCode(code))
+                                            DebugLogger.Log($"[AllyButtons] button {CommandCenterPress} held (code {code}): ignored, "
+                                                + (code == AllyButtonGestures.ArmouryCrateLongPressEnd ? "the hold's end"
+                                                    : HasHoldShortcut(CommandCenterPress) ? "same hold" : "no hold shortcut"));
+                                        Raise(gesture);
                                     }
                                 }
                             }
@@ -509,6 +521,20 @@ namespace Scarlett.Services
         // Keys from the chip's keyboard already logged once this run (by virtual-key code), so a log shows what a model
         // whose chip types something else for a hold (the X20's is not known) sends, without a line per paddle press.
         private static readonly System.Collections.Generic.HashSet<ushort> _loggedControllerKeys = new();
+
+        // Codes on the buttons' collection that Scarlett has no meaning for, already logged with their report this run.
+        // Every code gets its "[AllyButtons] button N" line as it arrives; this one says the code is new to Scarlett and
+        // shows the whole report, so a hold that a model sends as a code of its own (the X20's Library hold is not known)
+        // can be told from the log.
+        private static readonly System.Collections.Generic.HashSet<byte> _loggedUnknownCodes = new();
+
+        /// <summary>The first bytes (eight at most) of one report in a WM_INPUT buffer, as hex.</summary>
+        private static string ReportBytes(IntPtr buf, int offset, int reportSize)
+        {
+            var bytes = new byte[Math.Min(8, reportSize)];
+            Marshal.Copy(buf + offset, bytes, 0, bytes.Length);
+            return BitConverter.ToString(bytes);
+        }
 
         // ── The controller chip's keyboard ──
 

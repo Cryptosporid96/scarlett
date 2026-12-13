@@ -5,6 +5,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -207,7 +208,7 @@ namespace Scarlett.Surfaces
                 return new PadRow { Label = L10n.Get("Achievements"), Detail = L10n.Format("AchievementsSummary", earned.Unlocked, earned.Total), Glyph = "", Invoke = () => OpenAchievements(g) };
             });
             AddGameAction("refreshArtwork", 800, null, g => new PadRow { Label = L10n.Get("RefreshArtwork"), Detail = L10n.Get("FetchArtAgainYourPicksAreKept"), Glyph = "", Invoke = () => { _host.CloseAllPanels(); RefreshArt(g); } });
-            AddGameAction("installFolder", 900, g => g.InstallDir != null && Directory.Exists(g.InstallDir), g => new PadRow { Label = L10n.Get("ShowInstallFolder"), Detail = g.InstallDir, Glyph = "\uE838", Invoke = () => { _host.CloseAllPanels(); Process.Start(new ProcessStartInfo("explorer.exe", $"\"{g.InstallDir}\"") { UseShellExecute = true }); } });
+            AddGameAction("installFolder", 900, g => g.InstallDir != null && Directory.Exists(g.InstallDir), g => new PadRow { Label = L10n.Get("ShowInstallFolder"), Detail = g.InstallDir, Glyph = "\uE838", Invoke = () => { if (ThemePreview.Holds(PreviewGate.LeaveScarlett)) return; _host.CloseAllPanels(); Process.Start(new ProcessStartInfo("explorer.exe", $"\"{g.InstallDir}\"") { UseShellExecute = true }); } });
             AddGameAction("remove", 1000, g => g.Source is GameSource.Manual or GameSource.Emulated, g => new PadRow { Label = L10n.Get("RemoveFromLibrary"), Glyph = "\uE74D", Invoke = () => _host.Confirm(PanelSide.Right, L10n.Format("Remove0", g.Name), L10n.Get("Remove"), () => { LibraryService.RemoveManual(g); _host.ShowToast(L10n.Format("Removed0", g.Name)); }) });
             AddGameAction("uninstall", 1100, Uninstaller.CanUninstall, g => new PadRow
             {
@@ -227,7 +228,12 @@ namespace Scarlett.Surfaces
                 {
                     Label = L10n.Get(job.State == DownloadState.Paused ? "ResumeDownload" : "PauseDownload"),
                     Glyph = job.State == DownloadState.Paused ? "" : "",
-                    Invoke = () => { if (job.State == DownloadState.Paused) DownloadManager.Resume(job); else DownloadManager.Pause(job); _host.CloseAllPanels(); },
+                    Invoke = () =>
+                    {
+                        if (ThemePreview.Holds(PreviewGate.Install)) return;
+                        if (job.State == DownloadState.Paused) DownloadManager.Resume(job); else DownloadManager.Pause(job);
+                        _host.CloseAllPanels();
+                    },
                 };
             });
             AddStoreAction("cancelDownload", 300, t => t.Installed == null && t.Job is { Active: true }, t => new PadRow { Label = L10n.Get("CancelDownload"), Glyph = "", Invoke = () => _host.Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", t.Item!.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(t.Job!)) });
