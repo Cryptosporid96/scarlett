@@ -129,5 +129,22 @@ namespace Scarlett.Tests
             Assert.False(Feed(watch, 11, 19, _ => 39));
             Assert.True(watch.Look(21, 30, 39));
         }
+
+        [Fact]
+        public void WhatWasSeenOfOneGameIsNotCarriedToAnother()
+        {
+            var watch = new FrameLimitWatch();
+            for (int t = 0; t <= 10; t++) watch.Look(t, 30, 39, "a");
+            Assert.True(watch.NotLimiting);
+            // The same game with no reading (the menu over it): kept.
+            watch.Look(11, 30, null, "a");
+            Assert.True(watch.NotLimiting);
+            // Another game, before it has any reading: nothing is known about it.
+            watch.Look(12, 30, null, "b");
+            Assert.False(watch.NotLimiting);
+            // And it has to earn the state itself.
+            for (int t = 13; t < 23; t++) Assert.False(watch.Look(t, 30, 39, "b"));
+            Assert.True(watch.Look(23, 30, 39, "b"));
+        }
     }
 }

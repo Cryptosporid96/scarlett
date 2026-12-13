@@ -66,7 +66,7 @@ namespace Scarlett.Extensions
             if (!string.IsNullOrEmpty(devTheme) && devTheme != ThemeLoader.DefaultId) return Development(devTheme, bundled);
 
             var themes = store();
-            if (themes.IndexState == IndexState.Missing || (themes.SelectedId == ThemeLoader.DefaultId && themes.PendingId == null))
+            if (themes.IndexState == IndexState.Missing || (themes.SelectedId == ThemeLoader.DefaultId && themes.PendingId == null && themes.TrialId == null))
                 return ThemeStartState.ScarlettDefault;
 
             var plan = themes.BeginStart();

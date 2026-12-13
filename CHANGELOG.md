@@ -5,6 +5,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.7 (2026-12-14)
+
 - **Frozen Steam games get the controller back after sleep on a Legion Go.** After a sleep, a Steam game that Quick
   Resume had frozen stopped responding to the controller on a Legion Go 2 until the controller was switched to FPS
   mode and back. There were two causes. Scarlett misread Steam's controller log: Steam writes the same line every time
@@ -17,17 +19,50 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   needs Enhanced sleep, a gamepad that didn't switch back on is tried again when the controller returns instead of at
   the next start, and the setting's note says that Whole controller switches nothing on this device. Not yet tried on
   a device.
-
-## 0.2.7 (2026-12-13)
-
+- **Themes can be browsed and installed from Scarlett's catalogue.** Settings → Appearance → Themes has a Browse themes
+  page: the catalogue's themes as picture tiles, three across, each with its name, its maker and a mark for one that is
+  installed, has an update, or needs a newer Scarlett. A theme's page shows its screenshots and one row, Install and
+  preview, which downloads the theme, checks it against the catalogue's size and SHA-256 and then as a hand-imported
+  file is checked, installs it and goes straight into its preview. A theme installed from the catalogue says "From the
+  Scarlett catalogue", gets an Update row when a newer version is listed, and is mentioned once in a notice; nothing
+  updates by itself. Updating the theme in use asks to keep it, as Apply does, and goes back to the version before
+  unless it is kept. B stops a download. A theme the catalogue blocks as broken or harmful isn't listed, can't be
+  imported by hand, and says so on its page, with Reset theme there while it is in use. Requests carry nothing that
+  identifies the device or the player, and the catalogue is asked in the background only while an imported theme is
+  installed. Until the first theme is published there, the catalogue's two sample themes are listed, each marked
+  Sample. Not yet tried on a device.
+- **Scarlett no longer crashes as Windows closes it.** When Windows closed Scarlett (an update installing over it,
+  signing out, restarting or shutting down), Scarlett stopped its services and then went on running for a moment
+  with its window already gone. Timers and queued work that ran in that moment could fail, and Windows recorded a
+  crash (`CoreMessagingXP.dll`, `0xc000027b`); in Xbox mode Scarlett was then started again as after any crash.
+  Scarlett now cleans up and ends there and then, so nothing runs after the clean-up. Enhanced sleep's power button
+  helper could also be started again half a second after it was told to stop while closing; it now stays stopped. A power
+  limit being written as Scarlett closes is waited for briefly, so download mode's low limit isn't left behind, and when
+  Windows is signing out or shutting down the clean-up is cut short after 3 seconds.
+  Checked in a virtual machine; not yet tried on a device.
+- **A button set to Record what happened records the game, not Scarlett's menu.** A device button (a hold, a press, a
+  secondary function or a Desktop map button) set to Record what happened, pressed with Scarlett's menu or Quick
+  access open, closed the menu and asked Windows to record in the same moment, while the menu was still in front, so
+  Windows recorded the wrong window or nothing. It now waits until the game is back in front, as the Record tile in
+  Quick access already did, for at most 1.5 seconds. Only the game's own window counts: if it isn't back by then, if
+  another window came to the front instead, or if a menu was opened again meanwhile, nothing is sent. With Home in
+  front and no game, nothing is sent. Not yet tried on a device.
+- **Blades: Quick Resume's strip no longer lies over Play and Options.** In the Blades theme, with a game frozen by
+  Quick Resume and Quick Resume shown as a strip above the row (Settings → Home), the strip was drawn over the Play
+  and Options buttons under the game's art. The art card kept room for the row's "Jump back in" label, and the strip,
+  which takes that label's place, is taller. The card now leaves room up to where the strip is, so it is a little
+  shorter while a game is frozen and the line and buttons under it stay clear of the strip. Where that would leave the
+  card very small (Interface size 125 % on a 16:9 screen), the "Last played" line under it is hidden so the card gets
+  its room, and the source label on the card is hidden when it no longer fits there. Scarlett Default and the other
+  Quick Resume placements are unchanged. Checked in a virtual machine; not yet tried on a device.
 - **The frame rate limit says when it isn't limiting a game.** The limit is the graphics driver's, and AMD's driver
   only applies it to games running in exclusive full screen: in a borderless or windowed game it stayed "30 FPS" while
   the game ran at 39, and nothing said so. Now, while the frame counter is on, a game that runs more than 5 % over the
   limit for 10 seconds gets a "Not limiting this game" line on the Frame rate limit tile, and the same line beside the
   Frame rate limit setting in the in-game menu. It goes once the game has stayed at the limit for 3 seconds, or the
-  limit changes. The setting's description now says it works in exclusive full screen, and that other games need
-  their own frame rate limit. With the frame counter off, or no limit on, nothing changes and nothing extra runs. Not
-  yet tried on a device.
+  limit changes, and it belongs to the game it was seen in: another game starts over. The setting's description now
+  says it works in exclusive full screen, and that other games need their own frame rate limit. With the frame counter
+  off, or no limit on, nothing changes and nothing extra runs. Not yet tried on a device.
 - **The manual power limit goes down to 5 W on the ROG Xbox Ally X and X20.** Their Z2 Extreme chip runs at 5 W, so
   the manual limit there now starts at 5 W instead of 7 W; every other Ally stays at 7 W. On a Legion Go 2 it goes down
   to 5 W as well where the firmware's own range for the power source in use goes that low. A Legion Go needs device
@@ -42,23 +77,23 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   setup, Enhanced sleep's setup, driver installs).
 - **Legion Go 2: the power limit is checked and recovered when the firmware stops taking it.** After the first resume
   from hibernate (which Scarlett's own experimental setting brings about: Enhanced sleep → Hibernate, Standard or
-  Adaptive), a Go 2's firmware kept saying it was in Custom mode but ignored every limit Scarlett wrote: on battery the
-  chip ran at 35 W sustained with 37 / 45 W boosts while Scarlett showed 7 W, until Performance control was handed to
-  Legion Space. Scarlett wrote the same limit again every 15 seconds without effect and said nothing. Now a limit that
-  reads back higher than asked is read again, written once more, and if it still isn't taken Scarlett leaves Custom mode
-  for Lenovo's mode nearest at or below the limit and enters Custom again (what clears the same fault on Linux, in
-  panel-de-control), then once starts its helper again. If none of that works Lenovo's mode stays in force (Quiet's 7 W
-  sustained with its own boosts, not 35 W), a notification and the Power card say so, and Scarlett tries again after 1
-  minute, then 5, then every 15, and at once after a wake, a charger change or a mode change. A limit that reads back
-  lower than asked twice is taken as the most the firmware allows for it, not as a fault (the firmware fits limits to
-  ranges Scarlett can't read), and where the firmware's range can't be read at all the recovery doesn't run: the limit
-  is only written again. A limit that keeps moving (as the Dynamic and Battery life ways move it) neither restarts nor
-  repeats the recovery: each step of it writes the newest limit. Meanwhile Lenovo's mode follows a moving limit down at
-  once and up only after it has stayed higher for 30 seconds, so a limit moving across a mode's edge doesn't switch
-  modes back and forth. The first check after a wake now waits 3 seconds for the firmware, and the "limit isn't holding"
-  check no longer misses this fault (a rewrite that wasn't confirmed used to restart its timer). The helper is
-  unchanged, so there is nothing to approve. Not tried on a device: the fault was found on one Go 2 running a dev build,
-  and the fix is built from its log and the code.
+  Adaptive), a Go 2's firmware kept saying it was in Custom mode but ignored every limit Scarlett wrote: on battery
+  the chip ran at 35 W sustained with 37 / 45 W boosts while Scarlett showed 7 W, until Performance control was handed
+  to Legion Space. Scarlett wrote the same limit again every 15 seconds without effect and said nothing. Now a limit
+  that reads back higher than asked is read again, written once more, and if it still isn't taken Scarlett leaves
+  Custom mode for Lenovo's mode nearest at or below the limit and enters Custom again (what clears the same fault on
+  Linux, in panel-de-control), then once starts its helper again. If none of that works Lenovo's mode stays in force
+  (Quiet's 7 W sustained with its own boosts, not 35 W), a notification and the Power card say so, and Scarlett tries
+  again after 1 minute, then 5, then every 15, and at once after a wake, a charger change or a mode change. A limit
+  that reads back lower than asked twice is taken as the most the firmware allows for it, not as a fault (the firmware
+  fits limits to ranges Scarlett can't read), and where the firmware's range can't be read at all the recovery doesn't
+  run: the limit is only written again. A limit that keeps moving neither restarts nor repeats the recovery: each step
+  of it writes the newest limit. Meanwhile Lenovo's mode follows a moving limit down at once and up only after it has
+  stayed higher for 30 seconds, so a limit moving across a mode's edge doesn't switch modes back and forth. The first
+  check after a wake now waits 3 seconds for the firmware, and the "limit isn't holding" check no longer misses this
+  fault (a rewrite that wasn't confirmed used to restart its timer). The helper is unchanged, so there is nothing to
+  approve. Not tried on a device: the fault was found on one Go 2 running a dev build, and the fix is built from its
+  log and the code.
 - **Quick access: Microphone, Keyboard and Record tiles.** Three more tiles can be added to the Command Center board
   (Menu on Command Center, then pick them under System). Microphone shows On or Muted for Windows' default recording
   device, and A mutes it or turns it back on. Keyboard closes Quick access and opens the touch keyboard for the game or

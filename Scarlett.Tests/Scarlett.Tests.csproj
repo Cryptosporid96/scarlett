@@ -66,6 +66,7 @@
     <Compile Include="../Scarlett/Services/ScarlettMenu.cs" Link="Services/ScarlettMenu.cs" />
     <Compile Include="../Scarlett/Services/QuickTabOrder.cs" Link="Services/QuickTabOrder.cs" />
     <Compile Include="../Scarlett/Services/QuickMenu.cs" Link="Services/QuickMenu.cs" />
+    <Compile Include="../Scarlett/Services/RecordWhenInFront.cs" Link="Services/RecordWhenInFront.cs" />
     <Compile Include="../Scarlett/Services/MenuFrontRules.cs" Link="Services/MenuFrontRules.cs" />
     <Compile Include="../Scarlett/Services/QuickStatus.cs" Link="Services/QuickStatus.cs" />
     <Compile Include="../Scarlett/Services/EdgeSwipe.cs" Link="Services/EdgeSwipe.cs" />
@@ -208,8 +209,14 @@
     <Compile Include="../Scarlett/Extensions/PackageFolders.cs" Link="Extensions/PackageFolders.cs" />
     <Compile Include="../Scarlett/Extensions/ThemeIndex.cs" Link="Extensions/ThemeIndex.cs" />
     <Compile Include="../Scarlett/Extensions/ThemeStore.cs" Link="Extensions/ThemeStore.cs" />
+    <Compile Include="../Scarlett/Extensions/Catalogue/CatalogueIndex.cs" Link="Extensions/Catalogue/CatalogueIndex.cs" />
+    <Compile Include="../Scarlett/Extensions/Catalogue/CatalogueRules.cs" Link="Extensions/Catalogue/CatalogueRules.cs" />
+    <Compile Include="../Scarlett/Extensions/Catalogue/ThemeCatalogue.cs" Link="Extensions/Catalogue/ThemeCatalogue.cs" />
+    <Compile Include="../Scarlett/Extensions/Catalogue/HttpCatalogueTransport.cs" Link="Extensions/Catalogue/HttpCatalogueTransport.cs" />
     <Compile Include="../Scarlett/Extensions/OfficialThemes.cs" Link="Extensions/OfficialThemes.cs" />
     <Compile Include="../Scarlett/Extensions/ThemePage.cs" Link="Extensions/ThemePage.cs" />
+    <Compile Include="../Scarlett/Extensions/CataloguePage.cs" Link="Extensions/CataloguePage.cs" />
+    <Compile Include="../Scarlett/Surfaces/Themes/CatalogueNotices.cs" Link="Surfaces/Themes/CatalogueNotices.cs" />
     <Compile Include="../Scarlett/Theming/ThemeColorChoice.cs" Link="Theming/ThemeColorChoice.cs" />
     <Compile Include="../Scarlett/Theming/ThemeColorPicks.cs" Link="Theming/ThemeColorPicks.cs" />
     <Compile Include="../Scarlett/Theming/BackgroundChoice.cs" Link="Theming/BackgroundChoice.cs" />
