@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first plugin | Scarlett plugins</title>
+<meta name="description" content="Build a small Scarlett plugin from an empty folder: write it, check and pack it, import and approve it on your device, then update it.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/make/plugins/first-plugin.html">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/make/plugins/first-plugin.html">
+<meta property="og:title" content="Your first plugin | Scarlett plugins">
+<meta property="og:description" content="Build a small Scarlett plugin from an empty folder: write it, check and pack it, import and approve it on your device, then update it.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/make.css">
+<script src="../../assets/make.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Guide"><a href="../">Start here</a><a href="../themes/" data-part="Themes">Themes</a><a href="../plugins/" data-part="Plugins">Plugins</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<div class="doc">
+  <details class="side" id="side"><summary>All pages</summary><div class="list"><ul class="all"><li><a href="../">Every page of the guide</a></li></ul></div></details>
+
+  <main id="main" data-toc="deep">
+    <article class="prose">
+      <p class="label">Plugins</p>
+      <h1>Your first plugin</h1>
+      <p class="lede">Start from an empty folder and end with a tab in Quick access that rolls dice, flips a coin, remembers your choices and counts the games you start today. On the way you check the plugin, pack it, import it on your device, approve it and update it.</p>
+      <p class="for">For Scarlett 0.2.6</p>
+
+      <h2 id="what-you-need">What you need</h2>
+      <ul>
+        <li><strong>A Windows device with Scarlett 0.2.6 or later</strong>, to import the plugin and try it.</li>
+        <li><strong>A text editor.</strong> Any editor that saves plain text as UTF-8 will do. Scarlett refuses a script that isn't UTF-8.</li>
+        <li><strong>To check and pack the plugin:</strong> the <a href="https://dotnet.microsoft.com/download/dotnet/9.0">.NET 9 SDK</a> and a copy of Scarlett's source code, from <a href="https://github.com/Eltarras/scarlett">GitHub</a>. The source includes the checker, <code>theme-check</code>, in <code>tools/theme-check</code>. It checks plugins with the same code Scarlett uses when you import one, and it packs them. It is a plain .NET console program, so you can run it on the device or on another computer.</li>
+      </ul>
+      <p>Run the checker from the folder you put Scarlett's source in. The first run builds it, which takes a little longer.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>dotnet run --project tools/theme-check -- plugin &lt;folder&gt;</code></td><td>Checks the plugin in a folder, as an import will.</td></tr>
+          <tr><td><code>dotnet run --project tools/theme-check -- plugin &lt;file.scarlett-plugin&gt;</code></td><td>Checks a packed plugin, as Scarlett's import does.</td></tr>
+          <tr><td><code>dotnet run --project tools/theme-check -- pack-plugin &lt;folder&gt; [--out &lt;file&gt;]</code></td><td>Checks the plugin, then writes it as a <code>.scarlett-plugin</code> file. Without <code>--out</code>, the file is called <code>&lt;id&gt;-&lt;version&gt;.scarlett-plugin</code> and goes in the current folder.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Each problem the checker finds is one line, in the form <code>file: $.path: error|warning: what is wrong</code>, followed by a summary line. The command ends with exit code 0 when there are no errors (warnings are allowed), 1 when the plugin has errors, and 2 when the checker couldn't do what you asked, for example because the folder doesn't exist.</p>
+      <p>A plugin may hold only <code>.js</code>, <code>.json</code>, <code>.png</code>, <code>.txt</code> and <code>.md</code> files. When the checker reads a folder, it lists every other file as <code>left out</code> and goes on without it, and <code>pack-plugin</code> doesn't pack it. Files and folders whose names start with a dot, such as <code>.git</code>, are passed over without a word.</p>
+
+      <h2 id="build-it">Build it step by step</h2>
+      <ol class="steps">
+        <li>
+          <h3 id="make-the-folder">Make the folder</h3>
+          <p>Make a folder for the plugin anywhere you like. Naming it after the plugin's ID keeps things tidy. The finished plugin is two files:</p>
+          <pre class="tree"><b>example.dice-and-coin/</b>
+  <b>manifest.json</b>   <i>what the plugin is and what it asks for</i>
+  <b>main.js</b>         <i>the script Scarlett runs</i></pre>
+        </li>
+
+        <li>
+          <h3 id="write-the-manifest">Write the manifest</h3>
+          <p>Save this as <code>manifest.json</code> in the folder. It must be strict JSON: no comments and no comma after the last item.</p>
+          <figure class="code"><figcaption>manifest.json</figcaption><pre><code class="lang-json">{
+  "schemaVersion": 1,
+  "kind": "plugin",
+  "apiVersion": 1,
+  "id": "example.dice-and-coin",
+  "name": "Dice and Coin",
+  "version": "0.1.0",
+  "author": "Your name",
+  "description": "Roll dice and flip a coin for couch games, from Quick access.",
+  "main": "main.js",
+  "permissions": ["quickaccess.tab"],
+  "network": []
+}</code></pre></figure>
+          <div class="scroll"><table class="keys">
+            <thead><tr><th>Key</th><th>What it says</th></tr></thead>
+            <tbody>
+              <tr><td><code>schemaVersion</code></td><td>The manifest's format. Always <code>1</code> for now.</td></tr>
+              <tr><td><code>kind</code></td><td>Always <code>"plugin"</code>.</td></tr>
+              <tr><td><code>apiVersion</code></td><td>The version of the <code>scarlett</code> API the script is written for: <code>1</code>.</td></tr>
+              <tr><td><code>id</code></td><td>The plugin's ID, which never changes once you share it: lowercase, two or more parts with dots between them, each made of letters, digits and hyphens. Start it with a name of your own. IDs that start with <code>scarlett.</code> are Scarlett's.</td></tr>
+              <tr><td><code>name</code></td><td>The name players see, 1 to 64 characters.</td></tr>
+              <tr><td><code>version</code></td><td>1 to 32 characters. Raise it each time you share a change.</td></tr>
+              <tr><td><code>author</code></td><td>Optional. Shown as <strong>Made by</strong>.</td></tr>
+              <tr><td><code>description</code></td><td>Optional, up to 300 characters. Say plainly what the plugin does.</td></tr>
+              <tr><td><code>main</code></td><td>The script to run. <code>main.js</code> is the default.</td></tr>
+              <tr><td><code>permissions</code></td><td>What the plugin may do. <code>quickaccess.tab</code> lets it add tabs to Quick access.</td></tr>
+              <tr><td><code>network</code></td><td>The sites the plugin may fetch from. Empty: no network at all.</td></tr>
+            </tbody>
+          </table></div>
+          <p>Every key, permission and rule is in <a href="package.html#manifest">Package and permissions</a>.</p>
+        </li>
+
+        <li>
+          <h3 id="write-the-script">Write the smallest script</h3>
+          <p>Save this as <code>main.js</code> beside the manifest. It adds one tab to Quick access with a heading and a value, and writes a line to Scarlett's log.</p>
+          <figure class="code"><figcaption>main.js</figcaption><pre><code class="lang-js">"use strict";
+
+// Dice and Coin, stage 1: one Quick access tab with a heading and a value.
+
+scarlett.quickAccess.addTab({
+  id: "dice",
+  title: "Dice",
+  icon: "",
+  rows: () =&gt; [
+    { type: "heading", text: "Dice and coin" },
+    { type: "value", label: "Result", value: "Nothing rolled yet" },
+  ],
+});
+
+scarlett.log("Dice and Coin is running.");</code></pre></figure>
+          <ul>
+            <li><code>scarlett</code> is the one object a plugin reaches Scarlett through. Scarlett runs the script once when the plugin starts.</li>
+            <li><code>addTab</code> needs the <code>quickaccess.tab</code> permission. The tab's <code>id</code> is 1 to 32 of a&ndash;z, 0&ndash;9 and hyphens, and its <code>title</code> is 1 to 32 characters.</li>
+            <li><code>icon</code> is one glyph of the Segoe Fluent Icons font, written as <code>"\uE7FC"</code> (a game controller), or the name of a <code>.png</code> in the plugin. Leave it out and the tab gets a puzzle piece.</li>
+            <li><code>rows</code> is a function that returns the tab's rows. Scarlett calls it whenever it needs them and draws the rows itself, so the tab matches the theme and works with the controller.</li>
+            <li><code>"use strict"</code> is optional: Scarlett runs every plugin script in strict mode anyway.</li>
+          </ul>
+          <p>Every row type is in <a href="api.html#rows">Runtime and API</a>.</p>
+        </li>
+
+        <li>
+          <h3 id="check-it">Check it</h3>
+          <p>From the folder with Scarlett's source, run the checker on your plugin's folder. Put the folder's full path in place of the one below.</p>
+          <pre><code class="lang-sh">dotnet run --project tools/theme-check -- plugin C:\plugins\example.dice-and-coin</code></pre>
+          <p>A plugin without problems gives one line:</p>
+          <pre><code>Dice and Coin (example.dice-and-coin 0.1.0): no problems.</code></pre>
+          <p>If you had left out the <code>kind</code> line, you would see this instead:</p>
+          <pre><code>manifest.json: $.kind: error: A plugin's manifest says "kind": "plugin".
+The plugin: 1 error, 0 warnings.</code></pre>
+          <p>The checker reads the manifest and makes sure the script is JavaScript that parses. It doesn't run the script, so a mistake such as calling <code>addTab</code> without the <code>quickaccess.tab</code> permission only shows once the plugin runs on the device. <a href="debug-and-share.html#where-errors-show">Debug and share</a> shows where.</p>
+        </li>
+
+        <li>
+          <h3 id="pack-it">Pack it</h3>
+          <pre><code class="lang-sh">dotnet run --project tools/theme-check -- pack-plugin C:\plugins\example.dice-and-coin</code></pre>
+          <p>The checker checks the folder again, writes the file, opens it as an import would, and keeps it only if it passes:</p>
+          <pre><code>Dice and Coin (example.dice-and-coin 0.1.0): no problems.
+Packed 2 files into C:\scarlett\example.dice-and-coin-0.1.0.scarlett-plugin, which passes an import's checks (payload b4f7d990).</code></pre>
+          <p>The file goes in the folder you ran the command from, here the source folder <code>C:\scarlett</code>. Add <code>--out</code> and a path to put it elsewhere. The eight characters after <code>payload</code> are the start of the plugin's fingerprint, worked out from its files. Yours is the same only if your files match these byte for byte.</p>
+          <h4>Without the checker</h4>
+          <p>A <code>.scarlett-plugin</code> is an ordinary ZIP file, so Windows can pack one by itself. Open a terminal in the plugin's folder and run <code>tar.exe</code>, which comes with Windows 10 and 11:</p>
+          <pre><code class="lang-sh">cd C:\plugins\example.dice-and-coin
+tar.exe -c --format=zip -f ..\example.dice-and-coin-0.1.0.scarlett-plugin *</code></pre>
+          <p>Or select the files inside the folder in File Explorer, choose <strong>Send to → Compressed (zipped) folder</strong>, and rename the <code>.zip</code> to end in <code>.scarlett-plugin</code>. Either way, pack the files and not the folder: <code>manifest.json</code> must be at the top of the ZIP, and the folder may hold only the kinds of file a plugin can. Nothing is checked until you import the file, so mistakes show on Scarlett's import page instead.</p>
+        </li>
+
+        <li>
+          <h3 id="copy-it">Put the file on the device</h3>
+          <p>If you packed the plugin on the device, it is there already. Otherwise copy the <code>.scarlett-plugin</code> file over in any way you like: a USB drive, a shared folder, a cloud folder. Scarlett's import starts in your <strong>Downloads</strong> folder, so that is the easiest place for it.</p>
+        </li>
+
+        <li>
+          <h3 id="import-it">Import it</h3>
+          <p>In Scarlett, open Settings, then <strong>Extensions</strong>. Under <strong>Plugins</strong>, choose <strong>Import a plugin</strong> (&ldquo;From a .scarlett-plugin file. A plugin comes in turned off&rdquo;). Scarlett's file browser, <strong>Choose a plugin file</strong>, opens in Downloads and lists only <code>.scarlett-plugin</code> files. Go <strong>Up</strong> to reach other folders and drives. Press <kbd>A</kbd> on your file.</p>
+          <p>You can also open the file from File Explorer on the device: Windows opens <code>.scarlett-plugin</code> files with Scarlett, which goes to Settings &rarr; Extensions and checks the file the same way.</p>
+          <p>Scarlett shows <strong>Checking the plugin&hellip;</strong>, then the import page. Nothing is installed yet. For this plugin the page shows:</p>
+          <ul>
+            <li><strong>Ready to install</strong></li>
+            <li><strong>Version</strong> 0.1.0, and <strong>Made by</strong> with your <code>author</code></li>
+            <li><strong>Publisher</strong>: Publisher not verified</li>
+            <li><strong>What it may do</strong>: Add tabs to Quick access</li>
+            <li><strong>Sites it reaches</strong>: No network access</li>
+            <li><strong>Install</strong>, with &ldquo;It comes in turned off&rdquo; under it</li>
+          </ul>
+          <p>Any warnings are listed at the end. If the page says <strong>This plugin can't be imported</strong>, it lists the errors instead and there is no Install row. Choose <strong>Install</strong>. Scarlett shows <strong>Installed Dice and Coin</strong> and opens the plugin's own page.</p>
+        </li>
+
+        <li>
+          <h3 id="turn-it-on">Turn it on</h3>
+          <p>The plugin's page opens on <strong>Turn on</strong> (&ldquo;Shows what it may do and the sites it reaches, for you to approve&rdquo;). Choose it. The approval page, <strong>Turn on Dice and Coin?</strong>, shows:</p>
+          <ul>
+            <li>&ldquo;Dice and Coin runs in a sandbox: it can't reach your files, other apps or your accounts. It asks for what is below&rdquo;</li>
+            <li><strong>Publisher</strong>: Publisher not verified</li>
+            <li><strong>What it may do</strong>: each permission in words, with its name under it</li>
+            <li><strong>Sites it reaches</strong>: each site, or No network access</li>
+            <li><strong>Approve and turn on</strong> and <strong>Later</strong></li>
+          </ul>
+          <p>The page also notes &ldquo;You approve this version. A new version asks again&rdquo;. Choose <strong>Approve and turn on</strong>. The plugin starts at once, and its page shows <strong>Status</strong> On. From now on it starts a few seconds after Scarlett does, until you turn it off.</p>
+        </li>
+
+        <li>
+          <h3 id="find-the-tab">Find the tab</h3>
+          <p>A plugin's tab lives in Quick access, Scarlett's menu over Home and over games.</p>
+          <ul>
+            <li>In Scarlett, press <kbd>View</kbd>. Quick access opens over Home.</li>
+            <li>Over a game, press the button that opens Scarlett's menu: Command Center on a ROG Ally, Legion L on a Legion Go. Depending on your settings this opens the full-screen in-game menu or Quick access beside the game. Plugin tabs are in both.</li>
+          </ul>
+          <p>Press <kbd>LB</kbd> and <kbd>RB</kbd> to move between tabs. Plugin tabs come after Scarlett's own. Quick access shows four tabs at a time and moves along as you go, so you may need to press <kbd>RB</kbd> a few times. <kbd>B</kbd> closes the menu.</p>
+          <p>Your <strong>Dice</strong> tab shows the heading <strong>Dice and coin</strong> and <strong>Result</strong>: Nothing rolled yet. The very first time a tab opens it may show <strong>Loading&hellip;</strong> for a moment. A tab whose <code>rows</code> returns nothing shows <strong>Nothing here yet</strong>.</p>
+          <p>Players choose the order of the tabs, and can hide them, in Settings &rarr; <strong>In game</strong> &rarr; <strong>Arrange tabs</strong>. Quick access shows at most six plugin tabs.</p>
+          <p>To see the line the script logged, go to Settings &rarr; <strong>Updates and about</strong> &rarr; <strong>Recent log</strong>. Near the top you will find <code>[Plugin example.dice-and-coin] Dice and Coin is running.</code></p>
+        </li>
+
+        <li>
+          <h3 id="add-controls">Add things to press</h3>
+          <p>Now make the tab useful. This version adds a choice of die, a slider for how many dice, and two buttons. Replace <code>main.js</code> with:</p>
+          <figure class="code"><figcaption>main.js</figcaption><pre><code class="lang-js">"use strict";
+
+// Dice and Coin, stage 2: pick a die and how many, roll them, or flip a coin.
+
+const SIDES = [4, 6, 8, 10, 12, 20];
+
+let die = 1; // an index into SIDES: 1 is a six-sided die
+let count = 2;
+let rolled = "Nothing yet";
+let result = "Nothing rolled yet";
+
+function roll() {
+  const sides = SIDES[die];
+  const faces = [];
+  for (let i = 0; i &lt; count; i++) faces.push(1 + Math.floor(Math.random() * sides));
+  const total = faces.reduce((sum, face) =&gt; sum + face, 0);
+  rolled = count + "d" + sides;
+  result = count === 1 ? String(total) : faces.join(" + ") + " = " + total;
+}
+
+function flip() {
+  rolled = "A coin";
+  result = Math.random() &lt; 0.5 ? "Heads" : "Tails";
+}
+
+scarlett.quickAccess.addTab({
+  id: "dice",
+  title: "Dice",
+  icon: "",
+  rows: () =&gt; [
+    { type: "heading", text: "Dice and coin" },
+    { type: "choice", id: "die", label: "Die", options: SIDES.map((s) =&gt; "d" + s), value: die },
+    { type: "slider", id: "count", label: "How many", min: 1, max: 6, step: 1, value: count },
+    { type: "button", id: "roll", label: "Roll the dice" },
+    { type: "button", id: "flip", label: "Flip a coin" },
+    { type: "heading", text: "Last throw" },
+    { type: "value", label: "Rolled", value: rolled },
+    { type: "value", label: "Result", value: result },
+  ],
+  onChange: (id, value) =&gt; {
+    if (id === "die") die = value;
+    else if (id === "count") count = value;
+  },
+  onAction: (id) =&gt; {
+    if (id === "roll") roll();
+    else if (id === "flip") flip();
+  },
+});</code></pre></figure>
+          <ul>
+            <li>A <code>choice</code> row shows its <code>options</code> (2 to 8). Its <code>value</code> is the index of the one picked.</li>
+            <li>A <code>slider</code> row has a <code>min</code>, a <code>max</code> and a <code>step</code>.</li>
+            <li>When the player changes a choice or a slider, Scarlett calls <code>onChange</code> with the row's <code>id</code> and the new value: the index for a choice, the number for a slider. A <code>button</code> calls <code>onAction</code> with its <code>id</code>.</li>
+            <li>After each <code>onChange</code> and <code>onAction</code>, Scarlett asks for the rows again, so the result shows without any extra code.</li>
+          </ul>
+          <p>In <code>manifest.json</code>, change the version:</p>
+          <pre><code class="lang-json">"version": "0.2.0",</code></pre>
+          <p>Check, pack and import the new file as before. This time the import page says <strong>Another version of an installed plugin</strong>, shows <strong>Installed version</strong> 0.1.0, and offers <strong>Replace version 0.1.0 with 0.2.0</strong>, with &ldquo;The new version needs your approval before it runs&rdquo;. Choose it. The old version stops at once and the plugin's page shows <strong>Waiting for your approval</strong>. Choose <strong>Turn on</strong> and approve it again. <a href="#import-again">What happens when you import again</a> has the details.</p>
+          <p>Open the Dice tab, pick a die, set how many, and press <kbd>A</kbd> on <strong>Roll the dice</strong>.</p>
+        </li>
+
+        <li>
+          <h3 id="remember-it">Remember the choices</h3>
+          <p>Right now the plugin forgets everything when it stops. <code>scarlett.storage</code> keeps values for the plugin between runs, across restarts of Scarlett and across updates. Each plugin has its own storage, up to 256 KiB of JSON.</p>
+          <figure class="code"><figcaption>main.js</figcaption><pre><code class="lang-js">"use strict";
+
+// Dice and Coin, stage 3: the die, how many and the last throw are kept between runs.
+
+const SIDES = [4, 6, 8, 10, 12, 20];
+const store = scarlett.storage;
+
+// Stored values are read back as they were saved, but check them anyway: an older
+// version of the plugin may have saved something else under the same key.
+function saved(key, fallback, ok) {
+  const value = store.get(key);
+  return value !== undefined &amp;&amp; ok(value) ? value : fallback;
+}
+
+let die = saved("die", 1, (v) =&gt; Number.isInteger(v) &amp;&amp; v &gt;= 0 &amp;&amp; v &lt; SIDES.length);
+let count = saved("count", 2, (v) =&gt; Number.isInteger(v) &amp;&amp; v &gt;= 1 &amp;&amp; v &lt;= 6);
+let last = saved("last", null, (v) =&gt; v !== null &amp;&amp; typeof v.rolled === "string" &amp;&amp; typeof v.result === "string");
+
+function roll() {
+  const sides = SIDES[die];
+  const faces = [];
+  for (let i = 0; i &lt; count; i++) faces.push(1 + Math.floor(Math.random() * sides));
+  const total = faces.reduce((sum, face) =&gt; sum + face, 0);
+  last = {
+    rolled: count + "d" + sides,
+    result: count === 1 ? String(total) : faces.join(" + ") + " = " + total,
+  };
+  store.set("last", last);
+}
+
+function flip() {
+  last = { rolled: "A coin", result: Math.random() &lt; 0.5 ? "Heads" : "Tails" };
+  store.set("last", last);
+}
+
+scarlett.quickAccess.addTab({
+  id: "dice",
+  title: "Dice",
+  icon: "",
+  rows: () =&gt; [
+    { type: "heading", text: "Dice and coin" },
+    { type: "choice", id: "die", label: "Die", options: SIDES.map((s) =&gt; "d" + s), value: die },
+    { type: "slider", id: "count", label: "How many", min: 1, max: 6, step: 1, value: count },
+    { type: "button", id: "roll", label: "Roll the dice" },
+    { type: "button", id: "flip", label: "Flip a coin" },
+    { type: "heading", text: "Last throw" },
+    { type: "value", label: "Rolled", value: last === null ? "Nothing yet" : last.rolled },
+    { type: "value", label: "Result", value: last === null ? "Nothing rolled yet" : last.result },
+  ],
+  onChange: (id, value) =&gt; {
+    if (id === "die") {
+      die = value;
+      store.set("die", die);
+    } else if (id === "count") {
+      count = value;
+      store.set("count", count);
+    }
+  },
+  onAction: (id) =&gt; {
+    if (id === "roll") roll();
+    else if (id === "flip") flip();
+  },
+});</code></pre></figure>
+          <p><code>storage.get</code> gives back what <code>storage.set</code> stored, or <code>undefined</code> when there is nothing. The <code>saved</code> function checks each value before using it, so a value of the wrong kind, perhaps saved by an older version of your plugin, can't break the tab.</p>
+          <p>Set <code>"version": "0.3.0"</code> in the manifest, then check, pack, import and approve it. Roll, then restart Scarlett: the tab shows the same die, the same number and the last throw.</p>
+        </li>
+
+        <li>
+          <h3 id="count-games">Count today's games</h3>
+          <p>Last, the plugin listens for a game event. Each time Scarlett starts a game, the tab counts it. The count starts again on a new day. This needs the <code>library.read</code> permission, so the manifest changes too:</p>
+          <figure class="code"><figcaption>manifest.json</figcaption><pre><code class="lang-json">{
+  "schemaVersion": 1,
+  "kind": "plugin",
+  "apiVersion": 1,
+  "id": "example.dice-and-coin",
+  "name": "Dice and Coin",
+  "version": "1.0.0",
+  "author": "Your name",
+  "description": "Roll dice and flip a coin for couch games, from Quick access. Also counts the games you start each day.",
+  "main": "main.js",
+  "permissions": ["library.read", "quickaccess.tab"],
+  "network": []
+}</code></pre></figure>
+          <figure class="code"><figcaption>main.js</figcaption><pre><code class="lang-js">"use strict";
+
+// Dice and Coin: roll dice and flip a coin for couch games, and count the games
+// started today. A sample plugin for Scarlett's plugin guide, "Your first plugin".
+
+const SIDES = [4, 6, 8, 10, 12, 20];
+const store = scarlett.storage;
+
+// Stored values are read back as they were saved, but check them anyway: an older
+// version of the plugin may have saved something else under the same key.
+function saved(key, fallback, ok) {
+  const value = store.get(key);
+  return value !== undefined &amp;&amp; ok(value) ? value : fallback;
+}
+
+let die = saved("die", 1, (v) =&gt; Number.isInteger(v) &amp;&amp; v &gt;= 0 &amp;&amp; v &lt; SIDES.length);
+let count = saved("count", 2, (v) =&gt; Number.isInteger(v) &amp;&amp; v &gt;= 1 &amp;&amp; v &lt;= 6);
+let last = saved("last", null, (v) =&gt; v !== null &amp;&amp; typeof v.rolled === "string" &amp;&amp; typeof v.result === "string");
+
+// ── Rolling ────────────────────────────────────────────────────────────────
+
+function roll() {
+  const sides = SIDES[die];
+  const faces = [];
+  for (let i = 0; i &lt; count; i++) faces.push(1 + Math.floor(Math.random() * sides));
+  const total = faces.reduce((sum, face) =&gt; sum + face, 0);
+  last = {
+    rolled: count + "d" + sides,
+    result: count === 1 ? String(total) : faces.join(" + ") + " = " + total,
+  };
+  store.set("last", last);
+}
+
+function flip() {
+  last = { rolled: "A coin", result: Math.random() &lt; 0.5 ? "Heads" : "Tails" };
+  store.set("last", last);
+}
+
+// ── Today's games ──────────────────────────────────────────────────────────
+
+// The date on this device's clock, such as "2026-12-13".
+function today() {
+  const d = new Date();
+  const two = (n) =&gt; (n &lt; 10 ? "0" + n : String(n));
+  return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate());
+}
+
+let games = saved("games", { day: today(), started: 0, title: null },
+  (v) =&gt; v !== null &amp;&amp; typeof v.day === "string" &amp;&amp; Number.isInteger(v.started));
+
+// A new day starts the count again.
+function todaysGames() {
+  if (games.day !== today()) games = { day: today(), started: 0, title: null };
+  return games;
+}
+
+// ── The tab ────────────────────────────────────────────────────────────────
+
+const tab = scarlett.quickAccess.addTab({
+  id: "dice",
+  title: "Dice",
+  icon: "",
+  rows: () =&gt; [
+    { type: "heading", text: "Dice and coin" },
+    { type: "choice", id: "die", label: "Die", options: SIDES.map((s) =&gt; "d" + s), value: die },
+    { type: "slider", id: "count", label: "How many", min: 1, max: 6, step: 1, value: count },
+    { type: "button", id: "roll", label: "Roll the dice" },
+    { type: "button", id: "flip", label: "Flip a coin" },
+    { type: "heading", text: "Last throw" },
+    { type: "value", label: "Rolled", value: last === null ? "Nothing yet" : last.rolled },
+    { type: "value", label: "Result", value: last === null ? "Nothing rolled yet" : last.result },
+    { type: "heading", text: "Today" },
+    { type: "value", label: "Games started", value: String(todaysGames().started) },
+    { type: "value", label: "Last one", value: todaysGames().title ?? "None yet" },
+    { type: "text", text: "Counts the games Scarlett starts, from midnight on this device's clock." },
+  ],
+  onChange: (id, value) =&gt; {
+    if (id === "die") {
+      die = value;
+      store.set("die", die);
+    } else if (id === "count") {
+      count = value;
+      store.set("count", count);
+    }
+  },
+  onAction: (id) =&gt; {
+    if (id === "roll") roll();
+    else if (id === "flip") flip();
+  },
+});
+
+// ── The game event ─────────────────────────────────────────────────────────
+
+scarlett.events.on("game.started", ({ game }) =&gt; {
+  const now = todaysGames();
+  now.started += 1;
+  now.title = game.title;
+  store.set("games", now);
+  tab.refresh();
+});</code></pre></figure>
+          <ul>
+            <li><code>scarlett.events.on("game.started", ...)</code> calls the function with <code>{ game }</code> each time a game Scarlett launched is up. <code>game.title</code> is its name. Without <code>library.read</code> in the manifest, this line throws an error and the rest of the script doesn't run.</li>
+            <li>The event can come while the tab isn't on screen. <code>tab.refresh()</code> asks Scarlett to fetch the rows again. It does so at once if the tab is showing, and otherwise the next time it opens.</li>
+            <li>A <code>text</code> row is a line of smaller text that the controller doesn't stop on.</li>
+          </ul>
+          <p>Check, pack and import it. Because version 1.0.0 asks for a permission 0.3.0 didn't, the import page adds a line: <strong>Asks for more than the installed version: See which game starts, ends, is suspended or resumed, and its play time</strong>. Approve it, start a game from Scarlett, then open the menu over the game and go to the Dice tab: <strong>Games started</strong> is 1, and <strong>Last one</strong> names the game.</p>
+          <p>That is the whole plugin. The files of every stage are in Scarlett's repository, under <a href="https://github.com/Eltarras/scarlett/tree/main/docs/make/examples/plugins">docs/make/examples/plugins</a>.</p>
+        </li>
+      </ol>
+
+      <h2 id="import-again">What happens when you import again</h2>
+      <p>Scarlett tells versions apart by their files, not by the <code>version</code> text. The same files packed again are the same plugin. The <code>version</code> text is for people, and for saying which of two versions is older: Scarlett compares it part by part between the dots, numbers as numbers, so 1.10 comes after 1.9.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>You import</th><th>The import page says</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td>The same files as the installed version</td><td>This version is installed already</td><td>Nothing. There is no Install row.</td></tr>
+          <tr><td>Changed files, with the same or a higher version</td><td>Another version of an installed plugin</td><td>The page shows both versions and offers <strong>Replace version &hellip; with &hellip;</strong>.</td></tr>
+          <tr><td>Changed files, with a lower version</td><td>An older version than the one installed</td><td>The same, marked with a warning.</td></tr>
+        </tbody>
+      </table></div>
+      <p>When you replace a version:</p>
+      <ul>
+        <li>If the new version asks for a permission or a site the installed one doesn't, the page says <strong>Asks for more than the installed version</strong> and names them.</li>
+        <li>The plugin stops as soon as you choose Replace.</li>
+        <li>The new version needs approving before it runs, even if it asks for nothing new. A plugin that was on stays on, with the status <strong>Waiting for your approval</strong>, until you choose <strong>Turn on</strong> and approve it. A plugin that was off stays off.</li>
+        <li>Its stored data stays as it is. The new version reads what the old one saved.</li>
+        <li>Scarlett keeps the version you replaced. The plugin's page offers <strong>Go back to version &hellip;</strong>, which brings it back with the approval you gave it. Only one earlier version is kept.</li>
+        <li>Importing the files of that kept version also switches back to it with its approval. In 0.2.6 the plugin doesn't start again on its own after that: turn it off and on, or restart Scarlett. <strong>Go back to version</strong> starts it at once.</li>
+      </ul>
+
+      <h2 id="when-it-goes-wrong">When it goes wrong</h2>
+      <ul>
+        <li><strong>The import page lists errors.</strong> Each is a message about one file. The same messages come from the checker. <a href="debug-and-share.html#check-messages">Debug and share</a> lists the common ones with fixes.</li>
+        <li><strong>The tab doesn't appear, or shows old rows.</strong> Open the plugin's page in Settings &rarr; Extensions and look at <strong>Last error</strong>.</li>
+        <li><strong>The plugin turned itself off.</strong> It broke its limits three times, for example a <code>rows</code> function that took longer than 250 ms. See <a href="debug-and-share.html#errors-and-strikes">Errors and strikes</a>.</li>
+      </ul>
+
+      <h2 id="where-next">Where next</h2>
+      <ul class="cards">
+        <li><a class="card" href="api.html"><h3>Runtime and API</h3><p>Every part of the <code>scarlett</code> object, every row type, events, fetch, timers and limits.</p></a></li>
+        <li><a class="card" href="package.html"><h3>Package and permissions</h3><p>Every manifest key, what each permission allows, and the rules for sites.</p></a></li>
+        <li><a class="card" href="debug-and-share.html"><h3>Debug and share</h3><p>Find out what went wrong, test before you share, and release updates.</p></a></li>
+      </ul>
+      <p>For a longer plugin to read, see the sample in Scarlett's repository, <a href="https://github.com/Eltarras/scarlett/tree/main/samples/plugins/session-timer">Session Timer</a>. It uses all four game events, the sleep and wake events, a toggle, a timer and a toast.</p>
+
+    </article>
+    <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>

@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runtime and API | Scarlett plugins</title>
+<meta name="description" content="The reference for Scarlett plugins: the sandbox and its limits, strikes, and every member of the scarlett object, Quick access rows and timers.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/make/plugins/api.html">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/make/plugins/api.html">
+<meta property="og:title" content="Runtime and API | Scarlett plugins">
+<meta property="og:description" content="The reference for Scarlett plugins: the sandbox and its limits, strikes, and every member of the scarlett object, Quick access rows and timers.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/make.css">
+<script src="../../assets/make.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Guide"><a href="../">Start here</a><a href="../themes/" data-part="Themes">Themes</a><a href="../plugins/" data-part="Plugins">Plugins</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<div class="doc">
+  <details class="side" id="side"><summary>All pages</summary><div class="list"><ul class="all"><li><a href="../">Every page of the guide</a></li></ul></div></details>
+
+  <main id="main" data-toc="deep">
+    <article class="prose">
+      <p class="label">Plugins</p>
+      <h1>Runtime and API</h1>
+      <p class="lede">Everything a plugin's script can use, and the rules it runs under: the sandbox, every limit, and the whole <code>scarlett</code> object, member by member.</p>
+      <p class="for">For Scarlett 0.2.6, API version 1</p>
+
+      <h2 id="runtime">The runtime</h2>
+
+      <h3 id="engine">The engine</h3>
+      <p>Scarlett runs your script in <a href="https://github.com/sebastienros/jint">Jint</a> 4.18.2, a JavaScript engine written for .NET. It isn't a browser and it isn't Node.js. The language is modern JavaScript: <code>let</code> and <code>const</code>, arrow functions, classes, template strings, destructuring, <code>??</code> and <code>?.</code>, <code>Map</code> and <code>Set</code>, Promises and <code>async</code>/<code>await</code> all work.</p>
+      <ul>
+        <li><strong>Strict mode, always.</strong> Your whole script runs as strict-mode code, with or without <code>"use strict"</code>. A script that doesn't parse in strict mode can't be imported.</li>
+        <li><strong>No code from text.</strong> <code>eval("…")</code> and <code>new Function("…")</code> are turned off.</li>
+        <li><strong>One script, no modules.</strong> There is no <code>import</code>, <code>export</code> or <code>require</code>. Your script is a plain script, so there is no top-level <code>await</code> either: put <code>await</code> inside an <code>async</code> function.</li>
+        <li><strong>No way out but <code>scarlett</code>.</strong> The engine can't reach .NET, Windows, files or programs.</li>
+      </ul>
+
+      <h3 id="globals">What is there</h3>
+      <p>Your script sees the standard JavaScript built-ins (<code>Object</code>, <code>Array</code>, <code>JSON</code>, <code>Math</code>, <code>Date</code>, <code>RegExp</code>, <code>Map</code>, <code>Set</code>, <code>Promise</code> and the rest of the language), and Scarlett adds:</p>
+      <ul>
+        <li><code>scarlett</code>: the API, below. It and every object in it are frozen and can't be replaced.</li>
+        <li><code>setTimeout</code>, <code>setInterval</code>, <code>clearTimeout</code>, <code>clearInterval</code>: see <a href="#timers">Timers</a>.</li>
+      </ul>
+      <p>There is nothing from a browser or Node.js: no <code>console</code> (use <a href="#log"><code>scarlett.log</code></a>), no global <code>fetch</code> (use <a href="#fetch"><code>scarlett.fetch</code></a>), no <code>window</code>, <code>document</code>, <code>localStorage</code> or <code>process</code>.</p>
+
+      <h3 id="thread">One thread per plugin</h3>
+      <p>Each plugin gets its own engine on its own thread, at below-normal priority. Nothing your plugin does runs on the thread that draws Scarlett, so a slow plugin can't make the screen stutter.</p>
+      <p>Everything that comes in for your plugin (events, timer ticks, <code>fetch</code> answers, Quick access asking for rows) waits in a queue and runs one at a time. While one of your functions runs, nothing else of your plugin does, so you never need locks. At most 256 jobs can wait. If your plugin falls that far behind, new ones are dropped.</p>
+
+      <h3 id="start-and-stop">When a plugin starts and stops</h3>
+      <p>A plugin runs only while it is on and the player has approved the version installed. It starts:</p>
+      <ul>
+        <li>at once when the player chooses <strong>Approve and turn on</strong> (or <strong>Turn on</strong> for a plugin approved before);</li>
+        <li>a few seconds after Scarlett opens, so it is never in the way of Scarlett's first screen.</li>
+      </ul>
+      <p>When it starts, Scarlett builds the <code>scarlett</code> object, then runs your script from top to bottom. That first run is where you add tabs, listen to events and start timers. If the script throws partway, the rest of it doesn't run, but what it set up before the error keeps working. Plugins don't run in safe mode.</p>
+      <p>A plugin stops when the player turns it off, updates it, goes back to a version or removes it, when it breaks its limits three times, and when Scarlett closes. Your script isn't told. The function running then ends at its next statement, nothing queued runs, its timers and listeners end, <code>fetch</code> requests are dropped, and its tabs leave Quick access. Stored data is saved after every call, so nothing you stored is lost.</p>
+
+      <h3 id="json-copies">Values cross as JSON copies</h3>
+      <p>Everything that passes between your script and Scarlett is turned into JSON text and read back. Your script never shares an object with Scarlett:</p>
+      <ul>
+        <li>Rows, stored values and event payloads are copies. Changing an object you got from <code>scarlett.storage.get</code> changes nothing until you <code>set</code> it again.</li>
+        <li>Only what JSON can hold gets through: functions and <code>undefined</code> are left out of objects, a <code>Date</code> becomes its ISO text, <code>NaN</code> and <code>Infinity</code> become <code>null</code>.</li>
+      </ul>
+
+      <h2 id="limits">Limits</h2>
+      <p>Each time Scarlett calls into your plugin (running the script at first, an event, a timer tick, a <code>fetch</code> answer, a Quick access callback), that call runs under the limits below. Promise callbacks and the code after an <code>await</code> run right after the call that settled them, inside the same call's budget.</p>
+
+      <h3 id="limits-table">Every limit</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Limit</th><th>Value</th><th>When it is broken</th></tr></thead>
+        <tbody>
+          <tr><td>Time for a Quick access callback: <code>rows</code>, <code>onAction</code>, <code>onChange</code>, <code>onShow</code>, <code>onHide</code></td><td>250 ms</td><td>The call stops. A strike.</td></tr>
+          <tr><td>Time for any other call: the script's first run, an event, a timer, a <code>fetch</code> answer</td><td>10 s</td><td>The call stops. A strike.</td></tr>
+          <tr><td>Memory one call may allocate</td><td>32 MiB</td><td>The call stops. A strike.</td></tr>
+          <tr><td>Statements one call may run</td><td>10,000,000</td><td>The call stops. A strike.</td></tr>
+          <tr><td>How deep calls may nest</td><td>128</td><td>The call stops. A strike.</td></tr>
+          <tr><td>Longest array</td><td>100,000 items</td><td>The call stops, as too much memory. A strike.</td></tr>
+          <tr><td>Time one regular expression may run</td><td>250 ms</td><td>Keep regular expressions simple.</td></tr>
+          <tr><td>Stored data</td><td>256 KiB of JSON; keys of 1 to 128 characters; values nested at most 64 deep</td><td><code>storage.set</code> throws.</td></tr>
+          <tr><td><code>fetch</code></td><td>4 at once; request body 64 KiB; response 1 MiB; 15 s; 3 redirects; 32 headers</td><td>The promise rejects.</td></tr>
+          <tr><td>Timers</td><td>16 at once; at least 250 ms; at most 1 day</td><td>A 17th throws. Shorter and longer delays are moved to the bounds.</td></tr>
+          <tr><td>Notifications</td><td>200 characters; one per 2 s</td><td>Cut with "…"; one within 2 s of the last is dropped.</td></tr>
+          <tr><td>Log</td><td>500 characters a line; 100 lines a minute</td><td>Cut with "…"; lines past 100 in a minute are dropped.</td></tr>
+          <tr><td>Quick access tabs</td><td>2 per plugin; titles of 1 to 32 characters</td><td><code>addTab</code> throws.</td></tr>
+          <tr><td>Rows</td><td>64 a tab</td><td>The rest are left out.</td></tr>
+          <tr><td><code>tab.refresh()</code></td><td>4 a second</td><td>Calls in between are merged into one.</td></tr>
+          <tr><td>Jobs waiting for your plugin</td><td>256</td><td>New ones are dropped.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="strikes">Strikes</h3>
+      <p>A call stopped for time, memory, statements or nesting is a <strong>strike</strong>. Settings shows it as the plugin's last error, such as "Took too long in onAction (strike 1 of 3)." The other wordings are "Used too much memory", "Ran too many statements" and "Nested calls too deeply".</p>
+      <p>On the <strong>third strike</strong>, Scarlett stops the plugin, turns it off and tells the player: "<em>name</em> was turned off: it broke its limits three times. Turn it on again in Settings → Extensions". The plugin's status reads "Turned off: it broke its limits three times". Turning it on again doesn't ask for approval again. Strikes start from zero each time the plugin starts.</p>
+
+      <h3 id="errors">Errors</h3>
+      <p>An error your script throws and doesn't catch stops that call, and Settings shows it as the plugin's <strong>Last error</strong>, with where it happened and the line, such as <code>onAction: counts is not defined (line 12)</code>. An error is <strong>not</strong> a strike: the plugin keeps running and its next call starts fresh.</p>
+      <p>The "where" is the name of what Scarlett called: the script's file name for its first run, the event's name, <code>a timer</code>, <code>a fetch's answer</code>, <code>rows()</code>, <code>onAction</code>, <code>onChange</code>, <code>onShow</code> or <code>onHide</code>.</p>
+      <p>Errors inside an <code>async</code> function, or after an <code>await</code>, reject that function's promise as usual in JavaScript. Catch them yourself and log them:</p>
+      <pre><code class="lang-js">async function load() {
+  try {
+    const response = await scarlett.fetch("https://api.example.com/status");
+    return await response.json();
+  } catch (e) {
+    scarlett.log("Couldn't load the status:", e.message);
+    return null;
+  }
+}</code></pre>
+
+      <h2 id="scarlett-object">The scarlett object</h2>
+      <p>Everything is under the global <code>scarlett</code>:</p>
+      <pre><code class="lang-js">scarlett.apiVersion;                         // 1
+scarlett.log(...values);
+scarlett.storage.get(key);
+scarlett.storage.set(key, value);
+scarlett.storage.remove(key);
+scarlett.storage.keys();
+scarlett.events.on(name, handler);           // returns a function that stops listening
+scarlett.fetch(url, options);                // returns a promise of a response
+scarlett.ui.toast(text);
+scarlett.quickAccess.addTab(tab);            // returns { id, refresh() }</code></pre>
+
+      <h3 id="api-version"><code>scarlett.apiVersion</code></h3>
+      <p>The number <code>1</code>: the version of the API this Scarlett gives your plugin. It is the <code>apiVersion</code> your manifest names.</p>
+
+      <h2 id="log"><code>scarlett.log(...values)</code></h2>
+      <p>Writes one line to Scarlett's log, the file <code>LaunchTrace.log</code>, with <code>[Plugin <em>your-id</em>]</code> in front. Needs no permission. <a href="debug-and-share.html">Debug and share</a> shows where to find the log.</p>
+      <ul>
+        <li>Give it any number of values. They are joined with spaces. Text is written as it is; anything else is written as its JSON (<code>{"plays":3}</code>), or as <code>String(value)</code> when JSON can't hold it.</li>
+        <li>A line longer than 500 characters is cut, with "…" at the end.</li>
+        <li>At most 100 lines a minute. The 100th ends with "(more lines this minute are left out)", and the rest are dropped until the minute is over.</li>
+      </ul>
+      <pre><code class="lang-js">scarlett.log("Started with", Object.keys(counts).length, "games");
+scarlett.log("Last game:", { id: "g-0123456789abcdef", plays: 3 });</code></pre>
+
+      <h2 id="storage"><code>scarlett.storage</code></h2>
+      <p>Your plugin's own data, kept between restarts, updates and going back to a version, and deleted when the player removes the plugin. No other plugin can read it. Needs no permission.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Member</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>get(key)</code></td><td>The value stored under <code>key</code>, as a fresh copy, or <code>undefined</code> when there is none.</td></tr>
+          <tr><td><code>set(key, value)</code></td><td>Stores any value JSON can hold: text, numbers, <code>true</code> and <code>false</code>, <code>null</code>, arrays and objects. Replaces what was under <code>key</code>.</td></tr>
+          <tr><td><code>remove(key)</code></td><td>Removes the key. Nothing happens when it isn't there.</td></tr>
+          <tr><td><code>keys()</code></td><td>An array of every key stored.</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li>Keys are turned into text, so <code>get(1)</code> and <code>get("1")</code> are the same key. A key is 1 to 128 characters.</li>
+        <li>All your data together is at most 256 KiB, measured as JSON. Values may nest at most 64 deep.</li>
+        <li><code>set</code> throws, and stores nothing, when the key is empty or too long ("A key is text of 1 to 128 characters."), when JSON can't hold the value (<code>undefined</code> or a function), when it nests too deep, or when the data would pass 256 KiB ("The plugin's stored data would pass 256 KiB. Remove something first.").</li>
+        <li>Changes are written to disk when the call into your plugin ends, so many <code>set</code>s in one call are one write.</li>
+      </ul>
+      <pre><code class="lang-js">const settings = scarlett.storage.get("settings") ?? { minutes: 60 };
+settings.minutes = 90;
+scarlett.storage.set("settings", settings);
+
+for (const key of scarlett.storage.keys()) scarlett.log(key);
+scarlett.storage.remove("old-key");</code></pre>
+
+      <h2 id="events"><code>scarlett.events.on(name, handler)</code></h2>
+      <p>Calls <code>handler(payload)</code> each time the event happens. Returns a function: call it to stop listening. You can listen to the same event with several handlers; they run in the order you added them. Each runs on your plugin's thread under the 10 s budget, after the event happened: Scarlett doesn't wait for your handler.</p>
+      <p><code>on</code> throws a <code>TypeError</code> when the name isn't text or the handler isn't a function, and an error for a name Scarlett doesn't have ("Scarlett has no event …") or a game event without the permission ("… needs the "library.read" permission in the manifest.").</p>
+
+      <h3 id="event-names">The events</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Name</th><th>Permission</th><th>Payload</th><th>When</th></tr></thead>
+        <tbody>
+          <tr><td><code>game.started</code></td><td><code>library.read</code></td><td><code>{ game }</code></td><td>A game Scarlett launched has its window up and has been handed the screen.</td></tr>
+          <tr><td><code>game.exited</code></td><td><code>library.read</code></td><td><code>{ game }</code></td><td>A game Scarlett launched, or holds in Quick Resume, has ended, however it ended.</td></tr>
+          <tr><td><code>game.suspended</code></td><td><code>library.read</code></td><td><code>{ game }</code></td><td>A game was frozen into Quick Resume, by the player or for sleep.</td></tr>
+          <tr><td><code>game.resumed</code></td><td><code>library.read</code></td><td><code>{ game }</code></td><td>A game in Quick Resume was unfrozen to be played.</td></tr>
+          <tr><td><code>library.changed</code></td><td>none</td><td><code>{}</code></td><td>Games were added, removed, hidden, renamed or launched.</td></tr>
+          <tr><td><code>device.sleep</code></td><td>none</td><td><code>{}</code></td><td>Scarlett's Enhanced sleep is about to put the device to sleep.</td></tr>
+          <tr><td><code>device.wake</code></td><td>none</td><td><code>{ slept }</code></td><td>Scarlett runs again after <code>device.sleep</code>. <code>slept</code> is <code>false</code> when the device didn't sleep after all.</td></tr>
+        </tbody>
+      </table></div>
+      <p>A game's events follow its state: it runs (<code>game.started</code> or <code>game.resumed</code>), is suspended, and exits. An event that would leave a game in the state it is already in isn't sent. Apps get no game events, and games started outside Scarlett aren't seen. <code>library.changed</code> doesn't say what changed, and a plugin can't read the library in 0.2.6.</p>
+      <pre><code class="lang-js">const stop = scarlett.events.on("game.started", ({ game }) =&gt; {
+  scarlett.log("Started", game.title, "from", game.source);
+});
+
+scarlett.events.on("device.wake", ({ slept }) =&gt; {
+  if (slept) scarlett.log("Back from sleep");
+});
+
+// Later, to stop listening:
+stop();</code></pre>
+
+      <h3 id="game-info">The game object</h3>
+      <p>The game events carry one game, as <code>payload.game</code>. It describes the game without anything private: no file paths, launch commands, store or account IDs, apart from the Steam app ID inside the addresses of Steam's art.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Field</th><th>Type</th><th>What it is</th></tr></thead>
+        <tbody>
+          <tr><td><code>id</code></td><td>text</td><td>The game's ID: <code>g-</code> and 16 hex digits, such as <code>g-3f2a9c0d71b4e856</code>. The same for the same game on every run and every device, so you can keep notes per game under it. Don't read anything into its digits.</td></tr>
+          <tr><td><code>title</code></td><td>text</td><td>The name Scarlett shows: the player's own name for it if they renamed it.</td></tr>
+          <tr><td><code>source</code></td><td>text</td><td>Where it comes from: <code>steam</code>, <code>xbox</code>, <code>epic</code>, <code>gog</code>, <code>manual</code>, <code>emulated</code>, or <code>unknown</code> for a game no longer in the library.</td></tr>
+          <tr><td><code>installed</code></td><td>true or false</td><td><code>true</code> for a game in the library; <code>false</code> for one no longer in it.</td></tr>
+          <tr><td><code>lastPlayed</code></td><td>text or <code>null</code></td><td>When it was last played, as ISO 8601 text in UTC (<code>new Date(game.lastPlayed)</code> reads it). <code>null</code> when it has never been played as far as Scarlett or its store knows.</td></tr>
+          <tr><td><code>playtime</code></td><td>number or <code>null</code></td><td>Total time played, in whole seconds, as Scarlett has recorded it. <code>null</code> when nothing is recorded.</td></tr>
+          <tr><td><code>played</code></td><td>true or false</td><td>Whether it has a last-played time or some play time.</td></tr>
+          <tr><td><code>artwork</code></td><td>object</td><td><code>{ cover, landscape, hero, logo }</code>: public https addresses of the game's art, or <code>null</code> each. Filled for Steam games only, on <code>cdn.cloudflare.steamstatic.com</code>. <code>cover</code> is portrait 2:3, <code>landscape</code> wide header art, <code>hero</code> the wide background, <code>logo</code> the logo on a transparent background.</td></tr>
+        </tbody>
+      </table></div>
+      <p>A game no longer in the library (for example uninstalled while it was in Quick Resume) still gets its <code>game.exited</code>, with <code>source</code> <code>unknown</code>, <code>installed</code> and <code>played</code> <code>false</code>, and every other field but <code>id</code> and <code>title</code> <code>null</code>.</p>
+      <pre><code class="lang-json">{
+  "game": {
+    "id": "g-3f2a9c0d71b4e856",
+    "title": "Hades",
+    "source": "steam",
+    "installed": true,
+    "lastPlayed": "2026-12-12T21:04:11.0000000+00:00",
+    "playtime": 54120,
+    "played": true,
+    "artwork": {
+      "cover": "https://cdn.cloudflare.steamstatic.com/steam/apps/1145360/library_600x900.jpg",
+      "landscape": "https://cdn.cloudflare.steamstatic.com/steam/apps/1145360/header.jpg",
+      "hero": "https://cdn.cloudflare.steamstatic.com/steam/apps/1145360/library_hero.jpg",
+      "logo": "https://cdn.cloudflare.steamstatic.com/steam/apps/1145360/logo.png"
+    }
+  }
+}</code></pre>
+
+      <h2 id="fetch"><code>scarlett.fetch(url, options)</code></h2>
+      <p>Asks a site for something over https and returns a promise of the response. It looks like a browser's <code>fetch</code>, with fewer options. It needs no permission, but it only reaches the sites your manifest's <a href="package.html#network"><code>network</code></a> list names. With no list, every request is refused.</p>
+      <p>The examples here need <code>"network": ["api.example.com"]</code> in the manifest.</p>
+      <pre><code class="lang-js">async function weather() {
+  const response = await scarlett.fetch("https://api.example.com/v1/weather?city=Oslo");
+  if (!response.ok) return null;
+  return await response.json();
+}
+
+async function send(score) {
+  await scarlett.fetch("https://api.example.com/v1/scores", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": "a key the player typed" },
+    body: JSON.stringify({ score }),
+  });
+}</code></pre>
+
+      <h3 id="fetch-address">The address</h3>
+      <ul>
+        <li>https only, on the usual port. No user name or password in the address.</li>
+        <li>A host name, not an IP address, that the <code>network</code> list covers.</li>
+        <li>Redirects (301, 302, 303, 307 and 308) are followed up to 3 times, and each address redirected to must pass the same checks. After a 303, or a 301 or 302 answering a <code>POST</code>, the request goes on as a <code>GET</code> without a body, as browsers do. Your headers are sent again to each address.</li>
+      </ul>
+
+      <h3 id="fetch-options">The options</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Option</th><th>Value</th><th>When left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>method</code></td><td><code>GET</code>, <code>HEAD</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>, in any case.</td><td><code>GET</code></td></tr>
+          <tr><td><code>headers</code></td><td>An object of header names and values. A value that isn't text is sent as its JSON. At most 32 headers; a name and its value together at most 4,096 characters; no line breaks.</td><td>none</td></tr>
+          <tr><td><code>body</code></td><td>Text, sent as UTF-8, at most 64 KiB. Anything else is turned into text with <code>String()</code>, so turn an object into JSON yourself with <code>JSON.stringify</code>. Not allowed with <code>GET</code> or <code>HEAD</code>.</td><td>no body</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li>You can't set <code>host</code>, <code>content-length</code>, <code>transfer-encoding</code>, <code>connection</code>, <code>keep-alive</code>, <code>upgrade</code>, <code>te</code>, <code>trailer</code>, <code>proxy-authorization</code>, <code>proxy-connection</code>, <code>cookie</code> or <code>expect</code>.</li>
+        <li>Headers about the body, such as <code>content-type</code>, need a body.</li>
+        <li>Scarlett adds <code>Scarlett-Plugin/1</code> to the <code>User-Agent</code>, sends no cookies and keeps none. Compressed responses are unpacked for you.</li>
+      </ul>
+
+      <h3 id="fetch-response">The response</h3>
+      <p>The promise resolves for any answer from the site, errors such as 404 or 500 included. Check <code>ok</code> or <code>status</code>.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Member</th><th>What it is</th></tr></thead>
+        <tbody>
+          <tr><td><code>ok</code></td><td><code>true</code> when <code>status</code> is 200 to 299.</td></tr>
+          <tr><td><code>status</code></td><td>The HTTP status, such as <code>200</code>.</td></tr>
+          <tr><td><code>url</code></td><td>The address that answered, after any redirects.</td></tr>
+          <tr><td><code>headers</code></td><td>A plain object of the response's headers, names in lowercase, such as <code>response.headers["content-type"]</code>. A header sent more than once has its values joined with <code>", "</code>. <code>set-cookie</code> is left out.</td></tr>
+          <tr><td><code>text()</code></td><td>A promise of the body as text. The body is always read as UTF-8.</td></tr>
+          <tr><td><code>json()</code></td><td>A promise of the body read as JSON. It rejects when the body isn't JSON.</td></tr>
+        </tbody>
+      </table></div>
+      <p>The whole body is read before the promise resolves, so you can call <code>text()</code> and <code>json()</code> as often as you like.</p>
+
+      <h3 id="fetch-rejections">When fetch rejects</h3>
+      <p>The promise rejects with an <code>Error</code> whose <code>message</code> says why:</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Message</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>A plugin fetches at most 4 things at once.</td><td>Four requests are still waiting.</td></tr>
+          <tr><td>This isn't a web address.</td><td>The address isn't a whole address, such as one without <code>https://</code>.</td></tr>
+          <tr><td>Plugins reach sites over https only.</td><td>An <code>http:</code> or other address.</td></tr>
+          <tr><td>A web address can't carry a user name or password.</td><td><code>https://user:pass@…</code></td></tr>
+          <tr><td>Plugins reach sites on the usual https port only.</td><td>A port other than 443.</td></tr>
+          <tr><td>Plugins reach sites by name, not by IP address.</td><td>An IP address.</td></tr>
+          <tr><td><em>host</em> isn't one of the sites this plugin lists in its manifest.</td><td>The <code>network</code> list doesn't cover the host, or a redirect's host.</td></tr>
+          <tr><td>fetch can't use the method "…".</td><td>A method not in the list above.</td></tr>
+          <tr><td>fetch can't set the header "…".</td><td>A header you can't set.</td></tr>
+          <tr><td>A header is empty, too long or holds a line break.</td><td>A header breaks the rules above.</td></tr>
+          <tr><td>fetch sends at most 32 headers.</td><td>Too many headers.</td></tr>
+          <tr><td>The header "…" goes with a body.</td><td>A body header, such as <code>content-type</code>, without a body.</td></tr>
+          <tr><td>A request's body is at most 64 KiB.</td><td>The body is too large.</td></tr>
+          <tr><td>A GET request has no body. (or HEAD)</td><td>A body with <code>GET</code> or <code>HEAD</code>.</td></tr>
+          <tr><td>fetch's options couldn't be read.</td><td>The options couldn't be turned into JSON.</td></tr>
+          <tr><td>The site redirected more than 3 times.</td><td>Too many redirects.</td></tr>
+          <tr><td>The response is larger than 1 MiB, the most a plugin may fetch.</td><td>The body is too large.</td></tr>
+          <tr><td>The site didn't answer within 15 seconds.</td><td>The whole request, redirects included, took longer than 15 s.</td></tr>
+          <tr><td>The site couldn't be reached: …</td><td>No connection, a name that doesn't resolve, a certificate problem.</td></tr>
+          <tr><td>The request failed: …</td><td>Any other failure.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="toast"><code>scarlett.ui.toast(text)</code></h2>
+      <p>Shows a short notification, with your plugin's name in front: <code>Play Counter: Hades: started 3 times</code>. Needs no permission.</p>
+      <ul>
+        <li>The text is trimmed. Empty text shows nothing.</li>
+        <li>Longer than 200 characters, it is cut, with "…" at the end.</li>
+        <li>At most one every 2 seconds. A notification within 2 seconds of your last one is dropped, not queued.</li>
+        <li>If Scarlett can't show a notification at that moment, it is dropped.</li>
+      </ul>
+      <pre><code class="lang-js">scarlett.ui.toast("Time for a break");</code></pre>
+
+      <h2 id="quick-access">Quick access tabs</h2>
+
+      <h3 id="add-tab"><code>scarlett.quickAccess.addTab(tab)</code></h3>
+      <p>Adds a tab to Quick access. Needs the <code>quickaccess.tab</code> permission. A plugin can add 2 tabs. Call it any time, usually when your script first runs. The tab stays until the plugin stops.</p>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Option</th><th>Value</th><th>Required</th></tr></thead>
+        <tbody>
+          <tr><td><code>id</code></td><td>The tab's ID: 1 to 32 of <code>a</code>–<code>z</code>, <code>0</code>–<code>9</code> and hyphens, such as <code>"session"</code>. Unique among your plugin's tabs. Scarlett remembers where the player put your tab by your plugin's ID and this ID, so keep it the same between versions.</td><td>yes</td></tr>
+          <tr><td><code>title</code></td><td>The tab's name: 1 to 32 characters, spaces at the ends trimmed.</td><td>yes</td></tr>
+          <tr><td><code>icon</code></td><td>A glyph or a <code>.png</code> (<a href="#tab-icons">below</a>).</td><td>no</td></tr>
+          <tr><td><code>content</code></td><td><code>"rows"</code>, the only kind of content in 0.2.6.</td><td>no; <code>"rows"</code></td></tr>
+          <tr><td><code>rows</code></td><td>A function that returns the tab's rows, or an array of rows (<a href="#rows">Rows</a>).</td><td>yes</td></tr>
+          <tr><td><code>onAction</code></td><td><code>(id) =&gt; {}</code>: a button row was pressed.</td><td>no</td></tr>
+          <tr><td><code>onChange</code></td><td><code>(id, value) =&gt; {}</code>: the player changed a toggle, choice or slider.</td><td>no</td></tr>
+          <tr><td><code>onShow</code></td><td><code>() =&gt; {}</code>: the tab came on screen.</td><td>no</td></tr>
+          <tr><td><code>onHide</code></td><td><code>() =&gt; {}</code>: the tab left the screen.</td><td>no</td></tr>
+        </tbody>
+      </table></div>
+      <p><code>addTab</code> throws when the permission is missing ("Adding a tab needs the "quickaccess.tab" permission in the manifest."), when the ID, title, icon or content breaks the rules above, when your plugin has a tab with that ID already, when it has 2 tabs already ("A plugin adds at most 2 tabs."), or when <code>rows</code> or a callback isn't a function.</p>
+
+      <h3 id="tab-icons">Tab icons</h3>
+      <ul>
+        <li><strong>Left out or empty:</strong> a puzzle piece.</li>
+        <li><strong>A glyph:</strong> one character of the Segoe Fluent Icons font that comes with Windows, written as a JavaScript escape, such as <code>""</code> (a stopwatch). One or two characters of text count as a glyph.</li>
+        <li><strong>A picture:</strong> the path of a <code>.png</code> in your package, such as <code>"icon.png"</code>, at most 256 KiB. Scarlett decodes it at 64 pixels wide, so a square PNG of 64 × 64 pixels is all it uses. If the file isn't there, <code>addTab</code> throws "There is no icon.png in the plugin."</li>
+      </ul>
+      <p>Anything else longer than two characters throws.</p>
+
+      <h3 id="tab-object">The tab object and <code>refresh()</code></h3>
+      <p><code>addTab</code> returns a frozen object with the tab's <code>id</code> and one method, <code>refresh()</code>. Call <code>refresh()</code> when what your rows show has changed: Scarlett asks <code>rows()</code> again and draws the answer.</p>
+      <ul>
+        <li>While the tab isn't on screen, <code>refresh()</code> does nothing. Scarlett asks for fresh rows each time it comes on screen anyway.</li>
+        <li>Rows are asked for at most every 250 ms. Calls in between are merged into one, at the end of the 250 ms.</li>
+      </ul>
+      <pre><code class="lang-js">const tab = scarlett.quickAccess.addTab({
+  id: "clock",
+  title: "Clock",
+  icon: "",
+  rows: () =&gt; [{ type: "value", label: "Time", value: clock() }],
+  onShow: () =&gt; { ticking = setInterval(() =&gt; tab.refresh(), 1000); },
+  onHide: () =&gt; { clearInterval(ticking); },
+});
+let ticking = null;
+
+function clock() {
+  const now = new Date();
+  const two = (n) =&gt; String(n).padStart(2, "0");
+  return two(now.getHours()) + ":" + two(now.getMinutes()) + ":" + two(now.getSeconds());
+}</code></pre>
+
+      <h3 id="when-rows-are-asked">When Scarlett calls your tab</h3>
+      <p>Opening Quick access never waits on a plugin. A tab shows the rows it got last time, or "Loading…" before the first ones come. Scarlett calls:</p>
+      <ul>
+        <li><code>onShow()</code>, then <code>rows()</code>, when the tab comes on screen;</li>
+        <li><code>onHide()</code> when it leaves the screen: another tab, or Quick access closed;</li>
+        <li><code>onAction(id)</code>, then <code>rows()</code>, when the player presses a button row;</li>
+        <li><code>onChange(id, value)</code>, then <code>rows()</code>, when the player changes a toggle, choice or slider;</li>
+        <li><code>rows()</code> after <code>refresh()</code>, while the tab is on screen.</li>
+      </ul>
+      <p>Each of these runs under the 250 ms budget, so keep them quick: do slow work, such as a <code>fetch</code>, in an event or a timer, keep the result in a variable, and call <code>refresh()</code>. If <code>rows</code> is an array instead of a function, Scarlett reads the array again each time, so changing it and calling <code>refresh()</code> works too.</p>
+      <p>The value <code>onChange</code> gets:</p>
+      <ul>
+        <li>a toggle: <code>true</code> or <code>false</code>;</li>
+        <li>a choice: the index of the option chosen, from <code>0</code>;</li>
+        <li>a slider: the new number, on a step and within the range.</li>
+      </ul>
+      <p>The control moves at once, without waiting for your plugin. Then the rows your plugin returns replace it, so <strong>remember the new value and return it from <code>rows()</code></strong>, or the control moves back.</p>
+      <p>If <code>rows()</code> throws, the tab keeps the rows it had, and the error is the plugin's last error. If it returns nothing, the tab shows "Nothing here yet".</p>
+
+      <h2 id="rows">Rows</h2>
+      <p><code>rows()</code> returns an array of row objects. Scarlett checks each one and draws it with the controls its own tabs use, so your tab follows the theme, the menu's layout and the controller by itself. Rows before the first <code>heading</code> sit in a card titled with the tab's title; each <code>heading</code> starts a new card with its text as the title.</p>
+
+      <h3 id="row-types">Every row type</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th><code>type</code></th><th>Fields</th><th>Drawn as</th></tr></thead>
+        <tbody>
+          <tr><td><code>heading</code></td><td><code>text</code></td><td>The title of a new card.</td></tr>
+          <tr><td><code>text</code></td><td><code>text</code></td><td>A line of text. The controller passes over it.</td></tr>
+          <tr><td><code>value</code></td><td><code>label</code>, <code>value</code>?</td><td>A label with its value across from it. The controller passes over it.</td></tr>
+          <tr><td><code>toggle</code></td><td><code>id</code>, <code>label</code>, <code>value</code>?, <code>detail</code>?</td><td>A switch, On or Off. Calls <code>onChange(id, true or false)</code>.</td></tr>
+          <tr><td><code>choice</code></td><td><code>id</code>, <code>label</code>, <code>options</code>, <code>value</code>?, <code>detail</code>?</td><td>Options to pick one of. Calls <code>onChange(id, index)</code>.</td></tr>
+          <tr><td><code>slider</code></td><td><code>id</code>, <code>label</code>, <code>min</code>, <code>max</code>, <code>step</code>, <code>value</code>?, <code>unit</code>?, <code>detail</code>?</td><td>A slider that moves one step at a time. Calls <code>onChange(id, number)</code>.</td></tr>
+          <tr><td><code>button</code></td><td><code>id</code>, <code>label</code>, <code>detail</code>?</td><td>A row the player presses to do something. Calls <code>onAction(id)</code>.</td></tr>
+        </tbody>
+      </table></div>
+      <p>A field marked ? is optional.</p>
+
+      <h3 id="row-fields">Every field</h3>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Field</th><th>Rows</th><th>Rule</th></tr></thead>
+        <tbody>
+          <tr><td><code>type</code></td><td>all</td><td>One of the seven types above. Required.</td></tr>
+          <tr><td><code>text</code></td><td><code>heading</code>, <code>text</code></td><td>Required text. Cut to 120 characters for a heading and 300 for a text row.</td></tr>
+          <tr><td><code>label</code></td><td>all but <code>heading</code> and <code>text</code></td><td>Required text, cut to 120 characters.</td></tr>
+          <tr><td><code>id</code></td><td><code>toggle</code>, <code>choice</code>, <code>slider</code>, <code>button</code></td><td>Required: 1 to 32 of letters, digits, <code>-</code> and <code>_</code>. Unique in the tab: a later row with the same ID is left out. It is what <code>onAction</code> and <code>onChange</code> get.</td></tr>
+          <tr><td><code>value</code></td><td><code>value</code></td><td>Text (cut to 120 characters), a number (shown in the player's number format), or <code>true</code> or <code>false</code> (shown as "On" or "Off"). Left out, the value is empty.</td></tr>
+          <tr><td><code>value</code></td><td><code>toggle</code></td><td><code>true</code> for on. Anything else is off.</td></tr>
+          <tr><td><code>value</code></td><td><code>choice</code></td><td>The index of the option chosen, from 0. Rounded and kept within the options. Left out, the first.</td></tr>
+          <tr><td><code>value</code></td><td><code>slider</code></td><td>A number. Moved onto the nearest step from <code>min</code>, and kept within <code>min</code> and <code>max</code>. Left out, <code>min</code>.</td></tr>
+          <tr><td><code>options</code></td><td><code>choice</code></td><td>Required: 2 to 8 texts, none empty, each cut to 120 characters.</td></tr>
+          <tr><td><code>min</code>, <code>max</code>, <code>step</code></td><td><code>slider</code></td><td>Required numbers: <code>max</code> above <code>min</code>, <code>step</code> above 0, and at most 10,000 steps from <code>min</code> to <code>max</code>. The value shows with as many decimals as <code>step</code> has.</td></tr>
+          <tr><td><code>unit</code></td><td><code>slider</code></td><td>Optional text after the value, such as <code>"min"</code>, cut to 16 characters.</td></tr>
+          <tr><td><code>detail</code></td><td><code>toggle</code>, <code>choice</code>, <code>slider</code>, <code>button</code></td><td>Optional text that explains the row, cut to 120 characters.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Empty text counts as left out. Line breaks in text become spaces. Text cut short ends with "…". Fields a row type doesn't use are ignored.</p>
+      <pre><code class="lang-js">rows: () =&gt; [
+  { type: "heading", text: "Reminder" },
+  { type: "text", text: "A notification once you have played this long." },
+  { type: "value", label: "Played", value: "1:24:05" },
+  { type: "toggle", id: "remind", label: "Remind me", value: remind, detail: "Once a session." },
+  { type: "choice", id: "sound", label: "Sound", options: ["None", "Soft", "Loud"], value: sound },
+  { type: "slider", id: "minutes", label: "After", min: 15, max: 240, step: 15, value: minutes, unit: "min" },
+  { type: "button", id: "reset", label: "Start over" },
+]</code></pre>
+
+      <h3 id="invalid-rows">Rows Scarlett can't draw</h3>
+      <ul>
+        <li>A row that breaks the rules is left out, and the rows around it are drawn. The first reason becomes the plugin's last error, such as <code>The "session" tab: Row 3 was left out: a slider row needs "min" below "max" and a "step" above 0 that splits the range into at most 10,000 steps.</code> It isn't a strike.</li>
+        <li>After 64 rows, the rest are left out.</li>
+        <li>If <code>rows()</code> returns something that isn't an array, the tab is empty and the last error is "rows() didn't return an array of rows."</li>
+      </ul>
+
+      <h3 id="refresh-and-redraw">How new rows are drawn</h3>
+      <p>When new rows are drawn the same way as the old ones, Scarlett only puts the new values into the controls on screen. Rows are drawn the same way when there are as many and, row by row, they have the same type, ID, label, detail, unit, range, step and options, and headings and text rows have the same text. Otherwise Scarlett builds the tab again. For a tab that updates often, such as a clock, keep the rows' shape the same and change only their values.</p>
+
+      <h2 id="tab-placement">Where plugin tabs show</h2>
+      <ul>
+        <li>Plugin tabs show wherever Quick access shows its tabs, after Scarlett's own tabs. Your plugin can't choose its place or see it.</li>
+        <li>Among plugins, tabs are in the order of the plugins' IDs, then in the order each plugin added them.</li>
+        <li>At most 6 plugin tabs show. Tabs the player hid don't count.</li>
+        <li>The player can change all of this in <strong>Settings → In game → Arrange tabs</strong>, also at the foot of the menu's System tab: put every tab, Scarlett's and plugins', in any order, and hide any tab but Game and System, as long as at least 4 stay shown. A plugin's tab is listed there with "From <em>plugin name</em>" under it.</li>
+        <li>A new plugin tab goes at the end. When a plugin is off or removed, its tabs keep their places and come back there when it is on again.</li>
+      </ul>
+
+      <h2 id="timers">Timers</h2>
+      <div class="scroll"><table class="keys">
+        <thead><tr><th>Function</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>setTimeout(fn, ms)</code></td><td>Calls <code>fn()</code> once, after <code>ms</code> milliseconds. Returns the timer's number.</td></tr>
+          <tr><td><code>setInterval(fn, ms)</code></td><td>Calls <code>fn()</code> every <code>ms</code> milliseconds. Returns the timer's number.</td></tr>
+          <tr><td><code>clearTimeout(id)</code>, <code>clearInterval(id)</code></td><td>Stop a timer. Either one stops either kind. An unknown number does nothing.</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><code>fn</code> must be a function; text isn't run. It is called with no arguments: extra arguments to <code>setTimeout</code> aren't passed on.</li>
+        <li>A delay below 250 ms, <code>0</code> or none is 250 ms. A delay above a day is a day.</li>
+        <li>At most 16 timers at once. A <code>setTimeout</code> counts until it fires. One more throws "A plugin has at most 16 timers at once. Clear one first."</li>
+        <li>If an interval comes round while its last tick is still waiting to run, that tick is skipped rather than piled up.</li>
+        <li>Each tick runs under the 10 s budget. Timers end when the plugin stops.</li>
+      </ul>
+      <pre><code class="lang-js">const reminder = setInterval(() =&gt; scarlett.log("Still here"), 60000);
+setTimeout(() =&gt; clearInterval(reminder), 3600000);</code></pre>
+
+      <h2 id="complete-example">A complete plugin</h2>
+      <p>Play Counter counts how many times you start each game from Scarlett, keeps the counts in storage, and shows them in a Quick access tab with a switch and a button. It uses game events (<code>library.read</code>), storage, a notification, the log and a tab (<code>quickaccess.tab</code>), and no network. Its files are in Scarlett's repository at <a href="https://github.com/Eltarras/scarlett/tree/main/docs/make/examples/plugins/example.play-counter"><code>docs/make/examples/plugins/example.play-counter/</code></a>.</p>
+      <figure class="code"><figcaption>manifest.json</figcaption><pre><code class="lang-json">{
+  "schemaVersion": 1,
+  "kind": "plugin",
+  "apiVersion": 1,
+  "id": "example.play-counter",
+  "name": "Play Counter",
+  "version": "1.0.0",
+  "author": "Example",
+  "description": "Counts how many times you start each game from Scarlett, and shows the count in a Quick access tab.",
+  "main": "main.js",
+  "permissions": ["library.read", "quickaccess.tab"],
+  "network": []
+}</code></pre></figure>
+      <figure class="code"><figcaption>main.js</figcaption><pre><code class="lang-js">// Play Counter: counts how many times you start each game from Scarlett, and shows the count in a Quick access tab.
+"use strict";
+
+// Stored data, read once when the plugin starts. "counts" maps a game's id to { title, plays }.
+const counts = scarlett.storage.get("counts") ?? {};
+let announce = scarlett.storage.get("announce") ?? true;
+
+// The game being played now, or null.
+let current = null;
+
+function plays(id) {
+  return counts[id] === undefined ? 0 : counts[id].plays;
+}
+
+function total() {
+  let sum = 0;
+  for (const id of Object.keys(counts)) sum += counts[id].plays;
+  return sum;
+}
+
+function mostPlayed() {
+  return Object.keys(counts)
+    .map((id) =&gt; counts[id])
+    .sort((a, b) =&gt; b.plays - a.plays)
+    .slice(0, 5);
+}
+
+// ── The tab ────────────────────────────────────────────────────────────────
+
+const tab = scarlett.quickAccess.addTab({
+  id: "plays",
+  title: "Plays",
+  icon: "",
+  rows: () =&gt; {
+    const rows = [
+      { type: "heading", text: "Now" },
+      { type: "value", label: "Game", value: current === null ? "None" : current.title },
+      { type: "value", label: "Times started", value: current === null ? 0 : plays(current.id) },
+      { type: "heading", text: "Started most" },
+    ];
+    const top = mostPlayed();
+    if (top.length === 0) rows.push({ type: "text", text: "Start a game from Scarlett and it shows here." });
+    for (const game of top) rows.push({ type: "value", label: game.title, value: game.plays });
+    rows.push(
+      { type: "heading", text: "Options" },
+      { type: "toggle", id: "announce", label: "Notify me when a game starts", value: announce },
+      { type: "button", id: "reset", label: "Start counting again", detail: "Forgets " + total() + " starts." }
+    );
+    return rows;
+  },
+  onChange: (id, value) =&gt; {
+    if (id === "announce") {
+      announce = value;
+      scarlett.storage.set("announce", value);
+    }
+  },
+  onAction: (id) =&gt; {
+    if (id === "reset") {
+      for (const key of Object.keys(counts)) delete counts[key];
+      scarlett.storage.set("counts", counts);
+      scarlett.log("Counts cleared");
+    }
+  },
+});
+
+// ── The games ──────────────────────────────────────────────────────────────
+
+scarlett.events.on("game.started", ({ game }) =&gt; {
+  const entry = counts[game.id] ?? { title: game.title, plays: 0 };
+  entry.title = game.title;
+  entry.plays += 1;
+  counts[game.id] = entry;
+  scarlett.storage.set("counts", counts);
+  current = game;
+  if (announce) scarlett.ui.toast(game.title + ": started " + entry.plays + (entry.plays === 1 ? " time" : " times"));
+  tab.refresh();
+});
+
+scarlett.events.on("game.resumed", ({ game }) =&gt; {
+  current = game;
+  tab.refresh();
+});
+
+scarlett.events.on("game.exited", ({ game }) =&gt; {
+  if (current !== null &amp;&amp; game.id === current.id) {
+    current = null;
+    tab.refresh();
+  }
+});
+
+scarlett.log("Started with " + Object.keys(counts).length + " games counted");</code></pre></figure>
+
+    </article>
+    <p class="fix">Something wrong or missing on this page? Tell us in the <a href="https://discord.gg/aXgXAAMtWu">Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue</a>.</p>
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
+</body>
+</html>
