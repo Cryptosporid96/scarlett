@@ -327,6 +327,23 @@ namespace Scarlett.Services.Devices
         /// <summary>The firmware said it has no video memory setting: the row isn't offered on this device.</summary>
         internal static bool Missing(string? answer) => answer == "error " + NoSetting;
 
+        /// <summary>The row's reason on a model known to have the setting when the firmware was asked but gave no sizes.</summary>
+        internal const string NotReadableKey = "VideoMemoryNotReadable";
+
+        /// <summary>
+        /// Why the row shows greyed instead of usable, or null (shown usable when <paramref name="available"/>, otherwise
+        /// hidden). Only on a model known to have the setting, never in a preview: Scarlett not in control, then the helper
+        /// too old (<paramref name="helperNeeded"/>), then a read that came back without the sizes (an error, no answer, or
+        /// the BIOS's row not found). Before the first answer there is no reason yet.
+        /// </summary>
+        internal static string? UnavailableReason(bool knownToHave, bool preview, bool scarlettControl, string? helperNeeded,
+            bool available, bool readFailed)
+        {
+            if (!knownToHave || preview || available) return null;
+            if (!scarlettControl) return "NeedsScarlettPerformanceControl";
+            if (helperNeeded != null) return helperNeeded;
+            return readFailed ? NotReadableKey : null;
+        }
 
         /// <summary>The size (MB) at a stored index, or null when the index isn't one of the list's.</summary>
         internal static long? MegabytesAt(IReadOnlyList<long> megabytes, uint? index) =>

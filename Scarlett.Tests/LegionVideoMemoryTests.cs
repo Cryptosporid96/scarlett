@@ -186,6 +186,42 @@ namespace Scarlett.Tests
             Assert.DoesNotContain("Win32Shutdown", Helper, StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>
+        /// On a Go 2 in Scarlett's control with a helper that takes "vram", a read that came back without the sizes (an
+        /// error, no answer, or the BIOS's row not found) greys the row with a reason instead of leaving it out.
+        /// </summary>
+        [Fact]
+        public void AGo2WhoseFirmwareGaveNoSizesSaysSo()
+        {
+            Assert.Equal("VideoMemoryNotReadable",
+                LegionVideoMemory.UnavailableReason(knownToHave: true, preview: false, scarlettControl: true, helperNeeded: null, available: false, readFailed: true));
+        }
+
+        [Fact]
+        public void TheGo2sOtherReasonsComeFirst()
+        {
+            Assert.Equal("NeedsScarlettPerformanceControl",
+                LegionVideoMemory.UnavailableReason(true, false, scarlettControl: false, helperNeeded: "LegionHelperNeeded", available: false, readFailed: true));
+            Assert.Equal("LegionHelperNeeded",
+                LegionVideoMemory.UnavailableReason(true, false, scarlettControl: true, helperNeeded: "LegionHelperNeeded", available: false, readFailed: true));
+        }
+
+        [Theory]
+        [InlineData(false, false, false, true)] // a Legion not known to have the setting: hidden when its firmware has none
+        [InlineData(true, true, false, true)]   // a preview never asks the firmware
+        [InlineData(true, false, true, true)]   // read: the row is usable, no reason
+        [InlineData(true, false, false, false)] // no answer yet: nothing to say until it comes
+        public void NoReasonOtherwise(bool knownToHave, bool preview, bool available, bool readFailed) =>
+            Assert.Null(LegionVideoMemory.UnavailableReason(knownToHave, preview, scarlettControl: true, helperNeeded: null, available, readFailed));
+
+        [Fact]
+        public void TheReasonIsAStringInEveryLanguage()
+        {
+            string strings = System.IO.Path.Combine(LayoutCatalogTests.RepoRoot(), "Scarlett", "Strings");
+            foreach (var file in System.IO.Directory.GetFiles(strings, "Resources.resw", System.IO.SearchOption.AllDirectories))
+                Assert.Contains($"<data name=\"{LegionVideoMemory.NotReadableKey}\"", System.IO.File.ReadAllText(file));
+        }
+
         [Fact]
         public void AnswersFitWellInsideALine()
         {

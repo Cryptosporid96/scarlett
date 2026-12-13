@@ -188,6 +188,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   "VPN" beside it, as a phone's status bar has it. A screen reader says it too ("Wi-Fi, VPN"). The globe stays for a
   connection that really is another way, such as mobile data, with the mark when a VPN is on over it. A VPN that
   only carries some addresses, leaving the rest to the Wi-Fi or cable, isn't marked. Suggested by Zpectre on Discord.
+- **Video memory on the Legion Go 2 (experimental).** **Settings → Performance → Video memory**, which the ROG Ally
+  got in 0.2.6, now comes to the Legion Go 2 too: it lists the BIOS's own sizes (512 MB to 24 GB), with what is in
+  use now, and changes the memory set aside for the graphics without opening Legion Space. It needs Scarlett in
+  control of performance and Scarlett's updated helper: if Scarlett already had control before this update, choose
+  Scarlett again under **Performance control** once (one admin prompt) to renew it, and until then the row says so.
+  If the firmware is asked but gives no sizes, the row stays greyed and says Scarlett couldn't read the setting,
+  rather than being left out. A new size applies after a restart, so Scarlett offers to restart the device right
+  away and says which running or Quick Resume games would close. Not yet tried on a device. Requested by King26 on
+  Discord.
 
 ## 0.2.6 (2026-12-13)
 

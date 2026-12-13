@@ -8711,6 +8711,10 @@
     <value>Perangkat tidak menerima ukuran memori video yang baru.</value>
     <comment>Settings → Performance — error notification when the firmware refused the size</comment>
   </data>
+  <data name="VideoMemoryNotReadable" xml:space="preserve">
+    <value>Scarlett tidak dapat membaca pengaturan ini dari firmware.</value>
+    <comment>Settings → Performance — why the Legion Go 2's video memory row is greyed: the firmware was asked but gave no sizes</comment>
+  </data>
   <data name="VideoMemoryRestartQuestion0" xml:space="preserve">
     <value>Mulai ulang sekarang untuk memakai {0} memori video?</value>
     <comment>Settings → Performance — asked after a size was set; {0} is a size such as "6 GB"</comment>

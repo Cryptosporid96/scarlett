@@ -245,7 +245,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private PadRow VideoMemoryRow(Services.Devices.IGraphicsMemory memory)
         {
-            // A device known to have it that can't be asked yet (a Legion's older helper): the row says what it needs.
+            // A device known to have it that can't be asked yet (a Legion's older helper), or whose firmware gave no sizes: the row says why.
             if (!memory.Available)
                 return new()
                 {

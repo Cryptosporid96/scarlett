@@ -29,6 +29,11 @@ namespace Scarlett.Services.Devices
         private long? _pending;
         /// <summary>The last answer gave the sizes and the stored index: the firmware has the setting.</summary>
         private bool _known;
+        /// <summary>
+        /// The firmware was asked and gave no sizes (an error, no answer, or no such setting) while none had been read: on a
+        /// model known to have the setting the row shows greyed saying so, rather than not at all.
+        /// </summary>
+        private bool _unreadable;
         private int _reading;
         /// <summary>The last read as logged, so a read that found the same is not logged again.</summary>
         private string? _logged;
@@ -65,16 +70,19 @@ namespace Scarlett.Services.Devices
         }
 
         /// <summary>
-        /// On a model known to have the setting, while it can't be asked: Scarlett doesn't control the device, or its helper
-        /// is older than the one that takes "vram" (choosing Scarlett again under Performance control renews it).
+        /// On a model known to have the setting, while it can't be used: Scarlett doesn't control the device, its helper is
+        /// older than the one that takes "vram" (choosing Scarlett again under Performance control renews it), or the
+        /// firmware was asked and gave no sizes (<see cref="LegionVideoMemory.UnavailableReason"/>).
         /// </summary>
         public string? UnavailableReasonKey
         {
             get
             {
-                if (!_knownToHave || LegionLink.Kind == LegionLinkKind.Preview || Available) return null;
-                if (!PowerService.ScarlettControl) return "NeedsScarlettPerformanceControl";
-                return LegionLink.UnavailableReasonKeyFor(LegionHelperProtocol.VideoMemoryVersion);
+                bool unreadable;
+                lock (_gate) unreadable = _unreadable;
+                return LegionVideoMemory.UnavailableReason(_knownToHave, LegionLink.Kind == LegionLinkKind.Preview,
+                    PowerService.ScarlettControl, LegionLink.UnavailableReasonKeyFor(LegionHelperProtocol.VideoMemoryVersion),
+                    Available, unreadable);
             }
         }
 
@@ -158,17 +166,24 @@ namespace Scarlett.Services.Devices
 
         /// <summary>
         /// An answer to "vram", kept: the sizes and the size stored. The firmware saying it has no such setting means it
-        /// isn't offered; no answer, or one that didn't read (an error, the index not read), leaves what was read before, so
-        /// a passing failure doesn't take the row away and bring it back.
+        /// isn't offered (on a model known to have it, the row says it couldn't be read); no answer, or one that didn't read
+        /// (an error, the index not read), leaves what was read before, so a passing failure doesn't take the row away and
+        /// bring it back. With nothing read before, it is marked unreadable, and the helper's answer is logged once.
         /// </summary>
         private void Take(string? answer)
         {
-            if (answer == null) return;
             var reading = LegionVideoMemory.Parse(answer);
             bool known = reading is { Index: not null, Megabytes.Count: > 0 };
             if (!known && !LegionVideoMemory.Missing(answer))
             {
-                DebugLogger.Log($"[VideoMemory] not read: {answer}");
+                bool marked;
+                lock (_gate)
+                {
+                    marked = !_known && !_unreadable;
+                    if (!_known) _unreadable = true;
+                }
+                Log($"not read: {answer ?? "no answer"}");
+                if (marked) RaiseChanged();
                 return;
             }
             IReadOnlyList<long> choices = known ? reading!.Megabytes : Array.Empty<long>();
@@ -176,15 +191,16 @@ namespace Scarlett.Services.Devices
             bool changed;
             lock (_gate)
             {
-                changed = known != _known || stored != _stored || !choices.SequenceEqual(_choices);
+                changed = known != _known || _unreadable == known || stored != _stored || !choices.SequenceEqual(_choices);
                 _known = known;
+                _unreadable = !known;
                 _choices = choices;
                 _stored = stored;
             }
             Log(known
                 ? $"0x{LenovoFirmware.UmaFrameBufferSize:X8}: offers {string.Join(", ", choices)} MB; stored index {reading!.Index}"
                     + (stored == null ? " (not one of those)" : $" = {stored} MB")
-                : "no video memory setting here");
+                : $"no video memory setting here ({answer})");
             if (changed) RaiseChanged();
         }
 
