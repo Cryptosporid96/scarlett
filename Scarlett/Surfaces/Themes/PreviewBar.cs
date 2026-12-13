@@ -64,6 +64,10 @@ namespace Scarlett.Surfaces.Themes
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_bar, previewing + ". " + hint);
             Canvas.SetZIndex(_bar, Layer);
+            // The shell moves down by the bar's height, so the theme's own top edge (its tabs, a title) shows below the bar
+            // rather than under it; the bar takes the strip the padding leaves.
+            _bar.Margin = new Thickness(0, -RecoveryLook.BarHeight, 0, 0);
+            _root.Padding = new Thickness(0, RecoveryLook.BarHeight, 0, 0);
             _root.Children.Add(_bar);
         }
 
@@ -71,6 +75,7 @@ namespace Scarlett.Surfaces.Themes
         public void Hide()
         {
             if (_bar == null) return;
+            _root.Padding = new Thickness(0);
             _root.Children.Remove(_bar);
             _bar = null;
         }

@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Preview a theme before you use it.** A theme's page in Settings → Appearance has Preview: the whole launcher in
+  that theme, with your own games, to look around in. Nothing changes while you look: launching, installing, signing
+  in, power changes and saving settings wait, with a "Not while previewing" note. A bar along the top says which theme
+  you're seeing; press View on its own to Apply, keep looking or leave. Two minutes without a press leaves the preview.
+- **Keep this theme?** After Apply, Scarlett asks whether to keep the theme and goes back to the one before if you
+  don't answer in 15 seconds, so a theme you can't read or move around in undoes itself. If Scarlett closes while it
+  asks, it starts with the previous theme.
+
 - **Indonesian, brought up to 0.2.6.** The strings 0.2.6 added now have Indonesian translations, and many earlier
   ones read better. Contributed by [trubus155-bit](https://github.com/trubus155-bit).
 - **Settings, rearranged.** A new Appearance category, second after Home, gathers how Scarlett looks:

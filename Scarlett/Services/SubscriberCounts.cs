@@ -20,7 +20,7 @@ namespace Scarlett.Services
             "PadFace", "ControllerMap", "SettingsStore", "Palette", "ActiveTheme", "DesktopControlsService", "DownloadManager",
             "IdleSleepNotice", "LibraryService", "PlayStats", "PowerService", "QuickResume", "ForegroundMonitor",
             "GameSurfaceWindow", "GamePresets", "GameMetadataService", "PanelOffSetup", "PowerButtonAccessService",
-            "StorageService", "OverlayService", "SteamCommunity", "DevPreview", "FrameProbe",
+            "StorageService", "OverlayService", "SteamCommunity", "DevPreview", "FrameProbe", "ThemePreview",
         };
 
         /// <summary>
