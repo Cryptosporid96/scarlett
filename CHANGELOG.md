@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Dynamic no longer stays low after deciding the game "can't reach" a target it can.** Dynamic (experimental) holds
+  the limit where more watts stopped raising the frame rate. That decision could be wrong, or could come back after
+  the game had just shown it reaches the target, and the limit then stayed low until the scene or the target changed.
+  Now, while the frame rate stays under the target there, Dynamic tries two watts more after 30 seconds, then after a
+  minute, then every two minutes; a try that reaches the target ends the hold, and one that doesn't goes back down.
+  Where a target really is out of reach this costs about half a watt on average. Tried in replays only, not on a
+  device.
+
 ## 0.2.7 (2026-12-14)
 
 - **Frozen Steam games get the controller back after sleep on a Legion Go.** After a sleep, a Steam game that Quick
