@@ -13,6 +13,8 @@
 .linkish:hover{text-decoration-color:var(--accent)}
 .who{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem 1.4rem}
 .who #left{color:var(--dim)}
+.creator{margin-top:.35rem;color:var(--dim);font-size:.94rem}
+.creator.is-given{color:var(--ok)}
 
 /* The form */
 .send{margin-top:1.4rem}

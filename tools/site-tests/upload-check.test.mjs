@@ -218,3 +218,26 @@ test('screenshots: kind, size and width', () => {
   assert.match(C.checkShot(jpeg(320), 3).problems[0], /320 pixels wide/);
   assert.match(C.checkShot(png(1280), 1, 10).problems[0], /larger than 0 MiB/);
 });
+
+test('the Creator role: only the two things the service can say are read', () => {
+  assert.equal(C.readCreator('given'), 'given');
+  assert.equal(C.readCreator('join'), 'join');
+  for (const other of [null, undefined, '', 'GIVEN', 'failed', 'misconfigured', true, 1, {}, ['given']]) assert.equal(C.readCreator(other), null);
+});
+
+test('every state of an upload has its words and its card on the page', () => {
+  const page = readFileSync(fileURLToPath(new URL('assets/upload.js', docs)), 'utf8');
+  const from = page.indexOf('const WORDS = {');
+  const words = page.slice(from, page.indexOf('};', from));
+  assert.ok(C.STATES.includes('declined'));
+  for (const state of C.STATES) {
+    assert.match(words, new RegExp(`\\b${state}: '`), `no words for ${state}`);
+    // A state with no card of its own would show a bare heading and nothing to do next.
+    assert.match(page, new RegExp(`case '${state}':`), `no card for ${state}`);
+  }
+});
+
+test('the stand-in service plays every state the page knows', () => {
+  const mock = readFileSync(fileURLToPath(new URL('../tools/site-tests/mock-service.mjs', docs)), 'utf8');
+  for (const state of C.STATES) assert.match(mock, new RegExp(`status\\('${state}'`), `the stand-in has no ${state} upload`);
+});

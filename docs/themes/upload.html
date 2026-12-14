@@ -66,6 +66,7 @@
 
       <div id="signed-in" hidden>
         <p class="who"><span>Signed in as <strong id="who"></strong></span><span id="left"></span><button type="button" class="linkish" id="sign-out">Sign out</button></p>
+        <p class="creator" id="creator" hidden></p>
 
         <div class="status" id="status" hidden>
           <h3 id="status-title" tabindex="-1">Your uploads</h3>
@@ -115,6 +116,7 @@
           <fieldset class="field" id="confirm">
             <legend>Confirm</legend>
             <p class="hint">Needed to send it. Not needed for a check.</p>
+            <p class="hint" id="role-hint" hidden>Sending a theme gives your Discord account the <strong>Creator</strong> role in the Scarlett Discord. It is a public mark: other members see that you make themes.</p>
             <label class="tick"><input type="checkbox" id="c-own">I made this theme, or I have the right to share it.</label>
             <label class="tick"><input type="checkbox" id="c-names">It uses no other company’s name, logo or artwork.</label>
             <label class="tick"><input type="checkbox" id="c-rules">I have read the catalogue’s rules and agree that the theme is shared under CC BY 4.0.</label>
