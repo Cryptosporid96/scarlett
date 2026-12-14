@@ -130,9 +130,28 @@
     };
   };
 
+  /**
+   * A call the page makes as it starts, tried once more after a moment when the service couldn't be reached or failed
+   * on its own side: one slow answer shouldn't read as "unavailable". What failed in the end is named in the console.
+   */
+  async function steady(step, call) {
+    const says = failure => console.warn(`[upload] ${step}: ${failure.status ? 'the service answered ' + failure.status : 'no answer'}${failure.code ? ' (' + failure.code + ')' : ''}`);
+    try { return await call(); }
+    catch (failure) {
+      if (failure.handled) throw failure;
+      if (failure.status !== 0 && failure.status < 500) { says(failure); throw failure; }
+      await new Promise(done => setTimeout(done, 1200));
+    }
+    try { return await call(); }
+    catch (failure) {
+      if (!failure.handled) says(failure);
+      throw failure;
+    }
+  }
+
   async function start() {
     show('loading');
-    try { config = readConfig(await api('GET', '/config', { timeout: 5000, auth: false })); }
+    try { config = readConfig(await steady('/config', () => api('GET', '/config', { timeout: 5000, auth: false }))); }
     catch { show('unavailable'); return; }
     $('sign-in').href = $('tester-sign-in').href = service + '/login';
     $('shares').textContent = 'Discord tells Scarlett your account’s name and ID' +
@@ -144,7 +163,7 @@
     show('signed-in');
     $('form').hidden = true;
     try {
-      const answer = await api('GET', '/me');
+      const answer = await steady('/me', () => api('GET', '/me'));
       me = {
         name: text(answer && answer.name, 64), left: Number.isInteger(answer && answer.left) ? answer.left : null,
         allowed: !!(answer && answer.allowed), reason: text(answer && answer.reason, 20), why: text(answer && answer.message, 200),
@@ -165,7 +184,7 @@
     showLeft();
     $('form').hidden = false;
     try {
-      const answer = await api('GET', '/submissions');
+      const answer = await steady('/submissions', () => api('GET', '/submissions'));
       subs = (answer && Array.isArray(answer.submissions) ? answer.submissions : []).map(readStatus).filter(Boolean).slice(0, 10);
     } catch (failure) {
       if (failure.handled) return;
@@ -358,13 +377,17 @@
       label();
       themeInput.value = '';
       shotsInput.value = '';
-      again.textContent = 'Pick the theme file and the screenshots again: the browser doesn’t keep them between sends. Then tick the boxes under Confirm and choose Check and send.';
+      again.textContent = 'Pick the theme file and the screenshots again: a check keeps no files. Then tick the three boxes under Confirm and choose Check and send.';
       again.hidden = false;
     } else if (corrected) {
       again.textContent = 'Pick the corrected theme file, then send it again.';
       again.hidden = false;
     }
-    themeInput.focus();
+    // The form is under the list of uploads, often below the window's edge: bring it up (the note first, when there
+    // is one, so it is read before the field), and put the keyboard on the Theme file field.
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    (again.hidden ? form : again).scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    themeInput.focus({ preventScroll: true });
   }
   $('another').addEventListener('click', () => openForm());
 
@@ -397,7 +420,7 @@
     const li = el('li', ['passed', 'review', 'listed'].includes(s.state) ? 'is-ok' : null);
     li.append(el('h4', null, s.entry ? `${s.entry}${s.version ? ' ' + s.version : ''}` : 'A theme'));
     const line = el('p', 'state-line');
-    line.append(el('strong', null, WORDS[s.state]), document.createTextNode(s.checkOnly && s.state !== 'passed' ? ' (only checked)' : ''));
+    line.append(el('strong', null, WORDS[s.state]), document.createTextNode(s.state === 'passed' ? ' (not sent yet)' : s.checkOnly ? ' (only checked)' : ''));
     li.append(line);
     const button = (words, action) => {
       const b = el('button', 'btn', words);
@@ -420,8 +443,10 @@
         li.append(button('Send a corrected file', () => openForm({ corrected: true })));
         break;
       case 'passed':
+        // Only a check ends here (a sent theme that passes goes on to review), and a check keeps no files.
         report();
-        li.append(button('Send it for review', () => openForm({ forReview: true })));
+        li.append(el('p', null, 'This was only a check: nothing has been sent for review. A check keeps no files, so to send the theme you pick its file and the screenshots once more.'));
+        li.append(button('Pick the files again to send it', () => openForm({ forReview: true })));
         break;
       case 'review': {
         if (s.pull) {

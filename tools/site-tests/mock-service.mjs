@@ -8,7 +8,7 @@ const site = new URL(process.argv[3] || 'http://localhost:8780').origin;
 const page = `${site}/themes/upload.html?service=${encodeURIComponent(`http://localhost:${port}`)}`;
 const mode = { config: 'open', login: 'ok', post: 'ok', list: 'all' };
 const MODES = {
-  config: ['open', 'closed', 'down', 'slow'], login: ['ok', 'denied', 'failed', 'not-allowed', 'too-new'],
+  config: ['open', 'closed', 'down', 'slow', 'down-once'], login: ['ok', 'denied', 'failed', 'not-allowed', 'too-new'],
   post: ['ok', 'limit', 'too-large', 'put-fails'], list: ['all', 'none'],
 };
 const tokens = new Set();
@@ -56,6 +56,8 @@ createServer(async (req, res) => {
   }
   if (path === '/config') {
     if (mode.config === 'down') return fail(res, 502, 'down', 'Down for the mock.');
+    // The first ask fails and the next one answers: the page's one more try at start-up.
+    if (mode.config === 'down-once') { mode.config = 'open'; return fail(res, 502, 'down', 'Down once for the mock.'); }
     if (mode.config === 'slow') return setTimeout(() => send(res, 200, {}), 8000);
     return send(res, 200, { open: mode.config === 'open', limits: { account: 3, total: 50 }, caps: { theme: 1048576, shot: 2097152, shots: 5 } });
   }
