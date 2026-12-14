@@ -312,8 +312,17 @@
     return { problems: [], type };
   }
 
+  // ---- What the upload service says ----
+  /** The states an upload can be in. One the page doesn't know is left out of the list of uploads. */
+  const STATES = ['draft', 'checking', 'problems', 'passed', 'review', 'listed', 'declined', 'failed'];
+  /**
+   * The service's word on the Creator role in the Scarlett Discord: "given", "join" (it is the maker's once they are
+   * a member of the server) or nothing to say.
+   */
+  const readCreator = value => (value === 'given' || value === 'join' ? value : null);
+
   globalThis.ScarlettUploadCheck = {
     Refused, readZip, checkTheme, checkIdentity, checkAgainstIndex, compareVersions, validate,
-    sniffPicture, pictureWidth, checkShot, crc32, MIN_WIDTH, ID_RE, VERSION_RE,
+    sniffPicture, pictureWidth, checkShot, crc32, MIN_WIDTH, ID_RE, VERSION_RE, STATES, readCreator,
   };
 })();

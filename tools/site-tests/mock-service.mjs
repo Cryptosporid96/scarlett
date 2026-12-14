@@ -6,10 +6,10 @@ import { randomBytes } from 'node:crypto';
 const port = Number(process.argv[2] || 8790);
 const site = new URL(process.argv[3] || 'http://localhost:8780').origin;
 const page = `${site}/themes/upload.html?service=${encodeURIComponent(`http://localhost:${port}`)}`;
-const mode = { config: 'open', login: 'ok', post: 'ok', list: 'all' };
+const mode = { config: 'open', login: 'ok', post: 'ok', list: 'all', creator: 'off' };
 const MODES = {
   config: ['open', 'closed', 'down', 'slow', 'down-once'], login: ['ok', 'denied', 'failed', 'not-allowed', 'too-new'],
-  post: ['ok', 'limit', 'too-large', 'put-fails'], list: ['all', 'none'],
+  post: ['ok', 'limit', 'too-large', 'put-fails'], list: ['all', 'none'], creator: ['off', 'given', 'join'],
 };
 const tokens = new Set();
 let left = 3;
@@ -26,6 +26,7 @@ const canned = () => [
   status('review', { pull: PULL }),
   status('review', { entry: 'maker.dusk', pull: 'https://evil.example/pull/1' }),
   status('listed', { entry: 'scarlett-samples.bottom-header' }),
+  status('declined', { entry: 'maker.ember', pull: PULL }),
   status('failed', { run: 'https://github.com/Eltarras/scarlett-catalogue/actions/runs/1' }),
   status('draft', { entry: null, version: null }),
 ];
@@ -59,7 +60,7 @@ createServer(async (req, res) => {
     // The first ask fails and the next one answers: the page's one more try at start-up.
     if (mode.config === 'down-once') { mode.config = 'open'; return fail(res, 502, 'down', 'Down once for the mock.'); }
     if (mode.config === 'slow') return setTimeout(() => send(res, 200, {}), 8000);
-    return send(res, 200, { open: mode.config === 'open', limits: { account: 3, total: 50 }, caps: { theme: 1048576, shot: 2097152, shots: 5 } });
+    return send(res, 200, { open: mode.config === 'open', limits: { account: 3, total: 50 }, caps: { theme: 1048576, shot: 2097152, shots: 5 }, creator_role: mode.creator !== 'off' });
   }
   if (path === '/login') {
     if (mode.login !== 'ok' && mode.login !== 'not-allowed' && mode.login !== 'too-new') { res.writeHead(302, { Location: `${page}#error=${mode.login}` }); return res.end(); }
@@ -73,7 +74,7 @@ createServer(async (req, res) => {
   if (!tokens.has(auth)) return fail(res, 401, 'signed-out', 'Sign in again.');
   if (path === '/me' && mode.login === 'too-new') return send(res, 200, { name: 'Test maker', left: 0, allowed: false, reason: 'too-new', message: 'Your Discord account is too new to upload here. It can once it is 7 days old.' });
   if (path === '/me') return send(res, 200, { name: 'Test maker', left, allowed: mode.login !== 'not-allowed' });
-  if (path === '/submissions' && req.method === 'GET') return send(res, 200, { submissions: subs });
+  if (path === '/submissions' && req.method === 'GET') return send(res, 200, { submissions: subs, creator: mode.creator === 'off' ? null : mode.creator });
   if (path === '/submissions' && req.method === 'POST') {
     const body = JSON.parse((await read(req)).toString() || '{}');
     if (mode.post === 'limit') return fail(res, 429, 'limit', 'You have started as many uploads as one account can today. Try again tomorrow.');

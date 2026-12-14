@@ -7,6 +7,7 @@
 // checked addresses only, never as HTML. The sign-in is kept in this tab's sessionStorage and sent only to the service.
 (() => {
   const CATALOGUE = 'https://eltarras.github.io/scarlett-catalogue/';
+  const DISCORD = 'https://discord.gg/aXgXAAMtWu';
   const PULLS = 'https://github.com/Eltarras/scarlett-catalogue/';
   const C = globalThis.ScarlettUploadCheck;
   const $ = id => document.getElementById(id);
@@ -106,7 +107,7 @@
   }
 
   // ---- What the page shows ----
-  let config = null, me = null, subs = [];
+  let config = null, me = null, subs = [], creator = null;
   const views = ['loading', 'unavailable', 'signed-out', 'signed-in'];
   /** mode: "soon" (uploading is paused), "loading", "unavailable", "signed-out" or "signed-in". */
   function show(mode) {
@@ -120,7 +121,8 @@
   function signedOut(message) {
     sessionStorage.removeItem(KEY);
     stopPolling();
-    me = null; subs = [];
+    me = null; subs = []; creator = null;
+    drawCreator();
     note(message || null);
     show(config && config.open ? 'signed-out' : 'soon');
   }
@@ -131,6 +133,8 @@
     return {
       open: !!(raw && raw.open === true),
       caps: { theme: size(caps.theme, 1 * MiB), shot: size(caps.shot, 2 * MiB), shots: Math.min(size(caps.shots, 5), 5) },
+      // Whether the service gives the Creator role in the Scarlett Discord: the page mentions the role only then.
+      creatorRole: !!(raw && raw.creator_role === true),
     };
   };
 
@@ -159,7 +163,9 @@
     catch { show('unavailable'); return; }
     $('sign-in').href = $('tester-sign-in').href = service + '/login';
     $('shares').textContent = 'Discord tells Scarlett your account’s name and ID' +
-      ', and nothing else. You stay signed in for an hour, in this tab only.';
+      ', and nothing else. You stay signed in for an hour, in this tab only.' +
+      (config.creatorRole ? ' Sending a theme gives that account the Creator role in the Scarlett Discord, a public mark that shows other members you make themes.' : '');
+    $('role-hint').hidden = !config.creatorRole;
     if (!token()) { show(config.open ? 'signed-out' : 'soon'); return; }
 
     const p = payload(token());
@@ -190,10 +196,12 @@
     try {
       const answer = await steady('/submissions', () => api('GET', '/submissions'));
       subs = (answer && Array.isArray(answer.submissions) ? answer.submissions : []).map(readStatus).filter(Boolean).slice(0, 10);
+      creator = C.readCreator(answer && answer.creator);
     } catch (failure) {
       if (failure.handled) return;
       subs = [];
     }
+    drawCreator();
     drawSubs();
     startPolling();
   }
@@ -396,9 +404,8 @@
   $('another').addEventListener('click', () => openForm());
 
   // ---- The uploads and their state ----
-  const STATES = ['draft', 'checking', 'problems', 'passed', 'review', 'listed', 'failed'];
   function readStatus(raw) {
-    if (!raw || typeof raw.id !== 'string' || !/^[0-9a-f]{32}$/.test(raw.id) || !STATES.includes(raw.state)) return null;
+    if (!raw || typeof raw.id !== 'string' || !/^[0-9a-f]{32}$/.test(raw.id) || !C.STATES.includes(raw.state)) return null;
     const entry = typeof raw.entry === 'string' && raw.entry.length <= 64 && C.ID_RE.test(raw.entry) ? raw.entry : null;
     return {
       id: raw.id, state: raw.state, checkOnly: raw.check_only === true, entry,
@@ -416,6 +423,7 @@
     passed: 'The check passed',
     review: 'Waiting for review',
     listed: 'Listed',
+    declined: 'Not accepted',
     failed: 'The checks couldn’t run',
   };
   let gaveUp = false;
@@ -469,12 +477,45 @@
           li.append(p);
         }
         break;
+      case 'declined': {
+        // Its pull request was closed without a merge. The page has no reason to give: a reviewer says that in person.
+        const p = el('p');
+        p.append(document.createTextNode('It was looked at and closed without being listed. If you don’t know why, ask on the '),
+          link('Scarlett Discord', DISCORD), document.createTextNode('.'));
+        li.append(p);
+        if (s.pull) {
+          const where = el('p');
+          const a = link('See where it was reviewed', s.pull);
+          a.rel = 'noopener';
+          where.append(a, document.createTextNode('. The reviewer may have left a note there.'));
+          li.append(where);
+        }
+        li.append(button('Send a corrected file', () => openForm({ corrected: true })));
+        break;
+      }
       case 'failed':
         li.append(el('p', null, 'That is a fault on the catalogue’s side, not in your theme. Send it again in a little while.'));
         break;
     }
     if (s.updated) li.append(el('p', 'when', 'Last change ' + new Date(s.updated * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })));
     return li;
+  }
+
+  /** The line under "Signed in as": the Creator role in the Scarlett Discord, once the service has something to say. */
+  function drawCreator() {
+    const line = $('creator');
+    line.hidden = !creator;
+    line.classList.toggle('is-given', creator === 'given');
+    if (creator === 'given') line.replaceChildren(document.createTextNode('You have the Creator role in the Scarlett Discord.'));
+    else if (creator === 'join') {
+      line.replaceChildren(document.createTextNode('The Creator role is yours once this account is in the '),
+        link('Scarlett Discord', DISCORD), document.createTextNode(': join, then open this page again.'));
+    }
+  }
+  /** Asked again when a theme has just gone on to review: that is the moment the service gives the role. */
+  function refreshCreator() {
+    if (!config.creatorRole || creator === 'given') return;
+    api('GET', '/submissions').then(answer => { creator = C.readCreator(answer && answer.creator); drawCreator(); }).catch(() => {});
   }
 
   function drawSubs() {
@@ -496,6 +537,7 @@
   async function poll() {
     if (Date.now() - pollStart > 30 * 60 * 1000) { gaveUp = true; drawSubs(); return; }
     const news = [];
+    let sentOn = false;
     for (const s of subs.filter(x => x.state === 'checking')) {
       let fresh;
       try { fresh = readStatus(await api('GET', `/submissions/${s.id}`)); }
@@ -505,8 +547,10 @@
       if (!fresh.version) fresh.version = s.version;
       subs = subs.map(x => x.id === s.id ? fresh : x);
       if (fresh.state !== 'checking') news.push(`${fresh.entry || 'Your theme'}: ${WORDS[fresh.state].replace('…', '')}.`);
+      if (fresh.state === 'review' || fresh.state === 'listed') sentOn = true;
     }
     drawSubs();
+    if (sentOn) refreshCreator();
     if (news.length) $('news').textContent = news.join(' ');
     startPolling();
   }
