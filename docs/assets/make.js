@@ -43,7 +43,7 @@
       html += `<li><a href="${link(p.href)}"${i === at ? ' class="cur" aria-current="page"' : ''}>${esc(p.title)}</a></li>`;
     });
     const cur = PAGES[at];
-    side.innerHTML = `<summary><span><small>${cur && cur.group ? cur.group : 'Make'}</small>${cur ? esc(cur.title) : 'All pages'}</span></summary><div class="list">${html}</ul></div>`;
+    side.innerHTML = `<summary><span><small>${cur && cur.group ? cur.group : 'Guide'}</small>${cur ? esc(cur.title) : 'All pages'}</span></summary><div class="list">${html}</ul></div>`;
     // One element for both shapes: always open as a column, a drop-down the reader opens on a phone.
     const narrow = matchMedia('(max-width:54rem)');
     const fit = () => { side.open = !narrow.matches; };
