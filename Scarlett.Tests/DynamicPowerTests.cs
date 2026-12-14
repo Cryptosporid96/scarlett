@@ -177,13 +177,14 @@ namespace Scarlett.Tests
             // The game tops out at 43 from 21 W up (0.9 × the table): a raise past it gains nothing, is undone and marks
             // the limit, and a second verdict like it (a retry or another raise) makes it a plateau; trials then go down to the fewest
             // watts that still give what the game does, within its band.
-            // The oracle is 21 W; the port ends at 22–23 W for seeds 1–3, and the plateau's best mean (43) is what
-            // Reachable shows once the mark has gone.
-            Assert.InRange(run.End, 19, 23);
+            // The oracle is 21 W; the port ends at 22–24 W for seeds 1–3 (round 5: 22–23; a plateau's retry over it
+            // moves seed 1's last trials), and the plateau's best mean (43–44) is what Reachable shows once the mark
+            // has gone.
+            Assert.InRange(run.End, 19, 24);
             Assert.NotNull(run.FinalReachable);
             Assert.InRange(run.FinalReachable!.Value, 39, 44);
             // Writes after the first minute: retries (from 5 s, doubling), the dips the noise makes under what the game
-            // gives, and given-back trials, each on its own doubling wait. The port gives 6–47 for seeds 1–3 (round 3:
+            // gives, and given-back trials, each on its own doubling wait. The port gives 12–51 for seeds 1–3 (round 3:
             // 51–63; over 200 seeds the median is 43 against 49, p90 55 against 64). With the frame limit known,
             // trials run on every full window.
             Assert.True(run.WritesBetween(60, 300) <= 66, $"{run.WritesBetween(60, 300)} writes after the first minute");
@@ -350,8 +351,9 @@ namespace Scarlett.Tests
             // limit spreads wider and the time under the band is the game's. Out of reach, two raises that gain nothing
             // make a plateau and the rule works to what the game gives there until a ten-second mean meets the band,
             // so it sits lower than the rule before round 4 (seeds 1–3: limit 15–28 W against 18–35 W, 2.8–3.2 W
-            // under the oracle's mean): 31.5–54.4 % within ±10 % in the port (round 4: 26.5–48.5 %; before it:
-            // 39.6–57.7 %; oracles: 52 %), 6.25–7.5 changes a minute (round 4: 1.5–6.25; before it: 7.25–8).
+            // under the oracle's mean): 31.7–56.2 % within ±10 % in the port (round 5: 31.5–54.4 %; round 4:
+            // 26.5–48.5 %; before it: 39.6–57.7 %; oracles: 52 %), 7–7.25 changes a minute (round 5: 6.25–7.5; round 4:
+            // 1.5–6.25; before it: 7.25–8).
             DynamicReplayRun run = Game(seed, _ => 40);
             var (inside, _, _) = run.Shares(40, 60);
             Assert.True(inside >= 24, $"{inside:F1} % within ±10 %");
@@ -473,10 +475,12 @@ namespace Scarlett.Tests
             // rule's own window at the plateau's limit or above that meets the target's band ends it on that reading.
             // The check takes the band at its base share (3 %), the narrowest it can be, so a mean over that line is in
             // the band whatever the spread. Seeds 1–20, ten minutes, from 20 W. The port: no plateau outlives such a
-            // window (20 checked at 40, none at 36, where plateaus hardly form); more than 10 % under the target
-            // 38.9 % of the time at most and 29.3 % median at 40 (round 4: 65.6 % and 37.6 %), 38.6 % and 20.9 % at 36
-            // (round 4: 87.2 % and 27.9 %); under the knee (15 W) after the first minute 168 s at most and 77 s median
-            // at 40 (round 4: 540 s and 165 s), 416.5 s and 229 s at 36 (round 4: 540 s and 349 s).
+            // window (21 checked at 40, none at 36, where plateaus hardly form); more than 10 % under the target
+            // 42.4 % of the time at most and 29.3 % median at 40 (round 5: 38.9 % and 29.3 %, seed 6 moved from 38.9 to
+            // 42.4; over 200 seeds the 90th percentile went from 38.9 to 38.1 and the worst from 69.7 to 48.8; round
+            // 4: 65.6 % and 37.6 %), 38.6 % and 20.9 % at 36 (round 4: 87.2 % and 27.9 %); under the knee (15 W) after
+            // the first minute 168 s at most and 87.5 s median at 40 (round 5: 168 s and 77 s; round 4: 540 s and 165
+            // s), 416.5 s and 229 s at 36 (round 4: 540 s and 349 s).
             double reach = target * (1 - DynamicPower.BaseBandShare);
             var belows = new List<double>();
             var underKnee = new List<double>();
@@ -514,10 +518,68 @@ namespace Scarlett.Tests
             if (target == 40) Assert.True(checks > 0, "no window met the band under a plateau: the check did not run");
             belows.Sort();
             underKnee.Sort();
-            Assert.True(belows[^1] <= 40, $"{belows[^1]:F1} % of the time more than 10 % under at most");
+            Assert.True(belows[^1] <= 43, $"{belows[^1]:F1} % of the time more than 10 % under at most");
             Assert.True(belows[10] <= (target == 40 ? 31 : 22), $"{belows[10]:F1} % of the time more than 10 % under (median)");
             Assert.True(underKnee[^1] <= (target == 40 ? 180 : 430), $"{underKnee[^1]} s under the knee at most");
             Assert.True(underKnee[10] <= (target == 40 ? 90 : 240), $"{underKnee[10]} s under the knee (median)");
+        }
+
+        [Theory]
+        [InlineData(40)]
+        [InlineData(36)]
+        public void FlatGamePlateauUnderTheBandIsRetried(int target)
+        {
+            // Within reach, a plateau formed under the knee (or brought back by one noisy verdict) holds the ten-second
+            // mean under the band, and no reach can end it there. It is retried: PlateauRetrySeconds after it forms or
+            // comes back, then on a wait doubling to PlateauRetryMaxSeconds. A stretch is the run of readings after
+            // which a plateau is on and the rule's own window, once it covers ten seconds, has its mean under the
+            // target's band at its base share. The bound: a retry comes at most PlateauRetryMaxSeconds into a stretch,
+            // once the window is full again (LongSeconds), and its verdict takes the write's settle and JudgeSeconds
+            // (under ten seconds); a retry that meets the band ends the stretch. Seeds 84–103, the twenty consecutive
+            // seeds holding round 5's longest stretches over seeds 1–200 (243 s at 40, seed 103; 373.5 s at 36, seed
+            // 91). The port: 70.5 s at most at 40, 43.5 s at 36 (over seeds 1–200: 96 s and 43.5 s).
+            double bound = DynamicPower.PlateauRetryMaxSeconds + DynamicPower.LongSeconds + 10;
+            double reach = target * (1 - DynamicPower.BaseBandShare);
+            double longest = 0;
+            for (int seed = 84; seed <= 103; seed++)
+            {
+                DynamicReplayRun run = Game(seed, _ => target, start: 20, seconds: 600, plant: FlatPlant((ulong)seed, 600));
+                var readings = run.Readings;
+                int first = 0;
+                double since = double.NaN;
+                for (int i = 0; i < readings.Count; i++)
+                {
+                    // A call that moved the limit starts the rule's window over.
+                    if (i > 0 && run.Calls[i - 1].Next != readings[i - 1].Limit) first = i;
+                    double now = readings[i].T;
+                    bool under = false;
+                    if (run.Calls[i].Plateau != null)
+                    {
+                        if (now - readings[first].T + 1.0 < DynamicPower.LongSeconds - 1e-9) under = !double.IsNaN(since);
+                        else
+                        {
+                            double total = 0;
+                            int n = 0;
+                            for (int j = first; j <= i; j++)
+                            {
+                                if (readings[j].T < now - DynamicPower.LongSeconds + 1.0 - 1e-9) continue;
+                                total += readings[j].Fps;
+                                n++;
+                            }
+                            under = total / n < reach;
+                        }
+                    }
+                    if (!under)
+                    {
+                        since = double.NaN;
+                        continue;
+                    }
+                    if (double.IsNaN(since)) since = now;
+                    longest = Math.Max(longest, now - since);
+                    Assert.True(now - since <= bound, $"seed {seed}: a plateau held the ten-second mean under the band for {now - since} s ({now} s)");
+                }
+            }
+            Assert.True(longest > 0, "no plateau held the mean under the band: the check did not run");
         }
 
         /// <summary>The mean limit from a time to the end, on the half-second grid.</summary>
@@ -536,12 +598,14 @@ namespace Scarlett.Tests
             // against the ten-second mean, agreeing on it, make a plateau, and so does reaching the ceiling still short:
             // the rule then works to its best mean, the next trial goes straight to its limit, and a new raise needs the
             // ten-second mean clearly under that best mean. The game swings by about a tenth over ten seconds, so a
-            // ten-second mean often meets the band at the plateau's limit, and that ends the plateau. Seeds 1–20, ten
-            // minutes. The port gives, from 20 W: median end 20 W, the median of the mean limits after the first minute
-            // 21.1 W (round 4: 15 W and 19.5 W; the rule before round 4: 22 W and 22.3 W); from 30 W: median end 22 W,
-            // mean limit 23.0 W (round 4: 16 W and 22.1 W; before: 26 W and 24.8 W), and the ceiling held after the
-            // first minute for 11.5 s median, 59 s at most (round 4: 0 s median, 104 s at most, 8 of the 20 seeds there
-            // at some time; before: 30 s and 186.5 s).
+            // ten-second mean often meets the band at the plateau's limit, and that ends the plateau; so, now and then,
+            // does a plateau's retry whose mean meets the band on a swing. Seeds 1–20, ten minutes. The port gives,
+            // from 20 W: median end 22 W, the median of the mean limits after the first minute 21.2 W (round 5: 20 W and
+            // 21.1 W; round 4: 15 W and 19.5 W; the rule before round 4: 22 W and 22.3 W); from 30 W: median end 22 W,
+            // mean limit 24.9 W (round 5: 22 W and 23.0 W; round 4: 16 W and 22.1 W; before: 26 W and 24.8 W), and the
+            // ceiling held after the first minute for 11.5 s median, 59 s at most (round 4: 0 s median, 104 s at most,
+            // 8 of the 20 seeds there at some time; before: 30 s and 186.5 s). Over 200 seeds the retries cost 0.5 W
+            // from 20 W and 0.65 W from 30 W on the mean limit (paired, seed by seed).
             foreach (int start in new[] { 20, 30 })
             {
                 var ends = new List<int>();
@@ -560,8 +624,8 @@ namespace Scarlett.Tests
                 ends.Sort();
                 means.Sort();
                 ceilingSeconds.Sort();
-                Assert.True(ends[10] <= (start == 20 ? 21 : 23), $"from {start} W: median end {ends[10]} W");
-                Assert.True(means[10] <= (start == 20 ? 22 : 24), $"from {start} W: median mean limit {means[10]:F1} W");
+                Assert.True(ends[10] <= (start == 20 ? 22 : 23), $"from {start} W: median end {ends[10]} W");
+                Assert.True(means[10] <= (start == 20 ? 22 : 25.5), $"from {start} W: median mean limit {means[10]:F1} W");
                 if (start == 30)
                 {
                     Assert.True(ceilingSeconds[10] <= 15, $"from 30 W: {ceilingSeconds[10]} s at the ceiling (median)");
@@ -576,8 +640,8 @@ namespace Scarlett.Tests
             // Out of reach for five minutes (flat 40 against 44), then a lighter scene: 55 fps from 15 W up, so 44 holds
             // at 14 W (13 W gives 43, in the band). The plateau does not hold the limit up: over the band, surplus
             // lowerings and trials work to the target. The port, seeds 1–10: at 15 W or under for good (30 s on end)
-            // 1.5–79 s after the change, 33 s for the sixth (round 4: 0–41 s; the rule before it: 0–79 s), ending at
-            // 12–15 W. The two slow seeds were at 29 and 35 W at the change.
+            // 0–79 s after the change, 33 s for the sixth (round 5: 1.5–79 s; round 4: 0–41 s; the rule before it:
+            // 0–79 s), ending at 13–15 W. The two slow seeds were at 29 and 35 W at the change.
             var times = new List<double>();
             for (int seed = 1; seed <= 10; seed++)
             {
@@ -603,15 +667,19 @@ namespace Scarlett.Tests
         [Fact]
         public void FlatGameOutOfReachThenHeavier()
         {
-            // Settled out of reach on a curve flat from 15 W, then a heavier scene flat from 20 W (15 W now gives 10 fps):
-            // the ten-second mean falls far under the plateau's best mean, the plateau goes, and the rule climbs past
-            // the new knee. The port, seeds 1–10, fifteen minutes: the mean limit from a minute after the change
-            // 21.0–33.6 W, 24.7 W for the sixth (round 4: 19.2–24.4 W; the rule before it: 21.5–34.4 W), ending at
-            // 19–34 W, 25 W for the sixth (round 4: 19–26; before: 20–35). The ten-second means that meet the band in
-            // the swings end the plateaus there as at 44 on the lighter curve.
+            // Out of reach on a curve flat from 15 W, then a heavier scene flat from 20 W (15 W now gives 10 fps): the
+            // ten-second mean falls far under the plateau's best mean, the plateau goes, and the rule climbs past the new
+            // knee. Out of reach the limit does not come back down by itself: with no plateau on, a raise made on a dip
+            // stands when its mean gains on the dip, and only trials in the band (met on a swing) take watts back; a
+            // plateau sits at the limit the verdicts that made it came from, often after such a climb. The port, seeds
+            // 1–20, fifteen minutes: the mean limit from a minute after the change 20.6–33.6 W, 22.6 and 22.7 W for the
+            // tenth and eleventh, 27.7 W for the sixteenth (round 5: 20.8–33.6 W, 22.7 and 22.8 W, 27.7 W; round 4:
+            // 19.0–24.4 W, 20.1 and 20.6 W), ending at 19–35 W, 24 W for the eleventh (round 5: 19–35 W, 24 W; round 4:
+            // 19–26 W, 20 W). Over 200 seeds the median mean limit is 23.4 W and the 90th percentile 29.8 W (round 5:
+            // 22.6 and 28.6 W).
             var means = new List<double>();
             var ends = new List<int>();
-            for (int seed = 1; seed <= 10; seed++)
+            for (int seed = 1; seed <= 20; seed++)
             {
                 DynamicReplayRun run = Game(seed, _ => 44, start: 20, seconds: 900,
                     plant: FlatPlant((ulong)seed, 900, changeAt: 300, flat2: 40, knee2: 20));
@@ -623,8 +691,10 @@ namespace Scarlett.Tests
             }
             means.Sort();
             ends.Sort();
-            Assert.True(means[5] <= 25, $"mean limit {means[5]:F1} W after the change (the sixth of ten)");
-            Assert.True(ends[5] <= 26, $"ends at {ends[5]} W (the sixth of ten)");
+            Assert.True(means[10] <= 24, $"mean limit {means[10]:F1} W after the change (the eleventh of twenty)");
+            Assert.True(means[15] <= 29, $"mean limit {means[15]:F1} W after the change (the sixteenth of twenty)");
+            Assert.True(means[^1] <= 34.5, $"mean limit {means[^1]:F1} W after the change at most");
+            Assert.True(ends[10] <= 26, $"ends at {ends[10]} W (the eleventh of twenty)");
         }
 
         [Fact]
