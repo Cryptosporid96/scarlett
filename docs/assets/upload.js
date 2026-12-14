@@ -1,6 +1,7 @@
 // The upload page (docs/themes/upload.html): sign-in with Discord, the quick check in the browser, sending, and the
 // list of a maker's uploads, all through the upload service named on <body data-service="https://…">.
-// With data-service empty the page stays as written: uploading opens soon.
+// The page is written as open. With data-service empty, or when the service says uploading is closed, it reads
+// "paused" instead.
 //
 // Everything from the service, the catalogue's index or a picked file reaches the page through textContent and
 // checked addresses only, never as HTML. The sign-in is kept in this tab's sessionStorage and sent only to the service.
@@ -21,7 +22,13 @@
     } catch { return ''; }
   };
   const service = origin((local && query.get('service')) || document.body.dataset.service || '');
-  if (!service || !C) return;
+  /** What is written for an open page gives way to the "paused" text. */
+  const paused = on => {
+    $('soon').hidden = $('until').hidden = !on;
+    $('lede').hidden = on;
+    for (const e of document.querySelectorAll('.when-open')) e.hidden = on;
+  };
+  if (!service || !C) { paused(true); return; }
   const indexUrl = (local && query.get('index')) || CATALOGUE + 'v1/index.json';
   const KEY = 'scarlett-upload ' + service;
 
@@ -101,14 +108,11 @@
   // ---- What the page shows ----
   let config = null, me = null, subs = [];
   const views = ['loading', 'unavailable', 'signed-out', 'signed-in'];
-  /** mode: "soon" (as written in the page), "loading", "unavailable", "signed-out" or "signed-in". */
+  /** mode: "soon" (uploading is paused), "loading", "unavailable", "signed-out" or "signed-in". */
   function show(mode) {
     const soon = mode === 'soon';
-    $('soon').hidden = !soon;
-    $('until').hidden = !soon;
+    paused(soon);
     $('testers').hidden = !(soon && config && config.open === false);
-    $('lede').hidden = soon;
-    for (const e of document.querySelectorAll('.when-open')) e.hidden = soon;
     $('upload').hidden = soon;
     for (const v of views) $(v).hidden = v !== mode;
   }
@@ -175,7 +179,7 @@
     if (!me.allowed) {
       // The service says why when it is the account's age; that sentence is shown as it is.
       note(me.reason === 'too-new' && me.why ? me.why
-        : config.open ? 'This Discord account can’t upload themes here.' : 'Uploading here isn’t open to your account yet. It opens to everyone soon.');
+        : config.open ? 'This Discord account can’t upload themes here.' : 'Uploading is paused right now, and this account isn’t one of its testers.');
       sessionStorage.removeItem(KEY);
       show(config.open ? 'signed-out' : 'soon');
       return;

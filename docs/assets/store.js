@@ -127,9 +127,8 @@
     const grid = $('grid'), search = $('search'), order = $('order'), chips = $('tags'), counted = $('count');
     if (!entries.length) {
       $('tools').hidden = true;
-      state(`No ${noun}s are listed yet.`, noun === 'plugin'
-        ? ' Plugins come to the catalogue after themes. Until then, makers share them on the Scarlett Discord.'
-        : ' Uploading opens soon.');
+      if (noun === 'plugin') state('No plugins are listed yet.', ' Plugins come to the catalogue after themes. Until then, makers share them on the Scarlett Discord.');
+      else state('No themes are listed yet.', ' Yours could be the first.', ['Upload your theme', 'upload.html']);
       return;
     }
     const tags = [...new Set(entries.flatMap(e => e.tags))].sort();
