@@ -1249,7 +1249,39 @@ namespace Scarlett.Services.Power
         /// <summary>Every game with how its processes are recognised: its folder, and for games added by hand their exact programs.</summary>
         private static (Game Game, string? Directory, IReadOnlyList<string> Programs)[] _gameCatalog = Array.Empty<(Game, string?, IReadOnlyList<string>)>();
         private static HashSet<string> _gameKeys = new();
-        private static readonly Dictionary<int, (Process Process, Game[] Games)> Running = new();
+        private static readonly Dictionary<int, RunningEntry> Running = new();
+
+        /// <summary>
+        /// A game process Scarlett watches. A real <see cref="Process"/> when its handle could be opened (an Exited event
+        /// removes it the moment it ends); a light handle only when the full one was denied — a game running above
+        /// Scarlett's integrity (an anti-cheat launch) — checked through its exit code instead.
+        /// </summary>
+        private sealed class RunningEntry
+        {
+            public Process? Process;
+            public IntPtr Handle;
+            public Game[] Games = Array.Empty<Game>();
+
+            public bool HasExited
+            {
+                get
+                {
+                    if (Process != null)
+                    {
+                        try { return Process.HasExited; }
+                        catch (Exception) { return false; } // not readable: the scan and the exit event decide
+                    }
+                    if (Handle == IntPtr.Zero) return true;
+                    return OpenNowRules.Ended(GetExitCodeProcess(Handle, out uint code), code);
+                }
+            }
+
+            public void Dispose()
+            {
+                Process?.Dispose();
+                if (Handle != IntPtr.Zero) { CloseHandle(Handle); Handle = IntPtr.Zero; }
+            }
+        }
 
         /// <summary>
         /// The library games running now. Each process is checked first through the handle Scarlett already holds on it
@@ -1276,7 +1308,7 @@ namespace Scarlett.Services.Power
             foreach (var (pid, entry) in Running)
             {
                 bool exited;
-                try { exited = entry.Process.HasExited; }
+                try { exited = entry.HasExited; }
                 catch (Exception) { exited = false; } // not readable: the scan and the exit event decide, as before
                 if (exited) (gone ??= new()).Add(pid);
             }
@@ -1385,7 +1417,7 @@ namespace Scarlett.Services.Power
                 // Exited handlers remove dead processes. A foreground probe may have added a newer
                 // process during this scan, so an absent PID is only removed if its handle has exited.
                 foreach (var pid in Running.Keys.Where(pid => !found.ContainsKey(pid)).ToArray())
-                    if (Running[pid].Process.HasExited) RemoveRunning(pid);
+                    if (Running[pid].HasExited) RemoveRunning(pid);
                 foreach (var (pid, games) in found) WatchGame(pid, games, catalog);
                 SelectRunningGame();
             }
@@ -1459,38 +1491,46 @@ namespace Scarlett.Services.Power
         {
             if (Running.TryGetValue(pid, out var existing))
             {
-                if (!existing.Process.HasExited) { Running[pid] = (existing.Process, games); return; }
+                if (!existing.HasExited) { existing.Games = games; return; }
                 RemoveRunning(pid);
             }
-            Process? process = null;
-            try
+            // A PID from an earlier scan may already have been reused. Verify it after opening the handle.
+            var (path, family) = DescribeProcess(pid);
+            var confirmed = MatchGames(path, family, catalog);
+            if (confirmed.Length == 0) return;
+            // The full handle (for the Exited event) needs rights a game running above Scarlett's integrity denies;
+            // then a light handle watches the exit code instead, which the scan's own checks pick up.
+            Process? watched = null;
+            try { watched = Process.GetProcessById(pid); }
+            catch (Exception) { watched = null; }
+            if (watched != null)
             {
-                var watched = process = Process.GetProcessById(pid);
-                watched.Exited += (_, _) => _gameDispatcher?.TryEnqueue(() =>
+                Process full = watched;
+                try
                 {
-                    if (!Running.TryGetValue(pid, out var entry) || entry.Process != watched) return;
-                    RemoveRunning(pid);
-                    SelectRunningGame();
-                });
-                watched.EnableRaisingEvents = true;
-                // A PID from an earlier scan may already have been reused. Verify it after opening the handle.
-                var (path, family) = DescribeProcess(pid);
-                var confirmed = MatchGames(path, family, catalog);
-                if (!watched.HasExited && confirmed.Length > 0)
-                {
-                    Running.Add(pid, (watched, confirmed));
-                    process = null;
+                    full.Exited += (_, _) => _gameDispatcher?.TryEnqueue(() =>
+                    {
+                        if (!Running.TryGetValue(pid, out var entry) || entry.Process != full) return;
+                        RemoveRunning(pid);
+                        SelectRunningGame();
+                    });
+                    full.EnableRaisingEvents = true;
+                    if (full.HasExited) { full.Dispose(); watched = null; }
                 }
+                catch (Exception) { full.Dispose(); watched = null; }
             }
-            catch (InvalidOperationException) { } // exited before the handle could be acquired
-            catch (ArgumentException) { }
-            catch (System.ComponentModel.Win32Exception) { }
-            finally { process?.Dispose(); }
+            var entry = new RunningEntry { Process = watched, Games = confirmed };
+            if (watched == null)
+            {
+                entry.Handle = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, (uint)pid);
+                if (entry.Handle == IntPtr.Zero) return; // nothing to watch it with: the scan re-checks each round
+            }
+            Running[pid] = entry;
         }
 
         private static void RemoveRunning(int pid)
         {
-            if (Running.Remove(pid, out var entry)) entry.Process.Dispose();
+            if (Running.Remove(pid, out var entry)) entry.Dispose();
         }
 
         private static void SelectRunningGame()
