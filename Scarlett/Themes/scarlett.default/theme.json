@@ -59,7 +59,9 @@
     "durationQuick": 90,
     "durationFast": 150,
     "durationNormal": 220,
-    "durationSlow": 350
+    "durationSlow": 350,
+    "marqueeDelay": 1000,
+    "marqueeHold": 1500
   },
   "measures": {
     "focusRingWidth": 2,
@@ -69,6 +71,7 @@
     "tileSpeed": 13,
     "ringSpeed": 18,
     "scrollSpeed": 11,
+    "marqueeSpeed": 40,
     "motionScale": 1,
     "menuBlur": 3,
     "menuBlurRecorded": 1,

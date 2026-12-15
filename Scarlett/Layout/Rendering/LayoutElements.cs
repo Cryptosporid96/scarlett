@@ -25,22 +25,30 @@ namespace Scarlett.Layout.Rendering
         private readonly TemplatePlan _plan;
         private readonly Dictionary<string, FrameworkElement> _ids;
         private readonly Scope _scope;
+        private readonly IReadOnlyList<Controls.FitText> _fits;
         private HashSet<string>? _on;
         private Dictionary<(string Target, string Property), object?>? _base;
 
-        public TemplateInstance(TemplatePlan plan, FrameworkElement root, Dictionary<string, FrameworkElement> ids, Scope scope)
+        public TemplateInstance(TemplatePlan plan, FrameworkElement root, Dictionary<string, FrameworkElement> ids, Scope scope,
+            IReadOnlyList<Controls.FitText> fits)
         {
             _plan = plan;
             Root = root;
             _ids = ids;
             _scope = scope;
+            _fits = fits;
         }
 
         public FrameworkElement Root { get; }
 
-        /// <summary>Turns a state on or off; nothing happens when it already was, or the template has no such state.</summary>
+        /// <summary>
+        /// Turns a state on or off; nothing happens when it already was, or the template has no such state. Its texts with
+        /// an overflow follow <c>focused</c> whether or not the template gives that state changes of its own.
+        /// </summary>
         public void Set(string state, bool on)
         {
+            if (state == LayoutCatalog.Focused)
+                foreach (var fit in _fits) fit.Focused = on;
             PlanState? changed = null;
             foreach (var s in _plan.States)
                 if (s.Name == state) changed = s;
@@ -134,12 +142,13 @@ namespace Scarlett.Layout.Rendering
         // When the ring's current slide ends (Stopwatch ticks), or 0 when it isn't sliding.
         private long _slideEnds;
         private readonly IReadOnlyList<TemplateHost> _trailingHosts;
+        private readonly IReadOnlyList<Controls.FitText> _trailingFits;
         private readonly string _where;
         private int _total, _selected = -1;
         private bool _cursor, _warned, _ringPlaced;
 
         public LayoutList(PlanOrientation? orientation, double? spacing, bool glide, Func<object?, TemplateInstance?> build, FrameworkElement? trailing,
-            IReadOnlyList<TemplateHost> trailingHosts, string where)
+            IReadOnlyList<TemplateHost> trailingHosts, IReadOnlyList<Controls.FitText> trailingFits, string where)
         {
             bool across = orientation == PlanOrientation.Horizontal;
             _panel = new StackPanel { Orientation = across ? Orientation.Horizontal : Orientation.Vertical };
@@ -178,6 +187,7 @@ namespace Scarlett.Layout.Rendering
             Element.Loaded += (_, _) => BringIntoView(animate: false);
             _build = build;
             _trailingHosts = trailingHosts;
+            _trailingFits = trailingFits;
             _where = where;
             if (trailing != null)
             {
@@ -264,6 +274,7 @@ namespace Scarlett.Layout.Rendering
                     host.Set(LayoutCatalog.Selected, picked);
                     host.Set(LayoutCatalog.Focused, picked && _cursor);
                 }
+                foreach (var fit in _trailingFits) fit.Focused = picked && _cursor;
             }
         }
 
@@ -480,13 +491,16 @@ namespace Scarlett.Layout.Rendering
             ? Motion.Scaled(value.Number)
             : TimeSpan.FromMilliseconds(LayoutTokens.Number(value) ?? 0);
 
+        /// <summary>A text's words: the element itself, or a text with an overflow's (<see cref="Controls.FitText.Block"/>).</summary>
+        private static TextBlock? Words(FrameworkElement e) => e as TextBlock ?? (e as Controls.FitText)?.Block;
+
         public static object? Get(FrameworkElement e, string property) => property switch
         {
             "opacity" => e.Opacity,
-            "color" => (e as TextBlock)?.Foreground,
-            "size" => e is TextBlock size ? size.FontSize : null,
-            "weight" => e is TextBlock weight ? weight.FontWeight : null,
-            "text" => (e as TextBlock)?.Text,
+            "color" => Words(e)?.Foreground,
+            "size" => Words(e) is { } size ? size.FontSize : null,
+            "weight" => Words(e) is { } weight ? weight.FontWeight : null,
+            "text" => Words(e)?.Text,
             "fill" => (e as Border)?.Background,
             "stroke" => (e as Border)?.BorderBrush,
             "strokeWidth" => e is Border stroke ? stroke.BorderThickness : null,
@@ -516,14 +530,18 @@ namespace Scarlett.Layout.Rendering
                     else e.OpacityTransition = null;
                     e.Opacity = opacity;
                     break;
-                case "color" when e is TextBlock text && value is Brush brush:
+                case "color" when Words(e) is { } text && value is Brush brush:
                     text.Foreground = brush;
                     break;
-                case "size" when e is TextBlock text && value is double size:
+                case "size" when Words(e) is { } text && value is double size:
                     text.FontSize = size;
                     break;
-                case "weight" when e is TextBlock text && value is FontWeight weight:
+                case "weight" when Words(e) is { } text && value is FontWeight weight:
                     text.FontWeight = weight;
+                    break;
+                // Through the part when there is one, so it measures the new words again.
+                case "text" when e is Controls.FitText fit && value is string words:
+                    fit.Text = words;
                     break;
                 case "text" when e is TextBlock text && value is string words:
                     text.Text = words;
