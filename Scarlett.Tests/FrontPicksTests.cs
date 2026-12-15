@@ -31,6 +31,37 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void StoreKeepsPicksStillOnTheirShelvesWhenTheyLoadAgain()
+        {
+            var before = FrontPicks.ForStore(new[]
+            {
+                Shelf("Top sellers", "top", "other"),
+                Shelf("Free games", "free"),
+                Shelf("New releases", "new"),
+                Shelf("Deals", "a", "b", "c", "d"),
+            }, game => game.Id);
+            // Loaded again: a new top seller and a new deal lead, the free game is gone, the old picks are still there.
+            var again = FrontPicks.ForStore(new[]
+            {
+                Shelf("Top sellers", "zelda", "top", "other"),
+                Shelf("Free games", "free2"),
+                Shelf("New releases", "new"),
+                Shelf("Deals", "z", "b", "a", "d", "c"),
+            }, game => game.Id, keep: before);
+
+            Assert.Equal("top", again.Feature!.Game.Id);
+            Assert.Equal("free2", again.TopSpot!.Game.Id);
+            Assert.Equal("new", again.BottomSpot!.Game.Id);
+            Assert.Equal(new[] { "b", "a", "d", "c" }, again.Deals.Select(game => game.Id));
+            // The new shelves' own copies, not the old ones.
+            Assert.NotSame(before.Feature!.Game, again.Feature.Game);
+
+            // A pick that left its shelf gives its place to the usual choice.
+            var moved = FrontPicks.ForStore(new[] { Shelf("Top sellers", "zelda"), Shelf("New releases", "top") }, game => game.Id, keep: before);
+            Assert.Equal("zelda", moved.Feature!.Game.Id);
+        }
+
+        [Fact]
         public void StoreFallsBackToNewReleasesThenTheFirstPopulatedShelf()
         {
             var releases = FrontPicks.ForStore(new[] { Shelf("Deals", "deal"), Shelf("New releases", "first", "second") }, game => game.Id);

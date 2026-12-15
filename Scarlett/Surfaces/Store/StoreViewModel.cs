@@ -114,11 +114,14 @@ namespace Scarlett.Surfaces
         /// <summary>The search's status changed.</summary>
         public event Action? StatusChanged;
 
-        /// <summary>Picks the featured block from the shelves as they are now. The shelves then preview the other games.</summary>
+        /// <summary>
+        /// Picks the featured block from the shelves as they are now. The shelves then preview the other games. Picks
+        /// already shown that are still on their shelves keep their places (the shelves loaded again behind them).
+        /// </summary>
         public void PickFront()
         {
             var before = Before();
-            Front = FrontPicks.ForStore(_shelves(), game => game.Key);
+            Front = FrontPicks.ForStore(_shelves(), game => game.Key, keep: Front);
             _frontKeys = Front.Games.Select(game => game.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             Tell(before);
         }

@@ -43,57 +43,43 @@ namespace Scarlett.Surfaces
         /// <summary>Prices or what you own may have changed (a download, a game page's offers): the tiles' badges update.</summary>
         public event Action? PricesChanged;
 
-        /// <summary>
-        /// A load that some source failed (no connection yet after waking, a rate limit) is tried again on a later visit,
-        /// at most this often. Without it the Store stayed short, or empty, until Settings' refresh or a restart.
-        /// </summary>
-        private static readonly TimeSpan RetryShortLoad = TimeSpan.FromMinutes(1);
-
-        /// <summary>Shelves this old are fetched again on a visit: deals end and new ones start while Scarlett stays open for days.</summary>
-        private static readonly TimeSpan Stale = TimeSpan.FromHours(6);
-
         private bool _complete;
         private DateTime _loadedAt;
 
-        /// <summary>A visit now keeps the shelves: they loaded fully, or a short load was tried again only a moment ago, and they aren't stale.</summary>
-        private bool Current
-        {
-            get
-            {
-                var age = DateTime.UtcNow - _loadedAt;
-                return age < Stale && (_complete || age < RetryShortLoad);
-            }
-        }
+        /// <summary>A load runs behind the shown shelves (<see cref="StoreLoad.Background"/>); <see cref="Loading"/> stays false.</summary>
+        private bool _refreshing;
+
+        /// <summary>Settings' refresh came while a background load ran: that load's shelves are dropped and a fresh load follows.</summary>
+        private bool _forceAfter;
+
+        /// <summary>Counts <see cref="Invalidate"/>: a background load that began before one doesn't put its shelves in.</summary>
+        private int _generation;
 
         public async void Load(bool force = false)
         {
-            if (Loading) return;
-            // Keep the laid-out cards when revisiting. Only their prices and statuses may have changed.
-            if (Loaded && !force && Current) { RefreshPrices(); return; }
+            var kind = StoreReload.Decide(Loading || _refreshing, Loaded, force, _complete, DateTime.UtcNow - _loadedAt, Shelves.Count > 0);
+            switch (kind)
+            {
+                case StoreLoad.Busy:
+                    if (force && _refreshing) _forceAfter = true;
+                    return;
+                case StoreLoad.Keep:
+                    // Keep the laid-out cards when revisiting. Only their prices and statuses may have changed.
+                    RefreshPrices();
+                    return;
+                case StoreLoad.Background:
+                    await LoadBehindAsync();
+                    return;
+            }
             Loading = true;
             Changed?.Invoke();
             bool complete = false;
             try
             {
-                // Game Pass's catalog failing leaves out its shelf only, not the whole Store.
-                List<StoreItem> gamePass;
-                bool gamePassRead = true;
-                try { gamePass = await _gamePassCatalog(force); }
-                catch (Exception ex)
-                {
-                    DebugLogger.Log($"[Store] Game Pass catalog failed: {ex.Message}");
-                    gamePass = new();
-                    gamePassRead = false;
-                }
-                var installed = _installedIds();
-                var loaded = await UnifiedStore.ShelvesAsync(gamePass.Where(g => !installed.Contains(g.Id)));
-                complete = loaded.Complete && gamePassRead;
+                var loaded = await FetchAsync(force);
+                complete = loaded.Complete;
                 // A retry that got fewer games than the shelves already show leaves them be until a fuller one.
-                if (complete || Count(loaded.Shelves) >= Count(Shelves))
-                {
-                    Shelves = loaded.Shelves;
-                    foreach (var (_, games) in Shelves) foreach (var g in games) Games[g.Key] = g;
-                }
+                if (StoreReload.Replaces(complete, Shelves, loaded.Shelves)) Put(loaded.Shelves);
             }
             catch (Exception ex) { DebugLogger.Log($"[Store] load failed: {ex.Message}"); }
             _complete = complete;
@@ -103,10 +89,69 @@ namespace Scarlett.Surfaces
             Changed?.Invoke();
         }
 
-        private static int Count(List<(string Title, List<StoreGame> Games)> shelves) => shelves.Sum(shelf => shelf.Games.Count);
+        /// <summary>
+        /// Loads the shelves again while the shown ones stay as they are (stale, or a short load being retried): nothing
+        /// steps aside. The new shelves go in at the end, only when they take the shown ones' place and differ from them.
+        /// </summary>
+        private async Task LoadBehindAsync()
+        {
+            _refreshing = true;
+            int generation = _generation;
+            UnifiedStore.StoreShelves? loaded = null;
+            try { loaded = await FetchAsync(false); }
+            catch (Exception ex) { DebugLogger.Log($"[Store] reload failed: {ex.Message}"); }
+            _refreshing = false;
+            if (_forceAfter)
+            {
+                _forceAfter = false;
+                Load(force: true);
+                return;
+            }
+            // Invalidated meanwhile: the next visit loads afresh.
+            if (generation != _generation) return;
+            _loadedAt = DateTime.UtcNow;
+            _complete = loaded?.Complete == true;
+            if (loaded == null || !StoreReload.Replaces(_complete, Shelves, loaded.Shelves)) return;
+            if (StoreReload.Same(Shelves, loaded.Shelves)) { RefreshPrices(); return; }
+            Put(loaded.Shelves);
+            Changed?.Invoke();
+        }
+
+        /// <summary>Fetches every shelf. Game Pass's catalog failing leaves out its shelf only, not the whole Store.</summary>
+        private async Task<UnifiedStore.StoreShelves> FetchAsync(bool force)
+        {
+            List<StoreItem> gamePass;
+            bool gamePassRead = true;
+            try { gamePass = await _gamePassCatalog(force); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Store] Game Pass catalog failed: {ex.Message}");
+                gamePass = new();
+                gamePassRead = false;
+            }
+            var installed = _installedIds();
+            var loaded = await UnifiedStore.ShelvesAsync(gamePass.Where(g => !installed.Contains(g.Id)));
+            return loaded with { Complete = loaded.Complete && gamePassRead };
+        }
+
+        /// <summary>Puts in new shelves. A game already known keeps what was fetched for it, so its tile keeps its price.</summary>
+        private void Put(List<(string Title, List<StoreGame> Games)> shelves)
+        {
+            foreach (var (_, games) in shelves)
+                foreach (var game in games)
+                {
+                    if (Games.TryGetValue(game.Key, out var known)) StoreReload.CarryOver(game, known);
+                    Games[game.Key] = game;
+                }
+            Shelves = shelves;
+        }
 
         /// <summary>Settings' store refresh: the next <see cref="Load"/> fetches the shelves again.</summary>
-        public void Invalidate() => Loaded = false;
+        public void Invalidate()
+        {
+            Loaded = false;
+            _generation++;
+        }
 
         public void RefreshPrices() => PricesChanged?.Invoke();
 
