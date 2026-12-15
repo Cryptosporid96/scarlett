@@ -12,6 +12,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   minute, then every two minutes; a try that reaches the target ends the hold, and one that doesn't goes back down.
   Where a target really is out of reach this costs about half a watt on average. Tried in replays only, not on a
   device.
+- **Spanish: Quick Resume keeps its name, and the in-game menu's labels fit.** The Spanish translation now says
+  "Quick Resume" everywhere instead of "Reanudación rápida", and shortens the longer labels in the in-game menu
+  (refresh rate, frame rate limit, performance overlay and its position, manual power limit, trigger actuation,
+  overlay corners and "Close suspended game") so they fit. Contributed by
+  [Cryptosporid96](https://github.com/Cryptosporid96) in [#267](https://github.com/Eltarras/scarlett/pull/267).
 
 ## 0.2.7 (2026-12-14)
 
