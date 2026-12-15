@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A theme's own Home layout shows the game row again.** A theme with its own `layouts/home.json` that kept Home's
+  row (`"items": "home.games"`, built-in `home-tile`) showed empty slots, with nothing in the log: Home decided the
+  row wasn't there before it was on screen, so it never made the tiles. Home now asks the layout, so such themes get
+  the built-in tiles with Tile Style, the focus ring, the glow and Quick Resume badges. Fix by iqzir.adhi (Discord),
+  contributed on GitHub.
 - **Ally: the controller and the X20's Xbox button light are checked again once the controller is back after a
   wake.** The Xbox button light was only sent again 3 seconds after a wake, which a controller still coming back
   misses, and the button then stayed dark. Now it is sent (with any stick lights Scarlett set) once Windows has the
