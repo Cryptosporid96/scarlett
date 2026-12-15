@@ -8,10 +8,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **The desktop controls pointer no longer vanishes around file pickers and windowed games in Xbox mode.** In Xbox
   full-screen mode Scarlett's own screen stays behind every app, and Scarlett hides the mouse pointer over its own
   screen while you use the controller. So when desktop controls moved the pointer off a window that doesn't fill the
-  screen, such as a file picker or a windowed game, the arrow disappeared, as if it had gone behind that window. Now
-  the pointer shows over Scarlett's screen as well while desktop controls are on, and is hidden there again as soon
-  as they switch off (Scarlett in front, the in-game menu, a game). Reported on Discord by xyn. Not yet tried on a
-  device.
+  screen, such as an app's file picker or a windowed game, the arrow disappeared, as if it had gone behind that
+  window. Now the pointer shows over Scarlett's screen as well while desktop controls are on, and is hidden there
+  again as soon as they switch off (Scarlett in front, the in-game menu, a game). Scarlett's own program picker
+  (File Explorer's picker in Add game, Add app and Change program) is now driven by desktop controls like any app:
+  before, it counted as Scarlett's own screen, so desktop controls stayed off, the pointer was hidden and moved to a
+  corner over it, and presses went to the screen behind it. A message box Scarlett shows is treated the same way.
+  Reported on Discord by xyn. Not yet tried on a device.
 - **The Store's Deals shelf has more deals, from every store.** Deals were one list of 30 from CheapShark with Steam,
   GOG and Epic ranked together, and GOG's bundles and Epic's deals could take every place: on 2026-12-15 it held 19
   from GOG, 11 from Epic and none from Steam. Now each store's best deals are asked for apart, 20 from each, and the

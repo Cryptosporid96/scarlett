@@ -17,9 +17,10 @@ namespace Scarlett.Services
     /// moves or clicks over Scarlett; WinUI's pointer events on each window's root, see <see cref="Watch"/>, tell it).
     /// Two layers, since neither can be checked from here alone:
     /// - Parking: the pointer is moved to a corner pixel of Scarlett's screen where the arrow is drawn off the screen
-    ///   (PointerRules.ParkingSpot), only while one of Scarlett's own windows is the foreground window: a game in front
-    ///   owns the pointer. Moving it also makes Windows look again at which window is under it, so the second layer
-    ///   applies to Scarlett's window rather than to whichever window last had the pointer (a game's).
+    ///   (PointerRules.ParkingSpot), only while one of Scarlett's own screens (ScarlettScreens) is the foreground window:
+    ///   a game in front owns the pointer, and so does a dialog shown for Scarlett (the program picker). Moving it also
+    ///   makes Windows look again at which window is under it, so the second layer applies to Scarlett's window rather
+    ///   than to whichever window last had the pointer (a game's).
     /// - Win32 ShowCursor on the UI thread: its display count belongs to the calling thread's input queue and only counts
     ///   while the pointer belongs to one of that thread's windows (the main window and the GameSurfaceWindow popups), so
     ///   a hidden count did nothing when coming back from a game with the pointer standing still, which is why parking was
@@ -232,7 +233,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Move the pointer to the parking corner of the screen Scarlett is on, only while one of Scarlett's windows is the
+        /// Move the pointer to the parking corner of the screen Scarlett is on, only while one of Scarlett's screens is the
         /// foreground window. True when it was moved; <paramref name="what"/> says what happened, for the log, and
         /// <paramref name="at"/> where it is parked (null when it isn't, or didn't get all the way to the corner).
         /// </summary>
@@ -241,7 +242,9 @@ namespace Scarlett.Services
             skipped = true;
             at = null;
             var front = GetForegroundWindow();
-            if (front == IntPtr.Zero || GetWindowThreadProcessId(front, out uint process) == 0 || process != (uint)Environment.ProcessId)
+            // Only over Scarlett's own screens: a dialog shown for it (the program picker) is used as an app is.
+            if (front == IntPtr.Zero || GetWindowThreadProcessId(front, out uint process) == 0 || process != (uint)Environment.ProcessId
+                || !ScarlettScreens.IsScreen(front))
             {
                 what = "not parked: Scarlett isn't in front";
                 return false;

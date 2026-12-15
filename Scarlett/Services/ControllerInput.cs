@@ -291,6 +291,16 @@ namespace Scarlett.Services
                 return;
             }
 
+            // A dialog Windows shows for Scarlett is in front (File Explorer's program picker): desktop controls drive it
+            // as an app, so the screen behind it takes no press. What is held then doesn't count, nor repeat, once it closes.
+            if (ScarlettScreens.DialogInFront())
+            {
+                foreach (var btn in now) _held[btn] = DateTime.MaxValue;
+                _prev.Clear();
+                _prev.UnionWith(now);
+                return;
+            }
+
             // View on its own, let go (the theme preview's dialog): any other button down meanwhile, ≡ above all, spoils it.
             bool viewDown = now.Contains(PadButton.View);
             if (_viewAlone.Update(viewDown, now.Count > (viewDown ? 1 : 0), counting: !_background))
