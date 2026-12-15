@@ -141,7 +141,8 @@ namespace Scarlett.Services.Library
             var epic = Task.Run(EpicFreeAsync);
             var featured = await Read(steam, new Dictionary<string, List<StoreGame>>());
             if (featured.TryGetValue("top_sellers", out var top)) Add("Top sellers", top);
-            var dealList = await Read(deals, new List<StoreGame>());
+            var (dealList, dealsComplete) = await Read(deals, (new List<StoreGame>(), false));
+            complete &= dealsComplete;
             // Deals only know the legacy Steam art path, which 404s for newer games: take the featured list's URL when it has the game.
             var current = featured.Values.SelectMany(l => l).Where(g => g.SteamAppId != null && g.WideUrl != null)
                 .GroupBy(g => g.SteamAppId!).ToDictionary(g => g.Key, g => g.First().WideUrl!);
@@ -236,12 +237,38 @@ namespace Scarlett.Services.Library
             return result;
         }
 
-        /// <summary>Cross-store deals from CheapShark (Steam / GOG / Epic). Used for discovery; prices are re-read locally on open.</summary>
-        private static async Task<List<StoreGame>> DealsAsync()
+        /// <summary>
+        /// Cross-store deals from CheapShark: each store's (Steam, GOG, Epic) asked for apart, bundles left out, then taken
+        /// in turn (<see cref="StoreDeals"/>). Used for discovery; prices are re-read locally on open. Complete is false
+        /// when a store's deals couldn't be read: the others still make the shelf.
+        /// </summary>
+        private static async Task<(List<StoreGame> Deals, bool Complete)> DealsAsync()
         {
-            // Through GetAsync: a rate limit here also holds back the game pages' CheapShark calls, and theirs this one.
-            var json = await GetAsync("https://www.cheapshark.com/api/1.0/deals?storeID=1,7,25&onSale=1&sortBy=Deal%20Rating&pageSize=30&AAA=1")
-                ?? throw new InvalidOperationException("CheapShark is rate-limiting");
+            var perStore = new List<IReadOnlyList<StoreGame>>();
+            bool complete = true;
+            foreach (var store in StoreDeals.Stores)
+            {
+                try { perStore.Add((await StoreDealsAsync(store)).Take(StoreDeals.PerStore).ToList()); }
+                catch (Exception ex) { DebugLogger.Log($"[Store] deals from store {store} failed: {ex.Message}"); complete = false; }
+            }
+            // Nothing at all came back: fail as one, so the shelf is tried again like any other failed source.
+            if (perStore.Count == 0) throw new InvalidOperationException("no store's deals could be read");
+            return (StoreDeals.Interleave(perStore), complete);
+        }
+
+        /// <summary>One store's deals, best rated first, without bundles.</summary>
+        private static async Task<List<StoreGame>> StoreDealsAsync(string storeId)
+        {
+            string? json;
+            // Through GetAsync and the CheapShark gate, spaced like the game pages' calls: a rate limit holds back both.
+            await CheapSharkGate.WaitAsync();
+            try
+            {
+                json = await GetAsync(StoreDeals.Url(storeId));
+                await Task.Delay(350);
+            }
+            finally { CheapSharkGate.Release(); }
+            if (json == null) throw new InvalidOperationException("CheapShark is rate-limiting");
             using var doc = JsonDocument.Parse(json);
             // CheapShark refuses with an object ({"error": "…"}) rather than a list: say why instead of failing on its shape.
             if (doc.RootElement.ValueKind != JsonValueKind.Array)
@@ -251,6 +278,7 @@ namespace Scarlett.Services.Library
             {
                 var title = d.GetProperty("title").GetString() ?? "";
                 var steamId = d.TryGetProperty("steamAppID", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() : null;
+                if (StoreProductKind.DealIsBundle(title, gog: storeId == "7", steamApp: !string.IsNullOrEmpty(steamId))) continue;
                 var g = !string.IsNullOrEmpty(steamId)
                     ? FromSteam(steamId, title, null, null, null)
                     : new StoreGame { Key = Key(title), Title = title, WideUrl = d.GetProperty("thumb").GetString() };

@@ -42,6 +42,22 @@ namespace Scarlett.Services.Library
         /// <summary>For a product no store described: its title names it an add-on.</summary>
         public static bool TitleLooksLikeAddOn(string title) => AddOnTitle().IsMatch(title);
 
+        [GeneratedRegex(@"\b(Bundle|Franchise Pack)\b", RegexOptions.IgnoreCase)]
+        private static partial Regex BundleTitle();
+
+        [GeneratedRegex(@"\b(Collection|Complete the Set)\b", RegexOptions.IgnoreCase)]
+        private static partial Regex GogPackTitle();
+
+        /// <summary>
+        /// A deal that sells several games together, which the Deals shelf leaves out (CheapShark doesn't say, so the
+        /// title decides). "Bundle" and "Franchise Pack" name one on any store. On GOG a "Collection" or "Complete the
+        /// Set" with no Steam app is one of its packs too; a collection Steam sells as one app is a game.
+        /// </summary>
+        /// <param name="gog">The deal is GOG's.</param>
+        /// <param name="steamApp">CheapShark matched it to a Steam app.</param>
+        public static bool DealIsBundle(string title, bool gog, bool steamApp) =>
+            BundleTitle().IsMatch(title) || gog && !steamApp && GogPackTitle().IsMatch(title);
+
         /// <summary>
         /// Marks a shelf game that isn't a game of its own. Steam's type decides for a Steam app it describes (hardware
         /// is marked as such); anything else goes by its title.

@@ -49,14 +49,27 @@ namespace Scarlett.Surfaces
         /// </summary>
         private static readonly TimeSpan RetryShortLoad = TimeSpan.FromMinutes(1);
 
+        /// <summary>Shelves this old are fetched again on a visit: deals end and new ones start while Scarlett stays open for days.</summary>
+        private static readonly TimeSpan Stale = TimeSpan.FromHours(6);
+
         private bool _complete;
         private DateTime _loadedAt;
+
+        /// <summary>A visit now keeps the shelves: they loaded fully, or a short load was tried again only a moment ago, and they aren't stale.</summary>
+        private bool Current
+        {
+            get
+            {
+                var age = DateTime.UtcNow - _loadedAt;
+                return age < Stale && (_complete || age < RetryShortLoad);
+            }
+        }
 
         public async void Load(bool force = false)
         {
             if (Loading) return;
             // Keep the laid-out cards when revisiting. Only their prices and statuses may have changed.
-            if (Loaded && !force && (_complete || DateTime.UtcNow - _loadedAt < RetryShortLoad)) { RefreshPrices(); return; }
+            if (Loaded && !force && Current) { RefreshPrices(); return; }
             Loading = true;
             Changed?.Invoke();
             bool complete = false;

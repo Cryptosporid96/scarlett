@@ -64,6 +64,38 @@ namespace Scarlett.Tests
         public void TitlesThatNameAnAddOn(string title, bool addOn) =>
             Assert.Equal(addOn, StoreProductKind.TitleLooksLikeAddOn(title));
 
+        [Theory]
+        // Titles from CheapShark's GOG and Epic deals, 2026-12-15.
+        [InlineData("Middle-earth: The Shadow Bundle", true, true, true)]
+        [InlineData("Darksiders Blades and Whip Franchise Pack", true, false, true)]
+        [InlineData("Dying Light Franchise Bundle", false, false, true)]
+        [InlineData("Dishonored Complete Collection", true, false, true)]
+        [InlineData("BATTLETECH Mercenary Collection", true, false, true)]
+        [InlineData("Golf With Your Friends - Complete the Set", true, false, true)]
+        // A collection Steam sells as one app is a game, on GOG or anywhere.
+        [InlineData("Homeworld Remastered Collection", true, true, false)]
+        [InlineData("Homeworld Remastered Collection", false, false, false)]
+        [InlineData("Frostpunk", true, true, false)]
+        [InlineData("Neverwinter Nights: Enhanced Edition Digital Deluxe Edition", true, false, false)]
+        [InlineData("Remnant II - Ultimate Edition", false, false, false)]
+        public void DealsThatAreBundles(string title, bool gog, bool steamApp, bool bundle) =>
+            Assert.Equal(bundle, StoreProductKind.DealIsBundle(title, gog, steamApp));
+
+        [Fact]
+        public void DealsAreTakenFromEachStoreInTurn()
+        {
+            var mixed = StoreDeals.Interleave(new IReadOnlyList<string>[] { new[] { "s1", "s2", "s3" }, new[] { "g1" }, new[] { "e1", "e2" } });
+            Assert.Equal(new[] { "s1", "g1", "e1", "s2", "e2", "s3" }, mixed);
+            Assert.Empty(StoreDeals.Interleave(Array.Empty<IReadOnlyList<string>>()));
+        }
+
+        [Fact]
+        public void EachStoresDealsAreAskedForApart()
+        {
+            Assert.Equal(new[] { "1", "7", "25" }, StoreDeals.Stores);
+            Assert.Equal("https://www.cheapshark.com/api/1.0/deals?storeID=7&onSale=1&sortBy=Deal%20Rating&pageSize=40&AAA=1", StoreDeals.Url("7"));
+        }
+
         [Fact]
         public void SteamsTypeDecidesForAnAppItDescribes()
         {
