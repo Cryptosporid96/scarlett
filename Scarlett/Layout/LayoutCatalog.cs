@@ -170,6 +170,12 @@ namespace Scarlett.Layout
         public const string TextSize = "body", TextColor = "text";
 
         /// <summary>
+        /// A <c>text</c> node's <c>overflow</c>: what it does with words that don't fit while its row has the cursor (one
+        /// line with "…", wrapped, or scrolled sideways), as Controls/FitText.cs's TextOverflow.
+        /// </summary>
+        public const string TextTrim = "trim", TextWrap = "wrap", TextScroll = "scroll";
+
+        /// <summary>
         /// The words a list's <c>cursor</c> and theme.json's <c>listCursor</c> take. <see cref="Glide"/> is the default: a
         /// list that says neither, in a theme that says neither, glides.
         /// </summary>
@@ -455,11 +461,14 @@ namespace Scarlett.Layout
             // Scrolls its one child in one direction.
             Node("scroll", NodeKind.Basic, true, false, Props(W("orientation", Orientations))),
             // Shows a literal ("text"), a feed's value ("feed"), or a text field of an item ("field": the template's item,
-            // or the one a "feed" of one item gives).
+            // or the one a "feed" of one item gives). "overflow" makes it the rows' own words part (Controls/FitText.cs): one
+            // line with "…" until its button or item has the cursor, then wrapped or scrolled whole; "focusOnly" "false"
+            // keeps the overflow on all the time. A theme has no true or false value yet, so it is written as a word.
             Node("text", NodeKind.Basic, false, false,
                 Props(P("text", PropertyKind.Text), P("feed", PropertyKind.Feed), P("field", PropertyKind.Field), P("size", PropertyKind.TypeSize),
                     W("weight", "regular", "medium", "semiBold", "bold", "display"), P("color", PropertyKind.Color), P("opacity", PropertyKind.Number),
-                    W("textAlign", "left", "center", "right"), W("wrap", "none", "wrap"), P("maxLines", PropertyKind.Number))),
+                    W("textAlign", "left", "center", "right"), W("wrap", "none", "wrap"), P("maxLines", PropertyKind.Number),
+                    W("overflow", TextTrim, TextWrap, TextScroll), W("focusOnly", "true", "false"))),
             // Shows an art field of an item, on "placeholder" until it is in. "source" is listed only so a layout that
             // names a file is told it can't: a layout never gives a path.
             Node("image", NodeKind.Basic, false, false,
@@ -899,13 +908,17 @@ namespace Scarlett.Layout
 
         private static readonly string[] RadiusTokens = { "radiusSmall", "radiusMedium", "radiusLarge", "radiusXL", "radiusXXL", "focusRingRadius" };
 
-        private static readonly string[] DurationTokens = { "durationQuick", "durationFast", "durationNormal", "durationSlow" };
+        // Milliseconds, scaled like every other motion: the four steps, and how long a row's words that don't fit wait before
+        // they scroll and hold at their end (Controls/FitText.cs).
+        private static readonly string[] DurationTokens =
+            { "durationQuick", "durationFast", "durationNormal", "durationSlow", "marqueeDelay", "marqueeHold" };
 
-        // Plain numbers: ring widths, letter spacing, the Home row's speeds, effects and the shared components' measurements
-        // (Theming/SharedTokens.cs and Tokens.cs), the components' named by their Metrics class.
+        // Plain numbers: ring widths, letter spacing, the Home row's speeds and the scrolling words' (pixels per second),
+        // effects and the shared components' measurements (Theming/SharedTokens.cs and Tokens.cs), the components' named by
+        // their Metrics class.
         private static readonly string[] MeasureTokens =
         {
-            "focusRingWidth", "focusRingWidthLarge", "ringGap", "overlineSpacing", "tileSpeed", "ringSpeed", "scrollSpeed", "motionScale",
+            "focusRingWidth", "focusRingWidthLarge", "ringGap", "overlineSpacing", "tileSpeed", "ringSpeed", "scrollSpeed", "marqueeSpeed", "motionScale",
             "menuBlur", "menuBlurRecorded", "heroFrost", "cardGlowResting", "cardGlowFocused", "homeRow.glow",
             "homeRow.focusHeight", "homeRow.wideTileHeight", "homeRow.tileSquare", "homeRow.portraitTileHeight", "homeRow.tileGap",
             "homeRow.rowLeft", "homeRow.ringPad", "homeRow.cartridgeLift", "homeRow.groupGap",

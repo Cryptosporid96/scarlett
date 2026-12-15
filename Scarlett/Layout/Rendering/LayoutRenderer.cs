@@ -36,7 +36,7 @@ namespace Scarlett.Layout.Rendering
             var layout = new RenderedLayout(plan, host, binding);
             var drawing = new Drawing(plan, binding, layout, problems);
             var root = plan.Root;
-            var context = new Context(layout.Root, layout.ById, null, false, plan.File, null);
+            var context = new Context(layout.Root, layout.ById, null, false, plan.File, null, null);
             bool intoHost = root.Type is "layer" or "grid" && root.Placement == PlanPlacement.None && root.When == null && root.Padding == null;
             host.Children.Clear();
             try
@@ -131,11 +131,12 @@ namespace Scarlett.Layout.Rendering
 
         /// <summary>
         /// Where a node is built: what owns what is built (its feed watches, images and templates), where node IDs go,
-        /// the item a template is drawn for, the file problems are reported against, and the template nodes a button or
-        /// a list's trailing node holds (their states follow the cursor).
+        /// the item a template is drawn for, the file problems are reported against, and the template nodes and the
+        /// texts with an overflow (<see cref="Controls.FitText"/>) a button, a list's trailing node or a template drawn
+        /// for one item holds (their states, and whether the texts show their words whole, follow the cursor).
         /// </summary>
         private sealed record Context(Scope Scope, Dictionary<string, FrameworkElement> Ids, object? Item, bool HasItem, string File,
-            List<TemplateHost>? Hosts);
+            List<TemplateHost>? Hosts, List<Controls.FitText>? Fits);
 
         /// <summary>One drawing of a plan: it builds every node and registers the regions, and reports what it can't draw.</summary>
         private sealed class Drawing
@@ -327,33 +328,57 @@ namespace Scarlett.Layout.Rendering
 
             // ── Generic nodes ────────────────────────────────────────────────
 
-            private TextBlock Text(PlanNode node, Context c)
+            /// <summary>
+            /// A text: a TextBlock, or, when it names an <c>overflow</c>, the rows' own words part (<see cref="Controls.FitText"/>),
+            /// whose words show whole while the button or item it is in has the cursor. A text with no overflow is built
+            /// as it always was, so a theme that doesn't use it looks the same.
+            /// </summary>
+            private FrameworkElement Text(PlanNode node, Context c)
             {
-                var text = new TextBlock();
-                StyleText(text, node.Style);
+                Controls.FitText? fit = null;
+                TextBlock text;
+                if (node.Style.TryGetValue("overflow", out var overflow))
+                {
+                    fit = new Controls.FitText();
+                    text = fit.Block;
+                    StyleFit(fit, node.Style, overflow);
+                    c.Fits?.Add(fit);
+                }
+                else
+                {
+                    text = new TextBlock();
+                    StyleText(text, node.Style);
+                }
+                FrameworkElement element = fit != null ? fit : (FrameworkElement)text;
+                // Through the part when there is one, so it measures the new words again.
+                void Say(string words)
+                {
+                    if (fit != null) fit.Text = words;
+                    else text.Text = words;
+                }
                 if (node.Style.TryGetValue("text", out var literal))
                 {
-                    text.Text = literal.Text ?? "";
+                    Say(literal.Text ?? "");
                 }
                 else if (node.Binds.TryGetValue("feed", out var feed))
                 {
-                    if (!HasModel(node, c)) return text;
+                    if (!HasModel(node, c)) return element;
                     string? field = node.Field;
-                    if (field != null && !HasItems(node, c)) return text;
+                    if (field != null && !HasItems(node, c)) return element;
                     var model = _binding.Model!;
                     void Show()
                     {
                         var value = model.Read(feed);
-                        text.Text = field != null ? _binding.Items!.Text(value, field) : LayoutValues.Text(value);
+                        Say(field != null ? _binding.Items!.Text(value, field) : LayoutValues.Text(value));
                     }
                     Show();
                     _layout.Watch(feed, c.Scope, Show);
                 }
                 else if (node.Field != null && c.HasItem && HasItems(node, c))
                 {
-                    text.Text = _binding.Items!.Text(c.Item, node.Field);
+                    Say(_binding.Items!.Text(c.Item, node.Field));
                 }
-                return text;
+                return element;
             }
 
             /// <summary>
@@ -364,12 +389,8 @@ namespace Scarlett.Layout.Rendering
 
             private static void StyleText(TextBlock text, IReadOnlyDictionary<string, PlanValue> style)
             {
-                if (LayoutTokens.Number(style.TryGetValue("size", out var size) ? size : DefaultSize) is double fontSize) text.FontSize = fontSize;
-                if (style.TryGetValue("weight", out var weight) && LayoutTokens.Weight(weight) is { } fontWeight) text.FontWeight = fontWeight;
-                if (LayoutTokens.Brush(style.TryGetValue("color", out var color) ? color : DefaultColor) is { } brush) text.Foreground = brush;
+                StyleWords(text, style);
                 if (style.TryGetValue("opacity", out var opacity) && LayoutTokens.Number(opacity) is double alpha) text.Opacity = alpha;
-                if (style.TryGetValue("textAlign", out var align))
-                    text.TextAlignment = align.Text switch { "center" => TextAlignment.Center, "right" => TextAlignment.Right, _ => TextAlignment.Left };
                 if (style.TryGetValue("wrap", out var wrap))
                 {
                     bool wraps = wrap.Text == "wrap";
@@ -382,6 +403,35 @@ namespace Scarlett.Layout.Rendering
                     text.MaxLines = (int)maxLines;
                     text.TextTrimming = TextTrimming.CharacterEllipsis;
                 }
+            }
+
+            /// <summary>A text's font, color and alignment, on a plain text and on a part's words alike.</summary>
+            private static void StyleWords(TextBlock text, IReadOnlyDictionary<string, PlanValue> style)
+            {
+                if (LayoutTokens.Number(style.TryGetValue("size", out var size) ? size : DefaultSize) is double fontSize) text.FontSize = fontSize;
+                if (style.TryGetValue("weight", out var weight) && LayoutTokens.Weight(weight) is { } fontWeight) text.FontWeight = fontWeight;
+                if (LayoutTokens.Brush(style.TryGetValue("color", out var color) ? color : DefaultColor) is { } brush) text.Foreground = brush;
+                if (style.TryGetValue("textAlign", out var align))
+                    text.TextAlignment = align.Text switch { "center" => TextAlignment.Center, "right" => TextAlignment.Right, _ => TextAlignment.Left };
+            }
+
+            /// <summary>
+            /// A text with an overflow: its words styled as any text's, its opacity on the part, and its wrapping left to the
+            /// part, which switches it with the cursor (so "wrap" isn't read; "maxLines" is the wrapped words' limit).
+            /// "focusOnly" "false" keeps the overflow on whether or not the text's row has the cursor.
+            /// </summary>
+            private static void StyleFit(Controls.FitText fit, IReadOnlyDictionary<string, PlanValue> style, PlanValue overflow)
+            {
+                StyleWords(fit.Block, style);
+                if (style.TryGetValue("opacity", out var opacity) && LayoutTokens.Number(opacity) is double alpha) fit.Opacity = alpha;
+                fit.Overflow = overflow.Text switch
+                {
+                    LayoutCatalog.TextWrap => Controls.TextOverflow.Wrap,
+                    LayoutCatalog.TextScroll => Controls.TextOverflow.Scroll,
+                    _ => Controls.TextOverflow.Trim,
+                };
+                if (style.TryGetValue("maxLines", out var lines) && LayoutTokens.Number(lines) is double maxLines) fit.MaxLines = (int)maxLines;
+                fit.FocusOnly = !(style.TryGetValue("focusOnly", out var focusOnly) && focusOnly.Text == "false");
             }
 
             private Border Image(PlanNode node, Context c)
@@ -436,13 +486,15 @@ namespace Scarlett.Layout.Rendering
 
             /// <summary>
             /// A button: its children (and its own text) with the highlight's ring around them while it has the cursor;
-            /// template nodes inside it take the <c>focused</c> state then too. Its actions run through its region.
+            /// template nodes inside it take the <c>focused</c> state then too, and texts with an overflow show their words
+            /// whole. Its actions run through its region.
             /// </summary>
             private Grid Button(PlanNode node, Context c, out Action<bool> focus)
             {
                 var button = new Grid();
                 var hosts = new List<TemplateHost>();
-                var inside = c with { Hosts = hosts };
+                var fits = new List<Controls.FitText>();
+                var inside = c with { Hosts = hosts, Fits = fits };
                 foreach (var child in node.Children)
                     if (Build(child, inside) is { } built) button.Children.Add(built);
                 if (node.Style.TryGetValue("text", out var literal))
@@ -465,6 +517,7 @@ namespace Scarlett.Layout.Rendering
                 {
                     ring.BorderBrush = on ? Palette.FocusRingBrush : LayoutStates.NoRing;
                     foreach (var host in hosts) host.Set(LayoutCatalog.Focused, on);
+                    foreach (var fit in fits) fit.Focused = on;
                 };
                 return button;
             }
@@ -509,8 +562,10 @@ namespace Scarlett.Layout.Rendering
                     return null;
                 }
                 var trailingHosts = new List<TemplateHost>();
-                var trailing = node.Trailing != null ? Build(node.Trailing, c with { Hosts = trailingHosts }) : null;
-                var list = new LayoutList(node.Orientation, node.Spacing, node.Glides, item => Instance(template, item), trailing, trailingHosts, node.Path);
+                var trailingFits = new List<Controls.FitText>();
+                var trailing = node.Trailing != null ? Build(node.Trailing, c with { Hosts = trailingHosts, Fits = trailingFits }) : null;
+                var list = new LayoutList(node.Orientation, node.Spacing, node.Glides, item => Instance(template, item), trailing, trailingHosts,
+                    trailingFits, node.Path);
                 c.Scope.Own(list);
                 focus = list.ShowCursor;
                 if (!node.Binds.TryGetValue("items", out var items) || !HasModel(node, c)) return list.Element;
@@ -588,18 +643,22 @@ namespace Scarlett.Layout.Rendering
                 return carousel.Element;
             }
 
-            /// <summary>A template drawn for one item, with its own IDs and what it owns, or null when it couldn't be built.</summary>
+            /// <summary>
+            /// A template drawn for one item, with its own IDs and what it owns, or null when it couldn't be built. Its texts
+            /// with an overflow show their words whole while the item has the cursor (its <c>focused</c> state).
+            /// </summary>
             private TemplateInstance? Instance(TemplatePlan template, object? item)
             {
                 var scope = new Scope();
                 var ids = new Dictionary<string, FrameworkElement>(StringComparer.Ordinal);
-                var root = Build(template.Root, new Context(scope, ids, item, true, template.File, null));
+                var fits = new List<Controls.FitText>();
+                var root = Build(template.Root, new Context(scope, ids, item, true, template.File, null, fits));
                 if (root == null)
                 {
                     scope.Dispose();
                     return null;
                 }
-                return new TemplateInstance(template, root, ids, scope);
+                return new TemplateInstance(template, root, ids, scope, fits);
             }
 
             /// <summary>Shows or collapses a node by its <c>when</c>: now, and again whenever the feed it compares changes.</summary>

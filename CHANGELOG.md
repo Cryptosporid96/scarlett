@@ -5,6 +5,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Menu rows show their whole title and description when they have the cursor.** Side panels (a game's Options,
+  Change artwork, Game details, the living room panels, the Armoury Crate and G-Helper hand-over, confirmations) cut
+  every title and description to one line ending in "…", also in English, and longer translations lost more. Rows
+  that don't have the cursor still show one line. On the row that has it, a title that doesn't fit scrolls sideways
+  after a second, holds at its end and starts again, and the description wraps onto as many lines as it needs; the row
+  grows to hold it. A value on the right (such as "Use default") no longer squeezes the description, which now runs
+  under the title and the value across the whole row. In Settings, the sidebar's category names and summaries and the
+  hub tiles' names scroll the same way on the focused one (those rows keep their height), and a row's note now wraps
+  instead of running past the card's edge. With Windows' Animation effects off (Settings → Accessibility → Visual
+  effects), Scarlett now turns its own motion off too, and scrolling words wrap instead. Themes can set the scroll's
+  wait, speed and hold (`marqueeDelay`, `marqueeSpeed`, `marqueeHold`), and a theme's text can scroll or wrap on focus
+  the same way (`overflow`, `focusOnly`). Reported by Cryptosporidium96 on Discord.
 - **The Store's Deals shelf has more deals, from every store.** Deals were one list of 30 from CheapShark with Steam,
   GOG and Epic ranked together, and GOG's bundles and Epic's deals could take every place: on 2026-12-15 it held 19
   from GOG, 11 from Epic and none from Steam. Now each store's best deals are asked for apart, 20 from each, and the

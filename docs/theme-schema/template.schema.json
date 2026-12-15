@@ -439,6 +439,19 @@
               },
               "maxLines": {
                 "$ref": "#/definitions/number"
+              },
+              "overflow": {
+                "enum": [
+                  "trim",
+                  "wrap",
+                  "scroll"
+                ]
+              },
+              "focusOnly": {
+                "enum": [
+                  "true",
+                  "false"
+                ]
               }
             },
             "propertyNames": {
@@ -474,7 +487,9 @@
                 "opacity",
                 "textAlign",
                 "wrap",
-                "maxLines"
+                "maxLines",
+                "overflow",
+                "focusOnly"
               ]
             }
           }
@@ -1279,6 +1294,7 @@
             "tileSpeed",
             "ringSpeed",
             "scrollSpeed",
+            "marqueeSpeed",
             "motionScale",
             "menuBlur",
             "menuBlurRecorded",
@@ -1414,7 +1430,9 @@
             "durationQuick",
             "durationFast",
             "durationNormal",
-            "durationSlow"
+            "durationSlow",
+            "marqueeDelay",
+            "marqueeHold"
           ]
         }
       ]

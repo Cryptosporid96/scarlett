@@ -455,6 +455,14 @@
         "durationSlow": {
           "type": "number",
           "minimum": 0
+        },
+        "marqueeDelay": {
+          "type": "number",
+          "minimum": 0
+        },
+        "marqueeHold": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "additionalProperties": false
@@ -488,6 +496,10 @@
           "minimum": 0
         },
         "scrollSpeed": {
+          "type": "number",
+          "minimum": 0
+        },
+        "marqueeSpeed": {
           "type": "number",
           "minimum": 0
         },
