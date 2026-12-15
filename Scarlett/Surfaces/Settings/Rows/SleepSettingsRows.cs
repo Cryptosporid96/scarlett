@@ -445,7 +445,8 @@ namespace Scarlett.Surfaces
                 else if (!await GamepadRestart.RemoveAsync()) Host.ShowToast(L10n.Get("CouldntRemoveTheGamepadRestart"), NoticeKind.Error);
             }
             finally { _settingUpGamepadRestart = false; }
-            Host.Rebuild();
+            // Settings' rows read again, so the switch shows what is set up now (it was drawn before the admin prompt).
+            Settings.Refresh();
         }
 
         /// <summary>Settings → Sleep summary: "Enhanced sleep off", or "Enhanced sleep on · Lights out".</summary>
