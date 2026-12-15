@@ -52,7 +52,7 @@ namespace Scarlett.Controls
         private CompositionVisualSurface? _surface;
         private SpriteVisual? _window;
         private CompositionLinearGradientBrush? _fade;
-        private CompositionColorGradientStop? _leftEdge;
+        private CompositionColorGradientStop? _leftEdge, _rightEdge;
 
         public FitText()
         {
@@ -209,15 +209,20 @@ namespace Scarlett.Controls
                 _window = compositor.CreateSpriteVisual();
                 _window.Brush = mask;
             }
-            // The fade is as wide as a letter or so, from the words' size: it follows a theme's type sizes.
+            // Each edge fades over as much of the words as is hidden past it, at most a letter or so (from the words' size,
+            // so it follows a theme's type sizes): the right edge while words go on, the left once some have scrolled out,
+            // and neither over words that are in fact all there (a title a few pixels too wide, the end of the scroll).
             float edge = (float)Math.Min(Block.FontSize * 1.25, size.X / 4);
-            _fade!.ColorStops.Clear();
-            _leftEdge = compositor.CreateColorGradientStop(0, Colors.White);
-            _fade.ColorStops.Add(_leftEdge);
-            _fade.ColorStops.Add(compositor.CreateColorGradientStop(edge / size.X, Colors.White));
-            _fade.ColorStops.Add(compositor.CreateColorGradientStop(1 - edge / size.X, Colors.White));
-            _fade.ColorStops.Add(compositor.CreateColorGradientStop(1, Colors.Transparent));
-            _fade.StartPoint = Vector2.Zero;
+            if (_leftEdge == null || _rightEdge == null)
+            {
+                _leftEdge = compositor.CreateColorGradientStop(0, Colors.White);
+                _rightEdge = compositor.CreateColorGradientStop(1, Colors.White);
+                _fade!.ColorStops.Add(compositor.CreateColorGradientStop(0, Colors.Transparent));
+                _fade.ColorStops.Add(_leftEdge);
+                _fade.ColorStops.Add(_rightEdge);
+                _fade.ColorStops.Add(compositor.CreateColorGradientStop(1, Colors.Transparent));
+            }
+            _fade!.StartPoint = Vector2.Zero;
             _fade.EndPoint = new Vector2(size.X, 0);
             _surface!.SourceSize = size;
             _surface.SourceOffset = Vector2.Zero;
@@ -240,15 +245,18 @@ namespace Scarlett.Controls
             scroll.Duration = TimeSpan.FromMilliseconds(total);
             scroll.IterationBehavior = AnimationIterationBehavior.Forever;
             _surface.StartAnimation("SourceOffset.X", scroll);
-            // The left edge fades in as the words start to move and is sharp again when they jump back to the start.
-            var left = compositor.CreateColorKeyFrameAnimation();
-            left.InsertKeyFrame(0, Colors.White, linear);
-            left.InsertKeyFrame(Key(delay), Colors.White, linear);
-            left.InsertKeyFrame(Key(delay + Math.Min(run, Motion.Fast.TotalMilliseconds)), Colors.Transparent, linear);
-            left.InsertKeyFrame(1, Colors.Transparent, linear);
-            left.Duration = scroll.Duration;
-            left.IterationBehavior = AnimationIterationBehavior.Forever;
-            _leftEdge.StartAnimation("Color", left);
+            // The edges follow the scroll: how far it has gone (hidden on the left) and how far it has to go (on the right).
+            var left = compositor.CreateExpressionAnimation("Min(s.SourceOffset.X, e) / w");
+            var right = compositor.CreateExpressionAnimation("1 - Min(t - s.SourceOffset.X, e) / w");
+            foreach (var edgeFollows in new[] { left, right })
+            {
+                edgeFollows.SetReferenceParameter("s", _surface);
+                edgeFollows.SetScalarParameter("e", edge);
+                edgeFollows.SetScalarParameter("w", size.X);
+                edgeFollows.SetScalarParameter("t", travel);
+            }
+            _leftEdge.StartAnimation("Offset", left);
+            _rightEdge.StartAnimation("Offset", right);
         }
 
         /// <summary>The words back at their start, still, drawn by their own TextBlock again.</summary>
@@ -257,7 +265,8 @@ namespace Scarlett.Controls
             _travel = 0;
             if (_window == null) return;
             _surface?.StopAnimation("SourceOffset.X");
-            _leftEdge?.StopAnimation("Color");
+            _leftEdge?.StopAnimation("Offset");
+            _rightEdge?.StopAnimation("Offset");
             ElementCompositionPreview.SetElementChildVisual(this, null);
             ElementCompositionPreview.GetElementVisual(Block).Opacity = 1;
         }
