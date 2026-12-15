@@ -109,5 +109,38 @@ namespace Scarlett.Tests
             Assert.Null(GogInstalls.PrimaryPlayTask("not json", Dir));
             Assert.Null(GogInstalls.SplitCommand("  "));
         }
+
+        [Fact]
+        public void HeroicsWindowsGamesAreReadAndItsDlcAndOtherPlatformsAreNot()
+        {
+            var json = """
+                { "installed": [
+                    { "appName": "1207658924", "install_path": "C:\\Games\\Heroic\\Gwent", "platform": "windows", "is_dlc": false, "executable": "" },
+                    { "appName": "1207664643", "install_path": "C:\\Games\\Heroic\\Witcher", "platform": "windows", "is_dlc": true },
+                    { "appName": "1", "install_path": "/home/deck/Games/X", "platform": "linux", "is_dlc": false },
+                    { "install_path": "C:\\Games\\NoId" } ] }
+                """;
+            var entries = GogInstalls.ParseHeroic(json);
+            var gwent = Assert.Single(entries);
+            Assert.Equal("1207658924", gwent.Id);
+            Assert.Equal(@"C:\Games\Heroic\Gwent", gwent.Path);
+            Assert.Null(gwent.Exe);
+            Assert.Empty(GogInstalls.ParseHeroic("not json"));
+            Assert.Empty(GogInstalls.ParseHeroic("""{ "games": [] }"""));
+        }
+
+        [Fact]
+        public void AHeroicInstallTakesItsNameAndProgramFromItsInfoFile()
+        {
+            var dir = @"C:\Games\Heroic\Gwent";
+            var entry = GogInstalls.ParseHeroic($$"""{ "installed": [ { "appName": "1207658924", "install_path": "{{dir.Replace(@"\", @"\\")}}", "platform": "windows" } ] }""")[0];
+            var info = """{ "name": "Gwent", "playTasks": [ { "isPrimary": true, "type": "FileTask", "path": "Gwent.exe" } ] }""";
+            var texts = new Dictionary<string, string> { [dir + @"\goggame-1207658924.info"] = info };
+            var install = Resolve(entry, new() { dir + @"\Gwent.exe" }, texts);
+            Assert.NotNull(install);
+            Assert.Equal("Gwent", install!.Name);
+            Assert.Equal(dir + @"\Gwent.exe", install.Exe);
+            Assert.Equal(dir, install.WorkingDir);
+        }
     }
 }

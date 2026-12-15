@@ -4394,9 +4394,9 @@ X / Y · X / Y
     <value>缺失</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="InstallOrSignInToGOGGalaxy" xml:space="preserve">
-    <value>安装或登录 GOG Galaxy 以管理 GOG 下载。</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
+  <data name="OnlyInstalledGOGGamesShow" xml:space="preserve">
+    <value>Scarlett 只显示此电脑上已安装的 GOG 游戏。</value>
+    <comment>SignInPanels.cs — Store setup, the GOG Galaxy row</comment>
   </data>
   <data name="RefreshLibrary" xml:space="preserve">
     <value>刷新游戏库</value>

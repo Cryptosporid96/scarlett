@@ -4377,9 +4377,9 @@ Menu · M    Exibir · V</value>
     <value>Ausente</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="InstallOrSignInToGOGGalaxy" xml:space="preserve">
-    <value>Instale ou entre no GOG Galaxy para gerenciar downloads da GOG.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
+  <data name="OnlyInstalledGOGGamesShow" xml:space="preserve">
+    <value>Só aparecem no Scarlett os jogos da GOG instalados neste PC.</value>
+    <comment>SignInPanels.cs — Store setup, the GOG Galaxy row</comment>
   </data>
   <data name="RefreshLibrary" xml:space="preserve">
     <value>Atualizar biblioteca</value>

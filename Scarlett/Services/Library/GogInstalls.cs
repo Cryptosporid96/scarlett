@@ -10,8 +10,9 @@ namespace Scarlett.Services.Library
     /// <summary>
     /// GOG's install records: what GOG Galaxy and GOG's own installers write for each installed game under
     /// HKLM\SOFTWARE\GOG.com\Games\&lt;game id&gt;, and the goggame-&lt;id&gt;.info file each install leaves in its folder
-    /// (the file Galaxy itself starts the game from). Every entry is read on its own: one broken entry is left out
-    /// with a log line, never the whole GOG library.
+    /// (the file Galaxy itself starts the game from). Games Heroic installed from GOG write no such record: Heroic's own
+    /// list of them (%APPDATA%\heroic\gog_store\installed.json) is read as well. Every entry is read on its own: one
+    /// broken entry is left out with a log line, never the whole GOG library.
     /// </summary>
     internal static class GogInstalls
     {
@@ -27,10 +28,18 @@ namespace Scarlett.Services.Library
         /// <summary>Why an entry was left out: logged once per entry and reason, not on every scan.</summary>
         private static readonly HashSet<string> Logged = new();
 
+        /// <summary>Heroic's list of the GOG games it installed.</summary>
+        private static string HeroicInstalledFile => System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "heroic", "gog_store", "installed.json");
+
         /// <summary>Every installed GOG game Scarlett can start.</summary>
         internal static List<Install> Scan()
         {
             var entries = Read();
+            // Heroic's installs: a game GOG's record already lists is read from that record.
+            var known = new HashSet<string>(entries.Select(entry => entry.Id), StringComparer.OrdinalIgnoreCase);
+            foreach (var heroic in ReadHeroic())
+                if (known.Add(heroic.Id)) entries.Add(heroic);
             var found = new List<Install>();
             foreach (var entry in entries)
             {
@@ -76,6 +85,69 @@ namespace Scarlett.Services.Library
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Library] GOG registry ({view}) unreadable: {ex.Message}"); }
             }
+            return entries;
+        }
+
+        /// <summary>
+        /// Whether GOG's own record of the game is there (written by GOG Galaxy or GOG's installer): only then does
+        /// Galaxy know the install, so a game Heroic installed starts through its own program instead.
+        /// </summary>
+        internal static bool HasRecord(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            foreach (var view in new[] { RegistryView.Registry32, RegistryView.Registry64 })
+            {
+                try
+                {
+                    using var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
+                    using var game = root.OpenSubKey(GamesKey + "\\" + id);
+                    if (game != null) return true;
+                }
+                catch { /* unreadable reads as missing: the game then starts directly, as it can */ }
+            }
+            return false;
+        }
+
+        private static List<Entry> ReadHeroic()
+        {
+            try
+            {
+                var file = HeroicInstalledFile;
+                return File.Exists(file) ? ParseHeroic(File.ReadAllText(file)) : new();
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Library] Heroic's GOG list unreadable: {ex.Message}");
+                return new();
+            }
+        }
+
+        /// <summary>
+        /// The Windows games in Heroic's installed.json ({"installed": [{"appName", "install_path", "platform",
+        /// "is_dlc", "executable"}, …]}), as entries with no name or program of their own: those come from the
+        /// install's goggame-&lt;id&gt;.info file, as for a GOG record without them. DLC and other platforms' installs are
+        /// left out. An empty list for a file that isn't Heroic's.
+        /// </summary>
+        internal static List<Entry> ParseHeroic(string json)
+        {
+            var entries = new List<Entry>();
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != JsonValueKind.Object
+                    || !doc.RootElement.TryGetProperty("installed", out var installed) || installed.ValueKind != JsonValueKind.Array)
+                    return entries;
+                foreach (var game in installed.EnumerateArray())
+                {
+                    if (game.ValueKind != JsonValueKind.Object) continue;
+                    string? Str(string p) => game.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? Blank(v.GetString()) : null;
+                    if (game.TryGetProperty("is_dlc", out var dlc) && dlc.ValueKind == JsonValueKind.True) continue;
+                    if (Str("platform") is string platform && !platform.Equals("windows", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (Str("appName") is not string id || Str("install_path") is not string path) continue;
+                    entries.Add(new Entry(id, null, Str("executable"), null, null, null, path, null));
+                }
+            }
+            catch (JsonException) { }
             return entries;
         }
 
