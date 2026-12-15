@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A game running with more rights than Scarlett shows as running.** Some games start with administrator rights:
+  through an anti-cheat, a launcher run that way, or "Run as administrator" set on the game. Scarlett could see such a
+  game's program but couldn't keep a watch on it, so it never listed the game as running. Home said "Last played"
+  while the game was open, and per-game power settings and Quick access didn't follow it. Scarlett now watches such a
+  game through the lighter access Windows does allow, and drops it when it ends like any other game. Freezing such a
+  game for Quick Resume still isn't possible: Windows doesn't let Scarlett pause it. Reported by Oye.5ive (Avatar:
+  Frontiers of Pandora through Ubisoft Connect) and C (Silver Palace) on Discord; fix by Y2KSurvivor. Not yet tried
+  on a device.
 - **The Store's Deals shelf has more deals, from every store.** Deals were one list of 30 from CheapShark with Steam,
   GOG and Epic ranked together, and GOG's bundles and Epic's deals could take every place: on 2026-12-15 it held 19
   from GOG, 11 from Epic and none from Steam. Now each store's best deals are asked for apart, 20 from each, and the
