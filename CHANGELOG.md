@@ -5,6 +5,21 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The Store's Deals shelf has more deals, from every store.** Deals were one list of 30 from CheapShark with Steam,
+  GOG and Epic ranked together, and GOG's bundles and Epic's deals could take every place: on 2026-12-15 it held 19
+  from GOG, 11 from Epic and none from Steam. Now each store's best deals are asked for apart, 20 from each, and the
+  shelf takes them in turn. Bundles are left out: a deal named "Bundle" or "Franchise Pack" on any store, and on GOG
+  a "Collection" or "Complete the Set" that isn't one Steam app. Xbox deals aren't listed yet: CheapShark doesn't
+  cover the Microsoft Store. The shelves are also fetched again when you come back to the Store more than 6 hours after
+  they loaded, as deals end and start while Scarlett stays open. That happens behind the shelves you see: they change
+  only if the new ones differ, games keep their prices until they are read again, and the featured games stay where
+  they are while they are still on their shelves. Reported on Discord, relayed by King26. Not yet tried
+  on a device.
+- **The Store tries again when part of it didn't load.** When one of the Store's sources failed on the first visit
+  (no connection yet after waking, or a deals service limiting requests), its shelf stayed missing, Deals included,
+  until Settings' store refresh or a restart. If Game Pass's catalog failed, the whole Store said it couldn't load.
+  Now a source that fails only leaves out its own shelf, and the Store loads again, behind what it shows, when you come
+  back to it a minute or more later, keeping what it already shows unless the new load has more. Not yet tried on a device.
 - **More GOG games show in the Library.** Scarlett lists a GOG game from the record GOG Galaxy or GOG's installer
   writes for it. A game was left out when that record named its program only in a launch command with quotes, or
   named a program that wasn't there any more (after an update renamed it, say); Scarlett now also takes the program
