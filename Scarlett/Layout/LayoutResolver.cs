@@ -108,6 +108,9 @@ namespace Scarlett.Layout
         /// <summary>The template a <c>template</c> node places, a <c>list</c> draws each item with, or a drawn <c>carousel</c> its tiles with.</summary>
         public string? Template { get; init; }
 
+        /// <summary>A built-in template drawn by a surface's own control, rather than from a JSON <see cref="TemplatePlan"/>.</summary>
+        public string? NativeTemplate { get; init; }
+
         /// <summary>A list's node after its items.</summary>
         public PlanNode? Trailing { get; init; }
 
@@ -254,10 +257,12 @@ namespace Scarlett.Layout
         /// cursor travels inside a list that doesn't say (the theme's <c>listCursor</c>); <paramref name="tokens"/> gives the
         /// theme's token values over Scarlett Default's (<see cref="LoadedTheme.Values"/>), asked for only when a measure
         /// token is written where a place, a spacing or a padding goes, so a layout written in numbers (Scarlett
-        /// Default's) never reads them. Problems are added to <paramref name="problems"/>.
+        /// Default's) never reads them. <paramref name="builtInTemplates"/> are the built-in template names in the
+        /// loaded theme chain. Problems are added to <paramref name="problems"/>.
         /// </summary>
         public static LayoutPlan? Resolve(LayoutFile layout, string variant, List<LayoutProblem> problems,
-            IReadOnlyDictionary<string, TemplateFile>? templates = null, string listCursor = LayoutCatalog.Glide, Func<TokenValues>? tokens = null)
+            IReadOnlyDictionary<string, TemplateFile>? templates = null, string listCursor = LayoutCatalog.Glide, Func<TokenValues>? tokens = null,
+            IReadOnlyCollection<string>? builtInTemplates = null)
         {
             if (!layout.Variants.TryGetValue(variant, out var root))
             {
@@ -265,7 +270,7 @@ namespace Scarlett.Layout
                 return null;
             }
             LayoutCatalog.Surfaces.TryGetValue(layout.Surface, out var surface);
-            var resolution = new Resolution(surface, templates, problems, listCursor, tokens ?? NoTokens);
+            var resolution = new Resolution(surface, templates, builtInTemplates, problems, listCursor, tokens ?? NoTokens);
             var tree = resolution.Node(root, null, inTemplate: false);
             return new LayoutPlan(layout.File, layout.Surface, variant, tree)
             {
@@ -282,6 +287,7 @@ namespace Scarlett.Layout
         {
             private readonly SurfaceSpec? _surface;
             private readonly IReadOnlyDictionary<string, TemplateFile>? _templates;
+            private readonly IReadOnlyCollection<string>? _builtInTemplates;
             private readonly List<LayoutProblem> _problems;
             private readonly Dictionary<string, string> _parts = new(StringComparer.Ordinal);
             private readonly HashSet<string> _resolving = new(StringComparer.Ordinal);
@@ -290,11 +296,12 @@ namespace Scarlett.Layout
 
             public readonly Dictionary<string, TemplatePlan> Plans = new(StringComparer.Ordinal);
 
-            public Resolution(SurfaceSpec? surface, IReadOnlyDictionary<string, TemplateFile>? templates, List<LayoutProblem> problems, string listCursor,
-                Func<TokenValues> tokens)
+            public Resolution(SurfaceSpec? surface, IReadOnlyDictionary<string, TemplateFile>? templates, IReadOnlyCollection<string>? builtInTemplates,
+                List<LayoutProblem> problems, string listCursor, Func<TokenValues> tokens)
             {
                 _surface = surface;
                 _templates = templates;
+                _builtInTemplates = builtInTemplates;
                 _problems = problems;
                 _listCursor = listCursor;
                 _tokens = tokens;
@@ -398,6 +405,13 @@ namespace Scarlett.Layout
                         if (tile != null && Plans.TryGetValue(tile, out var tilePlan) && tilePlan.Root.Placement.Width == null)
                             Error(node.Path + ".tile", $"The template \"{tile}\" gives its root no \"width\". A carousel's tiles are all as wide as their template's root says, so it can tell which are in view without building the rest.");
                         result = result with { Spacing = Number(node, "spacing", _tokens, Error), Template = tile };
+                        break;
+                    case "carousel" when _surface != null && LayoutCatalog.IsHomeRow(_surface.Id, node.Text("items")):
+                        // Home's own row draws its built-in tile control; keep that source explicit so rendering never
+                        // mistakes it for a JSON template and Home can apply the player's Tile Style.
+                        string? nativeTile = node.Text("tile");
+                        if (nativeTile != null && _builtInTemplates?.Contains(nativeTile) == true)
+                            result = result with { NativeTemplate = nativeTile };
                         break;
                 }
 

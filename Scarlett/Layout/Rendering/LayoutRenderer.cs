@@ -210,7 +210,9 @@ namespace Scarlett.Layout.Rendering
                         element = node.Name != null && _binding.Parts.TryGetValue(node.Name, out var part) ? part : null;
                         if (element == null) Report(c.File, node.Path + ".name", $"This surface has no element for the part \"{node.Name}\".");
                         break;
-                    case "carousel" when !LayoutCatalog.IsHomeRow(_plan.Surface, node.Binds.GetValueOrDefault("items")):
+                    // Home's built-in tile is drawn by its native row, not by a JSON TemplatePlan.
+                    case "carousel" when node.NativeTemplate != "home-tile" &&
+                        !LayoutCatalog.IsHomeRow(_plan.Surface, node.Binds.GetValueOrDefault("items")):
                         element = Carousel(node, c, out focus, out own);
                         break;
                     case "carousel" or "tabStrip" or "statusArea" or "clock" or "hints" or "rail" or "searchBar" or "coverGrid" or "shelves"

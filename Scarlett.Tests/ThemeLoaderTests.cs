@@ -117,6 +117,30 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AnOverriddenHomeLayoutKeepsTheBuiltInHomeTileControl()
+        {
+            var theme = new MemoryPackageFiles(new Dictionary<string, string>
+            {
+                ["manifest.json"] = Manifest("example.home", "Home Theme"),
+                ["theme.json"] = """
+                    { "apiVersion": 1, "base": "scarlett.default", "templates": { "home-tile": "builtIn" },
+                      "layouts": { "home": "layouts/home.json" } }
+                    """,
+                ["layouts/home.json"] = HomeLayout,
+            });
+
+            var loaded = Load(theme);
+            var resolved = Scarlett.Layout.HomeLayout.ResolveTheme(loaded);
+
+            Assert.Empty(resolved.Problems);
+            var row = resolved.Plan!.Find("row")!;
+            Assert.Equal("home.games", row.Binds["items"]);
+            Assert.Equal("home-tile", row.NativeTemplate);
+            Assert.Empty(resolved.Plan.Templates);
+            Assert.True(Scarlett.Layout.HomeLayout.HasNativeRow(resolved.Plan));
+        }
+
+        [Fact]
         public void AMissingFileIsAProblemAndTheRestStillLoads()
         {
             var midnight = new MemoryPackageFiles(new Dictionary<string, string>

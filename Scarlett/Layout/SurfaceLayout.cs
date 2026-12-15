@@ -102,7 +102,7 @@ namespace Scarlett.Layout
             long start = Stopwatch.GetTimestamp();
             int before = problems.Count;
             var plan = LayoutResolver.Resolve(layout, VariantFor(layout, loaded.Device), problems, loaded.Theme.Templates, loaded.Theme.ListCursor,
-                () => loaded.Theme.Values);
+                () => loaded.Theme.Values, loaded.Theme.BuiltInTemplates);
             timings?.AddResolve(start);
             if (plan != null)
                 foreach (var name in plan.Templates.Keys)
