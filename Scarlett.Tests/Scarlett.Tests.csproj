@@ -110,6 +110,7 @@
     <Compile Include="../Scarlett/Services/GamepadLeftOffRules.cs" Link="Services/GamepadLeftOffRules.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionSleepFacts.cs" Link="Devices/Legion/LegionSleepFacts.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionSwitchOnRetry.cs" Link="Devices/Legion/LegionSwitchOnRetry.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Legion/LegionModeSwitchRules.cs" Link="Devices/Legion/LegionModeSwitchRules.cs" />
     <Compile Include="../Scarlett/Services/SteamInputLogLines.cs" Link="Services/SteamInputLogLines.cs" />
     <Compile Include="../Scarlett/Services/ControllerReturnRules.cs" Link="Services/ControllerReturnRules.cs" />
     <Compile Include="../Scarlett/Services/ControllerReconnectSetupRules.cs" Link="Services/ControllerReconnectSetupRules.cs" />

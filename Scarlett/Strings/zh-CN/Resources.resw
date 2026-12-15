@@ -9470,6 +9470,14 @@ X / Y · X / Y
     <value>已设置“仅手柄”，但在 Legion Go 上它可能会在睡眠后让控制器保持关闭：当游戏或其他程序打开着手柄时，Windows 会拒绝关闭它，之后再将其关闭。此操作会移除该设置（需要一次管理员批准）。在此之前，如果 Windows 让手柄保持关闭，Scarlett 会重新打开它。</value>
     <comment>SleepSettingsRows.cs — under that row</comment>
   </data>
+  <data name="ControllerModeSwitch" xml:space="preserve">
+    <value>切换控制器模式（实验性）</value>
+    <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
+  </data>
+  <data name="ControllerModeSwitchDescription" xml:space="preserve">
+    <value>在游戏因睡眠被冻结之前，控制器会切换到 DirectInput，让游戏在仍在运行时看到 Xbox 手柄离开；游戏再次运行后切回 Xbox 模式。适用于睡眠后丢失控制器的游戏。唤醒时请按 Legion L 或 R、触摸屏幕或使用键盘。每次都会更改控制器中的一项设置。</value>
+    <comment>SleepSettingsRows.cs — under that row</comment>
+  </data>
   <data name="BackToWholeController" xml:space="preserve">
     <value>已切换回整个控制器</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>

@@ -5,6 +5,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Legion Go 2: Switch controller mode, for games that lose the controller after sleep (experimental, off by
+  default).** Settings → Sleep; it needs Enhanced sleep and Quick Resume's "Suspend when switching games". Some games,
+  Schedule I for one, never get the controller back if it disappears while they are frozen, and the Legion's
+  controller leaves at every standby. With this on, just before Scarlett freezes the game in front for sleep, it
+  switches the controller to DirectInput mode, once, and waits at most 8 seconds. The game then sees its Xbox gamepad
+  leave while it still runs, and Windows can't refuse that, unlike Gamepad only. Once the game is running again, the
+  controller switches back to Xbox mode. Wake with Legion L or R, the screen or the keyboard. Download mode doesn't
+  switch it: there the game is frozen first, so the controller drops at standby as before. If the controller isn't
+  back in Xbox mode, Scarlett keeps trying when devices change and at its next start, and stops counting it as off as
+  soon as it is back, including after the controller's own mode switch. It writes a setting in the controller each
+  way, only for sleeps with a frozen game. Not on the original Legion Go or the Go S yet. Tried by hand on a Go 2 (the
+  gamepad left in 0.2 s and came back by command), not yet with a game; waking with Legion L or R in DirectInput mode
+  is untried.
 - **ROG Xbox Ally X20: the Xbox button light also sets the button's brightness.** The button has a brightness of its
   own, apart from the stick lights. Scarlett only switched the light on, so a button whose brightness was at its lowest
   (set that way in Armoury Crate, for example) stayed dark however often the switch was turned. Now Scarlett sends it at
