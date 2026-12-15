@@ -65,6 +65,37 @@ namespace Scarlett.Services.Library
             return (scaledWidth, scaledHeight, x, y, w, h);
         }
 
+        /// <summary>
+        /// The size a list row's icon is asked for at, in pixels. A row shows it Metrics.List.IconSize (32) units square, which is 48 to 64
+        /// pixels on a handheld's screen; the extra is for an icon whose picture is smaller than its square.
+        /// </summary>
+        internal const int RowAsk = 96;
+
+        /// <summary>
+        /// An icon for a list row: cut down to its picture (<see cref="Picture"/>), so every row's icon is the same size
+        /// whatever empty space it came with, and with its colours multiplied by their alpha, as a XAML bitmap holds them.
+        /// </summary>
+        /// <param name="bgra">Four bytes a pixel, straight alpha last, top row first.</param>
+        internal static (byte[] Pixels, int Width, int Height) ForRow(ReadOnlySpan<byte> bgra, int width, int height)
+        {
+            var (left, top, w, h) = Picture(bgra, width, height);
+            var cut = new byte[w * h * 4];
+            for (int y = 0; y < h; y++)
+            {
+                var from = bgra.Slice(((top + y) * width + left) * 4, w * 4);
+                var to = cut.AsSpan(y * w * 4, w * 4);
+                for (int i = 0; i < from.Length; i += 4)
+                {
+                    int alpha = from[i + 3];
+                    to[i] = (byte)(from[i] * alpha / 255);
+                    to[i + 1] = (byte)(from[i + 1] * alpha / 255);
+                    to[i + 2] = (byte)(from[i + 2] * alpha / 255);
+                    to[i + 3] = (byte)alpha;
+                }
+            }
+            return (cut, w, h);
+        }
+
         private static ReadOnlySpan<byte> Signature => new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
 
         /// <summary>

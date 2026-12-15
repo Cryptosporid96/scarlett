@@ -85,9 +85,10 @@ namespace Scarlett.Surfaces
                     rows.Add(new PadRow
                     {
                         Label = prog.Name,
-                        Detail = current ? L10n.Get("InUse") : added ? L10n.Get("AlreadyInYourLibrary") : steamShortcut ? L10n.Get("SteamShortcutStartsWithSteamInput") : prog.Group,
-                        PreviewDetail = $"{prog.Group}\n{prog.Target}",
+                        Detail = current ? L10n.Get("InUse") : added ? L10n.Get("AlreadyInYourLibrary") : steamShortcut ? L10n.Get("SteamShortcutStartsWithSteamInput") : GroupName(prog.Group),
+                        PreviewDetail = $"{GroupName(prog.Group)}\n{prog.Target}",
                         Glyph = prog.Kind == LaunchKind.Aumid ? "" : "",
+                        IconOf = prog.Icon,
                         Enabled = !added,
                         Invoke = () => AddProgram(prog.Name, prog.Kind, prog.Target, isApp, replace),
                     });
@@ -95,6 +96,16 @@ namespace Scarlett.Surfaces
                 p.List.SetRows(rows, focus: inSettings ? 0 : 2);
             }), TaskScheduler.Default);
         }
+
+        /// <summary>A program's group (<see cref="InstalledProgram.Group"/>) in the player's language.</summary>
+        private static string GroupName(string group) => group switch
+        {
+            ManualLibrary.ProgramsGroup => L10n.Get("ProgramGroupPrograms"),
+            ManualLibrary.StoreAppsGroup => L10n.Get("ProgramGroupStoreApps"),
+            ManualLibrary.WindowsGroup => L10n.Get("ProgramGroupWindows"),
+            ManualLibrary.SteamShortcutGroup => L10n.Get("ProgramGroupSteamShortcut"),
+            _ => group,
+        };
 
         /// <summary>Pick a program or shortcut with File Explorer's picker (the folder browser is the fallback).</summary>
         private async void PickProgramFile(bool isApp, Game? replace = null)
@@ -189,7 +200,7 @@ namespace Scarlett.Surfaces
                         var name = string.IsNullOrWhiteSpace(product) ? Path.GetFileNameWithoutExtension(path) : product.Trim();
                         var steam = extension == ".url" ? ManualLibrary.SteamUrl(path) : null;
                         rows.Add(new PadRow { Label = Path.GetFileName(path), Detail = replace != null ? name : L10n.Get("AddAs") + name + "\"",
-                            PreviewDetail = replace != null ? path : L10n.Format("AddAs01", name, path), Glyph = "",
+                            PreviewDetail = replace != null ? path : L10n.Format("AddAs01", name, path), Glyph = "", IconOf = path,
                             Invoke = () => AddProgram(name, steam == null ? LaunchKind.Exe : LaunchKind.Uri, steam ?? path, isApp, replace) });
                     }
                 }

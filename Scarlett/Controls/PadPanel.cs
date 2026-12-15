@@ -205,6 +205,7 @@ namespace Scarlett.Controls
 
         public void Show()
         {
+            List.ResumeIcons();
             Opacity = 1;
             Translation = Vector3.Zero;
             IsHitTestVisible = true;
@@ -215,6 +216,7 @@ namespace Scarlett.Controls
             Opacity = 0;
             Translation = new Vector3(HiddenOffset, Side == PanelSide.Full ? 30 : 0, 0);
             IsHitTestVisible = false;
+            List.CancelIcons();
             Closed?.Invoke();
         }
 

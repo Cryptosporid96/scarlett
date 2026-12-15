@@ -4,12 +4,15 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Services;
+using Scarlett.Services.Library;
 using Scarlett.Surfaces.Themes;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.Foundation;
 using Windows.UI;
 
@@ -34,6 +37,11 @@ namespace Scarlett.Controls
         /// shows under it until it loads, and stays if it can't.
         /// </summary>
         public string? ImageUrl { get; init; }
+        /// <summary>
+        /// The icon Windows shows for this file, shortcut or shell item ("shell:AppsFolder\…" for a Store app), in place
+        /// of the glyph. The glyph shows until the icon is read, and stays if there is none.
+        /// </summary>
+        public string? IconOf { get; init; }
         public bool OpensPage { get; init; }
         /// <summary>
         /// The row's action changes nothing (it only shows something, as a theme's Preview does), so a theme preview lets
@@ -147,6 +155,7 @@ namespace Scarlett.Controls
         private static double RowHeight => Metrics.List.RowHeight;
         private static double HeaderHeight => Metrics.List.HeaderHeight;
         private static double IndentWidth => Metrics.List.IndentWidth;
+        private static double IconSize => Metrics.List.IconSize;
         private static Color AccentDark => ControllerMapPreview.AccentDark;
 
         private readonly ScrollViewer _scroll = new()
@@ -167,6 +176,14 @@ namespace Scarlett.Controls
         };
         private readonly StackPanel _rows = new();
         private readonly bool _settingsRows;
+        /// <summary>Counts the lists shown and the times the list closed, so an icon read for rows that are gone (or hidden) is dropped.</summary>
+        private int _iconGeneration;
+        /// <summary>The rows' icons (<see cref="PadRow.IconOf"/>): the item, the image it goes in and the glyph it replaces.</summary>
+        private readonly List<(string Item, Image Image, FontIcon? Glyph)> _iconRows = new();
+        /// <summary>The list closed while icons were still being read (<see cref="CancelIcons"/>): <see cref="ResumeIcons"/> asks again.</summary>
+        private bool _iconsCut;
+        /// <summary>Some row of this list has an icon (<see cref="PadRow.IconOf"/>): every row leads with a box of the icon's width, so the labels line up.</summary>
+        private bool _iconColumn;
         private bool _editingValue;
         private bool _showFocusedDetail;
         private readonly List<PadRow> _items = new();
@@ -312,7 +329,14 @@ namespace Scarlett.Controls
             _rows.Children.Clear();
             // No focus while the rows are built, so none of them draws as focused (description lines) before Move.
             Index = -1;
-            foreach (var r in rows) Add(r);
+            var list = rows as IReadOnlyList<PadRow> ?? new List<PadRow>(rows);
+            _iconGeneration++;
+            ShellIcon.Cancel(this);
+            _iconRows.Clear();
+            _iconsCut = false;
+            _iconColumn = false;
+            foreach (var r in list) _iconColumn |= r.IconOf != null;
+            foreach (var r in list) Add(r);
             int next = NextSelectable(Math.Max(0, focus) - 1, +1);
             if (next < 0) next = NextSelectable(-1, +1);
             if (!Move(next, animate: false))
@@ -376,7 +400,7 @@ namespace Scarlett.Controls
                 PadRow was = _items[i], now = rows[i];
                 if (was.Header != now.Header) return false;
                 if (now.Header) continue;
-                if (was.Enabled != now.Enabled || (was.Detail == null) != (now.Detail == null) || was.ImageUrl != now.ImageUrl
+                if (was.Enabled != now.Enabled || (was.Detail == null) != (now.Detail == null) || was.ImageUrl != now.ImageUrl || was.IconOf != now.IconOf
                     || (now.ImageUrl != null ? was.Glyph != now.Glyph : (was.Glyph == null) != (now.Glyph == null))
                     || HasValue(was) != HasValue(now) || (was.Fraction == null) != (now.Fraction == null)) return false;
             }
@@ -475,8 +499,11 @@ namespace Scarlett.Controls
                             },
                         },
                     });
-                else if (r.Glyph != null)
-                    text.Children.Add(lead = glyph = new FontIcon { Glyph = r.Glyph, FontSize = TypeRamp.TitleSmall, VerticalAlignment = VerticalAlignment.Center });
+                else if (Lead(r) is { } leading)
+                {
+                    text.Children.Add(lead = leading.Element);
+                    glyph = leading.Glyph;
+                }
                 if (lead != null && showDetail) SetRowSpan(lead, 2);
                 var label = new FitText { Overflow = TextOverflow.Scroll, VerticalAlignment = VerticalAlignment.Center };
                 SetColumn(label, 1);
@@ -547,6 +574,80 @@ namespace Scarlett.Controls
             return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, VerticalAlignment = VerticalAlignment.Center, Children = { bar, value } };
         }
 
+        /// <summary>
+        /// What a row starts with: its glyph, or in a list with icons a box of the icon's size holding the glyph and,
+        /// once it is read, the row's icon in its place. Null: nothing (a row without a glyph in a list without icons).
+        /// </summary>
+        private (FrameworkElement Element, FontIcon? Glyph)? Lead(PadRow r, double opacity = 1)
+        {
+            var glyph = r.Glyph == null ? null
+                : new FontIcon { Glyph = r.Glyph, FontSize = TypeRamp.TitleSmall, VerticalAlignment = VerticalAlignment.Center, Opacity = opacity };
+            if (!_iconColumn) return glyph == null ? null : (glyph, glyph);
+            var box = new Grid { Width = IconSize, Height = IconSize, VerticalAlignment = VerticalAlignment.Center };
+            if (glyph != null) box.Children.Add(glyph);
+            if (r.IconOf != null)
+            {
+                var image = new Image { Stretch = Stretch.Uniform };
+                box.Children.Add(image);
+                _iconRows.Add((r.IconOf, image, glyph));
+                if (RowIcons.TryKept(r.IconOf, out var kept)) ShowIcon(kept, image, glyph, r.IconOf);
+                else LoadIcon(r.IconOf, image, glyph);
+            }
+            return (box, glyph);
+        }
+
+        /// <summary>
+        /// The list has closed (its panel was taken off; <see cref="PadPanel.Hide"/>): the icon reads of its rows that haven't
+        /// started are dropped, so the next list's go ahead at once.
+        /// </summary>
+        public void CancelIcons()
+        {
+            if (_iconRows.Count == 0) return;
+            _iconGeneration++;
+            ShellIcon.Cancel(this);
+            _iconsCut = true;
+        }
+
+        /// <summary>The list is shown again after <see cref="CancelIcons"/>: the icons not read yet are asked for again.</summary>
+        public void ResumeIcons()
+        {
+            if (!_iconsCut) return;
+            _iconsCut = false;
+            foreach (var (item, image, glyph) in _iconRows)
+                if (image.Source == null) LoadIcon(item, image, glyph);
+        }
+
+        /// <summary>Read a row's icon in the background (<see cref="RowIcons.GetAsync"/>) and show it in place of the glyph.</summary>
+        private async void LoadIcon(string item, Image image, FontIcon? glyph)
+        {
+            int generation = _iconGeneration;
+            try
+            {
+                var icon = await RowIcons.GetAsync(item, this).ConfigureAwait(false);
+                if (icon == null) return;
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (generation == _iconGeneration) ShowIcon(icon, image, glyph, item);
+                });
+            }
+            catch (Exception ex) { DebugLogger.Log($"[List] icon of {item} failed: {ex.Message}"); }
+        }
+
+        /// <summary>A row's icon in its image, the glyph under it hidden. Nothing for an item without an icon.</summary>
+        private static void ShowIcon(RowIcons.Icon? icon, Image image, FontIcon? glyph, string item)
+        {
+            if (icon == null) return;
+            try
+            {
+                var bitmap = new WriteableBitmap(icon.Width, icon.Height);
+                using (var stream = bitmap.PixelBuffer.AsStream()) stream.Write(icon.Pixels, 0, icon.Pixels.Length);
+                bitmap.Invalidate();
+                image.Source = bitmap;
+                if (glyph != null) glyph.Visibility = Visibility.Collapsed;
+            }
+            catch (Exception ex) { DebugLogger.Log($"[List] icon of {item} not shown: {ex.Message}"); }
+        }
+
         /// <summary>A row of a settings list: a card whose right side follows the row's kind (switch, segments, picker, stepper, fact or plain value).</summary>
         private void AddSettingsRow(PadRow r)
         {
@@ -562,8 +663,8 @@ namespace Scarlett.Controls
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            if (r.Glyph != null)
-                grid.Children.Add(new FontIcon { Glyph = r.Glyph, FontSize = TypeRamp.TitleSmall, VerticalAlignment = VerticalAlignment.Center, Opacity = r.Fact ? 0.7 : 1 });
+            if (Lead(r, r.Fact ? 0.7 : 1) is { } lead)
+                grid.Children.Add(lead.Element);
 
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
             text.Children.Add(new TextBlock
