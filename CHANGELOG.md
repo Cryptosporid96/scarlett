@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The Store tries again when part of it didn't load.** When one of the Store's sources failed on the first visit
+  (no connection yet after waking, or a deals service limiting requests), its shelf stayed missing, Deals included,
+  until Settings' store refresh or a restart. If Game Pass's catalog failed, the whole Store said it couldn't load.
+  Now a source that fails only leaves out its own shelf, and the Store loads again when you come back to it a minute or
+  more later, keeping what it already shows unless the new load has more. Reported on Discord, relayed by King26. Not
+  yet tried on a device.
 - **Dynamic no longer stays low after deciding the game "can't reach" a target it can.** Dynamic (experimental) holds
   the limit where more watts stopped raising the frame rate. That decision could be wrong, or could come back after
   the game had just shown it reaches the target, and the limit then stayed low until the scene or the target changed.

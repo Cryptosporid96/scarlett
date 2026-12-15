@@ -116,7 +116,10 @@ namespace Scarlett.Services.Library
 
         // ── Shelves ─────────────────────────────────────────────────────
 
-        public static async Task<List<(string Title, List<StoreGame> Games)>> ShelvesAsync(IEnumerable<StoreItem> gamePass)
+        /// <summary>The Store's shelves, and whether every source answered: when one didn't, its shelf is missing or short.</summary>
+        public sealed record StoreShelves(List<(string Title, List<StoreGame> Games)> Shelves, bool Complete);
+
+        public static async Task<StoreShelves> ShelvesAsync(IEnumerable<StoreItem> gamePass)
         {
             var seen = new HashSet<string>();
             var shelves = new List<(string, List<StoreGame>)>();
@@ -125,13 +128,20 @@ namespace Scarlett.Services.Library
                 var list = games.Where(g => g.IsGame && seen.Add(g.Key)).ToList();
                 if (list.Count > 0) shelves.Add((title, list));
             }
+            // A source that fails leaves its shelf out and the rest stand; the feed tries again on a later visit.
+            bool complete = true;
+            async Task<T> Read<T>(Task<T> task, T fallback)
+            {
+                try { return await task; }
+                catch (Exception ex) { DebugLogger.Log($"[Store] shelf failed: {ex.Message}"); complete = false; return fallback; }
+            }
 
             var steam = Task.Run(SteamFeaturedAsync);
             var deals = Task.Run(DealsAsync);
             var epic = Task.Run(EpicFreeAsync);
-            var featured = await Safe(steam, new Dictionary<string, List<StoreGame>>());
+            var featured = await Read(steam, new Dictionary<string, List<StoreGame>>());
             if (featured.TryGetValue("top_sellers", out var top)) Add("Top sellers", top);
-            var dealList = await Safe(deals, new List<StoreGame>());
+            var dealList = await Read(deals, new List<StoreGame>());
             // Deals only know the legacy Steam art path, which 404s for newer games: take the featured list's URL when it has the game.
             var current = featured.Values.SelectMany(l => l).Where(g => g.SteamAppId != null && g.WideUrl != null)
                 .GroupBy(g => g.SteamAppId!).ToDictionary(g => g.Key, g => g.First().WideUrl!);
@@ -146,11 +156,11 @@ namespace Scarlett.Services.Library
             var marking = featured.Values.SelectMany(list => list).Concat(dealList).ToList();
             await Task.Run(() => MarkAddOnsAsync(marking));
             Add("Deals", dealList);
-            Add("Free games", await Safe(epic, new List<StoreGame>()));
+            Add("Free games", await Read(epic, new List<StoreGame>()));
             if (featured.TryGetValue("specials", out var specials)) Add("On sale", specials);
             Add("Included with Game Pass", gamePass.Take(40).Select(FromGamePass));
             if (featured.TryGetValue("new_releases", out var fresh)) Add("New releases", fresh);
-            return shelves;
+            return new StoreShelves(shelves, complete);
         }
 
         private static async Task MarkAddOnsAsync(IEnumerable<StoreGame> games)
@@ -229,7 +239,13 @@ namespace Scarlett.Services.Library
         /// <summary>Cross-store deals from CheapShark (Steam / GOG / Epic). Used for discovery; prices are re-read locally on open.</summary>
         private static async Task<List<StoreGame>> DealsAsync()
         {
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync("https://www.cheapshark.com/api/1.0/deals?storeID=1,7,25&onSale=1&sortBy=Deal%20Rating&pageSize=30&AAA=1"));
+            // Through GetAsync: a rate limit here also holds back the game pages' CheapShark calls, and theirs this one.
+            var json = await GetAsync("https://www.cheapshark.com/api/1.0/deals?storeID=1,7,25&onSale=1&sortBy=Deal%20Rating&pageSize=30&AAA=1")
+                ?? throw new InvalidOperationException("CheapShark is rate-limiting");
+            using var doc = JsonDocument.Parse(json);
+            // CheapShark refuses with an object ({"error": "…"}) rather than a list: say why instead of failing on its shape.
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                throw new InvalidOperationException("CheapShark deals: " + (doc.RootElement.TryGetProperty("error", out var error) ? error.ToString() : "not a list"));
             var list = new List<StoreGame>();
             foreach (var d in doc.RootElement.EnumerateArray())
             {
