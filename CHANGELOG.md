@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Ally stick lights set to off stay dark while asleep.** The Ally's controller has its own setting for when the stick
+  lights are lit (at boot, awake, asleep, shut down), apart from what they show, and Scarlett never set it: with the
+  lights off in Scarlett they still blinked while the Ally slept, until sleep lighting was switched off in Armoury
+  Crate. Now, while Scarlett has the lights, setting them to off also turns them off asleep, at boot and when shut
+  down; turned back on, they are lit in every state again, as ASUS has them by default. Reported on Discord by
+  huuuman. Not yet tried on a device.
 - **The Store's Deals shelf has more deals, from every store.** Deals were one list of 30 from CheapShark with Steam,
   GOG and Epic ranked together, and GOG's bundles and Epic's deals could take every place: on 2026-12-15 it held 19
   from GOG, 11 from Epic and none from Steam. Now each store's best deals are asked for apart, 20 from each, and the

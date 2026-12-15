@@ -34,6 +34,23 @@ namespace Scarlett.Services.Devices
 
         public void Forget() => _applied = null;
 
+        /// <summary>
+        /// The chip's power-state mask (<see cref="StickLightingReports.LightPower"/>): with the rings off, lit only while
+        /// awake, so the chip doesn't light them while the device sleeps; the X20's Xbox button light as it is now.
+        /// </summary>
+        public void SendLitStates(StickLighting lighting, string why)
+        {
+            bool besidesAwake = StickLightingReports.RingsLitBesidesAwake(lighting);
+            var report = StickLightingReports.LightPower(besidesAwake, XboxButtonLight.Lit);
+            if (AllyController.Send(new[] { report }, "lighting states") is not { } taken)
+            {
+                DebugLogger.Log($"[Lighting] lit states not written ({why}): the controller wasn't found");
+                return;
+            }
+            DebugLogger.Log($"[Lighting] {why}: rings lit {(besidesAwake ? "in every state" : "only while awake (dark asleep, at boot and shut down)")}:"
+                + $" {StickLightingReports.Describe(report, 5)}: {(taken[0] ? "ok" : "refused")}");
+        }
+
         public void Send(StickLighting lighting, bool dark, string why, bool user)
         {
             var look = StickLightingReports.LookFor(lighting, dark);

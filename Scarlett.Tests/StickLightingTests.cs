@@ -38,8 +38,28 @@ namespace Scarlett.Tests
         public void TheLightPowerReportIsArmouryCratesWithTheXboxButtonsBit()
         {
             // The rings lit in every state, as Armoury Crate sends them; only the Xbox button's bit differs.
-            AssertReport(StickLightingReports.LightPower(xboxButton: true), 0xD1, 0x09, 0x01, 0x1F);
-            AssertReport(StickLightingReports.LightPower(xboxButton: false), 0xD1, 0x09, 0x01, 0x0F);
+            AssertReport(StickLightingReports.LightPower(ringsBesidesAwake: true, xboxButton: true), 0xD1, 0x09, 0x01, 0x1F);
+            AssertReport(StickLightingReports.LightPower(ringsBesidesAwake: true, xboxButton: false), 0xD1, 0x09, 0x01, 0x0F);
+        }
+
+        [Fact]
+        public void RingsSetToOffAreLitOnlyWhileAwake()
+        {
+            // Boot, sleep and shutdown bits cleared: the chip doesn't light (blink) them while the device sleeps.
+            AssertReport(StickLightingReports.LightPower(ringsBesidesAwake: false, xboxButton: false), 0xD1, 0x09, 0x01, 0x02);
+            AssertReport(StickLightingReports.LightPower(ringsBesidesAwake: false, xboxButton: true), 0xD1, 0x09, 0x01, 0x12);
+        }
+
+        [Fact]
+        public void TheRingsAreLitBesidesAwakeUnlessTheyAreOff()
+        {
+            Assert.True(StickLightingReports.RingsLitBesidesAwake(null));
+            Assert.True(StickLightingReports.RingsLitBesidesAwake(new StickLighting()));
+            Assert.False(StickLightingReports.RingsLitBesidesAwake(new StickLighting { On = false }));
+            // A chosen black is off too, but colour cycle and rainbow ignore the colour.
+            string black = StickLightingReports.CustomId(0, 0, 0);
+            Assert.False(StickLightingReports.RingsLitBesidesAwake(new StickLighting { Colour = black }));
+            Assert.True(StickLightingReports.RingsLitBesidesAwake(new StickLighting { Colour = black, Effect = StickLightingReports.Rainbow }));
         }
 
         [Fact]

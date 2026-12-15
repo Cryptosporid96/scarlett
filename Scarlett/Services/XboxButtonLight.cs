@@ -29,6 +29,12 @@ namespace Scarlett.Services
         /// <summary>What Settings shows: on until the user switches it off.</summary>
         public static bool On => SettingsStore.Data.XboxButtonLight ?? true;
 
+        /// <summary>
+        /// Whether the button is lit now: the bit every power-state mask sends (<see cref="Devices.AllyAuraLights.SendLitStates"/>
+        /// sends the mask with the rings too). False on every other model.
+        /// </summary>
+        public static bool Lit => Supported && On && !_dark;
+
         /// <summary>The user switched the light (already saved): write it now, then the rings as Armoury Crate does.</summary>
         public static void Changed() => _ = Task.Run(() =>
         {
@@ -56,8 +62,9 @@ namespace Scarlett.Services
                     DebugLogger.Log($"[Lighting] Xbox button light not written ({why}): {held.Name} has the lights");
                     return false;
                 }
-                bool on = On && !_dark;
-                var report = StickLightingReports.LightPower(on);
+                bool on = Lit;
+                // The rings' bits as the rings are set (dark asleep when they are off), so this mask never undoes theirs.
+                var report = StickLightingReports.LightPower(StickLightingReports.RingsLitBesidesAwake(SettingsStore.Data.StickLighting), on);
                 if (AllyController.Send(new[] { report }, "Xbox button light") is not { } taken)
                 {
                     DebugLogger.Log($"[Lighting] Xbox button light not written ({why}): the controller wasn't found");
