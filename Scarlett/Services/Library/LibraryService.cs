@@ -287,10 +287,12 @@ namespace Scarlett.Services.Library
                     // GOG games can start through GOG Galaxy instead, which syncs their cloud saves (Settings →
                     // Library → GOG), when the player turned that on. Galaxy can't pass on arguments, so the game's
                     // saved options don't apply to that launch — the trace says so.
-                    if (SettingsStore.Data.LaunchGogViaGalaxy)
+                    // A game Heroic installed has no GOG record, so Galaxy doesn't know it: it starts directly.
+                    if (SettingsStore.Data.LaunchGogViaGalaxy && game.Source == GameSource.Gog)
                     {
                         string? galaxy = GogGalaxy.ClientPath();
-                        if (galaxy != null && GogGalaxy.Launches(game, galaxy))
+                        bool known = GogInstalls.HasRecord(game.SourceId);
+                        if (galaxy != null && known && GogGalaxy.Launches(game, galaxy))
                         {
                             DebugLogger.Log($"[Library] launch {game.Key} via GOG Galaxy"
                                 + (options is { Length: > 0 } saved ? $" (not passing on its saved options: {saved})" : "")
@@ -301,6 +303,8 @@ namespace Scarlett.Services.Library
                         }
                         DebugLogger.Log(galaxy == null
                             ? $"[Library] launch {game.Key}: GOG Galaxy launch is on, but Galaxy isn't installed; starting directly"
+                            : !known
+                            ? $"[Library] launch {game.Key}: not installed through GOG Galaxy or GOG's installer; starting directly"
                             : $"[Library] launch {game.Key}: GOG Galaxy can't pass on this game's launch arguments; starting directly");
                     }
                     using (var process = Process.Start(GameLaunchOptions.Executable(game, options)))

@@ -4461,9 +4461,9 @@ Menu · M    View · V</value>
   </data>  <data name="Missing" xml:space="preserve">
     <value>Mancante</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>  <data name="InstallOrSignInToGOGGalaxy" xml:space="preserve">
-    <value>Installa o accedi a GOG Galaxy per gestire i download GOG.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="OnlyInstalledGOGGamesShow" xml:space="preserve">
+    <value>In Scarlett compaiono solo i giochi GOG installati su questo PC.</value>
+    <comment>SignInPanels.cs — Store setup, the GOG Galaxy row</comment>
   </data>  <data name="LibraryRefreshed" xml:space="preserve">
     <value>Raccolta aggiornata</value>
     <comment>ShellPage.LivingRoom.cs</comment>

@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using Scarlett.Models;
 using System;
+using System.Diagnostics;
 using System.IO;
 
 namespace Scarlett.Services.Library
@@ -68,6 +69,21 @@ namespace Scarlett.Services.Library
         {
             string args = $"/command=runGame /gameId={gameId}";
             return installDir is { Length: > 0 } dir ? args + $" /path=\"{dir.TrimEnd('\\')}\"" : args;
+        }
+
+        /// <summary>Opens Galaxy itself (Store setup); false when Windows wouldn't start it.</summary>
+        internal static bool Open(string clientPath)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(clientPath) { UseShellExecute = true })?.Dispose();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[GOG] Galaxy didn't start: {ex.Message}");
+                return false;
+            }
         }
 
         /// <summary>True for the display name of Galaxy's own uninstall entry ("GOG GALAXY").</summary>

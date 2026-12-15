@@ -4389,9 +4389,9 @@
     <value>Missing</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="InstallOrSignInToGOGGalaxy" xml:space="preserve">
-    <value>Install or sign in to GOG Galaxy to manage GOG downloads.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
+  <data name="OnlyInstalledGOGGamesShow" xml:space="preserve">
+    <value>Only GOG games installed on this PC show in Scarlett.</value>
+    <comment>SignInPanels.cs — Store setup, the GOG Galaxy row</comment>
   </data>
   <data name="RefreshLibrary" xml:space="preserve">
     <value>Refresh library</value>
