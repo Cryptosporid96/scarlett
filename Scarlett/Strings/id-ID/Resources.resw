@@ -4368,9 +4368,9 @@
     <value>Hilang</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>
-  <data name="InstallOrSignInToGOGGalaxy" xml:space="preserve">
-    <value>Pasang atau masuk ke GOG Galaxy untuk mengelola unduhan GOG.</value>
-    <comment>ShellPage.LivingRoom.cs</comment>
+  <data name="OnlyInstalledGOGGamesShow" xml:space="preserve">
+    <value>Hanya game GOG yang terpasang di PC ini yang muncul di Scarlett.</value>
+    <comment>SignInPanels.cs — Store setup, the GOG Galaxy row</comment>
   </data>
   <data name="RefreshLibrary" xml:space="preserve">
     <value>Segarkan Pustaka</value>

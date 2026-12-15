@@ -39,20 +39,32 @@ namespace Scarlett.Services.Library
             System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
         }
 
-        internal static Store<T> ForStore<T>(IReadOnlyList<(string Title, List<T> Games)> shelves, Func<T, string> key) where T : class
+        /// <param name="keep">
+        /// The block picked before from earlier shelves (the Store's shelves loaded again behind it): each of its picks still
+        /// on its shelf keeps its place, so the block doesn't change under the player for nothing.
+        /// </param>
+        internal static Store<T> ForStore<T>(IReadOnlyList<(string Title, List<T> Games)> shelves, Func<T, string> key, Store<T>? keep = null) where T : class
         {
             IEnumerable<T> List(string title) => shelves.FirstOrDefault(s => s.Title == title).Games ?? Enumerable.Empty<T>();
             var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             Pick<T>? Take(string title) => List(title).FirstOrDefault(game => used.Add(key(game))) is T game ? new(game, title) : null;
+            // The game as the new shelf has it, so the block shows the new shelves' copy.
+            Pick<T>? Kept(Pick<T>? before) => before != null
+                && List(before.Shelf).FirstOrDefault(game => string.Equals(key(game), key(before.Game), StringComparison.OrdinalIgnoreCase)) is T game
+                && used.Add(key(game)) ? new(game, before.Shelf) : null;
 
-            var feature = Take("Top sellers") ?? Take("New releases");
+            var feature = Kept(keep?.Feature) ?? Take("Top sellers") ?? Take("New releases");
             if (feature == null)
                 foreach (var (title, _) in shelves)
                     if ((feature = Take(title)) != null) break;
 
-            var top = Take("Free games") ?? Take("Top sellers");
-            var bottom = Take("New releases") ?? Take("Top sellers");
-            var deals = List("Deals").Where(game => used.Add(key(game))).Take(4).ToList();
+            var top = Kept(keep?.TopSpot) ?? Take("Free games") ?? Take("Top sellers");
+            var bottom = Kept(keep?.BottomSpot) ?? Take("New releases") ?? Take("Top sellers");
+            var before = keep?.Deals.Select(key).ToHashSet(StringComparer.OrdinalIgnoreCase) ?? new HashSet<string>();
+            // The deals shown before that are still on the shelf come first (in the shelf's order); new ones fill the rest.
+            var deals = List("Deals").Where(game => before.Contains(key(game)))
+                .Concat(List("Deals").Where(game => !before.Contains(key(game))))
+                .Where(game => used.Add(key(game))).Take(4).ToList();
             return new(feature, top, bottom, deals);
         }
 

@@ -1108,7 +1108,7 @@
   <data name="SignInToTheXboxAppForGameInstalls" xml:space="preserve"><value>Inicia sesión en la app de Xbox para instalar juegos.</value></data>
   <data name="OpenTheMicrosoftStoreEntryForInstallation" xml:space="preserve"><value>Abre la ficha de Microsoft Store para instalar o actualizar.</value></data>
   <data name="Missing" xml:space="preserve"><value>Falta</value></data>
-  <data name="InstallOrSignInToGOGGalaxy" xml:space="preserve"><value>Instala GOG Galaxy o inicia sesión para gestionar las descargas de GOG.</value></data>
+  <data name="OnlyInstalledGOGGamesShow" xml:space="preserve"><value>Solo se muestran en Scarlett los juegos de GOG instalados en este PC.</value></data>
   <data name="RefreshLibrary" xml:space="preserve"><value>Actualizar biblioteca</value></data>
   <data name="LibraryRefreshed" xml:space="preserve"><value>Biblioteca actualizada</value></data>
   <data name="AddedByYou" xml:space="preserve"><value>Añadidos por ti</value></data>

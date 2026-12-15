@@ -14,6 +14,39 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   waits for a press after the wake, with the controller held off for it, comes back with a device button (Command
   Center, Library or Action, a Legion's L or R) as it does with touch or the keyboard; that press only brings the game
   back and doesn't also open its menu. Not tried on an X20. Reported by Callum on Discord.
+- **A game running with more rights than Scarlett shows as running.** Some games start with administrator rights:
+  through an anti-cheat, a launcher run that way, or "Run as administrator" set on the game. Scarlett could see such a
+  game's program but couldn't keep a watch on it, so it never listed the game as running. Home said "Last played"
+  while the game was open, and per-game power settings and Quick access didn't follow it. Scarlett now watches such a
+  game through the lighter access Windows does allow, and drops it when it ends like any other game. Freezing such a
+  game for Quick Resume still isn't possible: Windows doesn't let Scarlett pause it. Reported by Oye.5ive (Avatar:
+  Frontiers of Pandora through Ubisoft Connect) and C (Silver Palace) on Discord; fix by Y2KSurvivor. Not yet tried
+  on a device.
+- **The Store's Deals shelf has more deals, from every store.** Deals were one list of 30 from CheapShark with Steam,
+  GOG and Epic ranked together, and GOG's bundles and Epic's deals could take every place: on 2026-12-15 it held 19
+  from GOG, 11 from Epic and none from Steam. Now each store's best deals are asked for apart, 20 from each, and the
+  shelf takes them in turn. Bundles are left out: a deal named "Bundle" or "Franchise Pack" on any store, and on GOG
+  a "Collection" or "Complete the Set" that isn't one Steam app. Xbox deals aren't listed yet: CheapShark doesn't
+  cover the Microsoft Store. The shelves are also fetched again when you come back to the Store more than 6 hours after
+  they loaded, as deals end and start while Scarlett stays open. That happens behind the shelves you see: they change
+  only if the new ones differ, games keep their prices until they are read again, and the featured games stay where
+  they are while they are still on their shelves. Reported on Discord, relayed by King26. Not yet tried
+  on a device.
+- **The Store tries again when part of it didn't load.** When one of the Store's sources failed on the first visit
+  (no connection yet after waking, or a deals service limiting requests), its shelf stayed missing, Deals included,
+  until Settings' store refresh or a restart. If Game Pass's catalog failed, the whole Store said it couldn't load.
+  Now a source that fails only leaves out its own shelf, and the Store loads again, behind what it shows, when you come
+  back to it a minute or more later, keeping what it already shows unless the new load has more. Not yet tried on a device.
+- **More GOG games show in the Library.** Scarlett lists a GOG game from the record GOG Galaxy or GOG's installer
+  writes for it. A game was left out when that record named its program only in a launch command with quotes, or
+  named a program that wasn't there any more (after an update renamed it, say); Scarlett now also takes the program
+  from the launch command, and from the goggame file in the game's folder, which is what Galaxy itself starts. It
+  also reads records a 64-bit installer wrote, reads each game on its own so one broken record no longer leaves
+  every GOG game out, and no longer lists a GOG DLC as a game of its own. GOG games installed through Heroic show
+  too; they start through their own program, also with Launch via GOG on, since GOG Galaxy doesn't know them. Only
+  games installed on the PC are listed, as before, and Store setup now says so: its GOG Galaxy row shows whether
+  Galaxy is installed and opens it when it is (the download page when it isn't). Reported by mmmmSteamedHam on
+  Discord. Not tried on a device.
 - **Dynamic no longer stays low after deciding the game "can't reach" a target it can.** Dynamic (experimental) holds
   the limit where more watts stopped raising the frame rate. That decision could be wrong, or could come back after
   the game had just shown it reaches the target, and the limit then stayed low until the scene or the target changed.

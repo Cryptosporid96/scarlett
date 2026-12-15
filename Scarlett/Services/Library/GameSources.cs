@@ -319,33 +319,22 @@ namespace Scarlett.Services.Library
 
         // ── GOG ─────────────────────────────────────────────────────────────
 
-        private static IEnumerable<Game> ScanGog()
-        {
-            using var games = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\GOG.com\Games");
-            if (games == null) yield break;
-            foreach (var id in games.GetSubKeyNames())
+        /// <summary>Installed GOG games, from GOG's install records (GogInstalls).</summary>
+        private static IEnumerable<Game> ScanGog() =>
+            GogInstalls.Scan().Select(install => new Game
             {
-                using var k = games.OpenSubKey(id);
-                if (k == null) continue;
-                var exe = k.GetValue("exe") as string ?? k.GetValue("launchCommand") as string;
-                var name = k.GetValue("gameName") as string;
-                if (string.IsNullOrEmpty(exe) || string.IsNullOrEmpty(name) || !File.Exists(exe)) continue;
-                var path = k.GetValue("path") as string;
-                yield return new Game
-                {
-                    Key = "gog:" + id,
-                    Source = GameSource.Gog,
-                    SourceId = id,
-                    Name = Clean(name),
-                    InstallDir = path,
-                    LaunchKind = LaunchKind.Exe,
-                    LaunchTarget = exe,
-                    LaunchArgs = k.GetValue("launchParam") as string,
-                    WorkingDir = k.GetValue("workingDir") as string ?? path,
-                    Added = path != null && Directory.Exists(path) ? ToUnix(Directory.GetCreationTimeUtc(path)) : 0,
-                };
-            }
-        }
+                Key = "gog:" + install.Id,
+                Source = GameSource.Gog,
+                SourceId = install.Id,
+                Name = Clean(install.Name),
+                InstallDir = install.InstallDir,
+                LaunchKind = LaunchKind.Exe,
+                LaunchTarget = install.Exe,
+                LaunchArgs = install.Args,
+                WorkingDir = install.WorkingDir,
+                Added = install.InstallDir != null && Directory.Exists(install.InstallDir)
+                    ? ToUnix(Directory.GetCreationTimeUtc(install.InstallDir)) : 0,
+            });
 
         // ── helpers ─────────────────────────────────────────────────────────
 
