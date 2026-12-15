@@ -1271,7 +1271,10 @@ namespace Scarlett.Surfaces
         {
             var bounds = new Rect(0, 0, width, height);
             _rowLabelsClip.Rect = bounds;
-            RowClip.Rect = new Rect(0, 0, width, height + (Effects.HomeRowGlow > 0 ? CardGlow.BottomBleed : 0));
+            // Both growth directions need their ring and glow kept clear of the carousel bounds. In top-aligned
+            // mode this also keeps the glow below/above its tile from being clipped by the host edge.
+            double bleed = Effects.HomeRowGlow > 0 ? CardGlow.BottomBleed : RingPad;
+            RowClip.Rect = new Rect(0, -bleed, width, height + bleed * 2);
         }
 
         private HomeRowMotion RowMotion => _rowMotion ??= new HomeRowMotion(RowCanvas);
@@ -1312,7 +1315,7 @@ namespace Scarlett.Surfaces
                     tile.Compact.Height, tile.Expanded.Height - tile.Compact.Height,
                     i == 0 ? 0 : TileGap + GapBefore(i),
                     tile.Cartridge?.Overhang(1) ?? 0, tile.Cartridge == null ? 0 : CartridgeLift,
-                    _tileAlignTop ? RowTop : RowBottom, _tileAlignTop);
+                    _tileAlignTop ? RowTopAnchor : RowBottomAnchor, _tileAlignTop);
                 double to = i == index && rowHasCursor ? 1 : 0;
                 tile.Glow?.SetFocused(to > 0);
                 if (tile.Cartridge != null) LayCartridge(tile);
@@ -1405,8 +1408,10 @@ namespace Scarlett.Surfaces
             RowMotion.Laid(tile.Part, tile.Expanded.Width);
         }
 
-        private double RowBottom => RowHost.Height - RingPad;
-        private double RowTop => RingPad;
+        /// <summary>The common bottom anchor for resting and focused tiles in bottom-aligned mode.</summary>
+        private double RowBottomAnchor => RowHost.Height - RingPad;
+        /// <summary>The common top anchor for resting and focused tiles in top-aligned mode.</summary>
+        private double RowTopAnchor => RingPad;
 
         /// <summary>
         /// The outline of tile <paramref name="index"/> in the row's own coordinates (before scrolling): where it is
@@ -1425,7 +1430,7 @@ namespace Scarlett.Surfaces
                 if (i == index)
                 {
                     double lift = tile.Cartridge == null ? 0 : CartridgeLift;
-                    double y = _tileAlignTop ? RowTop + lift : RowBottom - height - lift;
+                    double y = _tileAlignTop ? RowTopAnchor + lift : RowBottomAnchor - height - lift;
                     return new Rect(x, y, width, height);
                 }
                 x += width;
@@ -1519,12 +1524,15 @@ namespace Scarlett.Surfaces
         private static SolidColorBrush Green => Palette.AccentBrush;
 
         /// <summary>State badge on individual Quick Resume covers.</summary>
+        private static double RunBadgeInset => 10;
+
         private static Border RunBadge(Game g)
         {
             bool running = HomeFeed.RunState(g) == GameRunState.Running;
             return new Border
             {
-                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8),
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(RunBadgeInset),
                 CornerRadius = Shape.CornerLarge, Padding = new Thickness(8, 2, 8, 3),
                 Background = new SolidColorBrush(Palette.Alpha(Palette.SurfaceSunken, 0xDF)),
                 Child = new StackPanel
@@ -1968,7 +1976,11 @@ namespace Scarlett.Surfaces
             try
             {
                 var rowTop = RowHost.TransformToVisual(HomeView).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
-                double bigTileTop = rowTop + RowHost.Height - RingPad - FocusH - RingPad; // where the ring of a focused tile starts
+                // Bottom alignment grows upward; top alignment grows downward. Both bounds use the ring
+                // inset, so the dock is kept clear of the focused tile and its ring in either mode.
+                double bigTileBound = _tileAlignTop
+                    ? rowTop + RingPad + FocusH + RingPad
+                    : rowTop + RowHost.Height - RingPad - FocusH - RingPad;
                 var listTop = QrDockScroll.TransformToVisual(HomeView).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
                 if (rowTop <= 0 || listTop <= 0)
                 {
@@ -1976,7 +1988,7 @@ namespace Scarlett.Surfaces
                     return;
                 }
                 _fitTries = 0;
-                QrDockScroll.MaxHeight = Math.Max(80, bigTileTop - 14 - listTop);
+                QrDockScroll.MaxHeight = Math.Max(80, bigTileBound - 14 - listTop);
                 if (!_fadeHooked)
                 {
                     _fadeHooked = true;
