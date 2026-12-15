@@ -76,8 +76,34 @@ namespace Scarlett.Theming
     /// <summary>Animation timings. Every duration and speed goes through <see cref="Scale"/>.</summary>
     public static class Motion
     {
-        /// <summary>Multiplies every duration (and divides speeds). 0 = no motion (reduced motion).</summary>
-        public static double Scale { get; internal set; } = 1.0;
+        /// <summary>
+        /// Multiplies every duration (and divides speeds). 0 = no motion: the theme's <see cref="ThemeScale"/>, or 0 while
+        /// Windows' "Animation effects" is off (<see cref="WindowsAnimations"/>).
+        /// </summary>
+        public static double Scale => WindowsAnimations ? ThemeScale : 0;
+
+        /// <summary>The theme's <c>motionScale</c> token.</summary>
+        public static double ThemeScale { get; internal set; } = 1.0;
+
+        /// <summary>
+        /// Windows' Settings → Accessibility → Visual effects → Animation effects (Appearance follows it). Off makes
+        /// <see cref="Scale"/> 0. Motion set up before a change keeps its timing until it is set up again; what reads
+        /// <see cref="Scale"/> as it plays (a <see cref="Controls.FitText"/>) follows <see cref="Changed"/>.
+        /// </summary>
+        public static bool WindowsAnimations
+        {
+            get => _windowsAnimations;
+            internal set
+            {
+                if (_windowsAnimations == value) return;
+                _windowsAnimations = value;
+                Changed?.Invoke();
+            }
+        }
+        private static bool _windowsAnimations = true;
+
+        /// <summary>Raised on the UI thread when <see cref="Scale"/> changes while Scarlett runs (Windows' setting).</summary>
+        public static event Action? Changed;
 
         // The durations' and speeds' values before Scale: what a theme sets (durationQuick … durationSlow in
         // milliseconds; tileSpeed, ringSpeed and scrollSpeed per second).
@@ -88,6 +114,11 @@ namespace Scarlett.Theming
         public static double TileRate { get; internal set; } = 13;
         public static double RingRate { get; internal set; } = 18;
         public static double ScrollRate { get; internal set; } = 11;
+        // A row's words that scroll on focus (Controls.FitText): marqueeDelay and marqueeHold in milliseconds, marqueeSpeed
+        // in pixels per second.
+        public static double MarqueeDelayMs { get; internal set; } = 1000;
+        public static double MarqueeHoldMs { get; internal set; } = 1500;
+        public static double MarqueeRate { get; internal set; } = 40;
 
         public static TimeSpan Quick => Scaled(QuickMs);
         public static TimeSpan Fast => Scaled(FastMs);
@@ -99,6 +130,13 @@ namespace Scarlett.Theming
         /// <summary>Focus ring glide on Home and in grids.</summary>
         public static double RingSpeed => Speed(RingRate);
         public static double ScrollSpeed => Speed(ScrollRate);
+
+        /// <summary>How long words that don't fit wait, once their row has the cursor, before they scroll.</summary>
+        public static TimeSpan MarqueeDelay => Scaled(MarqueeDelayMs);
+        /// <summary>How long scrolled words hold at their end before they jump back to the start.</summary>
+        public static TimeSpan MarqueeHold => Scaled(MarqueeHoldMs);
+        /// <summary>How fast words that don't fit scroll, in pixels per second.</summary>
+        public static double MarqueeSpeed => Scale <= 0 ? 1000 : Math.Max(1, MarqueeRate) / Scale;
 
         /// <summary>A choreographed step that keeps its own timing (tab indicator, sleep screen, resume transition).</summary>
         // Never zero: composition animations refuse a zero duration, so reduced motion becomes 1 ms.

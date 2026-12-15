@@ -15,6 +15,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   before, it counted as Scarlett's own screen, so desktop controls stayed off, the pointer was hidden and moved to a
   corner over it, and presses went to the screen behind it. A message box Scarlett shows is treated the same way.
   Reported on Discord by xyn. Not yet tried on a device.
+- **Sleep puts desktop PCs to sleep.** Scarlett's Sleep turned the screen off, which is how a handheld sleeps
+  (Modern Standby). Many desktop PCs sleep the older way (S3) instead, and there turning the screen off is all it did:
+  the PC stayed awake and came back to Home at the first touch of the mouse or controller. Scarlett now asks Windows
+  which sleep it has and, on an S3 PC, asks Windows to sleep the way the Start menu's Sleep does. Handhelds and other
+  Modern Standby PCs sleep as before. Reported by RΛHUL on Discord. Not tried on a device.
 - **A game running with more rights than Scarlett shows as running.** Some games start with administrator rights:
   through an anti-cheat, a launcher run that way, or "Run as administrator" set on the game. Scarlett could see such a
   game's program but couldn't keep a watch on it, so it never listed the game as running. Home said "Last played"
@@ -23,6 +28,21 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   game for Quick Resume still isn't possible: Windows doesn't let Scarlett pause it. Reported by Oye.5ive (Avatar:
   Frontiers of Pandora through Ubisoft Connect) and C (Silver Palace) on Discord; fix by Y2KSurvivor. Not yet tried
   on a device.
+- **Menu rows show their whole title and description when they have the cursor.** Side panels (a game's Options,
+  Change artwork, Game details, the living room panels, the Armoury Crate and G-Helper hand-over, confirmations) cut
+  every title and description to one line ending in "…", also in English, and longer translations lost more. Rows
+  that don't have the cursor still show one line. On the row that has it, a title that doesn't fit scrolls sideways
+  after a second, holds at its end and starts again, and the description wraps onto as many lines as it needs; the row
+  grows to hold it. A value on the right (such as "Use default") no longer squeezes the description, which now runs
+  under the title and the value across the whole row. In Settings, the sidebar's category names and summaries and the
+  hub tiles' names scroll the same way on the focused one (those rows keep their height), and a row's note now wraps
+  instead of running past the card's edge. In the game menu, Quick access and Command Center, a name cut on a tile or
+  card that can't grow (action and quick tiles, Switch to cards, apps, the rail's tabs, achievements) scrolls on the lit
+  one, a full-screen row's name wraps in full on the lit row, and the status line and the detail panel's title end in
+  "…" instead of running past their edge. With Windows' Animation effects off (Settings → Accessibility → Visual
+  effects), Scarlett now turns its own motion off too, and scrolling words wrap instead. Themes can set the scroll's
+  wait, speed and hold (`marqueeDelay`, `marqueeSpeed`, `marqueeHold`), and a theme's text can scroll or wrap on focus
+  the same way (`overflow`, `focusOnly`). Reported by Cryptosporidium96 on Discord.
 - **The Store's Deals shelf has more deals, from every store.** Deals were one list of 30 from CheapShark with Steam,
   GOG and Epic ranked together, and GOG's bundles and Epic's deals could take every place: on 2026-12-15 it held 19
   from GOG, 11 from Epic and none from Steam. Now each store's best deals are asked for apart, 20 from each, and the
