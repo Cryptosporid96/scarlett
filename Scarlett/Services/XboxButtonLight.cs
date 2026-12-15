@@ -1,3 +1,4 @@
+using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
 using System;
 using System.Threading.Tasks;
@@ -56,15 +57,8 @@ namespace Scarlett.Services
                     DebugLogger.Log($"[Lighting] Xbox button light not written ({why}): {held.Name} has the lights");
                     return false;
                 }
-                bool on = On && !_dark;
-                var report = StickLightingReports.LightPower(on);
-                if (AllyController.Send(new[] { report }, "Xbox button light") is not { } taken)
-                {
-                    DebugLogger.Log($"[Lighting] Xbox button light not written ({why}): the controller wasn't found");
-                    return false;
-                }
-                DebugLogger.Log($"[Lighting] Xbox button light {(on ? "on" : "off")} ({why}): {StickLightingReports.Describe(report, 5)}: {(taken[0] ? "ok" : "refused")}");
-                return taken[0];
+                // The mask is the rings' too: AllyAuraLights sends it with their bits as Scarlett last left them, under one lock.
+                return AllyAuraLights.Instance.SendXboxButton(On && !_dark, why);
             }
             catch (Exception ex)
             {

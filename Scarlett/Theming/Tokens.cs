@@ -178,6 +178,15 @@ namespace Scarlett.Theming
             public static double CaptionHeight { get; internal set; } = 52;
         }
 
+        /// <summary>A button hint that can be clicked (a panel's B hint, Controls/PadPanel.cs): the room around its glyph and
+        /// label that takes the click and shows the hover, drawn out into the hint row's spacing so nothing moves.</summary>
+        public static class Hint
+        {
+            public static double ChipPadding { get; internal set; } = 8;
+            public static Thickness ChipInset => new(ChipPadding, ChipPadding / 2, ChipPadding, ChipPadding / 2);
+            public static Thickness ChipOutset => new(-ChipPadding, -ChipPadding / 2, -ChipPadding, -ChipPadding / 2);
+        }
+
         public static class List
         {
             public static double RowHeight { get; internal set; } = 52;

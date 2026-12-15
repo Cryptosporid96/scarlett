@@ -137,8 +137,45 @@ namespace Scarlett.Controls
                 var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
                 sp.Children.Add(Glyph(g));
                 sp.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center });
-                _hints.Children.Add(sp);
+                _hints.Children.Add(IsBackGlyph(g) ? BackHint(sp) : sp);
             }
+        }
+
+        /// <summary>A hint for B, alone or as one of its keys ("← / B", "A / B").</summary>
+        internal static bool IsBackGlyph(string glyph)
+        {
+            foreach (var part in glyph.Split('/'))
+                if (part.Trim() == "B") return true;
+            return false;
+        }
+
+        /// <summary>
+        /// The B hint (Back, Close settings, Done, Not now...) can be clicked or touched: it does what B does here. With a
+        /// mouse and keyboard there is otherwise nothing to click to leave a full-screen panel such as Settings, which
+        /// covers the shade a click outside a side panel closes it with.
+        /// </summary>
+        private Border BackHint(UIElement content)
+        {
+            var rest = new SolidColorBrush(Colors.Transparent);
+            var hover = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Subtle));
+            var hint = new Border
+            {
+                Child = content,
+                CornerRadius = Shape.CornerXXL,
+                Padding = Metrics.Hint.ChipInset,
+                Margin = Metrics.Hint.ChipOutset,
+                // Transparent rather than none, so the whole chip takes the click and not only the glyph and the text.
+                Background = rest,
+            };
+            hint.PointerEntered += (_, _) => hint.Background = hover;
+            hint.PointerExited += (_, _) => hint.Background = rest;
+            hint.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                // As a B press on the panel stack: this panel's own B first (Settings goes back a page), then Back.
+                if (!Handle(PadButton.B)) Back?.Invoke();
+            };
+            return hint;
         }
 
         /// <summary>A white outline controller glyph (A, B, X, Y as circles; LB/RB/LT/RT as pills) —

@@ -98,6 +98,7 @@ namespace Scarlett.Surfaces
             title.SizeChanged += (_, _) => AlignInfo();
             info.SizeChanged += (_, _) => AlignInfo();
             UpdateInfo();
+            SearchBoxChrome.Apply(searchBox);
             searchBox.KeyDown += SearchBox_KeyDown;
             searchBox.TextChanged += (_, _) => _model.Run(StoreViewModel.SearchTyped, searchBox.Text);
             searchBox.GotFocus += (_, _) => host.RefreshFocus();

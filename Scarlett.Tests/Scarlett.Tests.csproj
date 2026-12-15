@@ -146,6 +146,7 @@
     <Compile Include="../Scarlett/Services/Sleep/EnhancedSleepGuide.cs" Link="Sleep/EnhancedSleepGuide.cs" />
     <Compile Include="../Scarlett/Services/Sleep/RestartBudget.cs" Link="Sleep/RestartBudget.cs" />
     <Compile Include="../Scarlett/Services/Sleep/SleepModeDecision.cs" Link="Sleep/SleepModeDecision.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/SleepWays.cs" Link="Sleep/SleepWays.cs" />
     <Compile Include="../Scarlett/Services/Sleep/HibernatePlanner.cs" Link="Sleep/HibernatePlanner.cs" />
     <Compile Include="../Scarlett/Services/Sleep/IdleSleepRules.cs" Link="Sleep/IdleSleepRules.cs" />
     <Compile Include="../Scarlett/Services/NoticeRules.cs" Link="Services/NoticeRules.cs" />

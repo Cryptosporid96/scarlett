@@ -211,6 +211,8 @@
           <tr><td><code>durationFast</code></td><td>150</td><td>The in-game menu's controls and fades, list highlights, card scale.</td></tr>
           <tr><td><code>durationNormal</code></td><td>220</td><td>Tab fades, panels, the sidebar's slide, menu fades; the fade when a theme is applied.</td></tr>
           <tr><td><code>durationSlow</code></td><td>350</td><td>The ambient backdrop, the achievement pop-up, the hero art's crossfade.</td></tr>
+          <tr><td><code>marqueeDelay</code></td><td>1000</td><td>Words that don't fit on a focused row or tile: how long they wait before they scroll.</td></tr>
+          <tr><td><code>marqueeHold</code></td><td>1500</td><td>The same words: how long they hold at their end before they jump back and scroll again.</td></tr>
         </tbody>
       </table></div>
 
@@ -229,6 +231,7 @@
           <tr><td><code>tileSpeed</code></td><td>13</td><td>How fast a tile in Home's row grows, per second. Higher is faster.</td></tr>
           <tr><td><code>ringSpeed</code></td><td>18</td><td>How fast the ring glides on Home and in grids, per second. Higher is faster.</td></tr>
           <tr><td><code>scrollSpeed</code></td><td>11</td><td>How fast Home's row scrolls, per second. Higher is faster.</td></tr>
+          <tr><td><code>marqueeSpeed</code></td><td>40</td><td>How fast words that don't fit on a focused row or tile scroll, in pixels per second. Higher is faster.</td></tr>
           <tr><td><code>menuBlur</code></td><td>3</td><td>The blur behind the in-game menu. Rounded to a whole number.</td></tr>
           <tr><td><code>menuBlurRecorded</code></td><td>1</td><td>The same blur on a recorded frame. Rounded to a whole number.</td></tr>
           <tr><td><code>heroFrost</code></td><td>0.5</td><td>A factor: the frost on Home's hero art.</td></tr>
@@ -236,7 +239,7 @@
           <tr><td><code>cardGlowFocused</code></td><td>1</td><td>A factor: a card's glow while focused.</td></tr>
         </tbody>
       </table></div>
-      <p>Scarlett has no reduced-motion setting of its own in 0.2.6; <code>motionScale</code> is the one control over all motion.</p>
+      <p><code>motionScale</code> is your theme's control over all motion. The player's is Windows' Animation effects (Settings → Accessibility → Visual effects): while it is off there is no motion at all, whatever the theme sets, and words that would scroll on a focused row wrap instead.</p>
 
       <h3 id="measures-home">Home's row</h3>
       <div class="scroll"><table class="keys">

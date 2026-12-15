@@ -52,6 +52,16 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void OnForADialogScarlettOpened()
+        {
+            // File Explorer's program picker (Add game) is Scarlett's process but not one of its screens: driven as an app.
+            var picker = Decide(new DesktopFacts { ProcessId = 4321, ProgramPath = @"C:\Apps\Scarlett.exe", WindowClass = "#32770" });
+            Assert.True(picker.On);
+            Assert.Equal("scarlett.exe", picker.App);
+            Assert.True(picker.CanToggle);
+        }
+
+        [Fact]
         public void AKnownGameWithoutAKeyIsAlwaysOffEvenOnTheOnList()
         {
             var settings = new DesktopControlsSettings();

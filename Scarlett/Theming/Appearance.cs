@@ -38,6 +38,20 @@ namespace Scarlett.Theming
             {
                 DebugLogger.Log($"[Appearance] can't follow Windows' accent: {ex.Message}");
             }
+            // Windows' Animation effects: off turns Scarlett's motion off too (Motion.Scale 0).
+            try
+            {
+                if (_windows != null)
+                {
+                    Motion.WindowsAnimations = _windows.AnimationsEnabled;
+                    _windows.AnimationsEnabledChanged += (settings, _) => _ui?.TryEnqueue(() => Motion.WindowsAnimations = settings.AnimationsEnabled);
+                    if (!Motion.WindowsAnimations) DebugLogger.Log("[Appearance] Windows' animation effects are off: no motion");
+                }
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Appearance] can't follow Windows' animation effects: {ex.Message}");
+            }
         }
 
         /// <summary>The picks saved for the theme drawn since this start (or the last live rebuild), or null.</summary>

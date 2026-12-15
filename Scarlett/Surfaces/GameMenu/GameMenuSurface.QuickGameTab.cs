@@ -469,6 +469,12 @@ namespace Scarlett.Surfaces
                 var id = tiles[i];
                 var (glyph, label) = GameActionLook(id);
                 if (id == GameMenuViewModel.CloseGame && _menuGame == null) label = L10n.Get("Close"); // over a library app
+                // One line with "…"; on the lit tile a name that doesn't fit scrolls (the tile can't grow).
+                var name = new FitText
+                {
+                    Overflow = TextOverflow.Scroll, HorizontalAlignment = HorizontalAlignment.Center,
+                    Block = { Text = label, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, TextAlignment = TextAlignment.Center },
+                };
                 var tile = new Border
                 {
                     Height = QuickTileHeight, CornerRadius = Shape.CornerXL, Padding = new Thickness(Shape.RadiusMedium), Background = TileFill,
@@ -478,14 +484,14 @@ namespace Scarlett.Surfaces
                         Children =
                         {
                             new FontIcon { Glyph = glyph, FontSize = TypeRamp.Title, HorizontalAlignment = HorizontalAlignment.Center },
-                            new TextBlock { Text = label, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
+                            name,
                         },
                     },
                 };
                 Grid.SetRow(tile, 1);
                 Grid.SetColumn(tile, i);
                 grid.Children.Add(tile);
-                ByPress(AddItem(tile, 1, i, () => _model.Run(id))).Idle = Paint(MenuTileEdge);
+                ByPress(AddItem(tile, 1, i, () => _model.Run(id))).Fit(name).Idle = Paint(MenuTileEdge);
             }
             return grid;
         }
@@ -534,7 +540,7 @@ namespace Scarlett.Surfaces
             foreach (var row in rows)
             {
                 library.TryGetValue(row.Id, out var game);
-                var el = QuickListRow(row, game, compact: false);
+                var el = QuickListRow(row, game, compact: false, out var words);
                 list.Children.Add(el);
                 var key = row.Id;
                 MenuItem item;
@@ -557,6 +563,7 @@ namespace Scarlett.Surfaces
                     }
                 }
                 item.Idle = MenuBrush(MenuTileEdge);
+                item.Fit(words);
             }
 
             long held = QuickResume.Games.Sum(x => x.CommitBytes);
@@ -581,10 +588,10 @@ namespace Scarlett.Surfaces
             foreach (var row in rows)
             {
                 library.TryGetValue(row.Id, out var game);
-                var el = QuickListRow(row, game, compact: true);
+                var el = QuickListRow(row, game, compact: true, out var words);
                 list.Children.Add(el);
                 var key = row.Id;
-                ByPress(AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key))).Idle = MenuBrush(MenuTileEdge);
+                ByPress(AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key))).Fit(words).Idle = MenuBrush(MenuTileEdge);
             }
             return list;
         }
@@ -601,11 +608,11 @@ namespace Scarlett.Surfaces
             foreach (var row in rows)
             {
                 library.TryGetValue(row.Id, out var app);
-                var el = QuickAppTile(row, app);
+                var el = QuickAppTile(row, app, out var name);
                 strip.Children.Add(el);
                 var key = row.Id;
                 // No outline at rest: the icon stands on its own; the focus ring still comes with the cursor.
-                ByPress(AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key)));
+                ByPress(AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key))).Fit(name);
             }
             var scroller = QuickAppsScroller(strip);
             var part = new StackPanel { Spacing = QuickTileGap, Children = { QuickListHeading(MenuText("Apps"), closeHint: false), scroller } };
@@ -627,17 +634,17 @@ namespace Scarlett.Surfaces
         };
 
         /// <summary>
-        /// A tile of the Apps row: the app's bare icon (QuickAppIcon) with its name under it on one line, on no fill of its
-        /// own (clear, so all of it takes a tap). No "Last played" line: it is an app.
+        /// A tile of the Apps row: the app's bare icon (QuickAppIcon) with its name under it on one line (<paramref name="name"/>,
+        /// scrolling on the lit tile), on no fill of its own (clear, so all of it takes a tap). No "Last played" line: it is an app.
         /// </summary>
-        private Border QuickAppTile(QuickRow row, Game? app)
+        private Border QuickAppTile(QuickRow row, Game? app, out FitText name)
         {
             var icon = QuickAppIcon(app, Metrics.GameMenu.QuickAppIconSize, TypeRamp.Title);
             icon.HorizontalAlignment = HorizontalAlignment.Center;
-            var name = new TextBlock
+            name = new FitText
             {
-                Text = row.Name, FontSize = TypeRamp.Label, Width = Metrics.GameMenu.QuickAppTileWidth, TextAlignment = TextAlignment.Center,
-                TextTrimming = TextTrimming.CharacterEllipsis,
+                Overflow = TextOverflow.Scroll, Width = Metrics.GameMenu.QuickAppTileWidth,
+                Block = { Text = row.Name, FontSize = TypeRamp.Label, TextAlignment = TextAlignment.Center },
             };
             return new Border
             {
@@ -730,36 +737,34 @@ namespace Scarlett.Surfaces
         /// get it; a game mark under it until there is one), its name and a line under it ("Running", "Suspended 5 min
         /// ago", "Last played …"), and on a Resume list row a round mark at its end, in the colours Home marks a running and
         /// a suspended game with. <paramref name="compact"/> (Recent): a smaller picture, the name in regular weight, no
-        /// mark and less padding. No gameplay clips: a still picture, so nothing plays beside the game.
+        /// mark and less padding. No gameplay clips: a still picture, so nothing plays beside the game. <paramref name="words"/>:
+        /// the name and the line, one line each with "…", scrolling on the lit row (its picture sets the row's height).
         /// </summary>
-        private Border QuickListRow(QuickRow row, Game? game, bool compact)
+        private Border QuickListRow(QuickRow row, Game? game, bool compact, out FitText[] words)
         {
             var picture = QuickRowPicture(game, compact ? Metrics.GameMenu.QuickRecentThumbHeight : ResumeHeight,
                 compact ? Shape.CornerMedium : Shape.CornerLarge, compact ? TypeRamp.Body : TypeRamp.Title);
 
             string line = _quickLines != null && _quickLines.TryGetValue(row.Id, out var known) ? known : QuickRowLine(row);
-            var lineBlock = new TextBlock { Text = line, FontSize = TypeRamp.Label, Foreground = MenuBrush(MenuMuted), TextTrimming = TextTrimming.CharacterEllipsis };
-            if (_quickLineBlocks != null) _quickLineBlocks[row.Id] = lineBlock; // set again in place when the tab is put back
-            var words = new StackPanel
+            var lineFit = new FitText { Overflow = TextOverflow.Scroll, Block = { Text = line, FontSize = TypeRamp.Label, Foreground = MenuBrush(MenuMuted) } };
+            if (_quickLineBlocks != null) _quickLineBlocks[row.Id] = lineFit.Block; // set again in place when the tab is put back
+            var nameFit = new FitText
             {
-                Spacing = compact ? 0 : Shape.RingGap, VerticalAlignment = VerticalAlignment.Center,
-                Children =
-                {
-                    new TextBlock
-                    {
-                        Text = row.Name, FontSize = compact ? TypeRamp.Body : TypeRamp.BodyLarge, FontWeight = compact ? TypeRamp.Regular : TypeRamp.Bold,
-                        TextTrimming = TextTrimming.CharacterEllipsis,
-                    },
-                    lineBlock,
-                },
+                Overflow = TextOverflow.Scroll,
+                Block = { Text = row.Name, FontSize = compact ? TypeRamp.Body : TypeRamp.BodyLarge, FontWeight = compact ? TypeRamp.Regular : TypeRamp.Bold },
+            };
+            words = new[] { nameFit, lineFit };
+            var text = new StackPanel
+            {
+                Spacing = compact ? 0 : Shape.RingGap, VerticalAlignment = VerticalAlignment.Center, Children = { nameFit, lineFit },
             };
             var g = new Grid { ColumnSpacing = QuickTileGap };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.Children.Add(picture);
-            Grid.SetColumn(words, 1);
-            g.Children.Add(words);
+            Grid.SetColumn(text, 1);
+            g.Children.Add(text);
             if (!compact && row.State != QuickRowState.None)
             {
                 // Home's marks: its running game's line is in the accent, a suspended one's in the secondary text colour.
