@@ -1,3 +1,4 @@
+using Microsoft.UI;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -43,13 +44,21 @@ namespace Scarlett.Controls
         private double _natural;
         /// <summary>How far the words move: how much wider than the part they are (0: they fit, or aren't scrolling).</summary>
         private float _travel;
-        private Visual? _visual;
         private bool _shown;
+        /// <summary>Holds the words (measured whole while they scroll, when <see cref="_window"/> draws them instead).</summary>
+        private readonly Border _holder = new();
+        // While scrolling: a window onto the words (a visual surface whose source offset moves), drawn through a mask that
+        // fades the cut edges. Made once, kept for the next scroll.
+        private CompositionVisualSurface? _surface;
+        private SpriteVisual? _window;
+        private CompositionLinearGradientBrush? _fade;
+        private CompositionColorGradientStop? _leftEdge;
 
         public FitText()
         {
             Block = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap };
-            Children.Add(Block);
+            _holder.Child = Block;
+            Children.Add(_holder);
             Loaded += (_, _) =>
             {
                 if (_shown) return; // Loaded again without Unloaded (moved in the tree): already listening
@@ -105,6 +114,17 @@ namespace Scarlett.Controls
             set { if (_focused != value) { _focused = value; Apply(); } }
         }
 
+        /// <summary>
+        /// While <see cref="Overflow"/> doesn't apply (not focused): this many lines with "…" (1, the default, is one line;
+        /// a tile's name that has room for two can rest on two).
+        /// </summary>
+        public int RestingLines
+        {
+            get => _restingLines;
+            set { if (_restingLines != value) { _restingLines = Math.Max(1, value); Apply(); } }
+        }
+        private int _restingLines = 1;
+
         /// <summary>Wrapped words: at most this many lines (0: no limit).</summary>
         public int MaxLines
         {
@@ -125,8 +145,9 @@ namespace Scarlett.Controls
         private void Apply()
         {
             var now = Now;
-            Block.TextWrapping = now == TextOverflow.Wrap ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap;
-            Block.MaxLines = now == TextOverflow.Wrap ? _maxLines : 1;
+            bool resting = now == TextOverflow.Trim && _focusOnly && !_focused && _restingLines > 1;
+            Block.TextWrapping = now == TextOverflow.Wrap || resting ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap;
+            Block.MaxLines = now == TextOverflow.Wrap ? _maxLines : resting ? _restingLines : 1;
             // Scrolled words are drawn whole and clipped by the part; the others end in "…" where they stop.
             Block.TextTrimming = now == TextOverflow.Scroll ? TextTrimming.None : TextTrimming.CharacterEllipsis;
             if (now != TextOverflow.Scroll) Stop();
@@ -139,58 +160,106 @@ namespace Scarlett.Controls
             if (Now == TextOverflow.Scroll)
             {
                 // The words' own width, then as much of it as there is room for.
-                Block.Measure(new Size(double.PositiveInfinity, available.Height));
-                _natural = Block.DesiredSize.Width;
-                return new Size(Math.Min(_natural, available.Width), Block.DesiredSize.Height);
+                _holder.Measure(new Size(double.PositiveInfinity, available.Height));
+                _natural = _holder.DesiredSize.Width;
+                return new Size(Math.Min(_natural, available.Width), _holder.DesiredSize.Height);
             }
-            Block.Measure(available);
-            return Block.DesiredSize;
+            _holder.Measure(available);
+            return _holder.DesiredSize;
         }
 
         protected override Size ArrangeOverride(Size final)
         {
             bool scrolling = Now == TextOverflow.Scroll;
             double width = scrolling ? Math.Max(_natural, final.Width) : final.Width;
-            Block.Arrange(new Rect(0, 0, width, final.Height));
+            _holder.Arrange(new Rect(0, 0, width, final.Height));
             var bounds = new Rect(0, 0, final.Width, final.Height);
             if (Clip == null || Clip.Rect != bounds) Clip = new RectangleGeometry { Rect = bounds };
             float travel = scrolling ? (float)Math.Max(0, Math.Ceiling(_natural - final.Width)) : 0;
-            if (travel != _travel || (travel > 0 && _visual == null))
+            if (travel != _travel)
             {
                 _travel = travel;
-                if (travel > 0) Start(travel); else Stop();
+                if (travel > 0) Start(travel, new Vector2((float)final.Width, (float)final.Height)); else Stop();
             }
             return final;
         }
 
-        /// <summary>Scrolls the words <paramref name="travel"/> to the left and back, again and again, from the start.</summary>
-        private void Start(float travel)
+        /// <summary>
+        /// Scrolls the words <paramref name="travel"/> to the left and back, again and again, from the start: the window
+        /// (<paramref name="size"/>) moves along them, faded at the right edge where words go on, and at the left edge too
+        /// while some have scrolled out.
+        /// </summary>
+        private void Start(float travel, Vector2 size)
         {
             if (!_shown) return;
-            _visual ??= ElementCompositionPreview.GetElementVisual(Block);
-            ElementCompositionPreview.SetIsTranslationEnabled(Block, true);
-            var compositor = _visual.Compositor;
+            var compositor = ElementCompositionPreview.GetElementVisual(this).Compositor;
+            if (_window == null)
+            {
+                _surface = compositor.CreateVisualSurface();
+                _surface.SourceVisual = ElementCompositionPreview.GetElementVisual(Block);
+                var words = compositor.CreateSurfaceBrush(_surface);
+                words.Stretch = CompositionStretch.None;
+                words.HorizontalAlignmentRatio = 0;
+                words.VerticalAlignmentRatio = 0;
+                _fade = compositor.CreateLinearGradientBrush();
+                _fade.MappingMode = CompositionMappingMode.Absolute;
+                var mask = compositor.CreateMaskBrush();
+                mask.Source = words;
+                mask.Mask = _fade;
+                _window = compositor.CreateSpriteVisual();
+                _window.Brush = mask;
+            }
+            // The fade is as wide as a letter or so, from the words' size: it follows a theme's type sizes.
+            float edge = (float)Math.Min(Block.FontSize * 1.25, size.X / 4);
+            _fade!.ColorStops.Clear();
+            _leftEdge = compositor.CreateColorGradientStop(0, Colors.White);
+            _fade.ColorStops.Add(_leftEdge);
+            _fade.ColorStops.Add(compositor.CreateColorGradientStop(edge / size.X, Colors.White));
+            _fade.ColorStops.Add(compositor.CreateColorGradientStop(1 - edge / size.X, Colors.White));
+            _fade.ColorStops.Add(compositor.CreateColorGradientStop(1, Colors.Transparent));
+            _fade.StartPoint = Vector2.Zero;
+            _fade.EndPoint = new Vector2(size.X, 0);
+            _surface!.SourceSize = size;
+            _surface.SourceOffset = Vector2.Zero;
+            _window.Size = size;
+            ElementCompositionPreview.SetElementChildVisual(this, _window);
+            // The words' own drawing is hidden at the composition level, not with XAML's Opacity: XAML doesn't draw an
+            // element at Opacity 0 at all, and the window would show nothing.
+            ElementCompositionPreview.GetElementVisual(Block).Opacity = 0;
+
             double delay = Motion.MarqueeDelay.TotalMilliseconds, hold = Motion.MarqueeHold.TotalMilliseconds;
             double run = travel / Motion.MarqueeSpeed * 1000;
             double total = delay + run + hold;
+            float Key(double ms) => (float)(ms / total);
             var linear = compositor.CreateLinearEasingFunction();
             var scroll = compositor.CreateScalarKeyFrameAnimation();
             scroll.InsertKeyFrame(0, 0, linear);
-            scroll.InsertKeyFrame((float)(delay / total), 0, linear);
-            scroll.InsertKeyFrame((float)((delay + run) / total), -travel, linear);
-            scroll.InsertKeyFrame(1, -travel, linear);
+            scroll.InsertKeyFrame(Key(delay), 0, linear);
+            scroll.InsertKeyFrame(Key(delay + run), travel, linear);
+            scroll.InsertKeyFrame(1, travel, linear);
             scroll.Duration = TimeSpan.FromMilliseconds(total);
             scroll.IterationBehavior = AnimationIterationBehavior.Forever;
-            _visual.StartAnimation("Translation.X", scroll);
+            _surface.StartAnimation("SourceOffset.X", scroll);
+            // The left edge fades in as the words start to move and is sharp again when they jump back to the start.
+            var left = compositor.CreateColorKeyFrameAnimation();
+            left.InsertKeyFrame(0, Colors.White, linear);
+            left.InsertKeyFrame(Key(delay), Colors.White, linear);
+            left.InsertKeyFrame(Key(delay + Math.Min(run, Motion.Fast.TotalMilliseconds)), Colors.Transparent, linear);
+            left.InsertKeyFrame(1, Colors.Transparent, linear);
+            left.Duration = scroll.Duration;
+            left.IterationBehavior = AnimationIterationBehavior.Forever;
+            _leftEdge.StartAnimation("Color", left);
         }
 
-        /// <summary>The words back at their start, still.</summary>
+        /// <summary>The words back at their start, still, drawn by their own TextBlock again.</summary>
         private void Stop()
         {
             _travel = 0;
-            if (_visual == null) return;
-            _visual.StopAnimation("Translation.X");
-            _visual.Properties.InsertVector3("Translation", Vector3.Zero);
+            if (_window == null) return;
+            _surface?.StopAnimation("SourceOffset.X");
+            _leftEdge?.StopAnimation("Color");
+            ElementCompositionPreview.SetElementChildVisual(this, null);
+            ElementCompositionPreview.GetElementVisual(Block).Opacity = 1;
         }
     }
 }

@@ -179,7 +179,7 @@ namespace Scarlett.Controls
         /// <summary>Plain lists, each row: its label (a heading's text) and its glyph when it has one, set again in place by <see cref="TryReuseRows"/>.</summary>
         private readonly List<(TextBlock Label, FontIcon? Glyph)> _plainText = new();
         /// <summary>Plain lists, each row: its title and description parts (null on a heading), told when the row has the cursor.</summary>
-        private readonly List<(FitText? Label, FitText? Detail)> _fits = new();
+        private readonly List<(FitText? Label, FitText? Detail, FrameworkElement? Lead, Grid? Row)> _fits = new();
 
         /// <summary>The pieces of a settings row that change with its state.</summary>
         private sealed class SettingsParts
@@ -451,11 +451,18 @@ namespace Scarlett.Controls
                     Opacity = r.Enabled ? 1 : 0.4,
                 };
                 SetRowHeight(grid, showDetail ? DetailRowHeight : ItemHeight);
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                // The glyph (or picture) is in the words' grid: across both lines while the row is one line high, level
+                // with the title once the focused row has grown (AlignLead), so it doesn't float among the description's lines.
+                var text = new Grid { VerticalAlignment = VerticalAlignment.Center, ColumnSpacing = 14, RowSpacing = 2 };
+                text.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                text.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                text.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                text.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                text.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 FontIcon? glyph = null; // its own glyph (not the one under a picture)
+                FrameworkElement? lead = null;
                 if (r.ImageUrl != null && Uri.TryCreate(r.ImageUrl, UriKind.Absolute, out var picture))
-                    grid.Children.Add(new Grid
+                    text.Children.Add(lead = new Grid
                     {
                         Width = 36, Height = 36, VerticalAlignment = VerticalAlignment.Center,
                         Children =
@@ -469,13 +476,10 @@ namespace Scarlett.Controls
                         },
                     });
                 else if (r.Glyph != null)
-                    grid.Children.Add(glyph = new FontIcon { Glyph = r.Glyph, FontSize = TypeRamp.TitleSmall, VerticalAlignment = VerticalAlignment.Center });
-                var text = new Grid { VerticalAlignment = VerticalAlignment.Center, ColumnSpacing = 14, RowSpacing = 2 };
-                text.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                text.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                text.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                text.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    text.Children.Add(lead = glyph = new FontIcon { Glyph = r.Glyph, FontSize = TypeRamp.TitleSmall, VerticalAlignment = VerticalAlignment.Center });
+                if (lead != null && showDetail) SetRowSpan(lead, 2);
                 var label = new FitText { Overflow = TextOverflow.Scroll, VerticalAlignment = VerticalAlignment.Center };
+                SetColumn(label, 1);
                 label.Block.Text = r.Label;
                 label.Block.FontSize = TypeRamp.Subtitle;
                 label.Block.FontWeight = TypeRamp.SemiBold;
@@ -488,19 +492,19 @@ namespace Scarlett.Controls
                     detail.Block.Text = r.Detail!;
                     detail.Block.FontSize = TypeRamp.Label;
                     SetRow(detail, 1);
+                    SetColumn(detail, 1);
                     SetColumnSpan(detail, 2);
                     text.Children.Add(detail);
                     _plainDetails.Add((grid, detail.Block));
                 }
                 else _plainDetails.Add(null);
-                _fits.Add((label, detail));
-                SetColumn(text, 1);
+                _fits.Add((label, detail, lead, grid));
                 grid.Children.Add(text);
                 if (r.Value != null || r.Adjust != null || r.OpensPage)
                 {
                     value = new TextBlock { FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
                     var right = WithFraction(r, value);
-                    SetColumn(right, 1);
+                    SetColumn(right, 2);
                     text.Children.Add(right);
                 }
                 int index = _items.Count - 1;
@@ -510,7 +514,7 @@ namespace Scarlett.Controls
             if (r.Header)
             {
                 _plainDetails.Add(null);
-                _fits.Add((null, null));
+                _fits.Add((null, null, null, null));
             }
             _values.Add(value);
             _parts.Add(null);
@@ -725,7 +729,7 @@ namespace Scarlett.Controls
             _values.Add(value);
             _parts.Add(parts);
             _plainDetails.Add(null);
-            _fits.Add((null, null));
+            _fits.Add((null, null, null, null));
             _rowElements.Add(card);
             _rows.Children.Add(el);
             UpdateValue(index);
@@ -890,13 +894,27 @@ namespace Scarlett.Controls
         {
             if (i < 0 || i >= _fits.Count) return;
             bool focused = i == Index && _lookFocused;
-            var (label, detail) = _fits[i];
+            var (label, detail, _, _) = _fits[i];
             if (label != null) label.Focused = focused;
             if (detail != null)
             {
                 detail.Overflow = FixedRowHeights ? TextOverflow.Scroll : TextOverflow.Wrap;
                 detail.Focused = focused;
             }
+        }
+
+        /// <summary>
+        /// Plain lists: row <paramref name="i"/>'s glyph across its two lines, or level with its title once the row has
+        /// grown past its height (its description shown whole on more lines). True when that changed.
+        /// </summary>
+        private bool AlignLead(int i)
+        {
+            if (i < 0 || i >= _fits.Count || _fits[i] is not { Lead: { } lead, Detail: not null, Row: { } row }) return false;
+            bool grown = i == Index && !FixedRowHeights && row.ActualHeight > row.MinHeight + 0.5;
+            int span = grown ? 1 : 2;
+            if (GetRowSpan(lead) == span) return false;
+            SetRowSpan(lead, span);
+            return true;
         }
 
         /// <summary>A settings row's description: always on facts and disabled rows, otherwise only on the focused row.</summary>
@@ -1066,7 +1084,13 @@ namespace Scarlett.Controls
                 UpdateDetail(i);
             }
             // The focused row's words (its description, shown whole) change its height: lay out first, then place the highlight.
-            if (_showFocusedDetail || DetailOnlyWhenFocused || (!FixedRowHeights && _fits.Exists(f => f.Label != null))) _rows.UpdateLayout();
+            if (_showFocusedDetail || DetailOnlyWhenFocused || (!FixedRowHeights && _fits.Exists(f => f.Label != null)))
+            {
+                _rows.UpdateLayout();
+                // The glyph goes level with the title of a row that grew, back across both lines of one that shrank.
+                bool aligned = AlignLead(before);
+                if (AlignLead(i) || aligned) _rows.UpdateLayout();
+            }
             PlaceHighlight(animate);
             Updated?.Invoke();
             return true;
