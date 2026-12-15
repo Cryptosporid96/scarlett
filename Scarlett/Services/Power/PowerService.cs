@@ -1494,37 +1494,42 @@ namespace Scarlett.Services.Power
                 if (!existing.HasExited) { existing.Games = games; return; }
                 RemoveRunning(pid);
             }
-            // A PID from an earlier scan may already have been reused. Verify it after opening the handle.
-            var (path, family) = DescribeProcess(pid);
-            var confirmed = MatchGames(path, family, catalog);
-            if (confirmed.Length == 0) return;
+            // The handle is opened first and the process checked through it after: a PID from an earlier scan may
+            // already have been reused, and a held handle keeps Windows from handing the PID out again meanwhile.
             // The full handle (for the Exited event) needs rights a game running above Scarlett's integrity denies;
-            // then a light handle watches the exit code instead, which the scan's own checks pick up.
-            Process? watched = null;
-            try { watched = Process.GetProcessById(pid); }
-            catch (Exception) { watched = null; }
-            if (watched != null)
+            // only then does a light handle watch the exit code instead, which the scan's own checks pick up. A
+            // process that has ended is not watched at all: its PID may belong to something else by now.
+            var entry = new RunningEntry();
+            Process? full = null;
+            try
             {
-                Process full = watched;
-                try
+                full = Process.GetProcessById(pid);
+                Process watched = full;
+                watched.Exited += (_, _) => _gameDispatcher?.TryEnqueue(() =>
                 {
-                    full.Exited += (_, _) => _gameDispatcher?.TryEnqueue(() =>
-                    {
-                        if (!Running.TryGetValue(pid, out var entry) || entry.Process != full) return;
-                        RemoveRunning(pid);
-                        SelectRunningGame();
-                    });
-                    full.EnableRaisingEvents = true;
-                    if (full.HasExited) { full.Dispose(); watched = null; }
-                }
-                catch (Exception) { full.Dispose(); watched = null; }
+                    if (!Running.TryGetValue(pid, out var running) || running.Process != watched) return;
+                    RemoveRunning(pid);
+                    SelectRunningGame();
+                });
+                watched.EnableRaisingEvents = true;
+                entry.Process = watched;
             }
-            var entry = new RunningEntry { Process = watched, Games = confirmed };
-            if (watched == null)
+            catch (System.ComponentModel.Win32Exception)
             {
+                // Access denied: the game runs above Scarlett's integrity.
+                full?.Dispose();
                 entry.Handle = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, (uint)pid);
                 if (entry.Handle == IntPtr.Zero) return; // nothing to watch it with: the scan re-checks each round
             }
+            catch (Exception)
+            {
+                full?.Dispose(); // ended before the handle could be acquired (ArgumentException, InvalidOperationException)
+                return;
+            }
+            var (path, family) = DescribeProcess(pid);
+            var confirmed = MatchGames(path, family, catalog);
+            if (confirmed.Length == 0 || entry.HasExited) { entry.Dispose(); return; }
+            entry.Games = confirmed;
             Running[pid] = entry;
         }
 
