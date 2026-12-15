@@ -229,11 +229,20 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("GamingServices"), Detail = L10n.Get("OpenTheMicrosoftStoreEntryForInstallation"),
                     Value = () => L10n.Get(IsStorePackageInstalled("Microsoft.GamingServices") ? "Installed" : "Missing"),
                     Invoke = () => _host.OpenUri(gamingServices) },
-                new() { Label = L10n.Get("GOGGalaxy"), Detail = L10n.Get("InstallOrSignInToGOGGalaxy"),
-                    Invoke = () => _host.OpenUri("https://www.gog.com/galaxy") },
+                new() { Label = L10n.Get("GOGGalaxy"), Detail = L10n.Get("OnlyInstalledGOGGamesShow"),
+                    Value = () => L10n.Get(GogGalaxy.ClientPath() != null ? "Installed" : "Missing"),
+                    Invoke = OpenGogGalaxy },
                 new() { Label = L10n.Get("RefreshLibrary"), Invoke = async () => { await LibraryService.ForceRefreshAsync(); _host.ShowToast(L10n.Get("LibraryRefreshed")); } },
             });
             _settings.OpenPage(panel, L10n.Get("StoreSetup"));
+        }
+
+        /// <summary>Galaxy itself when it's installed (to sign in or install games there), else its download page.</summary>
+        private void OpenGogGalaxy()
+        {
+            if (GogGalaxy.ClientPath() is not string client) { _host.OpenUri("https://www.gog.com/galaxy"); return; }
+            if (ThemePreview.Holds(PreviewGate.LeaveScarlett)) return; // a theme preview keeps Scarlett in front
+            if (!GogGalaxy.Open(client)) _host.OpenUri("https://www.gog.com/galaxy");
         }
 
         private static bool IsStorePackageInstalled(string packageName)
