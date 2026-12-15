@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **ROG Xbox Ally X20: the Xbox button light also sets the button's brightness.** The button has a brightness of its
+  own, apart from the stick lights. Scarlett only switched the light on, so a button whose brightness was at its lowest
+  (set that way in Armoury Crate, for example) stayed dark however often the switch was turned. Now Scarlett sends it at
+  full brightness each time it turns the light on, as Armoury Crate does. Not tried on an X20. Reported by Syphex on
+  Discord.
+
 ## 0.2.8 (2026-12-15)
 
 - **Legion Go: Gamepad only is no longer offered, as it could leave the controller switched off after sleep.** To
