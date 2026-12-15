@@ -100,6 +100,7 @@ namespace Scarlett.Surfaces
 
         private bool _homePresenting;
         private bool _homeDirty = true;
+        private bool _tileAlignTop;
 
         private sealed class HomeTile
         {
@@ -1275,6 +1276,11 @@ namespace Scarlett.Surfaces
 
         private HomeRowMotion RowMotion => _rowMotion ??= new HomeRowMotion(RowCanvas);
 
+        private static PlanNode? HomeRow(LayoutPlan? plan) =>
+            plan?.Root.DescendantsAndSelf().FirstOrDefault(node =>
+                node.Type == "carousel" &&
+                (!node.Binds.TryGetValue("items", out var items) || items == LayoutCatalog.HomeRowFeed));
+
         /// <summary>To a whole screen pixel.</summary>
         private double Snap(double value) => Math.Floor(value * _scale + 0.5) / _scale;
 
@@ -1295,7 +1301,7 @@ namespace Scarlett.Surfaces
             double tileSpeed = TileSpeed, scrollSpeed = ScrollSpeed, ringSpeed = RingSpeed;
             bool snap = _rowSnap || tileSpeed >= HomeRowMotion.Instant;
             _rowSnap = false;
-            motion.Frame(RowLeft, RowBottom, _scale);
+            motion.Frame(RowLeft, _scale);
 
             int inRow = _model.QuickResumeInRow, index = _model.Index;
             bool started = false;
@@ -1305,7 +1311,8 @@ namespace Scarlett.Surfaces
                 motion.Shape(tile.Part, tile.Compact.Width, tile.Expanded.Width - tile.Compact.Width,
                     tile.Compact.Height, tile.Expanded.Height - tile.Compact.Height,
                     i == 0 ? 0 : TileGap + GapBefore(i),
-                    tile.Cartridge?.Overhang(1) ?? 0, tile.Cartridge == null ? 0 : CartridgeLift);
+                    tile.Cartridge?.Overhang(1) ?? 0, tile.Cartridge == null ? 0 : CartridgeLift,
+                    _tileAlignTop ? RowTop : RowBottom, _tileAlignTop);
                 double to = i == index && rowHasCursor ? 1 : 0;
                 tile.Glow?.SetFocused(to > 0);
                 if (tile.Cartridge != null) LayCartridge(tile);
@@ -1399,6 +1406,7 @@ namespace Scarlett.Surfaces
         }
 
         private double RowBottom => RowHost.Height - RingPad;
+        private double RowTop => RingPad;
 
         /// <summary>
         /// The outline of tile <paramref name="index"/> in the row's own coordinates (before scrolling): where it is
@@ -1414,7 +1422,12 @@ namespace Scarlett.Surfaces
                 double focus = now ? tile.Focus.Now : tile.Focus.To;
                 double width = tile.Compact.Width + (tile.Expanded.Width - tile.Compact.Width) * focus;
                 double height = tile.Compact.Height + (tile.Expanded.Height - tile.Compact.Height) * focus;
-                if (i == index) return new Rect(x, RowBottom - height - (tile.Cartridge == null ? 0 : CartridgeLift), width, height);
+                if (i == index)
+                {
+                    double lift = tile.Cartridge == null ? 0 : CartridgeLift;
+                    double y = _tileAlignTop ? RowTop + lift : RowBottom - height - lift;
+                    return new Rect(x, y, width, height);
+                }
                 x += width;
             }
             return default;
@@ -2159,6 +2172,7 @@ namespace Scarlett.Surfaces
         {
             bool other = !arranged.ScarlettDefaults && arranged.Layout != null;
             _layout = other ? arranged.Layout : null;
+            _tileAlignTop = HomeRow(arranged.Layout?.Plan)?.TileAlignTop == true;
             UseRegions(arranged.Layout);
             _main = other && _regions.Main != null ? _layout!.Region(_regions.Main) : null;
             _rowAway = other && RowHost.Parent == null;
