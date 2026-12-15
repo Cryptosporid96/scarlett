@@ -37,48 +37,105 @@ namespace Scarlett.Services.Library
             return done.Task;
         }
 
+        /// <summary>A queued read's result: the icon (null when the shell has none), or Cancelled (the list closed first).</summary>
+        internal readonly record struct Queued(Pixels? Icon, bool Cancelled);
+
+        /// <summary>How long one queued read may take before the queue goes on without it (a shortcut to an offline drive).</summary>
+        private static readonly TimeSpan ReadLimit = TimeSpan.FromSeconds(2);
+
         /// <summary>
-        /// The same for a list's rows, exactly <paramref name="size"/> pixels square: asked one after another on one
-        /// thread, in the order they were asked for, so a list of a few hundred programs fills in from its top without
-        /// a thread each. <paramref name="wanted"/> is asked just before the work: false (the list has gone) gives null
-        /// at once. Never throws: an item the shell can't read gives null.
+        /// The same for a list's rows, exactly <paramref name="size"/> pixels square, read one after another on one thread
+        /// (<see cref="RowIconQueue{T}"/>: the newest list first, each list's rows from its top), so a list of a few hundred
+        /// programs fills in without a thread each. <see cref="Cancel"/> drops an owner's reads that haven't started. A read
+        /// that takes longer than <see cref="ReadLimit"/> gives no icon, and a new thread takes the rest of the queue; the
+        /// stuck one is left to finish on its own. Never throws: an item the shell can't read gives no icon.
         /// </summary>
-        public static Task<Pixels?> QueueAsync(string path, int size, Func<bool> wanted)
+        public static Task<Queued> QueueAsync(string path, int size, object owner)
         {
-            var done = new TaskCompletionSource<Pixels?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var done = new TaskCompletionSource<Queued>(TaskCreationOptions.RunContinuationsAsynchronously);
             lock (Waiting)
             {
-                Waiting.Enqueue((path, size, wanted, done));
-                if (!_working)
-                {
-                    _working = true;
-                    var thread = new Thread(WorkThrough) { IsBackground = true, Name = "ShellIcons" };
-                    thread.SetApartmentState(ApartmentState.STA);
-                    thread.Start();
-                }
+                Waiting.Add(owner, new Read(path, size, done));
+                if (!_working) StartWorker();
             }
             return done.Task;
         }
 
-        private static readonly Queue<(string Path, int Size, Func<bool> Wanted, TaskCompletionSource<Pixels?> Done)> Waiting = new();
-        private static bool _working;
+        /// <summary>Drops the reads of <paramref name="owner"/> (a list that closed) that haven't started: each gives Cancelled.</summary>
+        public static void Cancel(object owner)
+        {
+            List<Read> dropped;
+            lock (Waiting) dropped = Waiting.Drop(owner);
+            foreach (var read in dropped) read.Done.TrySetResult(new Queued(null, Cancelled: true));
+        }
 
-        /// <summary>The queue's thread: ends when the queue is empty, and the next request starts another.</summary>
-        private static void WorkThrough()
+        private sealed record Read(string Path, int Size, TaskCompletionSource<Queued> Done);
+
+        private static readonly RowIconQueue<Read> Waiting = new();
+        private static bool _working;
+        /// <summary>The thread that works the queue now; one left behind on a stuck read finds it changed and stops.</summary>
+        private static int _worker;
+        /// <summary>The read under way, and since when (Environment.TickCount64).</summary>
+        private static Read? _current;
+        private static long _currentSince;
+        private static Timer? _watch;
+
+        /// <summary>Under the lock: a new thread for the queue, and the watch over it.</summary>
+        private static void StartWorker()
+        {
+            _working = true;
+            int id = ++_worker;
+            var thread = new Thread(() => WorkThrough(id)) { IsBackground = true, Name = "ShellIcons" };
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            _watch ??= new Timer(_ => Watch());
+            _watch.Change(500, 500);
+        }
+
+        /// <summary>The queue's thread: ends when the queue is empty (the next request starts another), or when it was left behind.</summary>
+        private static void WorkThrough(int id)
         {
             while (true)
             {
-                (string Path, int Size, Func<bool> Wanted, TaskCompletionSource<Pixels?> Done) next;
+                Read next;
                 lock (Waiting)
                 {
-                    if (Waiting.Count == 0) { _working = false; return; }
-                    next = Waiting.Dequeue();
+                    if (id != _worker) return;
+                    if (!Waiting.TryTake(out next))
+                    {
+                        _working = false;
+                        _current = null;
+                        _watch?.Change(Timeout.Infinite, Timeout.Infinite);
+                        return;
+                    }
+                    _current = next;
+                    _currentSince = Environment.TickCount64;
                 }
                 Pixels? icon = null;
-                try { if (next.Wanted()) icon = Get(next.Path, next.Size, biggerIsFine: false); }
+                try { icon = Get(next.Path, next.Size, biggerIsFine: false); }
                 catch (Exception ex) { DebugLogger.Log($"[Art] icon of {next.Path} failed: {ex.Message}"); }
-                next.Done.SetResult(icon);
+                lock (Waiting)
+                {
+                    if (id != _worker) return; // given up on (Watch): its result is already out
+                    _current = null;
+                }
+                next.Done.TrySetResult(new Queued(icon, Cancelled: false));
             }
+        }
+
+        /// <summary>Twice a second while the queue works: a read past <see cref="ReadLimit"/> gives no icon, and a new thread goes on.</summary>
+        private static void Watch()
+        {
+            Read? stuck;
+            lock (Waiting)
+            {
+                if (_current == null || Environment.TickCount64 - _currentSince < ReadLimit.TotalMilliseconds) return;
+                stuck = _current;
+                _current = null;
+                StartWorker(); // also moves _worker on, so the stuck thread stops when its read returns
+            }
+            DebugLogger.Log($"[Art] icon of {stuck.Path} took over {ReadLimit.TotalSeconds:0} s; going on without it");
+            stuck.Done.TrySetResult(new Queued(null, Cancelled: false));
         }
 
         private static Pixels? Get(string path, int size, bool biggerIsFine = true)

@@ -176,8 +176,12 @@ namespace Scarlett.Controls
         };
         private readonly StackPanel _rows = new();
         private readonly bool _settingsRows;
-        /// <summary>Counts the lists shown, so an icon read for a list that has been replaced is dropped. Read off the UI thread.</summary>
-        private volatile int _iconGeneration;
+        /// <summary>Counts the lists shown and the times the list closed, so an icon read for rows that are gone (or hidden) is dropped.</summary>
+        private int _iconGeneration;
+        /// <summary>The rows' icons (<see cref="PadRow.IconOf"/>): the item, the image it goes in and the glyph it replaces.</summary>
+        private readonly List<(string Item, Image Image, FontIcon? Glyph)> _iconRows = new();
+        /// <summary>The list closed while icons were still being read (<see cref="CancelIcons"/>): <see cref="ResumeIcons"/> asks again.</summary>
+        private bool _iconsCut;
         /// <summary>Some row of this list has an icon (<see cref="PadRow.IconOf"/>): every row leads with a box of the icon's width, so the labels line up.</summary>
         private bool _iconColumn;
         private bool _editingValue;
@@ -322,6 +326,9 @@ namespace Scarlett.Controls
             Index = -1;
             var list = rows as IReadOnlyList<PadRow> ?? new List<PadRow>(rows);
             _iconGeneration++;
+            ShellIcon.Cancel(this);
+            _iconRows.Clear();
+            _iconsCut = false;
             _iconColumn = false;
             foreach (var r in list) _iconColumn |= r.IconOf != null;
             foreach (var r in list) Add(r);
@@ -552,35 +559,63 @@ namespace Scarlett.Controls
             {
                 var image = new Image { Stretch = Stretch.Uniform };
                 box.Children.Add(image);
-                LoadIcon(r.IconOf, image, glyph);
+                _iconRows.Add((r.IconOf, image, glyph));
+                if (RowIcons.TryKept(r.IconOf, out var kept)) ShowIcon(kept, image, glyph, r.IconOf);
+                else LoadIcon(r.IconOf, image, glyph);
             }
             return (box, glyph);
         }
 
-        /// <summary>Read a row's icon in the background (<see cref="ShellIcon.QueueAsync"/>) and show it in place of the glyph.</summary>
+        /// <summary>
+        /// The list has closed (its panel was taken off; <see cref="PadPanel.Hide"/>): the icon reads of its rows that haven't
+        /// started are dropped, so the next list's go ahead at once.
+        /// </summary>
+        public void CancelIcons()
+        {
+            if (_iconRows.Count == 0) return;
+            _iconGeneration++;
+            ShellIcon.Cancel(this);
+            _iconsCut = true;
+        }
+
+        /// <summary>The list is shown again after <see cref="CancelIcons"/>: the icons not read yet are asked for again.</summary>
+        public void ResumeIcons()
+        {
+            if (!_iconsCut) return;
+            _iconsCut = false;
+            foreach (var (item, image, glyph) in _iconRows)
+                if (image.Source == null) LoadIcon(item, image, glyph);
+        }
+
+        /// <summary>Read a row's icon in the background (<see cref="RowIcons.GetAsync"/>) and show it in place of the glyph.</summary>
         private async void LoadIcon(string item, Image image, FontIcon? glyph)
         {
             int generation = _iconGeneration;
             try
             {
-                var icon = await ShellIcon.QueueAsync(item, IconTileMath.RowAsk, () => generation == _iconGeneration).ConfigureAwait(false);
-                if (icon is not { } found) return;
-                var (pixels, width, height) = IconTileMath.ForRow(found.Data, found.Width, found.Height);
+                var icon = await RowIcons.GetAsync(item, this).ConfigureAwait(false);
+                if (icon == null) return;
                 DispatcherQueue.TryEnqueue(() =>
                 {
-                    if (generation != _iconGeneration) return;
-                    try
-                    {
-                        var bitmap = new WriteableBitmap(width, height);
-                        using (var stream = bitmap.PixelBuffer.AsStream()) stream.Write(pixels, 0, pixels.Length);
-                        bitmap.Invalidate();
-                        image.Source = bitmap;
-                        if (glyph != null) glyph.Visibility = Visibility.Collapsed;
-                    }
-                    catch (Exception ex) { DebugLogger.Log($"[List] icon of {item} not shown: {ex.Message}"); }
+                    if (generation == _iconGeneration) ShowIcon(icon, image, glyph, item);
                 });
             }
             catch (Exception ex) { DebugLogger.Log($"[List] icon of {item} failed: {ex.Message}"); }
+        }
+
+        /// <summary>A row's icon in its image, the glyph under it hidden. Nothing for an item without an icon.</summary>
+        private static void ShowIcon(RowIcons.Icon? icon, Image image, FontIcon? glyph, string item)
+        {
+            if (icon == null) return;
+            try
+            {
+                var bitmap = new WriteableBitmap(icon.Width, icon.Height);
+                using (var stream = bitmap.PixelBuffer.AsStream()) stream.Write(icon.Pixels, 0, icon.Pixels.Length);
+                bitmap.Invalidate();
+                image.Source = bitmap;
+                if (glyph != null) glyph.Visibility = Visibility.Collapsed;
+            }
+            catch (Exception ex) { DebugLogger.Log($"[List] icon of {item} not shown: {ex.Message}"); }
         }
 
         /// <summary>A row of a settings list: a card whose right side follows the row's kind (switch, segments, picker, stepper, fact or plain value).</summary>

@@ -130,7 +130,7 @@ namespace Scarlett.Services.Library
                     if (lnk.EndsWith(".url", StringComparison.OrdinalIgnoreCase) && SteamUrl(lnk) is string link)
                         found.TryAdd(name, new InstalledProgram(name, LaunchKind.Uri, link, SteamShortcutGroup, lnk));
                     else
-                        found.TryAdd(name, new InstalledProgram(name, LaunchKind.Exe, lnk, "Programs", lnk));
+                        found.TryAdd(name, new InstalledProgram(name, LaunchKind.Exe, lnk, ProgramsGroup, lnk));
                 }
             }
             try
@@ -144,7 +144,7 @@ namespace Scarlett.Services.Library
                         // Windows' own packages count too: Settings is one. They were left out as a whole, but the
                         // list entries are only what the Start menu lists (of 44 such packages on Windows 11 26300,
                         // four entries: Settings, Windows Backup, Get Started and Click to Do).
-                        string group = pkg.SignatureKind == Windows.ApplicationModel.PackageSignatureKind.System ? "Windows" : "Store apps";
+                        string group = pkg.SignatureKind == Windows.ApplicationModel.PackageSignatureKind.System ? WindowsGroup : StoreAppsGroup;
                         foreach (var entry in pkg.GetAppListEntries())
                         {
                             var name = entry.DisplayInfo.DisplayName;
@@ -160,7 +160,8 @@ namespace Scarlett.Services.Library
                 .ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
 
-        public const string SteamShortcutGroup = "Steam shortcut";
+        /// <summary>The groups of <see cref="InstalledProgram.Group"/>; the picker shows each in the player's language.</summary>
+        public const string SteamShortcutGroup = "Steam shortcut", ProgramsGroup = "Programs", StoreAppsGroup = "Store apps", WindowsGroup = "Windows";
 
         /// <summary>Where the shell keeps every app the Start menu lists; a Store app is found there by its ID.</summary>
         public const string AppsFolder = @"shell:AppsFolder\";

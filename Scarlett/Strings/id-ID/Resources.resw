@@ -835,6 +835,22 @@
     <value>Program Terinstal ({0})</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
   </data>
+  <data name="ProgramGroupPrograms" xml:space="preserve">
+    <value>Program</value>
+    <comment>AddGamePanels.cs — group of a program in the list of programs to add</comment>
+  </data>
+  <data name="ProgramGroupStoreApps" xml:space="preserve">
+    <value>Aplikasi Store</value>
+    <comment>AddGamePanels.cs — group of a program in the list of programs to add</comment>
+  </data>
+  <data name="ProgramGroupWindows" xml:space="preserve">
+    <value>Windows</value>
+    <comment>AddGamePanels.cs — group of a program in the list of programs to add</comment>
+  </data>
+  <data name="ProgramGroupSteamShortcut" xml:space="preserve">
+    <value>Pintasan Steam</value>
+    <comment>AddGamePanels.cs — group of a program in the list of programs to add</comment>
+  </data>
   <data name="InstallsHereInScarlett" xml:space="preserve">
     <value>Instal di Scarlett</value>
     <comment>ShellPage.Panels.cs</comment>
