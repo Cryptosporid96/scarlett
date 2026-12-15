@@ -341,7 +341,7 @@ namespace Scarlett.Services.Sleep
                     else if (!download && SleepScreen.SleepTime - clock.Elapsed is var left && left > TimeSpan.Zero) await Task.Delay(left);
                     // The controller drops at standby and comes back at wake: never with a frozen game waiting and the
                     // controller on (download mode keeps it on for B until dark, a power press there sleeps at once).
-                    if (resumeKey != null && Handheld.Current.ControllerPower is { IsOff: false } controller) await Task.Run(() => Safely("turning the controls off", () => { if (controller.Present) controller.TurnOff(); }));
+                    if (resumeKey != null && Handheld.Current.ControllerPower is { IsOff: false } controller) await Task.Run(() => Safely("turning the controls off", () => { if (controller.Present) controller.TurnOffForFreeze(); }));
                     Current = State.Asleep;
                     await HibernatePlannedAsync(hibernate ?? Hibernation.PrepareAsync());
                     sleepUtc = DateTime.UtcNow;
@@ -470,7 +470,7 @@ namespace Scarlett.Services.Sleep
         private static async Task<bool> ControllerOffBeforeFreezeAsync(Game? front)
         {
             if (front == null || front.IsApp || !SettingsStore.Data.AutoSuspendOnSwitch || QuickResume.IsSuspended(front.Key)) return false;
-            bool off = await Task.Run(() => Handheld.Current.ControllerPower is { Present: true } controls && controls.TurnOff());
+            bool off = await Task.Run(() => Handheld.Current.ControllerPower is { Present: true } controls && controls.TurnOffForFreeze());
             if (off) await Task.Delay(ControllerOffSettle);
             return off;
         }

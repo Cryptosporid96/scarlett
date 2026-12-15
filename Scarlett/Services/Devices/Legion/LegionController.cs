@@ -251,6 +251,47 @@ namespace Scarlett.Services.Devices
             return ok;
         }
 
+        // ── Gamepad mode ────────────────────────────────────────────────
+
+        /// <summary>
+        /// The gamepad mode as the controller reports it: true XInput, false DirectInput, null unknown (no answer, another
+        /// mode). Only the 2025 firmware's command, never the older ones. Null when the controller wasn't found or doesn't
+        /// speak the 2025 firmware's commands.
+        /// </summary>
+        internal static bool? ReadGamepadMode(string why)
+        {
+            LegionProtocol speaks = default;
+            var exchange = LegionHid.Send($"{why}, reading the gamepad mode", device =>
+            {
+                speaks = Speak(device);
+                return LegionControllerReports.ReadGamepadModeCommand(speaks) is { } c ? new[] { c } : Array.Empty<LegionCommand>();
+            });
+            if (exchange == null || speaks != LegionProtocol.Go2025) return null;
+            bool? xinput = exchange.Results is [{ Reply: [var value, ..] }] ? LegionControllerReports.XInputModeOf(speaks, value) : null;
+            DebugLogger.Log($"[Legion] {why}: the gamepad mode reads {(xinput is bool x ? x ? "XInput" : "DirectInput" : "unknown")}");
+            return xinput;
+        }
+
+        /// <summary>
+        /// Writes the gamepad mode (2025 firmware only). True when the controller took it. The controller then leaves the
+        /// bus and comes back with the other USB id, which takes about two seconds.
+        /// </summary>
+        internal static bool SetGamepadMode(bool xinput, string why)
+        {
+            IReadOnlyList<LegionCommand> commands = Array.Empty<LegionCommand>();
+            var exchange = LegionHid.Send(why, device =>
+                commands = LegionControllerReports.GamepadModeCommand(Speak(device), xinput) is { } c ? new[] { c } : Array.Empty<LegionCommand>());
+            if (exchange == null) return false;
+            if (commands.Count == 0)
+            {
+                DebugLogger.Log($"[Legion] {why}: this controller has no known gamepad mode command; nothing written");
+                return false;
+            }
+            bool ok = AllTaken(exchange, commands);
+            DebugLogger.Log($"[Legion] {why}: gamepad mode {(xinput ? "XInput" : "DirectInput")} {(ok ? "taken" : "not taken")}");
+            return ok;
+        }
+
         // ── Back buttons ────────────────────────────────────────────────
 
         /// <summary>What a back button's remap write came to.</summary>

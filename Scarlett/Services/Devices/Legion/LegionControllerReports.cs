@@ -289,6 +289,16 @@ namespace Scarlett.Services.Devices
         public const byte GoRgbCustom = 0x02;
         /// <summary>The firmware's booleans: 1 true, 2 false (0 is "unknown").</summary>
         public const byte GoTrue = 1, GoFalse = 2;
+        /// <summary>
+        /// Feature sub-command: the gamepad mode, 1 XInput (Xbox, USB id 61EB) or 2 DirectInput (61EC), read and written
+        /// with the device byte 0 like the touchpad (the kernel's FEATURE_GAMEPAD_MODE, sysfs gamepad_mode, which its ABI
+        /// documents for the Go and the Go 2). A change makes the controller leave the bus and come back with the other id,
+        /// as the controller's own mode switch does: tried on a Go 2, 2026-12-15 (61EB surprise-removed 0.2 s after the
+        /// write, 61EC there after 2.6 s, and back the same way). Protocol facts only; no driver code.
+        /// </summary>
+        public const byte GoFeatureGamepadMode = 0x0E;
+        /// <summary>The gamepad modes' values.</summary>
+        public const byte GoModeXInput = 1, GoModeDInput = 2;
 
         /// <summary>
         /// The 2025 firmware's light speed byte. The kernel stores 100 − speed (a delay), 0–100. The middle reads as a
@@ -551,6 +561,20 @@ namespace Scarlett.Services.Devices
         /// <summary>A touchpad state as read: the 2025 firmware's 1 on / 2 off. Null for anything else (0 is "unknown").</summary>
         public static bool? TouchpadOnOf(LegionProtocol protocol, byte value) =>
             protocol == LegionProtocol.Go2025 ? value == GoTrue ? true : value == GoFalse ? false : null : null;
+
+        /// <summary>The write of the gamepad mode (XInput or DirectInput), or null where there is none (only the 2025 firmware has one).</summary>
+        public static LegionCommand? GamepadModeCommand(LegionProtocol protocol, bool xinput) =>
+            protocol == LegionProtocol.Go2025
+                ? GoCommand($"gamepad mode {(xinput ? "XInput" : "DirectInput")}", GoSetFeature, GoFeatureGamepadMode, xinput ? GoModeXInput : GoModeDInput)
+                : null;
+
+        /// <summary>The read of the gamepad mode, or null where there is none (only the 2025 firmware has one).</summary>
+        public static LegionCommand? ReadGamepadModeCommand(LegionProtocol protocol) =>
+            protocol == LegionProtocol.Go2025 ? GoCommand("read gamepad mode", GoGetFeature, GoFeatureGamepadMode) : null;
+
+        /// <summary>A gamepad mode as read: true XInput, false DirectInput; null for anything else (another mode, or unknown).</summary>
+        public static bool? XInputModeOf(LegionProtocol protocol, byte value) =>
+            protocol == LegionProtocol.Go2025 ? value == GoModeXInput ? true : value == GoModeDInput ? false : null : null;
 
         /// <summary>The read of the vibration strength, or null where there is none (only the 2025 firmware has one).</summary>
         public static LegionCommand? ReadVibrationCommand(LegionProtocol protocol) =>

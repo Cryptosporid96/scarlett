@@ -7369,6 +7369,14 @@ Menu · M    View · V</value>
     <value>Solo gamepad è configurato, ma su un Legion Go può lasciare il controller spento dopo la sospensione: Windows rifiuta di spegnere il gamepad mentre un gioco o un altro programma lo tiene aperto, e lo spegne più tardi. Questo rimuove la configurazione (un'approvazione da amministratore). Fino ad allora, Scarlett riaccende il gamepad se Windows lo lascia spento.</value>
     <comment>SleepSettingsRows.cs — under that row</comment>
   </data>
+  <data name="ControllerModeSwitch" xml:space="preserve">
+    <value>Cambia modalità del controller (sperimentale)</value>
+    <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
+  </data>
+  <data name="ControllerModeSwitchDescription" xml:space="preserve">
+    <value>Prima che un gioco venga congelato per la sospensione, il controller passa a DirectInput, così il gioco vede uscire il controller Xbox mentre è ancora in esecuzione, e torna alla modalità Xbox quando il gioco riparte. Per i giochi che perdono il controller dopo la sospensione. Per riattivare, premi Legion L o R, tocca lo schermo o usa la tastiera. Ogni volta cambia un'impostazione del controller.</value>
+    <comment>SleepSettingsRows.cs — under that row</comment>
+  </data>
   <data name="BackToWholeController" xml:space="preserve">
     <value>Di nuovo Controller intero</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>

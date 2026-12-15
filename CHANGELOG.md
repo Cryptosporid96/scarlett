@@ -5,6 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Legion Go 2: Switch controller mode, for games that lose the controller after sleep (experimental, off by
+  default).** Settings → Sleep. Some games, Schedule I for one, never get the controller back if it disappears while
+  they are frozen, and the Legion's controller leaves at every standby. With this on, just before Scarlett freezes a
+  game for sleep, it switches the controller to DirectInput mode. The game then sees its Xbox gamepad leave while it
+  still runs, and Windows can't refuse that, unlike Gamepad only. Once the game is running again, the controller
+  switches back to Xbox mode. Wake with Legion L or R, the screen or the keyboard. If Scarlett ends with the controller
+  still in DirectInput, it switches it back at the next start; the controller's own mode switch also does. It writes a
+  setting in the controller each way, only for sleeps with a frozen game. Not on the original Legion Go or the Go S
+  yet. Tried by hand on a Go 2 (the gamepad left in 0.2 s and came back by command), not yet with a game.
+
 ## 0.2.8 (2026-12-15)
 
 - **Legion Go: Gamepad only is no longer offered, as it could leave the controller switched off after sleep.** To

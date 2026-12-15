@@ -160,6 +160,20 @@ namespace Scarlett.Services.Devices
         /// </summary>
         bool OffersGamepadOnly => true;
         /// <summary>
+        /// The controller's own mode can be switched for sleep (Switch controller mode, experimental): its gamepad leaves
+        /// Windows before a game is frozen in a way no program can refuse, and comes back once the game runs. A Legion Go 2.
+        /// </summary>
+        bool OffersModeSwitch => false;
+        /// <summary>Switch controller mode is chosen (and offered here).</summary>
+        bool ModeSwitchChosen => false;
+        /// <summary>Choose Switch controller mode, or not (saved). Does nothing where it isn't offered.</summary>
+        void ChooseModeSwitch(bool on) { }
+        /// <summary>
+        /// Switch the controller off before a game is frozen for sleep. The same as <see cref="TurnOff"/>, but where
+        /// Switch controller mode is chosen: only this switches the mode, so nothing else writes it.
+        /// </summary>
+        bool TurnOffForFreeze() => TurnOff();
+        /// <summary>
         /// The device can disconnect and reconnect its whole controller without the gamepad tasks (the Ally's chip
         /// switch). Quick Resume falls back on it when the tasks aren't set up or the gamepad didn't come back.
         /// </summary>

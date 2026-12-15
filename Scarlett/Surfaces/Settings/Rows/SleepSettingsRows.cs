@@ -416,14 +416,18 @@ namespace Scarlett.Surfaces
         private PadRow[] ControllerReconnectRows()
         {
             var power = Services.Devices.Handheld.Current.ControllerPower;
-            if (power?.RestartTasksAvailable != true) return [];
+            if (power == null) return [];
+            // Switch controller mode (a Legion Go 2): the controller's own mode, no set-up needed.
+            PadRow[] mode = power.OffersModeSwitch ? [ModeSwitchRow()] : [];
+            if (power.RestartTasksAvailable != true) return mode;
             if (!power.OffersGamepadOnly)
             {
                 // Not offered here (a Legion Go): no choice to show. Where it was set up before, one row takes it away
                 // (one admin prompt); until then GamepadRestart's check switches the gamepad on if Windows leaves it off.
-                if (!power.RestartTasksInstalled) return [];
+                if (!power.RestartTasksInstalled) return mode;
                 return
                 [
+                    .. mode,
                     new() { Label = L10n.Get("GamepadOnlySwitchBack"), Glyph = "\uE7FC",
                         Detail = L10n.Get("GamepadOnlySwitchBackDescription"),
                         Invoke = () => _ = ChangeGamepadRestartAsync(false) },
@@ -438,6 +442,27 @@ namespace Scarlett.Surfaces
                     Selected = () => Services.Devices.Handheld.Current.ControllerPower?.RestartTasksInstalled == true ? 1 : 0,
                     Choose = i => { if ((i == 1) != (Services.Devices.Handheld.Current.ControllerPower?.RestartTasksInstalled == true)) _ = ChangeGamepadRestartAsync(i == 1); } },
             ];
+        }
+
+        /// <summary>
+        /// Switch controller mode (experimental, off by default): before a game is frozen for sleep the controller switches
+        /// to DirectInput, so the game sees its gamepad leave while it still runs, and back once the game runs again
+        /// (IControllerPower.TurnOffForFreeze). Used with Enhanced sleep.
+        /// </summary>
+        private PadRow ModeSwitchRow()
+        {
+            var d = SettingsStore.Data;
+            return new()
+            {
+                Label = L10n.Get("ControllerModeSwitch"), Glyph = "\uE7FC",
+                Detail = L10n.Get("ControllerModeSwitchDescription"),
+                Blocked = () => d.EnhancedSleep ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("EnhancedSleep")),
+                IsOn = () => Services.Devices.Handheld.Current.ControllerPower?.ModeSwitchChosen == true,
+                Adjust = _ =>
+                {
+                    if (Services.Devices.Handheld.Current.ControllerPower is { } power) power.ChooseModeSwitch(!power.ModeSwitchChosen);
+                },
+            };
         }
 
         private async Task ChangeGamepadRestartAsync(bool install)

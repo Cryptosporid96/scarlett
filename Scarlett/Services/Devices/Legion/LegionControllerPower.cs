@@ -26,18 +26,27 @@ namespace Scarlett.Services.Devices
     /// is tried again in this run when Windows says devices changed and the controller is in Xbox mode
     /// (<see cref="DevicesChanged"/>, <see cref="LegionSwitchOnRetry"/>), rather than only at the next start.
     /// Every step is logged with [Legion].
+    /// <para>Switch controller mode (experimental, off by default; <see cref="LegionModeSwitchRules.OfferedOn"/>: the Go 2):
+    /// for a game frozen for sleep only (<see cref="TurnOffForFreeze"/>), the controller's own gamepad mode is set to
+    /// DirectInput, which makes it leave the bus and come back with another USB id that has no XInput gamepad, and to
+    /// XInput again once the game runs (<see cref="TurnOn"/>). Windows can't refuse that (it is a surprise removal, not a
+    /// request), and it needs no admin rights or tasks; the disable above was refused while programs had the gamepad open
+    /// and then applied after the next standby, which left the controller off (Go 2, 2026-12-15). This one does write
+    /// the controller's setting, once each way per sleep with a frozen game. The flag file says which switch it was
+    /// (<see cref="LegionModeSwitchRules.FlagOf"/>), so a run that ends in DirectInput is switched back at the next start.</para>
     /// </summary>
     internal sealed class LegionControllerPower : IControllerPower
     {
         private const string FileName = "legion-controller-off";
 
-        private static readonly LegionControllerPower Detachable = new(LegionControllerKind.Detachable), BuiltIn = new(LegionControllerKind.BuiltIn);
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, LegionControllerPower> Models = new();
 
         /// <summary>
-        /// The model's controller. Its state is the flag file and GamepadRestart's tasks, but for the switch-on retry,
-        /// which lasts only this run.
+        /// The model's controller, one per model for the run. Its state is the flag file and GamepadRestart's tasks, but
+        /// for the switch-on retry, which lasts only this run.
         /// </summary>
-        internal static LegionControllerPower For(LegionModel model) => model.Controller == LegionControllerKind.Detachable ? Detachable : BuiltIn;
+        internal static LegionControllerPower For(LegionModel model) =>
+            Models.GetOrAdd(model.Id, _ => new LegionControllerPower(model.Controller, LegionModeSwitchRules.OfferedOn(model.Id)));
 
         private readonly LegionWindowsGamepad _gamepad;
         private readonly LegionSwitchOnRetry _retry = new();
@@ -46,17 +55,162 @@ namespace Scarlett.Services.Devices
         // Why the last look did nothing, so the same reason is logged once and not at every notice. Under _switch.
         private string _lastSkip = "";
 
-        private LegionControllerPower(LegionControllerKind kind) => _gamepad = new LegionWindowsGamepad(LegionSleepFacts.Gamepad(kind));
+        private readonly bool _offersModeSwitch;
+
+        private LegionControllerPower(LegionControllerKind kind, bool offersModeSwitch)
+        {
+            _gamepad = new LegionWindowsGamepad(LegionSleepFacts.Gamepad(kind));
+            _offersModeSwitch = offersModeSwitch;
+        }
 
         /// <summary>The XInput gamepad is there (not in a DirectInput or FPS mode, which have none to switch).</summary>
         public bool Present => _gamepad.GamepadPresent();
 
-        public bool IsOff
+        public bool IsOff => Flag != LegionModeSwitchRules.Flag.None;
+
+        /// <summary>What the flag file says was switched off (None: nothing).</summary>
+        private static LegionModeSwitchRules.Flag Flag
         {
             get
             {
-                try { return File.Exists(StateFile); }
-                catch { return false; }
+                try
+                {
+                    var path = StateFile;
+                    bool exists = File.Exists(path);
+                    return LegionModeSwitchRules.FlagOf(exists, exists ? File.ReadAllText(path) : null);
+                }
+                catch { return LegionModeSwitchRules.Flag.None; }
+            }
+        }
+
+        public bool OffersModeSwitch => _offersModeSwitch;
+
+        public bool ModeSwitchChosen => _offersModeSwitch && SettingsStore.Data.LegionController?.ModeSwitchForSleep == true;
+
+        public void ChooseModeSwitch(bool on)
+        {
+            (SettingsStore.Data.LegionController ??= new LegionControllerSettings()).ModeSwitchForSleep = on;
+            SettingsStore.Save();
+            DebugLogger.Log($"[Legion] Switch controller mode {(on ? "on" : "off")}");
+        }
+
+        /// <summary>
+        /// Before a game is frozen for sleep: the mode switch where it is chosen, else <see cref="TurnOff"/> (Gamepad only,
+        /// where it is still set up). Only while Enhanced sleep is on.
+        /// </summary>
+        public bool TurnOffForFreeze()
+        {
+            if (!ModeSwitchChosen) return TurnOff();
+            try
+            {
+                if (!PowerButtonService.Enabled) { DebugLogger.Log("[Legion] controller left on: Enhanced sleep is off"); return false; }
+                lock (_switch) return ModeOff();
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Legion] switching the controller to DirectInput failed: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>How long the XInput gamepad gets to leave Windows, and to come back, after a mode write (about 2 s each on a Go 2).</summary>
+        private static readonly TimeSpan ModeGoneWait = TimeSpan.FromSeconds(5), ModeBackWait = TimeSpan.FromSeconds(6);
+        /// <summary>The wait before another try when the controller wasn't found (still coming back after a wake).</summary>
+        private static readonly TimeSpan ModeNotFoundWait = TimeSpan.FromMilliseconds(1500);
+
+        /// <summary>
+        /// The controller to DirectInput, so its XInput gamepad leaves Windows while the game still runs. The flag first;
+        /// a write not taken, or a gamepad that doesn't leave in time, is switched back at once. Under <see cref="_switch"/>.
+        /// </summary>
+        private bool ModeOff()
+        {
+            if (!_gamepad.GamepadPresent()) { DebugLogger.Log("[Legion] controller mode left as it is: its XInput gamepad isn't there"); return false; }
+            try { File.WriteAllText(StateFile, LegionModeSwitchRules.ModeFlag); }
+            catch (Exception ex) { DebugLogger.Log($"[Legion] controller mode left as it is (flag not written): {ex.Message}"); return false; }
+            DebugLogger.Log("[Legion] switching the controller to DirectInput for the freeze (its XInput gamepad leaves Windows)");
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            bool taken = LegionController.SetGamepadMode(xinput: false, "before the freeze");
+            bool gone = WaitForGamepad(present: false, ModeGoneWait);
+            if (gone)
+            {
+                DebugLogger.Log($"[Legion] the XInput gamepad left Windows after {clock.ElapsedMilliseconds} ms{(taken ? "" : " (the write wasn't confirmed)")}");
+                // The DirectInput controller arrives too while the game still runs (its interfaces came over about a
+                // second on a Go 2), so the frozen game isn't handed that either.
+                var arrive = System.Diagnostics.Stopwatch.StartNew();
+                while (!LegionHid.AnyPresent(DirectInputIds) && arrive.Elapsed < ModeGoneWait) System.Threading.Thread.Sleep(150);
+                bool arrived = LegionHid.AnyPresent(DirectInputIds);
+                if (arrived) System.Threading.Thread.Sleep(DirectInputSettle);
+                DebugLogger.Log(arrived
+                    ? $"[Legion] controller in DirectInput after {clock.ElapsedMilliseconds} ms"
+                    : $"[Legion] the DirectInput controller didn't show up in {ModeGoneWait.TotalSeconds:0} s; going on with the freeze");
+                return true;
+            }
+            DebugLogger.Log($"[Legion] the XInput gamepad didn't leave Windows in {ModeGoneWait.TotalSeconds:0} s (write {(taken ? "taken" : "not taken")}); switching back");
+            ModeOn("didn't switch off");
+            return false;
+        }
+
+        /// <summary>
+        /// The controller back to XInput, until Windows has the XInput gamepad again (Windows.Gaming.Input, not just the
+        /// USB id), tried up to <see cref="LegionModeSwitchRules.MaxTries"/> times; the flag goes once it is back. Read
+        /// before each write (nothing written when it already reads XInput) and after, for the log. Left to the next start
+        /// when it doesn't come back. Under <see cref="_switch"/>. Blocks for a few seconds.
+        /// </summary>
+        private bool ModeOn(string why)
+        {
+            DebugLogger.Log($"[Legion] switching the controller back to XInput ({why})");
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            for (int tries = 1; ; tries++)
+            {
+                bool back;
+                if (_gamepad.GamepadPresent()) back = true;
+                else
+                {
+                    bool? read = LegionController.ReadGamepadMode($"switching back, try {tries}");
+                    if (read == null && !LegionHid.AnyPresent(AnyMode))
+                    {
+                        DebugLogger.Log($"[Legion] the controller isn't there yet (try {tries} of {LegionModeSwitchRules.MaxTries})");
+                        System.Threading.Thread.Sleep(ModeNotFoundWait);
+                        back = _gamepad.GamepadPresent();
+                    }
+                    else
+                    {
+                        if (LegionModeSwitchRules.WriteXInput(read)) LegionController.SetGamepadMode(xinput: true, $"switching back, try {tries}");
+                        back = WaitForGamepad(present: true, ModeBackWait);
+                    }
+                }
+                switch (LegionModeSwitchRules.AfterTry(back, tries))
+                {
+                    case LegionModeSwitchRules.Next.Done:
+                        ClearFlag();
+                        LegionController.ReadGamepadMode("switched back");
+                        DebugLogger.Log($"[Legion] controller in XInput again: the XInput gamepad is back after {clock.ElapsedMilliseconds} ms");
+                        return true;
+                    case LegionModeSwitchRules.Next.GiveUp:
+                        DebugLogger.Log($"[Legion] the XInput gamepad didn't come back after {tries} tries; the next start tries again "
+                            + "(the controller's own mode switch also brings it back)");
+                        return false;
+                }
+            }
+        }
+
+        /// <summary>The controller in DirectInput (61EC).</summary>
+        private static readonly GamepadInterfaceIds DirectInputIds = new(0x17EF, new ushort[] { 0x61EC }, Array.Empty<int>(), ThroughXusb: true);
+        /// <summary>After the DirectInput controller's first interface is there, the time its others take (about 1 s on a Go 2).</summary>
+        private static readonly TimeSpan DirectInputSettle = TimeSpan.FromMilliseconds(1200);
+
+        /// <summary>The 2025 firmware's USB ids in each mode (XInput, DirectInput, dual DirectInput, FPS): the controller is on the bus.</summary>
+        private static readonly GamepadInterfaceIds AnyMode = new(0x17EF, new ushort[] { 0x61EB, 0x61EC, 0x61ED, 0x61EE }, Array.Empty<int>(), ThroughXusb: true);
+
+        /// <summary>Waits until the XInput gamepad is there (or gone), or the timeout. True when it got there.</summary>
+        private bool WaitForGamepad(bool present, TimeSpan timeout)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (true)
+            {
+                if (_gamepad.GamepadPresent() == present) return true;
+                if (clock.Elapsed >= timeout) return false;
+                System.Threading.Thread.Sleep(150);
             }
         }
 
@@ -72,7 +226,7 @@ namespace Scarlett.Services.Devices
                     // Meant to be off from here: a switch-on that failed earlier is not tried again.
                     _retry.SwitchingOff();
                     // First: a crash mid-switch still turns it back on at the next start.
-                    try { File.WriteAllText(StateFile, "gamepad"); }
+                    try { File.WriteAllText(StateFile, LegionModeSwitchRules.GamepadFlag); }
                     catch (Exception ex) { DebugLogger.Log($"[Legion] controller left on (flag not written): {ex.Message}"); return false; }
                     DebugLogger.Log("[Legion] switching the gamepad off (its USB interface disabled in Windows)");
                     bool off = false;
@@ -111,7 +265,13 @@ namespace Scarlett.Services.Devices
                 if (!IsOff) return;
                 lock (_switch)
                 {
-                    if (!IsOff) return;
+                    var flag = Flag;
+                    if (flag == LegionModeSwitchRules.Flag.None) return;
+                    if (flag == LegionModeSwitchRules.Flag.Mode)
+                    {
+                        ModeOn("the controller was switched to DirectInput");
+                        return;
+                    }
                     DebugLogger.Log("[Legion] switching the gamepad on (its USB interface enabled in Windows)");
                     if (SwitchOn()) DebugLogger.Log("[Legion] gamepad on");
                 }
@@ -194,7 +354,7 @@ namespace Scarlett.Services.Devices
                         lock (_switch)
                         {
                             // Checked under the lock, so a TurnOff or TurnOn that just ran is seen.
-                            step = _retry.Next(TimeSpan.FromMilliseconds(Environment.TickCount64), IsOff, LegionHid.AnyPresent(_gamepad.Ids));
+                            step = _retry.Next(TimeSpan.FromMilliseconds(Environment.TickCount64), Flag == LegionModeSwitchRules.Flag.Gamepad, LegionHid.AnyPresent(_gamepad.Ids));
                             if (step.Kind == LegionSwitchOnRetry.Kind.Try)
                             {
                                 _lastSkip = "";

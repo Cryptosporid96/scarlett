@@ -120,6 +120,15 @@ namespace Scarlett.Services.Devices
         public IWindowsGamepad? WindowsGamepad => Inner.WindowsGamepad;
         public string? RestartNoteKey => Inner.RestartNoteKey;
         public bool OffersGamepadOnly => Inner.OffersGamepadOnly;
+        public bool OffersModeSwitch => Inner.OffersModeSwitch;
+        public bool ModeSwitchChosen => Inner.ModeSwitchChosen;
+        public void ChooseModeSwitch(bool on) => Inner.ChooseModeSwitch(on);
+
+        public bool TurnOffForFreeze()
+        {
+            if (ControllerPowerHold.Active) return true;
+            return Inner.TurnOffForFreeze();
+        }
         public bool HasWholeSwitch => Inner.HasWholeSwitch;
 
         public bool ReconnectWhole()

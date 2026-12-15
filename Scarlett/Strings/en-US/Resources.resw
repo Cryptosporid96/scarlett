@@ -9742,6 +9742,14 @@
     <value>Gamepad only is set up, but on a Legion Go it can leave the controller switched off after a sleep: Windows refuses to switch the gamepad off while a game or another program has it open, then switches it off later. This removes the set-up (one admin approval). Until then, Scarlett switches the gamepad on again if Windows leaves it off.</value>
     <comment>SleepSettingsRows.cs — under that row</comment>
   </data>
+  <data name="ControllerModeSwitch" xml:space="preserve">
+    <value>Switch controller mode (experimental)</value>
+    <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
+  </data>
+  <data name="ControllerModeSwitchDescription" xml:space="preserve">
+    <value>Before a game is frozen for sleep, the controller switches itself to DirectInput, so the game sees its Xbox gamepad leave while it still runs, and back to Xbox mode once the game is running again. For games that lose the controller after sleep. To wake, press Legion L or R, touch the screen or use the keyboard. This changes a setting in the controller each time.</value>
+    <comment>SleepSettingsRows.cs — under that row</comment>
+  </data>
   <data name="BackToWholeController" xml:space="preserve">
     <value>Back to Whole controller</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
