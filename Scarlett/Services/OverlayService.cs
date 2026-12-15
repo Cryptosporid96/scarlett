@@ -186,12 +186,15 @@ namespace Scarlett.Services
                         // Through the hold, so nothing is switched on behind another controller. Returns at once.
                         try { Devices.Handheld.Current.ControllerPower?.DevicesChanged(); }
                         catch (Exception ex) { DebugLogger.Log($"[Controller] devices changed handler failed: {ex.Message}"); }
+                        // A gamepad Windows switched off after Scarlett switched it on (a refused switch-off). Returns at once.
+                        GamepadRestart.CheckLeftOff("devices changed");
                         return (IntPtr)1;
                     }
                     if (msg == 0x0218 /*WM_POWERBROADCAST*/ && w == (IntPtr)0x0012 /*PBT_APMRESUMEAUTOMATIC*/)
                     {
                         QuickResume.OnSystemWake();
                         ExternalControllerSwitch.OnSystemWake();
+                        GamepadRestart.WatchLeftOff("after a wake", TimeSpan.FromSeconds(20));
                         // The chip may have been powered down while asleep; a few seconds for it to come back first.
                         AllyLighting.Reapply("wake", 3000);
                         // And again once the controller is really back, which can take longer (an Ally's: AllyControllerReturn).

@@ -226,6 +226,8 @@ namespace Scarlett.Services.Devices
 
         public IWindowsGamepad? WindowsGamepad => _gamepad;
         public string? RestartNoteKey => "ControllerReconnectLegionNote";
+        /// <summary>Not offered: the switch-off is refused while programs have the gamepad open (IControllerPower.OffersGamepadOnly).</summary>
+        public bool OffersGamepadOnly => false;
 
         private static void ClearFlag()
         {

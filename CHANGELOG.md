@@ -5,6 +5,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Legion Go: Gamepad only is no longer offered, as it could leave the controller switched off after sleep.** To
+  switch the gamepad off for sleep, Scarlett asks Windows to turn it off. On a Legion Go, Windows refuses while a
+  program has the gamepad open (Scarlett itself, File Explorer, a game), but keeps the request and turns the gamepad
+  off later, when the controller next comes back after standby. By then Scarlett had already switched it on again, so
+  the controller stayed dead, even at Home, until the next sign-in. The update screen no longer offers the set-up, and
+  Settings → Sleep no longer offers Gamepad only on a Legion Go. If you set it up in 0.2.7, Settings → Sleep shows
+  "Switch back to Whole controller": press it and approve the admin prompt once. Until you do, Scarlett checks the
+  gamepad when devices change, after every wake and after a switch-off. If Windows has left it off with nothing of
+  Scarlett's holding it off, Scarlett switches it on again (three tries at most until it is seen on). The same check
+  covers Gamepad only on an Ally, which is still offered there. The Gamepad only switch in Settings also now moves as
+  soon as its setup is done; before, it went on working but still showed Whole controller. Seen on the Legion Go 2.
+  Not tried on a device yet.
 - **A theme's own Home layout shows the game row again.** A theme with its own `layouts/home.json` that kept Home's
   row (`"items": "home.games"`, built-in `home-tile`) showed empty slots, with nothing in the log: Home decided the
   row wasn't there before it was on screen, so it never made the tiles. Home now asks the layout, so such themes get

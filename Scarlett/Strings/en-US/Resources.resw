@@ -9734,4 +9734,16 @@
     <value>{0} was blocked by the Scarlett catalogue. Reset theme in Settings → Appearance.</value>
     <comment>CatalogueAnnouncer.cs — notification; {0} is the name of the theme in use</comment>
   </data>
+  <data name="GamepadOnlySwitchBack" xml:space="preserve">
+    <value>Switch back to Whole controller</value>
+    <comment>SleepSettingsRows.cs — row label on a Legion Go that has Gamepad only set up, which is no longer offered there</comment>
+  </data>
+  <data name="GamepadOnlySwitchBackDescription" xml:space="preserve">
+    <value>Gamepad only is set up, but on a Legion Go it can leave the controller switched off after a sleep: Windows refuses to switch the gamepad off while a game or another program has it open, then switches it off later. This removes the set-up (one admin approval). Until then, Scarlett switches the gamepad on again if Windows leaves it off.</value>
+    <comment>SleepSettingsRows.cs — under that row</comment>
+  </data>
+  <data name="BackToWholeController" xml:space="preserve">
+    <value>Back to Whole controller</value>
+    <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
+  </data>
 </root>

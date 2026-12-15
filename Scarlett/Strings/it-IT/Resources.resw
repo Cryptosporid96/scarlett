@@ -7361,4 +7361,16 @@ Menu · M    View · V</value>
     <value>{0} è stato bloccato dal catalogo di Scarlett. Ripristina il tema in Impostazioni → Aspetto.</value>
     <comment>CatalogueAnnouncer.cs — notification; {0} is the name of the theme in use</comment>
   </data>
+  <data name="GamepadOnlySwitchBack" xml:space="preserve">
+    <value>Torna a Controller intero</value>
+    <comment>SleepSettingsRows.cs — row label on a Legion Go that has Gamepad only set up, which is no longer offered there</comment>
+  </data>
+  <data name="GamepadOnlySwitchBackDescription" xml:space="preserve">
+    <value>Solo gamepad è configurato, ma su un Legion Go può lasciare il controller spento dopo la sospensione: Windows rifiuta di spegnere il gamepad mentre un gioco o un altro programma lo tiene aperto, e lo spegne più tardi. Questo rimuove la configurazione (un'approvazione da amministratore). Fino ad allora, Scarlett riaccende il gamepad se Windows lo lascia spento.</value>
+    <comment>SleepSettingsRows.cs — under that row</comment>
+  </data>
+  <data name="BackToWholeController" xml:space="preserve">
+    <value>Di nuovo Controller intero</value>
+    <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
+  </data>
 </root>

@@ -8,39 +8,47 @@ namespace Scarlett.Tests
         [Fact]
         public void TheSetUpIsForALegionGoUsedAsAHandheld()
         {
-            Assert.True(R.CanRun(legion: true, livingRoom: false, hasControllerPower: true));
-            Assert.False(R.CanRun(legion: false, livingRoom: false, hasControllerPower: true));
-            Assert.False(R.CanRun(legion: true, livingRoom: true, hasControllerPower: true));
-            Assert.False(R.CanRun(legion: true, livingRoom: false, hasControllerPower: false));
+            Assert.True(R.CanRun(legion: true, livingRoom: false, hasControllerPower: true, offered: true));
+            Assert.False(R.CanRun(legion: false, livingRoom: false, hasControllerPower: true, offered: true));
+            Assert.False(R.CanRun(legion: true, livingRoom: true, hasControllerPower: true, offered: true));
+            Assert.False(R.CanRun(legion: true, livingRoom: false, hasControllerPower: false, offered: true));
+        }
+
+        [Fact]
+        public void NoPageWhereGamepadOnlyIsNotOffered()
+        {
+            Assert.False(R.CanRun(legion: true, livingRoom: false, hasControllerPower: true, offered: false));
+            Assert.False(R.AskOnUpdate(legion: true, livingRoom: false, tasksAvailable: true, tasksInstalled: false, known: true, preview: false, offered: false));
+            Assert.False(R.AskOnUpdate(legion: true, livingRoom: false, tasksAvailable: true, tasksInstalled: false, known: true, preview: true, offered: false));
         }
 
         [Fact]
         public void ALegionGoWithoutTheTasksIsAskedOnceThatIsKnown()
         {
-            Assert.True(R.AskOnUpdate(legion: true, livingRoom: false, tasksAvailable: true, tasksInstalled: false, known: true, preview: false));
+            Assert.True(R.AskOnUpdate(legion: true, livingRoom: false, tasksAvailable: true, tasksInstalled: false, known: true, preview: false, offered: true));
             // Still being checked: not yet, so the page doesn't come and go again.
-            Assert.False(R.AskOnUpdate(legion: true, livingRoom: false, tasksAvailable: true, tasksInstalled: false, known: false, preview: false));
+            Assert.False(R.AskOnUpdate(legion: true, livingRoom: false, tasksAvailable: true, tasksInstalled: false, known: false, preview: false, offered: true));
         }
 
         [Fact]
         public void NobodyIsAskedWhereTheTasksAreInPlaceOrCannotBeSetUp()
         {
-            Assert.False(R.AskOnUpdate(legion: true, livingRoom: false, tasksAvailable: true, tasksInstalled: true, known: true, preview: false));
-            Assert.False(R.AskOnUpdate(legion: true, livingRoom: false, tasksAvailable: false, tasksInstalled: false, known: true, preview: false));
+            Assert.False(R.AskOnUpdate(legion: true, livingRoom: false, tasksAvailable: true, tasksInstalled: true, known: true, preview: false, offered: true));
+            Assert.False(R.AskOnUpdate(legion: true, livingRoom: false, tasksAvailable: false, tasksInstalled: false, known: true, preview: false, offered: true));
         }
 
         [Fact]
         public void OnlyALegionGoUsedAsAHandheldIsAsked()
         {
             // An Ally has a switch for the whole controller, so the setting alone is enough there.
-            Assert.False(R.AskOnUpdate(legion: false, livingRoom: false, tasksAvailable: true, tasksInstalled: false, known: true, preview: false));
-            Assert.False(R.AskOnUpdate(legion: true, livingRoom: true, tasksAvailable: true, tasksInstalled: false, known: true, preview: false));
+            Assert.False(R.AskOnUpdate(legion: false, livingRoom: false, tasksAvailable: true, tasksInstalled: false, known: true, preview: false, offered: true));
+            Assert.False(R.AskOnUpdate(legion: true, livingRoom: true, tasksAvailable: true, tasksInstalled: false, known: true, preview: false, offered: true));
         }
 
         [Fact]
         public void TheDevPreviewAlwaysShowsThePage()
         {
-            Assert.True(R.AskOnUpdate(legion: false, livingRoom: true, tasksAvailable: false, tasksInstalled: true, known: false, preview: true));
+            Assert.True(R.AskOnUpdate(legion: false, livingRoom: true, tasksAvailable: false, tasksInstalled: true, known: false, preview: true, offered: true));
         }
 
         [Fact]
