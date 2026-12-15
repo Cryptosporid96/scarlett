@@ -9044,17 +9044,32 @@
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>Firmware tidak menahan batas {0} W: seluruh perangkat memakai rata-rata {1} W selama 30 detik terakhir.</value>
   </data>
-  <data name="LimitNotAppliedMode01" xml:space="preserve">
-    <value>Firmware tidak menerapkan batas {0} W. Mode {1} Lenovo dipakai sampai batas itu diterapkan, dan Scarlett terus mencoba. Memulai ulang perangkat mungkin bisa mengatasinya.</value>
-  </data>
   <data name="LimitNotApplied0123" xml:space="preserve">
     <value>Firmware tidak menerapkan batas {0} W: terbaca {1}/{2}/{3} W. Scarlett terus mencoba. Memulai ulang perangkat mungkin bisa mengatasinya.</value>
   </data>
-  <data name="LimitNotAppliedToast01" xml:space="preserve">
-    <value>Batas daya {0} W tidak diterapkan. Mode {1} Lenovo dipakai untuk sementara.</value>
+  <data name="LimitNotAppliedReads01234" xml:space="preserve">
+    <value>Firmware tidak menerapkan batas {0} W: terbaca {2}/{3}/{4} W apa pun yang ditulis Scarlett. Sementara itu mode {1} Lenovo dipakai, dan Scarlett mencoba lagi saat pengisi daya, tingkat baterai, atau batas Anda berubah. Memulai ulang perangkat mungkin bisa mengatasinya.</value>
+    <comment>In-game menu, Power card — a Legion Go's firmware ignores the limit; {0} limit W, {1} Lenovo's mode name (Quiet, Balanced, Performance), {2}/{3}/{4} sustained / slow boost / fast boost W as read</comment>
   </data>
-  <data name="LimitNotAppliedToast0" xml:space="preserve">
-    <value>Batas daya {0} W tidak diterapkan.</value>
+  <data name="LimitNotAppliedReadsToast012" xml:space="preserve">
+    <value>Batas daya {0} W tidak diterapkan: firmware membaca {2} W. Mode {1} Lenovo dipakai untuk sementara.</value>
+    <comment>Notification (error), once when it is found; {0} limit W, {1} Lenovo's mode name, {2} sustained W as read</comment>
+  </data>
+  <data name="LimitNotAppliedReadsToast01" xml:space="preserve">
+    <value>Batas daya {0} W tidak diterapkan: firmware membaca {1} W.</value>
+    <comment>Notification (error), when Lenovo's mode couldn't be set either; {0} limit W, {1} sustained W as read</comment>
+  </data>
+  <data name="LimitRestricted0123" xml:space="preserve">
+    <value>Firmware Lenovo saat ini mengizinkan {2}–{3} W, jadi batas {0} W Anda ditahan di {1} W. Firmware mempersempit rentang ini dengan sendirinya (misalnya saat baterai lemah); batas Anda kembali saat firmware mengizinkannya lagi.</value>
+    <comment>In-game menu, Power card — the firmware's own range doesn't hold the limit; {0} limit W asked, {1} W held, {2}–{3} the firmware's range now</comment>
+  </data>
+  <data name="LimitRestrictedFixed01" xml:space="preserve">
+    <value>Firmware Lenovo saat ini menahan daya di {1} W, jadi batas {0} W Anda tidak bisa diterapkan. Firmware melakukannya dengan sendirinya (misalnya saat baterai lemah); batas Anda kembali saat firmware mengizinkannya lagi.</value>
+    <comment>Same card, when the firmware allows a single value; {0} limit W asked, {1} W held</comment>
+  </data>
+  <data name="LimitRestrictedToast01" xml:space="preserve">
+    <value>Firmware Lenovo kini menahan daya di {1} W, bukan {0} W yang Anda atur.</value>
+    <comment>Notification, once when the firmware's range changed under a limit; {0} limit W asked, {1} W held</comment>
   </data>
   <data name="PermissionSettingsPage" xml:space="preserve">
     <value>Menambahkan halamannya sendiri ke Pengaturan</value>

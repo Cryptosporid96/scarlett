@@ -413,13 +413,13 @@ namespace Scarlett.Pages
             Lifetime.On(() => QuickResume.Changed += quickResumeChanged, () => QuickResume.Changed -= quickResumeChanged, "QuickResume.Changed");
             Action powerChanged = () => DispatcherQueue.TryEnqueue(_homeSurface.RefreshQuickResume);
             Lifetime.On(() => PowerService.Changed += powerChanged, () => PowerService.Changed -= powerChanged, "PowerService.Changed");
-            // The firmware doesn't take the power limit (a Legion Go after a resume from hibernate): said once per episode.
+            // The firmware doesn't take the power limit (a Legion Go after a resume from hibernate), said once per episode,
+            // or holds it at the edge of a range it narrowed by itself, said once per held value.
             Action<LimitRefusal> limitRefused = refusal =>
             {
-                string text = refusal.Mode != null
-                    ? L10n.Format("LimitNotAppliedToast01", refusal.Watts, refusal.Mode)
-                    : L10n.Format("LimitNotAppliedToast0", refusal.Watts);
-                DispatcherQueue.TryEnqueue(() => ShowToast(text, NoticeKind.Error));
+                var (key, values, kind) = LimitNoticeRules.Toast(refusal);
+                string text = L10n.Format(key, values);
+                DispatcherQueue.TryEnqueue(() => ShowToast(text, kind));
             };
             Lifetime.On(() => PowerService.LimitRefused += limitRefused, () => PowerService.LimitRefused -= limitRefused, "PowerService.LimitRefused");
             if (first) Services.Downloads.DownloadManager.Init(DispatcherQueue);

@@ -4730,15 +4730,14 @@ namespace Scarlett.Surfaces
                             Note(body, PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance")), noteColor, TypeRamp.Body, 0);
                             return;
                         }
-                        // The firmware doesn't take the limit at all (PowerService.LimitNotApplied): said first, and instead of the
-                        // draw check's note. Otherwise the limit written isn't held (PowerService.LimitNotHolding): said first,
-                        // while it stands.
-                        static string Reads(int? read) => read?.ToString() ?? "?";
+                        // The firmware doesn't take the limit at all, or holds it at the edge of a range it narrowed by itself
+                        // (PowerService.LimitNotApplied, worded by LimitNoticeRules): said first, and instead of the draw check's
+                        // note. Otherwise the limit written isn't held (PowerService.LimitNotHolding): said first, while it stands.
                         if (PowerService.LimitNotApplied is { } refused)
-                            Note(body, refused.Mode != null
-                                ? L10n.Format("LimitNotAppliedMode01", refused.Watts, refused.Mode)
-                                : L10n.Format("LimitNotApplied0123", refused.Watts, Reads(refused.Sustained), Reads(refused.SlowBoost), Reads(refused.FastBoost)),
-                                noteColor, TypeRamp.Body, 0);
+                        {
+                            var (key, values) = LimitNoticeRules.Card(refused);
+                            Note(body, L10n.Format(key, values), noteColor, TypeRamp.Body, 0);
+                        }
                         else if (PowerService.LimitNotHolding is { } notHolding)
                             Note(body, L10n.Format(notHolding.Kind == DrawKind.Apu ? "LimitNotHoldingApu01" : "LimitNotHoldingDevice01",
                                 notHolding.Limit, notHolding.Average.ToString("0.0")), noteColor, TypeRamp.Body, 0);
