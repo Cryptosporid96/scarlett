@@ -10,8 +10,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   misses, and the button then stayed dark. Now it is sent (with any stick lights Scarlett set) once Windows has the
   built-in gamepad again, after a wake or any time the controller drops and returns. And if the controller is there
   but its gamepad stays switched off for 8 seconds with nothing of Scarlett's holding it off, Scarlett switches it on,
-  as it already did at every start (twice at most, until the gamepad is seen again). Not tried on an X20. Reported by
-  Callum on Discord.
+  as it already did at every start (twice at most, until the gamepad is seen again). A game frozen for sleep that
+  waits for a press after the wake, with the controller held off for it, comes back with a device button (Command
+  Center, Library or Action, a Legion's L or R) as it does with touch or the keyboard; that press only brings the game
+  back and doesn't also open its menu. Not tried on an X20. Reported by Callum on Discord.
 - **Dynamic no longer stays low after deciding the game "can't reach" a target it can.** Dynamic (experimental) holds
   the limit where more watts stopped raising the frame rate. That decision could be wrong, or could come back after
   the game had just shown it reaches the target, and the limit then stayed low until the scene or the target changed.

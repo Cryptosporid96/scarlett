@@ -88,6 +88,14 @@ namespace Scarlett.Services.Sleep
         /// <summary>A game frozen for a sleep waits for the first input to come back (the controller is watched for it).</summary>
         internal static bool ResumePending => _pendingResume != null;
 
+        /// <summary>
+        /// The next input brings back the game frozen for a sleep (<see cref="OnUserInput"/>); read on any thread. A device
+        /// button pressed now only does that, as the press that woke the device would (AllyButtons): with the controller
+        /// held off for the game, it is the one button that still reports, and its own action would open over the game
+        /// coming back.
+        /// </summary>
+        internal static bool NextInputResumes => Volatile.Read(ref _pendingResume) != null && !Active && !_previewing;
+
         public static void Init(DispatcherQueue ui)
         {
             if (_ui != null) return;
