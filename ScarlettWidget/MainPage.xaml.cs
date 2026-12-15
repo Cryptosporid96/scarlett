@@ -320,7 +320,7 @@ namespace ScarlettWidget
             // Battery, as the in-game menu's top line has it: the charge, and the time left or that it's charging.
             var m = s.Obj("m");
             Status.Text = m.Int("bat") is int bat
-                ? bat + "%" + (m.Bool("charging") == true ? " · charging" : m.Int("leftMin") is int left ? " · " + Duration(left) + " left" : "")
+                ? bat + "%" + (m.Bool("charging") == true ? Loc.T(" · charging") : m.Int("leftMin") is int left ? Loc.F(" · {0} left", Duration(left)) : "")
                 : "";
             SetError(s.Str("err") ?? "");
             Apply(s);
@@ -337,7 +337,7 @@ namespace ScarlettWidget
         /// <summary>An error from Scarlett (or a step to take) takes the status's place in the foot while it shows.</summary>
         private void SetError(string text)
         {
-            Error.Text = text;
+            Error.Text = Loc.T(text);
             Status.Visibility = text.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
@@ -420,7 +420,7 @@ namespace ScarlettWidget
             return way == "dynamic" || way == "battery" ? way : null;
         }
 
-        private static string WayName(string way) => way == "battery" ? "Battery life" : "Dynamic";
+        private static string WayName(string way) => Loc.T(way == "battery" ? "Battery life" : "Dynamic");
 
         private object Pending(string key) =>
             _pending.TryGetValue(key, out var v) && DateTime.UtcNow - v.At < TimeSpan.FromSeconds(2.5) ? v.Value : null;
@@ -723,24 +723,24 @@ namespace ScarlettWidget
             if (target >= 0) return Times(target);
             switch (l?.Str("fgStatus"))
             {
-                case "could-not-close": return "Couldn't close it";
-                case "settings-unchanged": return "Settings not changed";
-                case "did-not-start": return "Didn't start";
-                case "not-in-front": return "Game wasn't in front";
-                case "no-shortcut": return "Can't press its shortcut";
+                case "could-not-close": return Loc.T("Couldn't close it");
+                case "settings-unchanged": return Loc.T("Settings not changed");
+                case "did-not-start": return Loc.T("Didn't start");
+                case "not-in-front": return Loc.T("Game wasn't in front");
+                case "no-shortcut": return Loc.T("Can't press its shortcut");
             }
             int fg = l?.Int("fg") ?? 0;
             if (fg > 0) return Times(fg);
             switch (l?.Str("status"))
             {
-                case "asked-scale": return "Asked to scale";
-                case "did-not-start": return "Didn't start";
-                case "not-in-front": return "Game wasn't in front";
-                case "no-shortcut": return "Can't press its shortcut";
-                case "looks-scaled": return "Looked scaled already";
+                case "asked-scale": return Loc.T("Asked to scale");
+                case "did-not-start": return Loc.T("Didn't start");
+                case "not-in-front": return Loc.T("Game wasn't in front");
+                case "no-shortcut": return Loc.T("Can't press its shortcut");
+                case "looks-scaled": return Loc.T("Looked scaled already");
             }
-            if (HasGame(s) && l?.Bool("editable") == true) return "Off";
-            return l?.Bool("running") == true ? "Running" : "Not running";
+            if (HasGame(s) && l?.Bool("editable") == true) return Loc.T("Off");
+            return Loc.T(l?.Bool("running") == true ? "Running" : "Not running");
         }
 
         /// <summary>
@@ -948,7 +948,7 @@ namespace ScarlettWidget
             _hintsHeld.Visibility = held ? Visibility.Visible : Visibility.Collapsed;
             _powerHint.Visibility = CanSetModes(_state) ? Visibility.Visible : Visibility.Collapsed;
             var button = focused as Button;
-            _selectLabel.Text = button != null && _holdable.TryGetValue(button, out var can) && can() ? "Hold" : "Select";
+            _selectLabel.Text = button != null && _holdable.TryGetValue(button, out var can) && can() ? Loc.T("Hold") : Loc.T("Select");
             _optionsHint.Visibility = button != null && _tileSheets.ContainsKey(button) ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -959,7 +959,7 @@ namespace ScarlettWidget
 
         private static FrameworkElement Hint(string label, string key, out TextBlock text)
         {
-            text = new TextBlock { Text = label, FontSize = TypeRamp.BodySmall, Foreground = Soft, VerticalAlignment = VerticalAlignment.Center };
+            text = new TextBlock { Text = Loc.T(label), FontSize = TypeRamp.BodySmall, Foreground = Soft, VerticalAlignment = VerticalAlignment.Center };
             return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center, Children = { HintGlyph(key), text } };
         }
 
@@ -1104,7 +1104,7 @@ namespace ScarlettWidget
 
         private static TextBlock RowName(string label) => new TextBlock
         {
-            Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center,
+            Text = Loc.T(label), FontSize = TypeRamp.BodyLarge, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.WrapWholeWords, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis,
         };
 
@@ -1147,7 +1147,7 @@ namespace ScarlettWidget
             head.Children.Add(new FontIcon { Glyph = glyph, FontSize = TypeRamp.BodyLarge, Foreground = Soft, VerticalAlignment = VerticalAlignment.Center });
             var name = new TextBlock
             {
-                Text = label, FontSize = TypeRamp.BodySmall, FontWeight = FontWeights.SemiBold, Foreground = Soft,
+                Text = Loc.T(label), FontSize = TypeRamp.BodySmall, FontWeight = FontWeights.SemiBold, Foreground = Soft,
                 TextWrapping = TextWrapping.WrapWholeWords, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
             };
             Grid.SetColumn(name, 1);
@@ -1251,7 +1251,7 @@ namespace ScarlettWidget
             }
             _updaters.Add(st =>
             {
-                view.Value.Text = value(st);
+                view.Value.Text = Loc.T(value(st));
                 b.Opacity = enabled == null || enabled(st) ? 1 : Dimmed;
             });
             return b;
@@ -1305,7 +1305,7 @@ namespace ScarlettWidget
             var b = TileButton(g, new Thickness(14, 8, 14, 8));
             b.MinHeight = RowHeight;
             b.VerticalContentAlignment = VerticalAlignment.Center;
-            AutomationProperties.SetName(b, "More settings");
+            AutomationProperties.SetName(b, Loc.T("More settings"));
             b.Click += (o, e) => { if (_state != null) OpenSheet("more"); };
             return b;
         }
@@ -1353,7 +1353,7 @@ namespace ScarlettWidget
             head.Children.Add(lt);
             head.Children.Add(new TextBlock
             {
-                Text = "Power", FontSize = TypeRamp.BodySmall, FontWeight = FontWeights.SemiBold, Foreground = Soft,
+                Text = Loc.T("Power"), FontSize = TypeRamp.BodySmall, FontWeight = FontWeights.SemiBold, Foreground = Soft,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             });
             head.Children.Add(rt);
@@ -1367,7 +1367,7 @@ namespace ScarlettWidget
             foreach (var id in QuickModes)
             {
                 var mark = new Border { Width = MarkWidth, Height = TileBarHeight, CornerRadius = new CornerRadius(Shape.Pill(TileBarHeight)), Background = Mark };
-                AutomationProperties.SetName(mark, Modes.First(m => m.Id == id).Label);
+                AutomationProperties.SetName(mark, Loc.T(Modes.First(m => m.Id == id).Label));
                 markEls.Add(mark);
                 marks.Children.Add(mark);
             }
@@ -1413,7 +1413,7 @@ namespace ScarlettWidget
             };
             var content = new StackPanel { Spacing = 6, Children = { head, mode, marks, limit, note } };
             var b = TileButton(content, new Thickness(14, 8, 14, 12));
-            AutomationProperties.SetName(b, "Power");
+            AutomationProperties.SetName(b, Loc.T("Power"));
 
             int w = 0, manualW = 0;
             double X(double f) => KnobSize / 2 + Math.Max(0, track.ActualWidth - KnobSize) * Math.Max(0, Math.Min(1, f));
@@ -1463,14 +1463,14 @@ namespace ScarlettWidget
             {
                 bool ours = st.Bool("scarlett") == true;
                 var others = AlsoRunning(st);
-                string also = others.Count > 0 ? "Also running: " + string.Join(", ", others) + "." : "";
+                string also = others.Count > 0 ? Loc.F("Also running: {0}.", string.Join(", ", others)) : "";
                 // Dynamic or Battery life (switched in Scarlett's menu): named, no mode lit, the limit in force as it moves.
                 string way = ours ? WayOn(st) : null;
-                mode.Text = !ours ? Owner(st) : way != null ? WayName(way) : Modes.First(x => x.Id == EditMode(st)).Label;
+                mode.Text = !ours ? Owner(st) : way != null ? WayName(way) : Loc.T(Modes.First(x => x.Id == EditMode(st)).Label);
                 marks.Visibility = limit.Visibility = ours ? Visibility.Visible : Visibility.Collapsed;
                 note.Text = ours
-                    ? (also.Length > 0 ? also + (others.Count == 1 ? " It" : " They") + " can change what Scarlett sets." : "")
-                    : "In control of performance. A lets Scarlett control it instead." + (also.Length > 0 ? " " + also : "");
+                    ? (also.Length > 0 ? also + " " + (others.Count == 1 ? Loc.T("It can change what Scarlett sets.") : Loc.T("They can change what Scarlett sets.")) : "")
+                    : Loc.T("In control of performance. A lets Scarlett control it instead.") + (also.Length > 0 ? " " + also : "");
                 note.Visibility = note.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
                 string lit = ours && way == null ? EditMode(st) : null;
                 for (int i = 0; i < QuickModes.Length; i++) markEls[i].Background = QuickModes[i] == lit ? Accent : Mark;
@@ -1571,7 +1571,7 @@ namespace ScarlettWidget
                             step(1); e.Handled = true; break;
                     }
                 };
-            Action<JsonObject> update = st => val.Text = value(st);
+            Action<JsonObject> update = st => val.Text = Loc.T(value(st));
             update(_state);
             _sheetUpdaters.Add(update);
             list.Children.Add(b);
@@ -1638,7 +1638,7 @@ namespace ScarlettWidget
             { ("fps", "FPS"), ("cpu", "CPU"), ("gpu", "GPU"), ("temp", "Temps"), ("apu", "APU power"), ("draw", "Total draw"), ("ram", "RAM"), ("bat", "Battery"), ("fan", "Fan") };
         private string _overlayEdit; // which style's items the overlay sheet edits
 
-        private static string OverlayName(string id) => OverlayStyles.FirstOrDefault(x => x.Id == id).Label ?? "Off";
+        private static string OverlayName(string id) => Loc.T(OverlayStyles.FirstOrDefault(x => x.Id == id).Label ?? "Off");
 
         /// <summary>An overlay setting, preferring a change the widget just made.</summary>
         private object Ov(JsonObject st, string key)
@@ -1810,14 +1810,14 @@ namespace ScarlettWidget
                     if (CanSetModes(st)) { Sheet.Children.Add(Note("Scarlett controls performance.")); break; }
                     string owner = Owner(st);
                     var others = AlsoRunning(st);
-                    Sheet.Children.Add(Note(owner + " is in control, so modes and game presets can't be set from here. Scarlett can take over power modes and game presets from it."
-                        + (others.Count > 0 ? " Also running: " + string.Join(", ", others) + "." : "")));
+                    Sheet.Children.Add(Note(Loc.F("{0} is in control, so modes and game presets can't be set from here. Scarlett can take over power modes and game presets from it.", owner)
+                        + (others.Count > 0 ? " " + Loc.F("Also running: {0}.", string.Join(", ", others)) : "")));
                     var take = Wide(TakeControlName, () =>
                     {
                         Bridge.Send(Bridge.Cmd("scarlettControl").With("on", true));
                         CloseSheet(all: true);
                     });
-                    AutomationProperties.SetName(take, TakeControlName);
+                    AutomationProperties.SetName(take, Loc.T(TakeControlName));
                     Sheet.Children.Add(take);
                     break;
                 }
@@ -1845,7 +1845,7 @@ namespace ScarlettWidget
                     if (_overlayEdit == null || _overlayEdit == "off") _overlayEdit = style != "off" ? style : "row";
                     Group("Edit what a style shows", editable.Select(x => Chip(x.Label, _overlayEdit == x.Id, () => { _overlayEdit = x.Id; FillSheet(); })));
                     var items = OvItems(st, _overlayEdit);
-                    Group(OverlayName(_overlayEdit) + " shows", OverlayItems.Select(x => Chip(x.Label, items.Contains(x.Id), () => ToggleOverlayItem(_overlayEdit, x.Id))));
+                    Group(Loc.F("{0} shows", OverlayName(_overlayEdit)), OverlayItems.Select(x => Chip(x.Label, items.Contains(x.Id), () => ToggleOverlayItem(_overlayEdit, x.Id))));
                     break;
                 }
                 case "gfx":
@@ -1900,9 +1900,9 @@ namespace ScarlettWidget
                 {
                     SheetHeader("\uE962", "Desktop controls");
                     string app = DesktopApp(st);
-                    Sheet.Children.Add(Note("The controller works as a mouse and keyboard" + (app.Length > 0 ? " in " + app : "") + ": the right stick moves the pointer, the left one scrolls. Hold Menu there to see the layout."));
+                    Sheet.Children.Add(Note(app.Length > 0 ? Loc.F("The controller works as a mouse and keyboard in {0}: the right stick moves the pointer, the left one scrolls. Hold Menu there to see the layout.", app) : Loc.T("The controller works as a mouse and keyboard: the right stick moves the pointer, the left one scrolls. Hold Menu there to see the layout.")));
                     bool on = DesktopOn(st);
-                    Group(app.Length > 0 ? "In " + app : "Desktop controls", new[] { Chip("On", on, () => { if (!DesktopOn(_state)) ToggleDesktop(); }), Chip("Off", !on, () => { if (DesktopOn(_state)) ToggleDesktop(); }) });
+                    Group(app.Length > 0 ? Loc.F("In {0}", app) : "Desktop controls", new[] { Chip("On", on, () => { if (!DesktopOn(_state)) ToggleDesktop(); }), Chip("Off", !on, () => { if (DesktopOn(_state)) ToggleDesktop(); }) });
                     break;
                 }
                 case "boost":
@@ -1922,12 +1922,12 @@ namespace ScarlettWidget
                     {
                         // As Settings → System → Stick lighting says it: Scarlett leaves the lights to that app.
                         Sheet.Children.Add(Note(l.Bool("heldInControl") == true
-                            ? "Set by " + held + ". Needs Scarlett performance control."
-                            : "Set by " + held + ", which is running beside Scarlett."));
+                            ? Loc.F("Set by {0}. Needs Scarlett performance control.", held)
+                            : Loc.F("Set by {0}, which is running beside Scarlett.", held)));
                         break;
                     }
-                    Sheet.Children.Add(Note("The light rings around the sticks."
-                        + (l.Bool("set") == false && Pending("lighting.on") == null ? " Left as it is until you change something here." : "")));
+                    Sheet.Children.Add(Note(Loc.T("The light rings around the sticks.")
+                        + (l.Bool("set") == false && Pending("lighting.on") == null ? " " + Loc.T("Left as it is until you change something here.") : "")));
                     bool on = (bool)Light(st, "on");
                     int level = (int)Light(st, "brightness");
                     string colour = (string)Light(st, "colour"), effect = (string)Light(st, "effect");
@@ -1958,27 +1958,27 @@ namespace ScarlettWidget
                     bool canPress = l.Bool("canPress") != false;
                     bool editable = l.Bool("editable") == true;
                     if (game == null) Sheet.Children.Add(Note("Start a game to use Lossless Scaling with it. Scarlett starts Lossless Scaling if it isn't running, goes back to the game and presses its shortcut."));
-                    else if (!canPress) Sheet.Children.Add(Note("Scarlett can't press Lossless Scaling's shortcut (" + l.Str("shortcut") + "). Set a letter, number or F key for it in Lossless Scaling."));
+                    else if (!canPress) Sheet.Children.Add(Note(Loc.F("Scarlett can't press Lossless Scaling's shortcut ({0}). Set a letter, number or F key for it in Lossless Scaling.", l.Str("shortcut"))));
                     else
                     {
                         if (editable)
                         {
                             int fg = LosslessFrameGen(st);
-                            Sheet.Children.Add(Note("Frame generation for " + game + ". Each change restarts Lossless Scaling with it, which takes a few seconds. "
-                                + "Its own frame counter is turned off: the overlay shows the game's frame rate and the one on screen."));
+                            Sheet.Children.Add(Note(Loc.F("Frame generation for {0}. Each change restarts Lossless Scaling with it, which takes a few seconds. ", game)
+                                + Loc.T("Its own frame counter is turned off: the overlay shows the game's frame rate and the one on screen.")));
                             Group("Frame generation", FrameGens.Select(x => Chip(Times(x), x == fg, () => SetLosslessFrameGen(x))));
                             string now = LosslessValue(st);
-                            if (now == "Couldn't close it" || now == "Settings not changed" || now == "Didn't start" || now == "Game wasn't in front")
+                            if (now == Loc.T("Couldn't close it") || now == Loc.T("Settings not changed") || now == Loc.T("Didn't start") || now == Loc.T("Game wasn't in front"))
                                 Sheet.Children.Add(Note(now));
                         }
                         else Sheet.Children.Add(Note("Scarlett can't change Lossless Scaling's settings file, so choose frame generation in its own window. Open Lossless Scaling once, then try again."));
-                        Sheet.Children.Add(Note("Scale this game presses its shortcut (" + l.Str("shortcut") + ") with its settings as they are, for upscaling. Choose again to stop."));
+                        Sheet.Children.Add(Note(Loc.F("Scale this game presses its shortcut ({0}) with its settings as they are, for upscaling. Choose again to stop.", l.Str("shortcut"))));
                         Sheet.Children.Add(Wide("Scale this game", LosslessScalePlain, primary: !editable));
                     }
                     if (game != null)
                     {
                         bool auto = Pending("lossless.scaleOnStart") as bool? ?? l.Bool("scaleOnStart") == true;
-                        Group("Scale when " + game + " starts", new[] { Chip("On", auto, () => SetScaleOnStart(true)), Chip("Off", !auto, () => SetScaleOnStart(false)) });
+                        Group(Loc.F("Scale when {0} starts", game), new[] { Chip("On", auto, () => SetScaleOnStart(true)), Chip("Off", !auto, () => SetScaleOnStart(false)) });
                     }
                     // Driver frame generation on top of Lossless Scaling's generates frames twice over (as the in-game menu warns).
                     if (Gfx(st, "framegen").On)
@@ -1992,7 +1992,7 @@ namespace ScarlettWidget
                     var d = st.Obj("disp");
                     string cur = d?.Int("w") + "x" + d?.Int("h");
                     var modes = d?.Arr("modes")?.Select(x => x.GetString()).ToList() ?? new List<string>();
-                    Group("Resolution", modes.Select((m, i) => Chip(m.Replace("x", " × ") + (i == 0 ? " (native)" : ""), m == cur, () =>
+                    Group("Resolution", modes.Select((m, i) => Chip(m.Replace("x", " × ") + (i == 0 ? " " + Loc.T("(native)") : ""), m == cur, () =>
                     {
                         var p = m.Split('x');
                         Bridge.Send(Bridge.Cmd("display").With("w", int.Parse(p[0])).With("h", int.Parse(p[1])).With("hz", d.Int("hz") ?? 0));
@@ -2030,7 +2030,7 @@ namespace ScarlettWidget
                 Children =
                 {
                     new FontIcon { Glyph = glyph, FontSize = TypeRamp.TitleSmall, VerticalAlignment = VerticalAlignment.Center },
-                    new TextBlock { Text = title, FontSize = TypeRamp.Title, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = Loc.T(title), FontSize = TypeRamp.Title, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center },
                 },
             });
             var done = Ring(new Button
@@ -2040,7 +2040,7 @@ namespace ScarlettWidget
                 Content = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 6,
-                    Children = { HintGlyph("B"), new TextBlock { Text = "Done", FontSize = TypeRamp.BodySmall, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center } },
+                    Children = { HintGlyph("B"), new TextBlock { Text = Loc.T("Done"), FontSize = TypeRamp.BodySmall, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center } },
                 },
             }, outside: true);
             done.Click += (o, e) => CloseSheet();
@@ -2065,7 +2065,7 @@ namespace ScarlettWidget
         {
             var b = Ring(new Button
             {
-                Content = label, Tag = "chip", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch, Margin = new Thickness(0, 0, ChoiceGap, ChoiceGap),
+                Content = Loc.T(label), Tag = "chip", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch, Margin = new Thickness(0, 0, ChoiceGap, ChoiceGap),
                 CornerRadius = new CornerRadius(Shape.RadiusMedium), FontSize = TypeRamp.BodySmall, FontWeight = FontWeights.SemiBold, Padding = new Thickness(6, 0, 6, 0),
                 Background = on ? Paint(Palette.Selection) : ChipBack, Foreground = on ? Ink : Text, BorderThickness = new Thickness(0),
             }, outside: true);
@@ -2100,7 +2100,7 @@ namespace ScarlettWidget
         {
             var b = Ring(new Button
             {
-                Content = label, Tag = "chip", HorizontalAlignment = HorizontalAlignment.Stretch, Height = WideHeight, CornerRadius = new CornerRadius(Shape.RadiusLarge),
+                Content = Loc.T(label), Tag = "chip", HorizontalAlignment = HorizontalAlignment.Stretch, Height = WideHeight, CornerRadius = new CornerRadius(Shape.RadiusLarge),
                 Background = primary ? Paint(Palette.ButtonPrimary) : SecondaryBack, Foreground = primary ? Ink : Text,
                 FontSize = TypeRamp.Body, FontWeight = FontWeights.SemiBold, BorderThickness = new Thickness(0),
             }, outside: true);
@@ -2114,10 +2114,193 @@ namespace ScarlettWidget
         /// <summary>A section label in small capitals, as the in-game menu titles its cards.</summary>
         private static TextBlock Caps(string text) => new TextBlock
         {
-            Text = text.ToUpperInvariant(), FontSize = TypeRamp.Label, FontWeight = FontWeights.Bold, CharacterSpacing = TypeRamp.OverlineSpacing,
+            Text = Loc.T(text).ToUpperInvariant(), FontSize = TypeRamp.Label, FontWeight = FontWeights.Bold, CharacterSpacing = TypeRamp.OverlineSpacing,
             Foreground = Muted, TextTrimming = TextTrimming.CharacterEllipsis,
         };
 
-        private static TextBlock Note(string text) => new TextBlock { Text = text, TextWrapping = TextWrapping.WrapWholeWords, Foreground = Muted, FontSize = TypeRamp.BodySmall, Margin = new Thickness(0, 0, 0, 2) };
+        private static TextBlock Note(string text) => new TextBlock { Text = Loc.T(text), TextWrapping = TextWrapping.WrapWholeWords, Foreground = Muted, FontSize = TypeRamp.BodySmall, Margin = new Thickness(0, 0, 0, 2) };
+    }
+
+    /// <summary>
+    /// Texts for the widget in the user's language. T returns the English text it is given, unless Windows' first
+    /// preferred language is Spanish and the text is in the table below. F is T with {0}, {1} filled in.
+    /// Short on purpose: the widget has little room, as in English.
+    /// </summary>
+    internal static class Loc
+    {
+        private static readonly bool Spanish = DetectSpanish();
+
+        private static bool DetectSpanish()
+        {
+            try
+            {
+                foreach (var tag in global::Windows.System.UserProfile.GlobalizationPreferences.Languages)
+                    return tag.StartsWith("es", StringComparison.OrdinalIgnoreCase);
+            }
+            catch { }
+            return false;
+        }
+
+        public static string T(string en)
+        {
+            if (!Spanish || string.IsNullOrEmpty(en)) return en;
+            string es;
+            return Es.TryGetValue(en, out es) ? es : en;
+        }
+
+        public static string F(string en, params object[] args)
+        {
+            try { return string.Format(T(en), args); }
+            catch (FormatException) { return string.Format(en, args); }
+        }
+
+        private static readonly Dictionary<string, string> Es = new Dictionary<string, string>
+        {
+            ["Windows"] = "Windows",
+            ["Silent"] = "Silencioso",
+            ["Performance"] = "Rendimiento",
+            ["Turbo"] = "Turbo",
+            ["Manual"] = "Manual",
+            ["Automatic"] = "Automático",
+            ["Red"] = "Rojo",
+            ["Orange"] = "Naranja",
+            ["Yellow"] = "Amarillo",
+            ["Green"] = "Verde",
+            ["Cyan"] = "Cian",
+            ["Blue"] = "Azul",
+            ["Purple"] = "Morado",
+            ["Pink"] = "Rosa",
+            ["White"] = "Blanco",
+            ["Custom"] = "A medida",
+            ["Static"] = "Fijo",
+            ["Breathing"] = "Respiración",
+            ["Colour cycle"] = "Ciclo color",
+            ["Rainbow"] = "Arcoíris",
+            ["Low"] = "Bajo",
+            ["Medium"] = "Medio",
+            ["High"] = "Alto",
+            [" · charging"] = " · cargando",
+            [" · {0} left"] = " · quedan {0}",
+            ["Battery life"] = "Duración bat.",
+            ["Dynamic"] = "Dinámico",
+            ["Off"] = "Desact.",
+            ["On"] = "Act.",
+            ["Not available"] = "No disp.",
+            ["Couldn't close it"] = "No se cerró",
+            ["Settings not changed"] = "Sin cambios",
+            ["Didn't start"] = "No inició",
+            ["Game wasn't in front"] = "Juego no activo",
+            ["Can't press its shortcut"] = "Sin atajo",
+            ["Asked to scale"] = "Escalado pedido",
+            ["Looked scaled already"] = "Ya escalado",
+            ["Running"] = "Activo",
+            ["Not running"] = "Inactivo",
+            ["Use Scarlett performance control"] = "Usar control de Scarlett",
+            ["Scarlett isn't running or hasn't answered yet. The Command Center works together with the Scarlett app."] = "Scarlett no se está ejecutando o aún no ha respondido. Command Center funciona junto con la app Scarlett.",
+            ["Power"] = "Energía",
+            ["Select"] = "Elegir",
+            ["Options"] = "Opciones",
+            ["Adjust"] = "Ajustar",
+            ["Done"] = "Hecho",
+            ["Hold"] = "Mantener",
+            ["Brightness"] = "Brillo",
+            ["Volume"] = "Volumen",
+            ["Overlay"] = "Superpos.",
+            ["RSR"] = "RSR",
+            ["FSR 4.1"] = "FSR 4.1",
+            ["AFMF"] = "AFMF",
+            ["FPS limit"] = "Límite FPS",
+            ["Game preset"] = "Preajuste",
+            ["Desktop controls"] = "Escritorio",
+            ["More settings"] = "Más ajustes",
+            ["Also running: {0}."] = "También en ejecución: {0}.",
+            ["It can change what Scarlett sets."] = "Puede cambiar lo que fija Scarlett.",
+            ["They can change what Scarlett sets."] = "Pueden cambiar lo que fija Scarlett.",
+            ["In control of performance. A lets Scarlett control it instead."] = "Controla el rendimiento. A deja que lo controle Scarlett.",
+            ["Left and Right change a setting here; A opens its options."] = "Izquierda y Derecha cambian un ajuste aquí; A abre sus opciones.",
+            ["Resolution"] = "Resolución",
+            ["Refresh rate"] = "Frec. actualiz.",
+            ["Fan mode"] = "Modo ventilador",
+            ["CPU boost"] = "Turbo de CPU",
+            ["Lossless Scaling"] = "Lossless Scaling",
+            ["Stick lighting"] = "Luces sticks",
+            ["Charge limit"] = "Límite de carga",
+            ["Keyboard"] = "Teclado",
+            ["Screenshot"] = "Captura",
+            ["Task Manager"] = "Adm. tareas",
+            ["Tools"] = "Herramientas",
+            ["Minimal"] = "Mínimo",
+            ["Row"] = "Fila",
+            ["Compact"] = "Compacto",
+            ["Full"] = "Completo",
+            ["Top left"] = "Arriba izq.",
+            ["Top"] = "Arriba",
+            ["Top right"] = "Arriba der.",
+            ["Bottom left"] = "Abajo izq.",
+            ["Bottom right"] = "Abajo der.",
+            ["FPS"] = "FPS",
+            ["CPU"] = "CPU",
+            ["GPU"] = "GPU",
+            ["Temps"] = "Temp.",
+            ["APU power"] = "Pot. APU",
+            ["Total draw"] = "Consumo",
+            ["RAM"] = "RAM",
+            ["Battery"] = "Batería",
+            ["Fan"] = "Ventilador",
+            ["Scarlett controls performance."] = "Scarlett controla el rendimiento.",
+            ["{0} is in control, so modes and game presets can't be set from here. Scarlett can take over power modes and game presets from it."] = "{0} tiene el control, así que aquí no se pueden cambiar los modos ni los preajustes de juego. Scarlett puede tomar de ahí el control de los modos de energía y los preajustes.",
+            ["Performance overlay"] = "Superpos. rendimiento",
+            ["Drawn on top of the game by Scarlett, so it shows up in screenshots and recordings too."] = "Scarlett lo dibuja sobre el juego, así que sale también en capturas y grabaciones.",
+            ["The frame counter needs a one-time setup: Windows asks for admin permission once."] = "El contador de fotogramas necesita una configuración única: Windows pide permiso de administrador una vez.",
+            ["Frame counter set up. Sign out and back in (or restart) to turn it on, or approve once more to turn it on now."] = "Contador de fotogramas configurado. Cierra sesión y vuelve a entrar (o reinicia) para activarlo, o aprueba una vez más para activarlo ya.",
+            ["Set up frame counter"] = "Configurar contador FPS",
+            ["Approve the admin prompt on screen…"] = "Aprueba el aviso de administrador en pantalla…",
+            ["Style"] = "Estilo",
+            ["Position"] = "Posición",
+            ["Size"] = "Tamaño",
+            ["Small"] = "Pequeño",
+            ["Large"] = "Grande",
+            ["Edit what a style shows"] = "Editar qué muestra cada estilo",
+            ["{0} shows"] = "Qué muestra {0}",
+            ["AMD graphics"] = "Gráficos AMD",
+            ["These need an AMD Radeon graphics driver with ADLX support."] = "Necesitan un controlador gráfico AMD Radeon con compatibilidad ADLX.",
+            ["FSR 4.1 upgrades games made with FSR 3.1 or newer to AMD's FSR 4.1 upscaler, for a sharper picture. Turn on FSR in the game's own settings too. It can cost a few frames."] = "FSR 4.1 mejora los juegos hechos con FSR 3.1 o posterior al escalador FSR 4.1 de AMD, para una imagen más nítida. Activa también FSR en los ajustes del propio juego. Puede costar algunos fotogramas.",
+            ["RSR (Radeon Super Resolution) upscales games that run full screen at a lower resolution than the display. Lower the game's resolution, or change Resolution in More settings."] = "RSR (Radeon Super Resolution) escala los juegos que se ejecutan a pantalla completa con una resolución inferior a la de la pantalla. Baja la resolución del juego o cambia Resolución en Más ajustes.",
+            ["RSR sharpness"] = "Nitidez RSR",
+            ["Frame generation (AFMF)"] = "Gen. fotogramas (AFMF)",
+            ["Image sharpening"] = "Nitidez de imagen",
+            ["Sharpening amount"] = "Cantidad de nitidez",
+            ["Frame rate limit"] = "Límite de FPS",
+            ["Cooling"] = "Refrigeración",
+            ["Automatic follows the power limit. Silent, Performance or Turbo keeps the fans on that profile at any limit."] = "Automático sigue el límite de potencia. Silencioso, Rendimiento o Turbo mantienen los ventiladores en ese perfil con cualquier límite.",
+            ["The controller works as a mouse and keyboard in {0}: the right stick moves the pointer, the left one scrolls. Hold Menu there to see the layout."] = "El mando funciona como ratón y teclado en {0}: el stick derecho mueve el puntero y el izquierdo desplaza. Mantén Menu ahí para ver la disposición.",
+            ["The controller works as a mouse and keyboard: the right stick moves the pointer, the left one scrolls. Hold Menu there to see the layout."] = "El mando funciona como ratón y teclado: el stick derecho mueve el puntero y el izquierdo desplaza. Mantén Menu ahí para ver la disposición.",
+            ["In {0}"] = "En {0}",
+            ["Lets the processor run above its base clock. Off runs cooler and quieter, and saves battery."] = "Deja que el procesador funcione por encima de su reloj base. Desactivado va más fresco y silencioso, y ahorra batería.",
+            ["Scarlett can't set the stick lighting on this device."] = "Scarlett no puede definir las luces de los sticks en este dispositivo.",
+            ["Set by {0}. Needs Scarlett performance control."] = "Definido por {0}. Necesita el control de rendimiento de Scarlett.",
+            ["Set by {0}, which is running beside Scarlett."] = "Definido por {0}, que se ejecuta junto a Scarlett.",
+            ["The light rings around the sticks."] = "Los anillos de luz alrededor de los sticks.",
+            ["Left as it is until you change something here."] = "Se queda como está hasta que cambies algo aquí.",
+            ["Colour cycle and Rainbow choose their own colours."] = "Ciclo color y Arcoíris eligen sus propios colores.",
+            ["Colour"] = "Color",
+            ["Effect"] = "Efecto",
+            ["Lossless Scaling wasn't found."] = "No se encontró Lossless Scaling.",
+            ["Start a game to use Lossless Scaling with it. Scarlett starts Lossless Scaling if it isn't running, goes back to the game and presses its shortcut."] = "Inicia un juego para usar Lossless Scaling con él. Scarlett inicia Lossless Scaling si no se está ejecutando, vuelve al juego y pulsa su atajo.",
+            ["Scarlett can't press Lossless Scaling's shortcut ({0}). Set a letter, number or F key for it in Lossless Scaling."] = "Scarlett no puede pulsar el atajo de Lossless Scaling ({0}). Define una letra, un número o una tecla F para él en Lossless Scaling.",
+            ["Frame generation for {0}. Each change restarts Lossless Scaling with it, which takes a few seconds. "] = "Generación de fotogramas para {0}. Cada cambio reinicia Lossless Scaling con él, lo que tarda unos segundos. ",
+            ["Its own frame counter is turned off: the overlay shows the game's frame rate and the one on screen."] = "Su propio contador de fotogramas se desactiva: la superposición muestra la tasa de fotogramas del juego y la que hay en pantalla.",
+            ["Frame generation"] = "Gen. fotogramas",
+            ["Scarlett can't change Lossless Scaling's settings file, so choose frame generation in its own window. Open Lossless Scaling once, then try again."] = "Scarlett no puede cambiar el archivo de ajustes de Lossless Scaling, así que elige la generación de fotogramas en su propia ventana. Abre Lossless Scaling una vez y vuelve a intentarlo.",
+            ["Scale this game presses its shortcut ({0}) with its settings as they are, for upscaling. Choose again to stop."] = "Escalar este juego pulsa su atajo ({0}) con sus ajustes tal como están, para escalar. Elige de nuevo para detener.",
+            ["Scale this game"] = "Escalar este juego",
+            ["Scale when {0} starts"] = "Escalar al iniciar {0}",
+            ["AMD Fluid Motion Frames is on as well. Generating frames with both at once usually looks worse: turn one of them off."] = "AMD Fluid Motion Frames también está activado. Generar fotogramas con ambos a la vez suele verse peor: desactiva uno de ellos.",
+            ["Open Lossless Scaling"] = "Abrir Lossless Scaling",
+            ["Display"] = "Pantalla",
+            ["(native)"] = "(nativa)",
+            ["Battery care"] = "Cuidado de batería",
+            ["Stops charging at this level to keep the battery healthy when you play plugged in."] = "Deja de cargar en este nivel para cuidar la batería cuando juegas enchufado.",
+        };
     }
 }
