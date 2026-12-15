@@ -50,6 +50,7 @@ namespace Scarlett.Controls
             _row.Children.Add(_hint);
             _frame.Child = _row;
             Content = _frame;
+            SearchBoxChrome.Apply(_box);
             _box.GotFocus += (_, _) => { Highlight(); FocusChanged?.Invoke(); };
             _box.LostFocus += (_, _) => { Highlight(); FocusChanged?.Invoke(); };
             _box.TextChanged += (_, _) => QueryChanged?.Invoke();

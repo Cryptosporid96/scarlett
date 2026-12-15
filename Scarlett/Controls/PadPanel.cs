@@ -137,8 +137,36 @@ namespace Scarlett.Controls
                 var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
                 sp.Children.Add(Glyph(g));
                 sp.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center });
-                _hints.Children.Add(sp);
+                _hints.Children.Add(g == "B" ? BackHint(sp) : sp);
             }
+        }
+
+        /// <summary>
+        /// The B hint (Back, Close settings, Not now...) can be clicked or touched: it does what B does here. With a mouse
+        /// and keyboard there is otherwise nothing to click to leave a full-screen panel such as Settings, which covers the
+        /// shade a click outside a side panel closes it with.
+        /// </summary>
+        private Border BackHint(UIElement content)
+        {
+            var hover = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Subtle));
+            var hint = new Border
+            {
+                Child = content,
+                CornerRadius = Shape.CornerXXL,
+                Padding = new Thickness(6, 3, 10, 3),
+                Margin = new Thickness(-6, -3, -10, -3),
+                // Transparent rather than none, so the whole chip takes the click and not only the glyph and the text.
+                Background = new SolidColorBrush(Colors.Transparent),
+            };
+            hint.PointerEntered += (_, _) => hint.Background = hover;
+            hint.PointerExited += (_, _) => hint.Background = new SolidColorBrush(Colors.Transparent);
+            hint.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                // As a B press on the panel stack: this panel's own B first (Settings goes back a page), then Back.
+                if (!Handle(PadButton.B)) Back?.Invoke();
+            };
+            return hint;
         }
 
         /// <summary>A white outline controller glyph (A, B, X, Y as circles; LB/RB/LT/RT as pills) —

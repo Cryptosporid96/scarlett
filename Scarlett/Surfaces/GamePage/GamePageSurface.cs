@@ -80,6 +80,9 @@ namespace Scarlett.Surfaces
         private readonly GamePageViewModel _model;
         private readonly GamePageParts _ui;
         private string _pageKey = "";
+        /// <summary>The store record and title the open page's art was looked up with (<see cref="ReloadArt"/>).</summary>
+        private StoreGame? _artStore;
+        private string _artTitle = "";
         private (StoreGame? Product, Task Load) _detailsLoad = (null, Task.CompletedTask); // the newest details load
         /// <summary>The media's frames on the page, in <see cref="GamePageViewModel.Media"/>'s order.</summary>
         private readonly List<Border> _mediaFrames = new();
@@ -302,6 +305,8 @@ namespace Scarlett.Surfaces
             UiSound.Play(ElementSoundKind.Show);
             t = Lap("page:open:show", t);
 
+            _artStore = store;
+            _artTitle = match;
             LoadPageArt(entry?.Primary, store, match);
             if (product != null && !product.Enriched) _ = LoadPageDetailsAsync(product, entry, _pageKey);
             Lap("page:open:start", t);
@@ -433,7 +438,16 @@ namespace Scarlett.Surfaces
             if (width > 0 && height > 0) GpArtHost.Height = BannerFit.Height(width, height);
         }
 
-        private void LoadPageArt(Game? game, StoreGame? store, string title)
+        /// <summary>
+        /// Artwork was picked, reset or refreshed from ≡ Options (Change artwork): an open page shows its banner and logo
+        /// again, which it otherwise only looks up as it opens, so the old ones stayed until it was opened again.
+        /// </summary>
+        public void ReloadArt()
+        {
+            if (_model.IsOpen) LoadPageArt(_model.Entry?.Primary, _artStore, _artTitle, reload: true);
+        }
+
+        private void LoadPageArt(Game? game, StoreGame? store, string title, bool reload = false)
         {
             _ = Task.Run(async () =>
             {
@@ -455,6 +469,13 @@ namespace Scarlett.Surfaces
                         GpLogo.Source = Picture(logo, 0, 260);
                         GpLogo.Visibility = Visibility.Visible;
                         GpTitle.Visibility = Visibility.Collapsed;
+                    }
+                    else if (reload)
+                    {
+                        // The logo was reset and the game has none now: its name shows again.
+                        GpLogo.Visibility = Visibility.Collapsed;
+                        GpLogo.Source = null;
+                        GpTitle.Visibility = Visibility.Visible;
                     }
                     FrameProbe.AddWorkSince("page:art", t);
                 });
