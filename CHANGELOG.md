@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **ROG Xbox Ally X20: the Xbox button light also sets the button's brightness.** The button has a brightness of its
+  own, apart from the stick lights. Scarlett only switched the light on, so a button whose brightness was at its lowest
+  (set that way in Armoury Crate, for example) stayed dark however often the switch was turned. Now Scarlett sends it at
+  full brightness each time it turns the light on, as Armoury Crate does. Not tried on an X20. Reported by Syphex on
+  Discord.
 - **Xbox sign-in says why it didn't finish, and offers Retry, instead of leaving the code on screen.** A sign-in check
   that timed out (the handheld asleep or offline while you approve on your phone) was taken as the page being closed:
   the sign-in stopped without a word, with the QR code and the code still showing. Checks that don't reach Microsoft

@@ -43,6 +43,15 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheXboxButtonLevelIsArmouryCratesBrightnessReport()
+        {
+            // 5A D1 20 01 <0-3>, as Armoury Crate SE 3.1.7 sends it after the mask; out-of-range levels are clamped.
+            AssertReport(StickLightingReports.XboxButtonLevel(3), 0xD1, 0x20, 0x01, 0x03);
+            AssertReport(StickLightingReports.XboxButtonLevel(0), 0xD1, 0x20, 0x01, 0x00);
+            AssertReport(StickLightingReports.XboxButtonLevel(9), 0xD1, 0x20, 0x01, 0x03);
+        }
+
+        [Fact]
         public void RingsSetToOffAreLitOnlyWhileAwake()
         {
             // Boot, sleep and shutdown bits cleared: the chip doesn't light (blink) them while the device sleeps.
