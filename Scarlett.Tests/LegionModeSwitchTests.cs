@@ -1,6 +1,8 @@
 using Scarlett.Services.Devices;
 using Xunit;
 using Flag = Scarlett.Services.Devices.LegionModeSwitchRules.Flag;
+using AfterWrite = Scarlett.Services.Devices.LegionModeSwitchRules.AfterWrite;
+using Look = Scarlett.Services.Devices.LegionModeSwitchRules.Look;
 using Next = Scarlett.Services.Devices.LegionModeSwitchRules.Next;
 using Rules = Scarlett.Services.Devices.LegionModeSwitchRules;
 
@@ -34,18 +36,66 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void SwitchingBackIsDoneOnceTheGamepadIsBack()
+        public void BackMeansReadingXInputWithTheXInputIdOnTheBus()
         {
-            Assert.Equal(Next.Done, Rules.AfterTry(gamepadBack: true, tries: 1));
-            Assert.Equal(Next.Done, Rules.AfterTry(gamepadBack: true, tries: Rules.MaxTries));
+            Assert.True(Rules.Back(readXInput: true, xinputOnBus: true));
+            Assert.False(Rules.Back(readXInput: true, xinputOnBus: false));
+            Assert.False(Rules.Back(readXInput: false, xinputOnBus: true));
+            Assert.False(Rules.Back(readXInput: null, xinputOnBus: true));
         }
 
         [Fact]
-        public void SwitchingBackIsTriedAFewTimesThenLeftToTheNextStart()
+        public void SwitchingBackIsDoneOnceItIsBack()
         {
-            for (int tries = 1; tries < Rules.MaxTries; tries++) Assert.Equal(Next.TryAgain, Rules.AfterTry(gamepadBack: false, tries));
-            Assert.Equal(Next.GiveUp, Rules.AfterTry(gamepadBack: false, tries: Rules.MaxTries));
+            Assert.Equal(Next.Done, Rules.AfterTry(back: true, tries: 1));
+            Assert.Equal(Next.Done, Rules.AfterTry(back: true, tries: Rules.MaxTries));
         }
+
+        [Fact]
+        public void SwitchingBackIsTriedAFewTimesThenLeftToNoticesAndTheNextStart()
+        {
+            for (int tries = 1; tries < Rules.MaxTries; tries++) Assert.Equal(Next.TryAgain, Rules.AfterTry(back: false, tries));
+            Assert.Equal(Next.GiveUp, Rules.AfterTry(back: false, tries: Rules.MaxTries));
+        }
+
+        [Fact]
+        public void TheFlagGoesWheneverTheControllerIsBack()
+        {
+            // However it got back (Scarlett, or the controller's own mode switch), and even while a frozen game holds it.
+            Assert.Equal(Look.ClearFlag, Rules.AfterNotice(Flag.Mode, heldForFrozenGame: false, readXInput: true, xinputOnBus: true, writes: 0));
+            Assert.Equal(Look.ClearFlag, Rules.AfterNotice(Flag.Mode, heldForFrozenGame: true, readXInput: true, xinputOnBus: true, writes: 0));
+            Assert.Equal(Look.ClearFlag, Rules.AfterNotice(Flag.Mode, heldForFrozenGame: false, readXInput: true, xinputOnBus: true, writes: Rules.MaxTries));
+        }
+
+        [Fact]
+        public void ANoticeSwitchesBackADirectInputControllerNotHeldForAGame()
+        {
+            Assert.Equal(Look.WriteXInput, Rules.AfterNotice(Flag.Mode, heldForFrozenGame: false, readXInput: false, xinputOnBus: false, writes: 0));
+            Assert.Equal(Look.Nothing, Rules.AfterNotice(Flag.Mode, heldForFrozenGame: true, readXInput: false, xinputOnBus: false, writes: 0));
+            Assert.Equal(Look.Nothing, Rules.AfterNotice(Flag.Mode, heldForFrozenGame: false, readXInput: false, xinputOnBus: false, writes: Rules.MaxTries));
+            Assert.Equal(Look.Nothing, Rules.AfterNotice(Flag.Mode, heldForFrozenGame: false, readXInput: null, xinputOnBus: false, writes: 0));
+        }
+
+        [Fact]
+        public void NoticesLeaveOtherFlagsAlone()
+        {
+            Assert.Equal(Look.Nothing, Rules.AfterNotice(Flag.Gamepad, heldForFrozenGame: false, readXInput: true, xinputOnBus: true, writes: 0));
+            Assert.Equal(Look.Nothing, Rules.AfterNotice(Flag.None, heldForFrozenGame: false, readXInput: false, xinputOnBus: false, writes: 0));
+        }
+
+        [Fact]
+        public void AWriteThatWentNowhereGivesUpAtOnce()
+        {
+            Assert.Equal(AfterWrite.GiveUp, Rules.AfterDirectInputWrite(taken: null, readXInput: null));
+            Assert.Equal(AfterWrite.GiveUp, Rules.AfterDirectInputWrite(taken: false, readXInput: true));
+            Assert.Equal(AfterWrite.GiveUp, Rules.AfterDirectInputWrite(taken: false, readXInput: null));
+            Assert.Equal(AfterWrite.Wait, Rules.AfterDirectInputWrite(taken: false, readXInput: false));
+            Assert.Equal(AfterWrite.Wait, Rules.AfterDirectInputWrite(taken: true, readXInput: null));
+        }
+
+        [Fact]
+        public void TheSwitchOffHoldsTheSleepScreenEightSecondsAtMost() =>
+            Assert.Equal(System.TimeSpan.FromSeconds(8), Rules.SwitchOffBudget);
 
         [Fact]
         public void XInputIsOnlyWrittenWhenItDoesNotReadXInput()

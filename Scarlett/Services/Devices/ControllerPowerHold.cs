@@ -129,6 +129,16 @@ namespace Scarlett.Services.Devices
             if (ControllerPowerHold.Active) return true;
             return Inner.TurnOffForFreeze();
         }
+
+        public void TurnOnBeforeExit(Action<Action>? post)
+        {
+            if (ControllerPowerHold.Active)
+            {
+                DebugLogger.Log("[ExternalController] built-in controls left off: held for another controller");
+                return;
+            }
+            Inner.TurnOnBeforeExit(post);
+        }
         public bool HasWholeSwitch => Inner.HasWholeSwitch;
 
         public bool ReconnectWhole()

@@ -273,19 +273,20 @@ namespace Scarlett.Services.Devices
         }
 
         /// <summary>
-        /// Writes the gamepad mode (2025 firmware only). True when the controller took it. The controller then leaves the
-        /// bus and comes back with the other USB id, which takes about two seconds.
+        /// Writes the gamepad mode (2025 firmware only). True when the controller took it, false when it answered otherwise
+        /// or not at all, null when nothing was written (no controller, or no command for it). The controller then leaves
+        /// the bus and comes back with the other USB id, which takes about two seconds.
         /// </summary>
-        internal static bool SetGamepadMode(bool xinput, string why)
+        internal static bool? SetGamepadMode(bool xinput, string why)
         {
             IReadOnlyList<LegionCommand> commands = Array.Empty<LegionCommand>();
             var exchange = LegionHid.Send(why, device =>
                 commands = LegionControllerReports.GamepadModeCommand(Speak(device), xinput) is { } c ? new[] { c } : Array.Empty<LegionCommand>());
-            if (exchange == null) return false;
+            if (exchange == null) return null;
             if (commands.Count == 0)
             {
                 DebugLogger.Log($"[Legion] {why}: this controller has no known gamepad mode command; nothing written");
-                return false;
+                return null;
             }
             bool ok = AllTaken(exchange, commands);
             DebugLogger.Log($"[Legion] {why}: gamepad mode {(xinput ? "XInput" : "DirectInput")} {(ok ? "taken" : "not taken")}");

@@ -447,7 +447,7 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// Switch controller mode (experimental, off by default): before a game is frozen for sleep the controller switches
         /// to DirectInput, so the game sees its gamepad leave while it still runs, and back once the game runs again
-        /// (IControllerPower.TurnOffForFreeze). Used with Enhanced sleep.
+        /// (IControllerPower.TurnOffForFreeze). Used with Enhanced sleep and Quick Resume's freezing on switch.
         /// </summary>
         private PadRow ModeSwitchRow()
         {
@@ -456,7 +456,9 @@ namespace Scarlett.Surfaces
             {
                 Label = L10n.Get("ControllerModeSwitch"), Glyph = "\uE7FC",
                 Detail = L10n.Get("ControllerModeSwitchDescription"),
-                Blocked = () => d.EnhancedSleep ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("EnhancedSleep")),
+                // Only for a game frozen for sleep: Quick Resume's freezing on switch is what freezes it.
+                Blocked = () => !d.EnhancedSleep ? L10n.Format("UsedWhen0IsOn", L10n.Get("EnhancedSleep"))
+                    : !d.AutoSuspendOnSwitch ? L10n.Format("UsedWhen0IsOn", L10n.Get("SuspendWhenSwitchingGames")) : null,
                 IsOn = () => Services.Devices.Handheld.Current.ControllerPower?.ModeSwitchChosen == true,
                 Adjust = _ =>
                 {

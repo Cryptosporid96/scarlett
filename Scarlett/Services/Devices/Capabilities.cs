@@ -174,6 +174,11 @@ namespace Scarlett.Services.Devices
         /// </summary>
         bool TurnOffForFreeze() => TurnOff();
         /// <summary>
+        /// <see cref="TurnOn"/> as Scarlett closes, which waits only a few seconds: a device whose switch-on takes longer
+        /// starts it and leaves the rest to its next start.
+        /// </summary>
+        void TurnOnBeforeExit(Action<Action>? post) => TurnOn(post);
+        /// <summary>
         /// The device can disconnect and reconnect its whole controller without the gamepad tasks (the Ally's chip
         /// switch). Quick Resume falls back on it when the tasks aren't set up or the gamepad didn't come back.
         /// </summary>
