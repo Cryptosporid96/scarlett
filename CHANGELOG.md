@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Sleep puts desktop PCs to sleep.** Scarlett's Sleep turned the screen off, which is how a handheld sleeps
+  (Modern Standby). Many desktop PCs sleep the older way (S3) instead, and there turning the screen off is all it did:
+  the PC stayed awake and came back to Home at the first touch of the mouse or controller. Scarlett now asks Windows
+  which sleep it has and, on an S3 PC, asks Windows to sleep the way the Start menu's Sleep does. Handhelds and other
+  Modern Standby PCs sleep as before. Reported by RΛHUL on Discord. Not tried on a device.
 - **A game running with more rights than Scarlett shows as running.** Some games start with administrator rights:
   through an anti-cheat, a launcher run that way, or "Run as administrator" set on the game. Scarlett could see such a
   game's program but couldn't keep a watch on it, so it never listed the game as running. Home said "Last played"
