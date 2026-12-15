@@ -544,6 +544,8 @@ namespace Scarlett.Controls
             }
             _hubShown = show;
             _tiles.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            // Hidden tiles keep nothing moving (a focused name that scrolls).
+            _tiles.Shown = show;
             _body.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
             _topHead.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             _pageHead.Visibility = show ? Visibility.Collapsed : Visibility.Visible;

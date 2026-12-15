@@ -117,7 +117,9 @@ When they apply:
   wrong kind, a name that isn't a token, a negative number) is left out, and that token keeps the value of the theme
   the package builds on, in the end Scarlett Default's; the package's other values still apply.
 
-Durations and the Home row's speeds are scaled by `motionScale` and by Windows' reduced-motion setting when they play.
+Durations and speeds are scaled by `motionScale` when they play. While Windows' Animation effects is off (Settings →
+Accessibility → Visual effects) there is no motion at all, whatever `motionScale` says: every animation is instant,
+and words that would scroll on a focused row wrap instead.
 
 Defaults below are Scarlett Default's `theme.json`. Scarlett Default leaves out the accent family and the highlight
 (the player's choice) and `focusRingRadius` (worked out from other tokens), so a theme that sets any of those five
@@ -206,11 +208,13 @@ Milliseconds, before scaling.
 | `durationFast` | 150 | the in-game menu's controls and fades, list highlights, card scale |
 | `durationNormal` | 220 | tab fades, panels, the sidebar's slide, menu fades |
 | `durationSlow` | 350 | the ambient backdrop, the achievement pop-up, the hero art's crossfade |
+| `marqueeDelay` | 1000 | words that don't fit on a focused row or tile: how long they wait before they scroll |
+| `marqueeHold` | 1500 | the same words: how long they hold at their end before they start again |
 
 ### `measures`
 
-Plain numbers. Most are pixels; the speeds are per second, `motionScale` and the effects are factors, and
-`overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounded to whole numbers.
+Plain numbers. Most are pixels; the speeds are per second (`marqueeSpeed` in pixels), `motionScale` and the effects
+are factors, and `overlineSpacing`, `menuBlur` and `menuBlurRecorded` are rounded to whole numbers.
 
 | Token | Default | What it changes |
 | --- | --- | --- |
@@ -221,7 +225,8 @@ Plain numbers. Most are pixels; the speeds are per second, `motionScale` and the
 | `tileSpeed` | 13 | how fast a tile in Home's row grows |
 | `ringSpeed` | 18 | how fast the ring glides on Home and in grids |
 | `scrollSpeed` | 11 | how fast Home's row scrolls |
-| `motionScale` | 1 | multiplies every duration and divides every speed; 0 is no motion |
+| `marqueeSpeed` | 40 | how fast words that don't fit on a focused row or tile scroll, in pixels per second |
+| `motionScale` | 1 | multiplies every duration and divides every speed; 0 is no motion (Windows' Animation effects off is no motion too) |
 | `menuBlur` | 3 | the blur behind the in-game menu |
 | `menuBlurRecorded` | 1 | the same blur on a recorded frame |
 | `heroFrost` | 0.5 | the frost on Home's hero art |
@@ -521,8 +526,20 @@ Shows one line or block of text; no children; doesn't take the cursor. It shows 
 | `color` | colour | `text` |
 | `opacity` | number (0 to 1) | 1 |
 | `textAlign` | `left`, `center`, `right` | `left` |
-| `wrap` | `none`, `wrap` | no wrapping. `none` also ends a cut line in an ellipsis |
-| `maxLines` | number | no limit; with one, a cut line ends in an ellipsis |
+| `wrap` | `none`, `wrap` | no wrapping. `none` also ends a cut line in an ellipsis. Not read beside an `overflow` |
+| `maxLines` | number | no limit; with one, a cut line ends in an ellipsis. Beside `overflow` `wrap`, the most lines it wraps onto |
+| `overflow` | `trim`, `wrap`, `scroll` | none: the text is drawn as above. With one, see below |
+| `focusOnly` | `"true"`, `"false"` (words in quotes, not `true` or `false`) | `"true"`. Read only beside an `overflow` |
+
+A text with an `overflow` is drawn the way Scarlett's own menu rows draw their titles and descriptions, by the same
+part, so the motion tokens change it with them. While its row doesn't have the cursor it shows one line ending in
+"…". While it does, it shows its words whole: `wrap` wraps them at whole words (at most `maxLines` lines), `scroll`
+keeps one line and, when the words don't fit, scrolls them sideways (it waits `marqueeDelay`, moves at
+`marqueeSpeed`, holds at the end for `marqueeHold`, jumps back and goes again; with motion off it wraps instead), and
+`trim` keeps the one line with "…". Its row is the `button` it is in, or the `list` or `carousel` item whose template
+draws it (the item's `focused` state turns it on, whether or not your template changes anything in that state), or a
+list's `trailing` node. A text that is in none of those never has the cursor: give it `"focusOnly": "false"` to keep
+its overflow on all the time. A text with no `overflow` looks exactly as before.
 
 ### `image`
 
@@ -624,7 +641,7 @@ another region the cursor reaches. The same holds for the other smart primitives
   gives it.
 - Only the tiles in view are built, and one more at each side; a tile that leaves them is taken down and its art let
   go. When the pick changes, the row scrolls as little as keeps the pick and its ring whole in view, with the same ease
-  as Home's row (none under reduced motion).
+  as Home's row (none with motion off).
 - The picked tile is in its template's `selected` state, and `focused` too while the carousel has the cursor. The ring
   always slides; a carousel has no `trailing` node and no `cursor` setting. `focusScale` is Home's row's only: show the
   pick with the template's `focused` state instead.

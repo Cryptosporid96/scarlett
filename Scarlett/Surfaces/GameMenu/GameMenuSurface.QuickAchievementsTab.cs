@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
@@ -123,9 +124,9 @@ namespace Scarlett.Surfaces
                 var list = new StackPanel { Spacing = QuickTileGap, Children = { heading } };
                 foreach (var a in items)
                 {
-                    var el = AchievementRow(a, isUnlocked, large);
+                    var el = AchievementRow(a, isUnlocked, large, out var rowName);
                     list.Children.Add(el);
-                    AddItem(el, _menuItems.Count, 0).Idle = Paint(MenuTileEdge);
+                    AddItem(el, _menuItems.Count, 0).Fit(rowName).Idle = Paint(MenuTileEdge);
                 }
                 return list;
             }
@@ -135,16 +136,18 @@ namespace Scarlett.Surfaces
             for (int i = 0; i < items.Count; i++)
             {
                 if (i % columns == 0) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                var el = AchievementRow(items[i], isUnlocked, large);
+                var el = AchievementRow(items[i], isUnlocked, large, out var rowName);
                 Grid.SetRow(el, i / columns);
                 Grid.SetColumn(el, i % columns);
                 grid.Children.Add(el);
-                AddItem(el, i / columns, i % columns).Idle = Paint(MenuTileEdge);
+                AddItem(el, i / columns, i % columns).Fit(rowName).Idle = Paint(MenuTileEdge);
             }
             return new StackPanel { Spacing = QuickTileGap, Children = { heading, grid } };
         }
 
-        private static Border AchievementRow(Achievement a, bool isUnlocked, bool large = false)
+        /// <summary>An achievement's row: its icon, name, description and date or progress. <paramref name="title"/>: the name,
+        /// one line with "…", scrolling on the lit row (for its item's Fit).</summary>
+        private static Border AchievementRow(Achievement a, bool isUnlocked, bool large, out FitText title)
         {
             bool secret = !isUnlocked && a.Hidden;
             string name = secret ? L10n.Get("HiddenAchievement") : a.Name;
@@ -165,7 +168,12 @@ namespace Scarlett.Surfaces
                 });
 
             var words = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-            words.Children.Add(new TextBlock { Text = name, FontSize = large ? TypeRamp.BodyLarge : TypeRamp.Body, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
+            title = new FitText
+            {
+                Overflow = TextOverflow.Scroll,
+                Block = { Text = name, FontSize = large ? TypeRamp.BodyLarge : TypeRamp.Body, FontWeight = TypeRamp.Bold },
+            };
+            words.Children.Add(title);
             if (detail != null)
                 words.Children.Add(new TextBlock
                 {

@@ -846,10 +846,10 @@ namespace Scarlett.Surfaces
             if (!_model.OffersFullMenu || (_model.Editing && CardTilesShown)) return;
             var glyph = PadPanel.Glyph("Y");
             glyph.VerticalAlignment = VerticalAlignment.Center;
-            var row = QuickActionRow(glyph, L10n.Get("QuickMenuFullMenu"));
+            var row = QuickActionRow(glyph, L10n.Get("QuickMenuFullMenu"), out var name);
             row.Margin = new Thickness(0, 8, 0, 0);
             _quickFullMenuHost.Children.Add(row);
-            AddItem(row, int.MaxValue, 0, () => _model.Run(GameMenuViewModel.FullMenu)).Title = L10n.Get("QuickMenuFullMenu");
+            AddItem(row, int.MaxValue, 0, () => _model.Run(GameMenuViewModel.FullMenu)).Fit(name).Title = L10n.Get("QuickMenuFullMenu");
         }
     }
 }

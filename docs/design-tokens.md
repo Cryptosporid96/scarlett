@@ -269,9 +269,18 @@ focused list row).
 | `tileSpeed` | 13 | Home row tile growth (exponential ease, per second) |
 | `ringSpeed` | 18 | Focus ring glide on Home and in grids |
 | `scrollSpeed` | 11 | Home row scroll |
-| `motionScale` | 1.0 | New: multiplies every duration and speed. Windows' reduced-motion setting makes motion instant. |
+| `marqueeDelay` | 1000 ms | Words that don't fit on a focused row or tile: the wait before they scroll |
+| `marqueeHold` | 1500 ms | The same words: the hold at their end before they jump back |
+| `marqueeSpeed` | 40 px/s | The same words: how fast they scroll |
+| `motionScale` | 1.0 | The theme's factor: multiplies every duration and divides every speed; 0 is no motion. |
 
-Three choreographed sequences keep their own timings, scaled by `motionScale`. Rounding them would break the
+`Motion.Scale` is what motion plays with: the theme's `motionScale`, or 0 while Windows' Settings → Accessibility →
+Visual effects → Animation effects is off, whatever the theme sets. Scarlett reads that setting at start and follows
+it while it runs. At 0 every animation is instant, and words that would scroll on a focused row wrap instead.
+`marqueeDelay` and `marqueeHold` are durations (theme.json's `durations`), scaled like the others; `marqueeSpeed` is
+in pixels per second (`measures`), divided like the other speeds.
+
+Three choreographed sequences keep their own timings, scaled by `Motion.Scale`. Rounding them would break the
 relationship between their steps:
 - the in-game menu tab indicator (lead 260, trail 300 after 55)
 - the sleep screen (450, 1400, 1600)
