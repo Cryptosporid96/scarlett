@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **More GOG games show in the Library.** Scarlett lists a GOG game from the record GOG Galaxy or GOG's installer
+  writes for it. A game was left out when that record named its program only in a launch command with quotes, or
+  named a program that wasn't there any more (after an update renamed it, say); Scarlett now also takes the program
+  from the launch command, and from the goggame file in the game's folder, which is what Galaxy itself starts. It
+  also reads records a 64-bit installer wrote, reads each game on its own so one broken record no longer leaves
+  every GOG game out, and no longer lists a GOG DLC as a game of its own. Only games installed on the PC are listed,
+  as before. Reported by mmmmSteamedHam on Discord. Not tried on a device.
 - **Dynamic no longer stays low after deciding the game "can't reach" a target it can.** Dynamic (experimental) holds
   the limit where more watts stopped raising the frame rate. That decision could be wrong, or could come back after
   the game had just shown it reaches the target, and the limit then stayed low until the scene or the target changed.
