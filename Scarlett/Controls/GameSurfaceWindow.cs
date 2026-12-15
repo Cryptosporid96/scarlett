@@ -63,7 +63,11 @@ namespace Scarlett.Controls
             _hwnd = CreateWindowEx((activating ? 0 : NoActivate) | NoRedirectionBitmap | ToolWindow | Topmost | (clickThrough ? Layered | Transparent : 0), ClassName,
                 activating ? "Scarlett menu" : "Scarlett game overlay", Popup, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
             if (_hwnd == IntPtr.Zero) throw new Win32Exception();
-            if (activating) Activating[_hwnd] = this;
+            if (activating)
+            {
+                Activating[_hwnd] = this;
+                ScarlettScreens.Add(_hwnd); // one of Scarlett's screens when in front, not a dialog
+            }
             try
             {
                 // A layered window shows nothing until it is given an opacity.
@@ -79,6 +83,7 @@ namespace Scarlett.Controls
             catch
             {
                 Activating.Remove(_hwnd);
+                ScarlettScreens.Remove(_hwnd);
                 DestroyWindow(_hwnd);
                 throw;
             }
@@ -243,6 +248,7 @@ namespace Scarlett.Controls
         public void Dispose()
         {
             Activating.Remove(_hwnd);
+            ScarlettScreens.Remove(_hwnd);
             _source.Dispose();
             DestroyWindow(_hwnd);
         }

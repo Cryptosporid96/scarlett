@@ -17,9 +17,10 @@ namespace Scarlett.Services
     /// moves or clicks over Scarlett; WinUI's pointer events on each window's root, see <see cref="Watch"/>, tell it).
     /// Two layers, since neither can be checked from here alone:
     /// - Parking: the pointer is moved to a corner pixel of Scarlett's screen where the arrow is drawn off the screen
-    ///   (PointerRules.ParkingSpot), only while one of Scarlett's own windows is the foreground window: a game in front
-    ///   owns the pointer. Moving it also makes Windows look again at which window is under it, so the second layer
-    ///   applies to Scarlett's window rather than to whichever window last had the pointer (a game's).
+    ///   (PointerRules.ParkingSpot), only while one of Scarlett's own screens (ScarlettScreens) is the foreground window:
+    ///   a game in front owns the pointer, and so does a dialog shown for Scarlett (the program picker). Moving it also
+    ///   makes Windows look again at which window is under it, so the second layer applies to Scarlett's window rather
+    ///   than to whichever window last had the pointer (a game's).
     /// - Win32 ShowCursor on the UI thread: its display count belongs to the calling thread's input queue and only counts
     ///   while the pointer belongs to one of that thread's windows (the main window and the GameSurfaceWindow popups), so
     ///   a hidden count did nothing when coming back from a game with the pointer standing still, which is why parking was
@@ -30,7 +31,9 @@ namespace Scarlett.Services
     /// A controller press that finds the pointer where the last re-hide parked it, and Windows not drawing it, has nothing
     /// to bring in line and stops at that one look (<see cref="StillSettled"/>): presses and stick repeats come many times
     /// a second, and the full re-hide is about eight Windows calls each.
-    /// UI thread, except <see cref="GyroMoved"/>.
+    /// Neither layer applies while desktop controls drive the pointer for an app (<see cref="DesktopControlsDriving"/>):
+    /// Scarlett's window behind that app is then just part of the screen the pointer crosses.
+    /// UI thread, except <see cref="GyroMoved"/> and <see cref="DesktopControlsDriving"/>.
     /// </summary>
     internal static class PointerHider
     {
@@ -54,6 +57,8 @@ namespace Scarlett.Services
         private static int _hideCalls;
         private static long _quietLoggedAt = long.MinValue;
         private static bool _stopped;
+        /// <summary>Desktop controls are driving the pointer for an app in front (<see cref="DesktopControlsDriving"/>).</summary>
+        private static bool _desktopDriving;
         /// <summary>
         /// Where the last re-hide left the pointer parked, with this thread's ShowCursor count below 0: nothing more for a
         /// controller press to do while the pointer is still there and not drawn. Set by <see cref="Apply"/> only (cleared
@@ -135,6 +140,23 @@ namespace Scarlett.Services
                 Interlocked.Exchange(ref _gyroPosted, 0);
         }
 
+        /// <summary>
+        /// Desktop controls switched on or off for an app in front (DesktopControlsService). In Xbox mode Scarlett's
+        /// full-screen window stays behind every app, so the pointer crosses it whenever it leaves a window that doesn't
+        /// cover the screen (a file picker, a windowed game). With this thread's display count lowered the arrow vanished
+        /// there, as if it had gone behind that window, and a click there would bring Scarlett to the front unseen. While
+        /// desktop controls are on, the count is given back, so the arrow shows over Scarlett too; the rules keep their
+        /// state (the controller's movement still counts as gyro's), so the pointer is hidden and parked again as soon as
+        /// desktop controls go off: Scarlett in front, the in-game menu, a game. Any thread; acts on the UI thread.
+        /// </summary>
+        internal static void DesktopControlsDriving(bool on)
+        {
+            if (_dispatcher is { HasThreadAccess: false } dispatcher) { dispatcher.TryEnqueue(() => DesktopControlsDriving(on)); return; }
+            if (_desktopDriving == on) return;
+            _desktopDriving = on;
+            Apply(false, on ? "desktop controls on" : "desktop controls off", quiet: false);
+        }
+
         /// <summary>Scarlett is closing: show the pointer again and stop hiding it. UI thread.</summary>
         internal static void Stop()
         {
@@ -173,6 +195,16 @@ namespace Scarlett.Services
         {
             if (_stopped) return;
             _settledAt = null;
+            if (_desktopDriving)
+            {
+                // Desktop controls own the pointer: shown over Scarlett as anywhere else, never parked (Scarlett isn't in
+                // front while they are on). The rules stay as they are for when desktop controls go off.
+                _hidden = Rules.Hidden;
+                if (_hideCalls == 0) return;
+                int given = RestoreCount();
+                DebugLogger.Log($"[Pointer] shown over Scarlett while desktop controls drive it ({why}; ShowCursor count {given})");
+                return;
+            }
             if (!Rules.Hidden)
             {
                 _hidden = false;
@@ -201,7 +233,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Move the pointer to the parking corner of the screen Scarlett is on, only while one of Scarlett's windows is the
+        /// Move the pointer to the parking corner of the screen Scarlett is on, only while one of Scarlett's screens is the
         /// foreground window. True when it was moved; <paramref name="what"/> says what happened, for the log, and
         /// <paramref name="at"/> where it is parked (null when it isn't, or didn't get all the way to the corner).
         /// </summary>
@@ -210,7 +242,9 @@ namespace Scarlett.Services
             skipped = true;
             at = null;
             var front = GetForegroundWindow();
-            if (front == IntPtr.Zero || GetWindowThreadProcessId(front, out uint process) == 0 || process != (uint)Environment.ProcessId)
+            // Only over Scarlett's own screens: a dialog shown for it (the program picker) is used as an app is.
+            if (front == IntPtr.Zero || GetWindowThreadProcessId(front, out uint process) == 0 || process != (uint)Environment.ProcessId
+                || !ScarlettScreens.IsScreen(front))
             {
                 what = "not parked: Scarlett isn't in front";
                 return false;

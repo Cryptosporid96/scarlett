@@ -723,6 +723,16 @@ The in-game menu and Settings start with these few large parts. Their insides ar
 Scarlett (the menu's view is 3,900 lines), and cutting them finer can wait until an author asks for it: a part can be
 split into smaller ones later without breaking layouts that use the large one.
 
+**Row words.** One shared part draws every menu row's words: `FitText` (`Controls/FitText.cs`). A row's title and
+description in the side panels and confirmation dialogs (`PadList`), Settings' rail and the hub's tiles are built with
+it, and the in-game menu's rows will be. A row that doesn't have the cursor shows one line ending in "…". On the
+focused row a title that doesn't fit scrolls sideways (it waits `marqueeDelay`, moves at `marqueeSpeed` pixels per
+second, holds at its end for `marqueeHold`, jumps back and goes again), and the description wraps in full, the row
+growing to hold it. Rows of a set height (Settings' rail) and the hub's tiles can't grow, so their words scroll
+instead. With motion off (`Motion.Scale` 0: `motionScale` 0, or Windows' Animation effects off) nothing scrolls and the
+words wrap. A layout's `text` that names an `overflow` is the same part ("Drawing a layout" below), so a theme's
+tokens change Scarlett's own rows and its own texts alike.
+
 ### 4. Data: feeds, change notice and item fields
 
 - **Feeds by ID.** A node binds to a feed with the IDs in [surface-contracts.md](surface-contracts.md), read through
@@ -1110,7 +1120,7 @@ written from it in step 11 is [theme-authoring.md](theme-authoring.md). In short
 | `stack` | yes | no | `orientation` (`vertical`, `horizontal`), `spacing`, `padding` |
 | `layer` | yes | no | `padding` |
 | `scroll` | yes | no | `orientation` |
-| `text` | no | no | `text`, `feed`, `field`, `size`, `weight`, `color`, `opacity`, `textAlign`, `wrap`, `maxLines` |
+| `text` | no | no | `text`, `feed`, `field`, `size`, `weight`, `color`, `opacity`, `textAlign`, `wrap`, `maxLines`, `overflow` (`trim`, `wrap`, `scroll`), `focusOnly` (`"true"`, `"false"`: words, not JSON booleans) |
 | `image` | no | no | `feed`, `field` (required, an art field), `stretch`, `radius`, `opacity`, `placeholder` (the color shown until the art is in). `source` is an error: a layout never names a file |
 | `shape` | no | no | `fill`, `stroke`, `strokeWidth`, `radius`, `opacity` |
 | `spacer` | no | no | |
@@ -1173,7 +1183,17 @@ The generic nodes, as the renderer draws them:
 - `text` is a `TextBlock` showing its literal, its feed's value, or its item's field; a line that doesn't wrap, or
   has `maxLines`, ends in an ellipsis. A text that gives no `size` or `color` takes the theme's `body` size and `text`
   color (`LayoutCatalog.TextSize`, `TextColor`), as a `button`'s own `text` does, so a theme's text follows the theme
-  rather than WinUI's defaults.
+  rather than WinUI's defaults. A text that names an `overflow` is built as the rows' own words part instead
+  (`Controls/FitText.cs`, below), with its words styled the same way and its `opacity` on the part. Its `overflow` is
+  what it does with words that don't fit while its row has the cursor: `trim` (one line with "…"), `wrap` (whole words,
+  at most `maxLines` lines, no limit without it) or `scroll` (one line that scrolls sideways, by the `marqueeDelay`,
+  `marqueeSpeed` and `marqueeHold` tokens; it wraps instead when motion is off). While its row doesn't have the
+  cursor it is one line with "…".
+  Its row is the `button` it is in, or the list or carousel item (or the list's trailing node) whose template draws it:
+  the part follows that item's `focused` state, whether or not the template gives that state changes of its own.
+  `focusOnly` `"false"` keeps the overflow on all the time, which is what a text outside any button or item needs, as
+  nothing gives it the cursor. The part sets its own wrapping, so `wrap` isn't read beside an `overflow`. A text with
+  no `overflow` is built exactly as before.
 - `image` is a frame in the `placeholder` color (the art placeholder by default) holding the art, found through
   `ArtworkService` off the UI thread and decoded along the node's longer side at its size on screen (written, or as
   laid out). A logo is shown whole, other art fills its frame, unless `stretch` says otherwise. The picture is let go
@@ -1247,7 +1267,7 @@ screen two ways (choice 9, step 4, part C):
   written into those properties first thing in `App.OnLaunched` (`PackageTokens.ApplyAtStart`), before the resources
   are installed and any window is built, and everything is built with them. `LayoutTokens` holds the one table of
   where each token is kept, read when a generic node is built and written here; durations are kept in milliseconds and
-  the Home row's speeds per second, both before `Motion.Scale`, and `focusRingRadius` follows `radiusMedium` and
+  the speeds per second (the Home row's, and `marqueeSpeed` in pixels), both before `Motion.Scale`, and `focusRingRadius` follows `radiusMedium` and
   `ringGap` until a theme gives it a value of its own. A token that already has the value isn't written. The theme is
   the one `dev-theme` names (Debug builds only, a package that isn't rejected); for Scarlett Default, or with no
   file, nothing at all is done, as its values are the compiled ones, so its start-up does no more than before.

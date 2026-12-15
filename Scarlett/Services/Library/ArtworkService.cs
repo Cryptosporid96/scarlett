@@ -807,7 +807,7 @@ namespace Scarlett.Services.Library
         {
             if (game.LaunchKind == LaunchKind.Aumid)
             {
-                if (await ShellIcon.GetAsync(@"shell:AppsFolder\" + game.LaunchTarget, IconPixels) is { } listed) return listed;
+                if (await ShellIcon.GetAsync(ManualLibrary.AppsFolder + game.LaunchTarget, IconPixels) is { } listed) return listed;
                 var pm = new Windows.Management.Deployment.PackageManager();
                 foreach (var pkg in pm.FindPackagesForUser(string.Empty, game.LaunchTarget.Split('!')[0]))
                     foreach (var entry in await pkg.GetAppListEntriesAsync())

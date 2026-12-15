@@ -269,9 +269,18 @@ focused list row).
 | `tileSpeed` | 13 | Home row tile growth (exponential ease, per second) |
 | `ringSpeed` | 18 | Focus ring glide on Home and in grids |
 | `scrollSpeed` | 11 | Home row scroll |
-| `motionScale` | 1.0 | New: multiplies every duration and speed. Windows' reduced-motion setting makes motion instant. |
+| `marqueeDelay` | 1000 ms | Words that don't fit on a focused row or tile: the wait before they scroll |
+| `marqueeHold` | 1500 ms | The same words: the hold at their end before they jump back |
+| `marqueeSpeed` | 40 px/s | The same words: how fast they scroll |
+| `motionScale` | 1.0 | The theme's factor: multiplies every duration and divides every speed; 0 is no motion. |
 
-Three choreographed sequences keep their own timings, scaled by `motionScale`. Rounding them would break the
+`Motion.Scale` is what motion plays with: the theme's `motionScale`, or 0 while Windows' Settings → Accessibility →
+Visual effects → Animation effects is off, whatever the theme sets. Scarlett reads that setting at start and follows
+it while it runs. At 0 every animation is instant, and words that would scroll on a focused row wrap instead.
+`marqueeDelay` and `marqueeHold` are durations (theme.json's `durations`), scaled like the others; `marqueeSpeed` is
+in pixels per second (`measures`), divided like the other speeds.
+
+Three choreographed sequences keep their own timings, scaled by `Motion.Scale`. Rounding them would break the
 relationship between their steps:
 - the in-game menu tab indicator (lead 260, trail 300 after 55)
 - the sleep screen (450, 1400, 1600)
@@ -300,12 +309,13 @@ measurements of shared components, because the smart primitives in phase 4 expos
 | Home row | `FocusH` 210, `WideTileH` 126, `TileSquare` 150, `PortraitTileH` 180, `TileGap` 14, `RowLeft` 64, `RingPad` 6, `CartridgeLift` 2; Quick Resume `GroupGap` 44 |
 | Shelves | `TileW` 230, `TileH` 129, `CoverW` 158, `CoverH` 237, `TileGap` 7, `Bleed` 32, glow 14 and 40 |
 | Cover grid | `CardInsets` 12, `SideBleed` 28, `TopBleed` 12 |
-| List rows (`PadList`) | `RowHeight` 52, `HeaderHeight` 44, `IndentWidth` 30 |
+| List rows (`PadList`) | `RowHeight` 52, `HeaderHeight` 44, `IndentWidth` 30, `IconSize` 32 (a program's own icon; not a theme token) |
 | Settings rail and hub | rail rows 52, 50, 36 to 54; hub `CompactRow` 150 |
 | Library rail | `RailRow` 42, `RailGap` 6, `RailHeader` 34 |
 | In-game menu | `MenuPad` 40, `RailWidth` 84, top bar 76, footer 60, sidebar 400 to 520, quick tiles 64 and 104 (Command Center's Wide Power tile 140, a Wide slider's thumb 14 on a bar 6), board columns 340 to 520 with gaps 20 and 16, card padding 16 × 14 |
 | Achievement pop-up | edge 28, side 24, and its four layout sizes |
 | Key picker | key size 58, gap 6 |
+| Panel hints | `Hint.ChipPadding` 8: the room around a clickable hint (a panel's B hint) for its click and hover, as `ChipInset` (8 × 4) and the matching negative `ChipOutset`, so the hint row doesn't move |
 
 Fixed drawing sizes stay local: controller drawings, the Settings preview at 540 × 304, the sleep screen's
 column, orb and sky, and the controller map picture.

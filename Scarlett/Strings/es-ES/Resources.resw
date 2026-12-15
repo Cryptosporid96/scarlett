@@ -221,6 +221,10 @@
   <data name="Installed" xml:space="preserve"><value>Instalado</value></data>
   <data name="InstalledPrograms" xml:space="preserve"><value>Programas instalados</value></data>
   <data name="InstalledPrograms0" xml:space="preserve"><value>Programas instalados ({0})</value></data>
+  <data name="ProgramGroupPrograms" xml:space="preserve"><value>Programas</value></data>
+  <data name="ProgramGroupStoreApps" xml:space="preserve"><value>Aplicaciones de Store</value></data>
+  <data name="ProgramGroupWindows" xml:space="preserve"><value>Windows</value></data>
+  <data name="ProgramGroupSteamShortcut" xml:space="preserve"><value>Acceso directo de Steam</value></data>
   <data name="InstallsHereInScarlett" xml:space="preserve"><value>Se instala aquí, en Scarlett</value></data>
   <data name="IsThereAnyDealAPIKey" xml:space="preserve"><value>Clave de API de IsThereAnyDeal</value></data>
   <data name="JumpBackIn" xml:space="preserve"><value>Sigue jugando</value></data>

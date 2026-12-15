@@ -25,7 +25,7 @@ namespace Scarlett.Controls
         private static SolidColorBrush TileBackground => Palette.SharedPaint(Palette.Surface);
         private static SolidColorBrush FocusedBackground => Palette.SharedPaint(Palette.SurfaceFocused);
 
-        private sealed record Tile(Border Card, FontIcon Glyph, TextBlock Name, TextBlock Summary, Grid Content);
+        private sealed record Tile(Border Card, FontIcon Glyph, FitText Name, TextBlock Summary, Grid Content);
 
         private readonly List<Tile> _tiles = new();
         private bool _compact;
@@ -33,6 +33,18 @@ namespace Scarlett.Controls
         private int _column;
 
         public int Index { get; private set; } = -1;
+
+        /// <summary>The tiles are on screen (a category page isn't open over them): only then does the focused name scroll.</summary>
+        public bool Shown
+        {
+            get => _shown;
+            set
+            {
+                _shown = value;
+                if (Index >= 0 && Index < _tiles.Count) _tiles[Index].Name.Focused = value;
+            }
+        }
+        private bool _shown = true;
         public int Count => _tiles.Count;
         /// <summary>A tile was tapped (after it took the focus): open it.</summary>
         public event Action<int>? TileInvoked;
@@ -102,11 +114,10 @@ namespace Scarlett.Controls
         private Tile MakeTile(string name, string glyph)
         {
             var icon = new FontIcon { Glyph = glyph, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-            var title = new TextBlock
-            {
-                Text = name, FontWeight = TypeRamp.SemiBold, MaxLines = 1,
-                TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap,
-            };
+            // One line with "…"; on the focused tile a name that doesn't fit scrolls (the tile can't grow).
+            var title = new FitText { Overflow = TextOverflow.Scroll };
+            title.Block.Text = name;
+            title.Block.FontWeight = TypeRamp.SemiBold;
             var summary = new TextBlock
             {
                 Opacity = 0.72, MaxLines = 2, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis,
@@ -146,7 +157,7 @@ namespace Scarlett.Controls
             {
                 tile.Content.Margin = compact ? new Thickness(14, 10, 12, 10) : new Thickness(20, 18, 18, 18);
                 tile.Glyph.FontSize = compact ? TypeRamp.Title : TypeRamp.TitleLarge;
-                tile.Name.FontSize = compact ? TypeRamp.Subtitle : TypeRamp.TitleSmall;
+                tile.Name.Block.FontSize = compact ? TypeRamp.Subtitle : TypeRamp.TitleSmall;
                 tile.Summary.FontSize = compact ? TypeRamp.Label : TypeRamp.Body;
             }
         }
@@ -165,11 +176,12 @@ namespace Scarlett.Controls
             if (sound) UiSound.Play(ElementSoundKind.Focus);
         }
 
-        private static void Draw(Tile tile, bool focused)
+        private void Draw(Tile tile, bool focused)
         {
             tile.Card.Background = focused ? FocusedBackground : TileBackground;
             tile.Card.BorderBrush = focused ? Palette.FocusRingBrush : new SolidColorBrush(Colors.Transparent);
             tile.Glyph.Foreground = focused ? Palette.AccentBrush : new SolidColorBrush(Palette.Text);
+            tile.Name.Focused = focused && _shown;
         }
 
         /// <summary>A small drawing of a Settings layout (Settings → Appearance → Settings layout): the sidebar or the tiles.</summary>

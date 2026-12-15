@@ -17,6 +17,33 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void A_rows_icon_is_cut_to_its_picture()
+        {
+            // A 4 by 2 picture at (3, 5) in a 16 by 16 square.
+            var (pixels, width, height) = IconTileMath.ForRow(Icon(16, 16, 3, 5, 4, 2), 16, 16);
+            Assert.Equal((4, 2), (width, height));
+            Assert.Equal(4 * 2 * 4, pixels.Length);
+            for (int i = 3; i < pixels.Length; i += 4) Assert.Equal(255, pixels[i]);
+        }
+
+        [Fact]
+        public void A_rows_icon_has_its_colours_multiplied_by_their_alpha()
+        {
+            var icon = new byte[] { 200, 100, 50, 128, /* clear, with colour left in it */ 255, 255, 255, 0 };
+            var (pixels, width, height) = IconTileMath.ForRow(icon, 2, 1);
+            Assert.Equal((1, 1), (width, height)); // the clear pixel is not part of the picture
+            Assert.Equal(new byte[] { 100, 50, 25, 128 }, pixels);
+        }
+
+        [Fact]
+        public void A_rows_icon_with_nothing_to_see_keeps_its_size()
+        {
+            var (pixels, width, height) = IconTileMath.ForRow(new byte[4 * 4 * 4], 4, 4);
+            Assert.Equal((4, 4), (width, height));
+            Assert.All(pixels, b => Assert.Equal(0, b));
+        }
+
+        [Fact]
         public void The_icon_is_six_tenths_of_a_tiles_shorter_side()
         {
             Assert.Equal(360, IconTileMath.Box(600, 900, background: false));

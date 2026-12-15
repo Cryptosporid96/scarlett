@@ -178,11 +178,25 @@ namespace Scarlett.Theming
             public static double CaptionHeight { get; internal set; } = 52;
         }
 
+        /// <summary>A button hint that can be clicked (a panel's B hint, Controls/PadPanel.cs): the room around its glyph and
+        /// label that takes the click and shows the hover, drawn out into the hint row's spacing so nothing moves.</summary>
+        public static class Hint
+        {
+            public static double ChipPadding { get; internal set; } = 8;
+            public static Thickness ChipInset => new(ChipPadding, ChipPadding / 2, ChipPadding, ChipPadding / 2);
+            public static Thickness ChipOutset => new(-ChipPadding, -ChipPadding / 2, -ChipPadding, -ChipPadding / 2);
+        }
+
         public static class List
         {
             public static double RowHeight { get; internal set; } = 52;
             public static double HeaderHeight { get; internal set; } = 44;
             public static double IndentWidth { get; internal set; } = 30;
+            /// <summary>
+            /// A row's program icon (a file's or app's own icon, as the add picker shows them), square. Not open to themes
+            /// (no list.* token for it in the catalog).
+            /// </summary>
+            public static double IconSize { get; internal set; } = 32;
         }
 
         public static class Settings
