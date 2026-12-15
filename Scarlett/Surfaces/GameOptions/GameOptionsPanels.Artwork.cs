@@ -224,6 +224,7 @@ namespace Scarlett.Surfaces
             _homeSurface.ForgetHeroArt();
             _homeSurface.RedrawQuickResume();
             _host.Rebuild();
+            _gamePage.ReloadArt();
         }
     }
 }

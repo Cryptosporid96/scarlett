@@ -80,6 +80,11 @@ namespace Scarlett.Surfaces
         private readonly GamePageViewModel _model;
         private readonly GamePageParts _ui;
         private string _pageKey = "";
+        /// <summary>The store record and title the open page's art was looked up with (<see cref="ReloadArt"/>).</summary>
+        private StoreGame? _artStore;
+        private string _artTitle = "";
+        /// <summary>Counts banner swaps (<see cref="SwapBannerAsync"/>): only the newest one's picture is shown.</summary>
+        private int _bannerSwap;
         private (StoreGame? Product, Task Load) _detailsLoad = (null, Task.CompletedTask); // the newest details load
         /// <summary>The media's frames on the page, in <see cref="GamePageViewModel.Media"/>'s order.</summary>
         private readonly List<Border> _mediaFrames = new();
@@ -282,6 +287,7 @@ namespace Scarlett.Surfaces
             GpLogo.Visibility = Visibility.Collapsed;
             GpLogo.Source = null;
             GpArt.Source = null;
+            _bannerSwap++; // a swap still decoding for the page shown before is dropped
             FitArt();
             // A kept record whose details are all in has no load coming to replace "Loading details" with what the first
             // open ended on: it says that at once.
@@ -302,6 +308,8 @@ namespace Scarlett.Surfaces
             UiSound.Play(ElementSoundKind.Show);
             t = Lap("page:open:show", t);
 
+            _artStore = store;
+            _artTitle = match;
             LoadPageArt(entry?.Primary, store, match);
             if (product != null && !product.Enriched) _ = LoadPageDetailsAsync(product, entry, _pageKey);
             Lap("page:open:start", t);
@@ -433,7 +441,16 @@ namespace Scarlett.Surfaces
             if (width > 0 && height > 0) GpArtHost.Height = BannerFit.Height(width, height);
         }
 
-        private void LoadPageArt(Game? game, StoreGame? store, string title)
+        /// <summary>
+        /// Artwork was picked, reset or refreshed from ≡ Options (Change artwork): an open page shows its banner and logo
+        /// again, which it otherwise only looks up as it opens, so the old ones stayed until it was opened again.
+        /// </summary>
+        public void ReloadArt()
+        {
+            if (_model.IsOpen) LoadPageArt(_model.Entry?.Primary, _artStore, _artTitle, reload: true);
+        }
+
+        private void LoadPageArt(Game? game, StoreGame? store, string title, bool reload = false)
         {
             _ = Task.Run(async () =>
             {
@@ -449,16 +466,50 @@ namespace Scarlett.Surfaces
                 {
                     if (!_model.IsOpen || _pageKey != UnifiedStore.Key(title)) return;
                     long t = FrameProbe.Stamp();
-                    if (hero != null) GpArt.Source = Picture(hero, 1920, 0, _heroes);
+                    if (reload) _ = SwapBannerAsync(hero, title);
+                    else if (hero != null) GpArt.Source = Picture(hero, 1920, 0, _heroes);
                     if (logo != null)
                     {
                         GpLogo.Source = Picture(logo, 0, 260);
                         GpLogo.Visibility = Visibility.Visible;
                         GpTitle.Visibility = Visibility.Collapsed;
                     }
+                    else if (reload)
+                    {
+                        // The logo was reset and the game has none now: its name shows again.
+                        GpLogo.Visibility = Visibility.Collapsed;
+                        GpLogo.Source = null;
+                        GpTitle.Visibility = Visibility.Visible;
+                    }
                     FrameProbe.AddWorkSince("page:art", t);
                 });
             });
+        }
+
+        /// <summary>
+        /// The banner of a page already showing one, after its artwork changed: the new one is decoded first and swapped
+        /// in, so the old one stays until then instead of the banner going blank. With none now (refreshed while offline,
+        /// reset with no art to fall back on) or one that can't be read, the old one goes: its file may be gone.
+        /// </summary>
+        private async Task SwapBannerAsync(string? path, string title)
+        {
+            // Change artwork and then Reset to default straight away: the first decode can end last. Only the newest counts.
+            int swap = ++_bannerSwap;
+            BitmapImage? image = null;
+            if (path != null)
+            {
+                try
+                {
+                    var decoded = new BitmapImage { DecodePixelWidth = 1920 };
+                    var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(path);
+                    using var stream = await file.OpenReadAsync();
+                    await decoded.SetSourceAsync(stream);
+                    image = decoded;
+                }
+                catch (Exception ex) { DebugLogger.Log($"[GamePage] banner {path}: {ex.Message}"); }
+            }
+            if (swap != _bannerSwap || !_model.IsOpen || _pageKey != UnifiedStore.Key(title)) return;
+            GpArt.Source = image;
         }
 
         /// <summary>A title was renamed: an open page of it takes the new name.</summary>
