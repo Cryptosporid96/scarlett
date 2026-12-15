@@ -5,6 +5,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Xbox sign-in says why it didn't finish, and offers Retry, instead of leaving the code on screen.** A sign-in check
+  that timed out (the handheld asleep or offline while you approve on your phone) was taken as the page being closed:
+  the sign-in stopped without a word, with the QR code and the code still showing. Checks that don't reach Microsoft
+  are now tried again while the code is good, and a sign-in that ends any other way says why: the code ran out, it
+  was declined, or Xbox Live turned the account away (no Xbox profile yet, Xbox terms not accepted, a country Xbox
+  Live doesn't serve, a child account that needs a Microsoft family), with Microsoft's own words below and Retry for
+  a new code. The page also says that approving in Authenticator isn't the last step: Scarlett's request has to be
+  accepted on the phone too. An account Xbox Live turns away is no longer kept as signed in. Each step of the sign-in
+  is written to the log (Settings → Updates and about → Recent log), never a code or a token. Reported by MontAle
+  (Discord). Not tried on a device yet.
+
 ## 0.2.8 (2026-12-15)
 
 - **Legion Go: Gamepad only is no longer offered, as it could leave the controller switched off after sleep.** To

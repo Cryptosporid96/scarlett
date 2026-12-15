@@ -3257,4 +3257,36 @@
     <value>De vuelta a Mando completo</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
   </data>
+  <data name="XboxSignInFinishOnPhone" xml:space="preserve">
+    <value>Aprobar en Authenticator no es el último paso: en esa página, acepta también la solicitud de Scarlett. Esta pantalla avanzará sola cuando la página diga que puedes cerrarla.</value>
+    <comment>SignInPanels.Xbox.cs / OnboardingPage.Accounts.cs — under the Xbox sign-in code</comment>
+  </data>
+  <data name="XboxSignInCodeRanOut" xml:space="preserve">
+    <value>El código caducó antes de terminar el inicio de sesión. Inténtalo de nuevo para obtener otro.</value>
+    <comment>XboxSignInText.cs — Xbox sign-in code expired</comment>
+  </data>
+  <data name="XboxSignInDeclined" xml:space="preserve">
+    <value>El inicio de sesión se rechazó en el otro dispositivo.</value>
+    <comment>XboxSignInText.cs — Xbox sign-in declined</comment>
+  </data>
+  <data name="XboxSignInNoProfile" xml:space="preserve">
+    <value>Esta cuenta Microsoft aún no tiene perfil de Xbox. Inicia sesión una vez en xbox.com para crearlo y vuelve a intentarlo.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916233</comment>
+  </data>
+  <data name="XboxSignInTerms" xml:space="preserve">
+    <value>Esta cuenta Microsoft aún no ha aceptado los términos de Xbox. Inicia sesión una vez en xbox.com para aceptarlos y vuelve a intentarlo.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
+  </data>
+  <data name="XboxSignInRegion" xml:space="preserve">
+    <value>Xbox Live no está disponible en el país o región de esta cuenta Microsoft.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>
+  </data>
+  <data name="XboxSignInFamily" xml:space="preserve">
+    <value>Xbox necesita que un adulto autorice antes esta cuenta: añádela a una familia de Microsoft en family.microsoft.com y vuelve a intentarlo.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916229 / 36 / 37 / 38 (child account, proof of age)</comment>
+  </data>
+  <data name="MicrosoftSaid0" xml:space="preserve">
+    <value>Microsoft dijo: {0}</value>
+    <comment>XboxSignInText.cs — {0} is Microsoft's or Xbox Live's own error, untranslated</comment>
+  </data>
 </root>
