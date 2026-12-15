@@ -415,7 +415,20 @@ namespace Scarlett.Surfaces
         /// </summary>
         private PadRow[] ControllerReconnectRows()
         {
-            if (Services.Devices.Handheld.Current.ControllerPower?.RestartTasksAvailable != true) return [];
+            var power = Services.Devices.Handheld.Current.ControllerPower;
+            if (power?.RestartTasksAvailable != true) return [];
+            if (!power.OffersGamepadOnly)
+            {
+                // Not offered here (a Legion Go): no choice to show. Where it was set up before, one row takes it away
+                // (one admin prompt); until then GamepadRestart's check switches the gamepad on if Windows leaves it off.
+                if (!power.RestartTasksInstalled) return [];
+                return
+                [
+                    new() { Label = L10n.Get("GamepadOnlySwitchBack"), Glyph = "\uE7FC",
+                        Detail = L10n.Get("GamepadOnlySwitchBackDescription"),
+                        Invoke = () => _ = ChangeGamepadRestartAsync(false) },
+                ];
+            }
             return
             [
                 new() { Label = L10n.Get("ControllerReconnect"), Glyph = "\uE7FC",
@@ -443,10 +456,12 @@ namespace Scarlett.Surfaces
                     }
                 }
                 else if (!await GamepadRestart.RemoveAsync()) Host.ShowToast(L10n.Get("CouldntRemoveTheGamepadRestart"), NoticeKind.Error);
+                else if (Services.Devices.Handheld.Current.ControllerPower?.OffersGamepadOnly == false) Host.ShowToast(L10n.Get("BackToWholeController"));
             }
             finally { _settingUpGamepadRestart = false; }
-            // Settings' rows read again, so the switch shows what is set up now (it was drawn before the admin prompt).
-            Settings.Refresh();
+            // Settings' rows built again, so the switch shows what is set up now (it was drawn before the admin prompt),
+            // and a Legion's switch-back row goes once it is done.
+            Settings.Rebuild();
         }
 
         /// <summary>Settings → Sleep summary: "Enhanced sleep off", or "Enhanced sleep on · Lights out".</summary>

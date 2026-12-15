@@ -543,7 +543,11 @@ namespace Scarlett.Pages
         /// <summary>A Legion Go used as a handheld, with a controller Scarlett can switch.</summary>
         internal bool LegionControllerReconnectCanRun(bool livingRoom)
         {
-            try { return ControllerReconnectSetupRules.CanRun(IsLegion, livingRoom, Handheld.Current.ControllerPower != null); }
+            try
+            {
+                var power = Handheld.Current.ControllerPower;
+                return ControllerReconnectSetupRules.CanRun(IsLegion, livingRoom, power != null, power?.OffersGamepadOnly == true);
+            }
             catch { return false; }
         }
 
@@ -556,7 +560,10 @@ namespace Scarlett.Pages
             get
             {
                 var (available, installed) = ReconnectTasks();
-                return ControllerReconnectSetupRules.AskOnUpdate(IsLegion, _host.LivingRoom, available, installed, _reconnectKnown, _preview);
+                bool offered;
+                try { offered = Handheld.Current.ControllerPower?.OffersGamepadOnly == true; }
+                catch { offered = false; }
+                return ControllerReconnectSetupRules.AskOnUpdate(IsLegion, _host.LivingRoom, available, installed, _reconnectKnown, _preview, offered);
             }
         }
 
@@ -598,7 +605,7 @@ namespace Scarlett.Pages
         private void WatchControllerReconnect()
         {
             StopWatchingControllerReconnect();
-            if (_setup || _preview || !IsLegion) return;
+            if (_setup || _preview || !IsLegion || !LegionControllerReconnectCanRun(_host.LivingRoom)) return;
             var ui = DispatcherQueue.GetForCurrentThread();
             if (ui == null) return;
             _reconnectReadings = _reconnectWithoutTasks = 0;

@@ -119,6 +119,7 @@ namespace Scarlett.Services.Devices
 
         public IWindowsGamepad? WindowsGamepad => Inner.WindowsGamepad;
         public string? RestartNoteKey => Inner.RestartNoteKey;
+        public bool OffersGamepadOnly => Inner.OffersGamepadOnly;
         public bool HasWholeSwitch => Inner.HasWholeSwitch;
 
         public bool ReconnectWhole()

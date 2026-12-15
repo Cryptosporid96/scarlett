@@ -9462,4 +9462,16 @@ X / Y · X / Y
     <value>{0} 已被 Scarlett 目录屏蔽。请在“设置 → 外观”中重置主题。</value>
     <comment>CatalogueAnnouncer.cs — notification; {0} is the name of the theme in use</comment>
   </data>
+  <data name="GamepadOnlySwitchBack" xml:space="preserve">
+    <value>切换回整个控制器</value>
+    <comment>SleepSettingsRows.cs — row label on a Legion Go that has Gamepad only set up, which is no longer offered there</comment>
+  </data>
+  <data name="GamepadOnlySwitchBackDescription" xml:space="preserve">
+    <value>已设置“仅手柄”，但在 Legion Go 上它可能会在睡眠后让控制器保持关闭：当游戏或其他程序打开着手柄时，Windows 会拒绝关闭它，之后再将其关闭。此操作会移除该设置（需要一次管理员批准）。在此之前，如果 Windows 让手柄保持关闭，Scarlett 会重新打开它。</value>
+    <comment>SleepSettingsRows.cs — under that row</comment>
+  </data>
+  <data name="BackToWholeController" xml:space="preserve">
+    <value>已切换回整个控制器</value>
+    <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
+  </data>
 </root>

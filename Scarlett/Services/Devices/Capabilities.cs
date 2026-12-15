@@ -153,6 +153,13 @@ namespace Scarlett.Services.Devices
         /// </summary>
         string? RestartNoteKey => null;
         /// <summary>
+        /// Gamepad only (the gamepad tasks) is offered here: in Settings and on the update screen. False on the Legion Go
+        /// line-up, where Windows refuses the switch-off while a program has the gamepad open and applies it after the
+        /// next standby, which left the controller off (Go 2, 2026-12-15). A Legion that already has the tasks keeps
+        /// them, and GamepadRestart's check, until it is switched back in Settings.
+        /// </summary>
+        bool OffersGamepadOnly => true;
+        /// <summary>
         /// The device can disconnect and reconnect its whole controller without the gamepad tasks (the Ally's chip
         /// switch). Quick Resume falls back on it when the tasks aren't set up or the gamepad didn't come back.
         /// </summary>

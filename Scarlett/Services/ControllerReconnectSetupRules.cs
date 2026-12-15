@@ -23,15 +23,20 @@ namespace Scarlett.Services
         /// </summary>
         public const int ReadingsToSettle = 3;
 
-        /// <summary>The page can exist here: a Legion Go used as a handheld, whose controller Scarlett can switch.</summary>
-        public static bool CanRun(bool legion, bool livingRoom, bool hasControllerPower) => legion && !livingRoom && hasControllerPower;
+        /// <summary>
+        /// The page can exist here: a Legion Go used as a handheld, whose controller Scarlett can switch, where Gamepad
+        /// only is offered (IControllerPower.OffersGamepadOnly, false on the Legion Go line-up since 2026-12-15, so the
+        /// page no longer shows; it stays unseen, so it can come back once the switch works there).
+        /// </summary>
+        public static bool CanRun(bool legion, bool livingRoom, bool hasControllerPower, bool offered) => legion && !livingRoom && hasControllerPower && offered;
 
         /// <summary>
         /// The update screen asks: a Legion Go used as a handheld where the tasks can be set up and are not, once that is
-        /// known (<see cref="Known"/>). Always in the dev preview.
+        /// known (<see cref="Known"/>). Always in the dev preview, but never where Gamepad only isn't offered
+        /// (<paramref name="offered"/>), the dev preview included: the page is retired there, not only hidden.
         /// </summary>
-        public static bool AskOnUpdate(bool legion, bool livingRoom, bool tasksAvailable, bool tasksInstalled, bool known, bool preview) =>
-            preview || (legion && !livingRoom && tasksAvailable && !tasksInstalled && known);
+        public static bool AskOnUpdate(bool legion, bool livingRoom, bool tasksAvailable, bool tasksInstalled, bool known, bool preview, bool offered) =>
+            offered && (preview || (legion && !livingRoom && tasksAvailable && !tasksInstalled && known));
 
         /// <summary>
         /// Whether the tasks' state can be trusted: they were found, or the gamepad has been found without them for
