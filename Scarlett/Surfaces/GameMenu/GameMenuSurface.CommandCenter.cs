@@ -80,10 +80,10 @@ namespace Scarlett.Surfaces
             _menuPresetSwitchShown = _menuTileDevice is { } device && PresetSwitchShows(device);
             if (_menuPresetSwitchShown)
             {
-                var (presetSwitch, drawPreset) = NewGamePresetSwitch();
+                var (presetSwitch, drawPreset, presetWords) = NewGamePresetSwitch();
                 column.Children.Add(presetSwitch);
                 column.Children.Add(board);
-                AddGamePresetItem(presetSwitch, drawPreset);
+                AddGamePresetItem(presetSwitch, drawPreset, presetWords);
             }
             else column.Children.Add(board);
             _menuList = column; // follows the sidebar's width (FitMenuList)
@@ -259,6 +259,7 @@ namespace Scarlett.Surfaces
             item.Grabbed = view.Held;
             item.Commit = spec.Commit;
             item.Idle = Paint(MenuTileEdge);
+            item.Fit(view.Name);
             if (_tourMenuShowing)
             {
                 view.Value.Text = spec.Sample.Value;
@@ -279,13 +280,15 @@ namespace Scarlett.Surfaces
             head.ColumnDefinitions.Add(new ColumnDefinition());
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             head.Children.Add(new FontIcon { Glyph = glyph, FontSize = TypeRamp.BodyLarge, Foreground = Paint(MenuMuted), VerticalAlignment = VerticalAlignment.Center });
-            var name = new TextBlock
+            // One line with "…"; on the lit tile a name that doesn't fit scrolls.
+            var name = new FitText
             {
-                Text = label, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, Foreground = Paint(Palette.TextSecondary),
-                TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, VerticalAlignment = VerticalAlignment.Center,
+                Overflow = TextOverflow.Scroll, VerticalAlignment = VerticalAlignment.Center,
+                Block = { Text = label, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, Foreground = Paint(Palette.TextSecondary) },
             };
             Grid.SetColumn(name, 1);
             head.Children.Add(name);
+            view.Name = name;
             view.Value = new TextBlock { FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             view.Less = TileChevron("‹");
             view.More = TileChevron("›");
@@ -451,23 +454,24 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// The Game preset switch: across the card's width with the tiles' fill and corners, its icon, "Game preset" with the
         /// game's name under it, and at its end the switch the settings rows have (NewMenuSwitch). Draw shows the state.
+        /// Words: the name and the game's, one line each with "…", scrolling while the switch is lit.
         /// </summary>
-        private (Border El, Action<JsonObject> Draw) NewGamePresetSwitch()
+        private (Border El, Action<JsonObject> Draw, FitText[] Words) NewGamePresetSwitch()
         {
             var g = new Grid { ColumnSpacing = 10 };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.Children.Add(new FontIcon { Glyph = "\uE7FC", FontSize = TypeRamp.BodyLarge, Foreground = Paint(MenuMuted), VerticalAlignment = VerticalAlignment.Center });
-            var name = new TextBlock
+            var name = new FitText
             {
-                Text = L10n.Get("GamePreset"), FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold,
-                TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1,
+                Overflow = TextOverflow.Scroll,
+                Block = { Text = L10n.Get("GamePreset"), FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold },
             };
-            var game = new TextBlock
+            var game = new FitText
             {
-                Text = MenuPresetGameName(_menuState), FontSize = TypeRamp.BodySmall, Foreground = Paint(Palette.TextSecondary),
-                TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1,
+                Overflow = TextOverflow.Scroll,
+                Block = { Text = MenuPresetGameName(_menuState), FontSize = TypeRamp.BodySmall, Foreground = Paint(Palette.TextSecondary) },
             };
             var text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Children = { name, game } };
             Grid.SetColumn(text, 1);
@@ -482,13 +486,13 @@ namespace Scarlett.Surfaces
             {
                 set(MenuPresetOn(st));
                 if (MenuPresetGameName(st) is { Length: > 0 } now) game.Text = now;
-            });
+            }, new[] { name, game });
         }
 
         /// <summary>The Game preset switch as an item of the tab: A (or a tap) turns it on or off (MenuToggleGamePreset).</summary>
-        private void AddGamePresetItem(Border el, Action<JsonObject> draw)
+        private void AddGamePresetItem(Border el, Action<JsonObject> draw, FitText[] words)
         {
-            var item = AddItem(el, 0, 0, MenuToggleGamePreset, null, draw);
+            var item = AddItem(el, 0, 0, MenuToggleGamePreset, null, draw).Fit(words);
             item.Tile = true;
             item.Idle = Paint(MenuTileEdge);
             item.Title = L10n.Get("GamePreset");
@@ -505,21 +509,21 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// A row of the card's (Full menu, and the edit panel's Reset to default): an icon or glyph, then its name, on a
-        /// faint fill.
+        /// faint fill. <paramref name="name"/>: one line with "…", scrolling on the lit row (for its item's Fit).
         /// </summary>
-        private static Border QuickActionRow(FrameworkElement lead, string label)
+        private static Border QuickActionRow(FrameworkElement lead, string label, out FitText name)
         {
             var g = new Grid { ColumnSpacing = 10 };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.Children.Add(lead);
-            var text = new TextBlock
+            name = new FitText
             {
-                Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold,
-                VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                Overflow = TextOverflow.Scroll, VerticalAlignment = VerticalAlignment.Center,
+                Block = { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold },
             };
-            Grid.SetColumn(text, 1);
-            g.Children.Add(text);
+            Grid.SetColumn(name, 1);
+            g.Children.Add(name);
             return new Border
             {
                 CornerRadius = Shape.CornerLarge, Padding = new Thickness(14, 10, 14, 10),
@@ -802,8 +806,8 @@ namespace Scarlett.Surfaces
         private Border BoardResetRow()
         {
             var icon = new FontIcon { Glyph = "", FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center };
-            var row = QuickActionRow(icon, L10n.Get("ResetToDefault"));
-            var item = AddItem(row, 2, 0, AskResetBoard);
+            var row = QuickActionRow(icon, L10n.Get("ResetToDefault"), out var name);
+            var item = AddItem(row, 2, 0, AskResetBoard).Fit(name);
             item.Title = L10n.Get("ResetToDefault");
             _panelKeys[item] = ResetRowKey;
             return row;
