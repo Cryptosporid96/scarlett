@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A game running with more rights than Scarlett shows as running.** Some games start with administrator rights:
+  through an anti-cheat, a launcher run that way, or "Run as administrator" set on the game. Scarlett could see such a
+  game's program but couldn't keep a watch on it, so it never listed the game as running. Home said "Last played"
+  while the game was open, and per-game power settings and Quick access didn't follow it. Scarlett now watches such a
+  game through the lighter access Windows does allow, and drops it when it ends like any other game. Freezing such a
+  game for Quick Resume still isn't possible: Windows doesn't let Scarlett pause it. Reported by Oye.5ive (Avatar:
+  Frontiers of Pandora through Ubisoft Connect) and C (Silver Palace) on Discord; fix by Y2KSurvivor. Not yet tried
+  on a device.
 - **The list of programs to add shows each program's icon, and Windows' own apps are in it.** Add a game, Add an app
   and Change program listed every program with one of two symbols, so a long list was hard to read. Each row now has
   the program's own icon, and so do the files when you browse for one. Settings was missing from the list, with
