@@ -629,8 +629,9 @@ another region the cursor reaches. The same holds for the other smart primitives
 With `tileAlign: "bottom"` (or left out), tiles keep their bottom edge at the row's baseline and the focused tile grows
 upward. `tileAlign: "top"` anchors both resting and focused built-in Home tiles to the row's top edge, so the focused
 tile grows downward. Both modes keep the common vertical carousel anchor unchanged when Quick Resume running/suspended
-badges appear or disappear. The Quick Resume badge has inset clearance from the tile edge, and the focus ring and glow
-track the resting or expanded outline on the selected side of the tile.
+badges appear or disappear. The Quick Resume badge has inset clearance, stays within the compact tile's width and
+truncates an overlong localized status label; the focus ring and glow track the resting or expanded outline on the
+selected side of the tile.
 
 **A drawn carousel**: any other carousel, on any surface. Scarlett draws it from your template on a feed of items.
 
