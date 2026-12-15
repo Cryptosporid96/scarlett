@@ -64,8 +64,8 @@ namespace Scarlett.Services.Devices
 
         /// <summary>
         /// The most the switch to DirectInput may hold up the sleep screen: the XInput gamepad leaving the bus and the
-        /// DirectInput controller arriving (about 3 s on a Go 2). Past it, the controller is switched back and the device
-        /// sleeps without the switch.
+        /// DirectInput controller arriving (about 3 s on a Go 2). Past it, XInput is written back (the write only, no
+        /// wait) and the device sleeps without the switch; the thaw's switch-on confirms it.
         /// </summary>
         internal static readonly System.TimeSpan SwitchOffBudget = System.TimeSpan.FromSeconds(8);
 
