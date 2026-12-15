@@ -92,6 +92,9 @@ namespace Scarlett.Layout
         /// </summary>
         public static bool IsRow(PlanNode node) => node.Type == "carousel" && LayoutCatalog.IsHomeRow(Surface, node.Binds.GetValueOrDefault("items"));
 
+        /// <summary>Whether Home's layout places its native row, regardless of whether XAML has attached it yet.</summary>
+        public static bool HasNativeRow(LayoutPlan plan) => plan.Root.DescendantsAndSelf().Any(IsRow);
+
         public const string GamesFeed = "home.games";
 
         /// <summary>
