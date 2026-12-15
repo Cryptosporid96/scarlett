@@ -7,14 +7,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 - **Settings and other panels can be closed with the mouse.** On a PC with a mouse and keyboard, Settings had nothing
   to click to leave it: it covers the screen, so there is no shade around it to click as there is around a side
-  panel, and its "Back" and "Close settings" hints were only pictures of the B button. The B hint at the bottom of
-  Settings and of every other panel can now be clicked or touched, and does what B does there. Esc already closed
-  Settings and still does. Reported on Discord by Sean. Not yet tried on a device.
+  panel, and its "Back" and "Close settings" hints were only pictures of the B button. The hint for B at the bottom of
+  a panel, Settings and its pages included ("B", "← / B", "A / B"), can now be clicked or touched, and does what B
+  does there. Esc already closed Settings and still does. Reported on Discord by Sean. Not yet tried on a device.
 - **Search boxes no longer show a box inside the box under the mouse.** Hovering over the Library's, Game Pass's or
   the Store's search bar with a mouse drew a grey rectangle inside it, and clicking into it a dark one with a coloured
   line underneath: Windows' own text box frame, drawn inside Scarlett's rounded bar. The bar is now the only frame.
-  Library and Game Pass search no longer underline game names as misspelt either. Reported on Discord by Sean. Not
-  yet tried on a device.
+  This is likely the search bar glitch reported, which came without details. Library and Game Pass search no longer
+  underline game names as misspelt either. Reported on Discord by Sean. Not yet tried on a device.
 - **A game's page shows artwork you picked at once.** After **Change artwork** (or Reset to default, or Refresh
   artwork) from a game's page, Home and the Library showed the new art but the page itself kept its old banner and
   logo until it was opened again. Reported on Discord by Sean. Not yet tried on a device.

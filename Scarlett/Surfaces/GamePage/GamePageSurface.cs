@@ -463,7 +463,8 @@ namespace Scarlett.Surfaces
                 {
                     if (!_model.IsOpen || _pageKey != UnifiedStore.Key(title)) return;
                     long t = FrameProbe.Stamp();
-                    if (hero != null) GpArt.Source = Picture(hero, 1920, 0, _heroes);
+                    if (reload) _ = SwapBannerAsync(hero, title);
+                    else if (hero != null) GpArt.Source = Picture(hero, 1920, 0, _heroes);
                     if (logo != null)
                     {
                         GpLogo.Source = Picture(logo, 0, 260);
@@ -480,6 +481,30 @@ namespace Scarlett.Surfaces
                     FrameProbe.AddWorkSince("page:art", t);
                 });
             });
+        }
+
+        /// <summary>
+        /// The banner of a page already showing one, after its artwork changed: the new one is decoded first and swapped
+        /// in, so the old one stays until then instead of the banner going blank. With none now (refreshed while offline,
+        /// reset with no art to fall back on) or one that can't be read, the old one goes: its file may be gone.
+        /// </summary>
+        private async Task SwapBannerAsync(string? path, string title)
+        {
+            BitmapImage? image = null;
+            if (path != null)
+            {
+                try
+                {
+                    var decoded = new BitmapImage { DecodePixelWidth = 1920 };
+                    var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(path);
+                    using var stream = await file.OpenReadAsync();
+                    await decoded.SetSourceAsync(stream);
+                    image = decoded;
+                }
+                catch (Exception ex) { DebugLogger.Log($"[GamePage] banner {path}: {ex.Message}"); }
+            }
+            if (!_model.IsOpen || _pageKey != UnifiedStore.Key(title)) return;
+            GpArt.Source = image;
         }
 
         /// <summary>A title was renamed: an open page of it takes the new name.</summary>
