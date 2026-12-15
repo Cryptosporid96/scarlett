@@ -76,9 +76,11 @@ namespace Scarlett.Services
 
         private static Thread? _thread;
         private static WndProc? _proc; // keep the delegate alive
-        // Which model this is decides what the Armoury Crate button's codes mean (the Xbox Ally X20: a held Command Center).
+        // Which model this is decides what the Armoury Crate button's codes mean (the Xbox Ally X20: a held Command Center), and
+        // whether the Library button has codes of its own (the X20's 160 and 164).
         private static readonly AllyButtonGestures _gestures =
-            new(AllyButtonGestures.CommandCenterHoldsByArmouryCrateCode(Power.AllyModel.Current?.BoardPrefix));
+            new(AllyButtonGestures.CommandCenterHoldsByArmouryCrateCode(Power.AllyModel.Current?.BoardPrefix),
+                AllyButtonGestures.ActionButtonByOwnCodes(Power.AllyModel.Current?.BoardPrefix));
 
         /// <summary>
         /// Whether a back paddle's stand-in key (by virtual-key code) came up within the last <paramref name="withinMs"/>,
@@ -137,6 +139,8 @@ namespace Scarlett.Services
                 DebugLogger.Log($"[AllyButtons] listening (usage page 0x{usagePage:X4}, usage 0x{usage:X4})");
                 if (_gestures.IsCommandCenterHoldCode(LegacyAcPress))
                     DebugLogger.Log($"[AllyButtons] {Power.AllyModel.Current?.Name}: codes 56 and 167 count as a hold of Command Center (button {CommandCenterPress}), not as the Library button");
+                if (AllyButtonGestures.ActionButtonByOwnCodes(Power.AllyModel.Current?.BoardPrefix))
+                    DebugLogger.Log($"[AllyButtons] {Power.AllyModel.Current?.Name}: codes {AllyButtonGestures.X20ActionPress} and {AllyButtonGestures.X20ActionHold} count as a press and a hold of the Library button ({LibraryPress})");
                 // The chip's keyboard types the holds. Registered even if it isn't listed yet (it may come and go with
                 // the controller's mode). Input sink only, never RIDEV_NOLEGACY: typing everywhere stays exactly as it was.
                 if (Power.AllyModel.Current != null || _rawLog)
