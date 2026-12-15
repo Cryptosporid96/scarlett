@@ -97,7 +97,7 @@
   <data name="Close0ClosesRightAwayAnything" xml:space="preserve"><value>¿Cerrar {0}? Se cierra al instante; se pierde todo lo hecho desde tu último guardado.</value></data>
   <data name="CloseGame" xml:space="preserve"><value>Cerrar juego</value></data>
   <data name="CloseSettings" xml:space="preserve"><value>Cerrar ajustes</value></data>
-  <data name="CloseSuspendedGame" xml:space="preserve"><value>Cerrar juego suspendido</value></data>
+  <data name="CloseSuspendedGame" xml:space="preserve"><value>Cerrar suspendido</value></data>
   <data name="CloseSystem" xml:space="preserve"><value>Cerrar el menú</value></data>
   <data name="CloseThePanel" xml:space="preserve"><value>Cerrar el panel</value></data>
   <data name="ComingSoon" xml:space="preserve"><value>Próximamente</value></data>
@@ -203,7 +203,7 @@
   <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve"><value>Cuánto hay que pulsar el gatillo</value></data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve"><value>Cómo se ven los juegos en Inicio. Puedes cambiarlo más tarde en Ajustes → Apariencia.</value></data>
   <data name="HowItWorks" xml:space="preserve"><value>Cómo funciona</value></data>
-  <data name="HowShouldQuickResumeWork" xml:space="preserve"><value>¿Cómo debe funcionar la Reanudación rápida?</value></data>
+  <data name="HowShouldQuickResumeWork" xml:space="preserve"><value>¿Cómo debe funcionar Quick Resume?</value></data>
   <data name="HowShouldScarlettUpdate" xml:space="preserve"><value>¿Cómo debe actualizarse Scarlett?</value></data>
   <data name="ImageSharpening" xml:space="preserve"><value>Nitidez de imagen</value></data>
   <data name="ImageSharpeningDescription" xml:space="preserve"><value>Radeon Image Sharpening hace que todos los juegos se vean más nítidos, sobre todo a resoluciones bajas.</value></data>
@@ -345,9 +345,9 @@
   <data name="PowerUnavailableNotAnAlly" xml:space="preserve"><value>No disponible: Scarlett aún no tiene control de energía para este dispositivo (funciona en modelos ROG Ally y Legion Go).</value></data>
   <data name="Profile" xml:space="preserve"><value>Perfil</value></data>
   <data name="PullTriggerBarShowsHowFar" xml:space="preserve"><value>Pulsa un gatillo: la barra muestra hasta dónde llega, la línea es el punto de activación y el número es lo que ven los juegos (100 % en la línea).</value></data>
-  <data name="QuickResumeHeading" xml:space="preserve"><value>REANUDACIÓN RÁPIDA</value></data>
-  <data name="QuickResume" xml:space="preserve"><value>Reanudación rápida</value></data>
-  <data name="QuickResumeAboveYourRecentGames" xml:space="preserve"><value>Reanudación rápida sobre tus juegos recientes</value></data>
+  <data name="QuickResumeHeading" xml:space="preserve"><value>QUICK RESUME</value></data>
+  <data name="QuickResume" xml:space="preserve"><value>Quick Resume</value></data>
+  <data name="QuickResumeAboveYourRecentGames" xml:space="preserve"><value>Quick Resume sobre tus juegos recientes</value></data>
   <data name="ReDownload" xml:space="preserve"><value>Volver a descargar</value></data>
   <data name="ReDownloadAllArtwork" xml:space="preserve"><value>Volver a descargar todas las imágenes</value></data>
   <data name="ReDownloadAllArtworkDescription" xml:space="preserve"><value>Borra las portadas, banners y logotipos en caché y los descarga de nuevo.</value></data>
@@ -417,8 +417,8 @@
   <data name="ShellPageOptions.Text" xml:space="preserve"><value>Opciones</value></data>
   <data name="ShellPagePlayLabel.Text" xml:space="preserve"><value>Jugar</value></data>
   <data name="ShellPagePreviousNext.Text" xml:space="preserve"><value>Anterior / siguiente</value></data>
-  <data name="ShellPageQuickResumeStripHeading.Text" xml:space="preserve"><value>REANUDACIÓN RÁPIDA</value></data>
-  <data name="ShellPageQuickResume.Text" xml:space="preserve"><value>Reanudación rápida</value></data>
+  <data name="ShellPageQuickResumeStripHeading.Text" xml:space="preserve"><value>QUICK RESUME</value></data>
+  <data name="ShellPageQuickResume.Text" xml:space="preserve"><value>Quick Resume</value></data>
   <data name="ShellPageSection.Text" xml:space="preserve"><value>Sección</value></data>
   <data name="ShellPageStore.Text" xml:space="preserve"><value>Tienda</value></data>
   <data name="ShellPageStoreSearchBox.PlaceholderText" xml:space="preserve"><value>Buscar en Steam, Xbox y Epic</value></data>
@@ -480,7 +480,7 @@
   <data name="Suspended" xml:space="preserve"><value>Suspendido</value></data>
   <data name="SuspendedAndRecentGamesTogether" xml:space="preserve"><value>Juegos suspendidos y recientes juntos</value></data>
   <data name="SuspendedGamesBesideTheSpotlight" xml:space="preserve"><value>Juegos suspendidos junto al destacado</value></data>
-  <data name="SuspendedQuickResume" xml:space="preserve"><value>Suspendido · Reanudación rápida</value></data>
+  <data name="SuspendedQuickResume" xml:space="preserve"><value>Suspendido · Quick Resume</value></data>
   <data name="SuspendedResumesRightWhereYouLeftOff" xml:space="preserve"><value>Suspendido · se reanuda justo donde lo dejaste</value></data>
   <data name="SwitchGamesWithoutAutomaticallySuspendingThem" xml:space="preserve"><value>Cambia de juego sin suspenderlos automáticamente. Aún puedes suspender manualmente.</value></data>
   <data name="SwitchTo" xml:space="preserve"><value>Cambiar a</value></data>
@@ -550,7 +550,7 @@
   <data name="WaitingForWindowsApproval" xml:space="preserve"><value>Esperando la aprobación de Windows…</value></data>
   <data name="WhatEachStyleShows" xml:space="preserve"><value>Qué muestra cada estilo</value></data>
   <data name="WhatSNew" xml:space="preserve"><value>Novedades</value></data>
-  <data name="WhereShouldQuickResumeGo" xml:space="preserve"><value>¿Dónde debe ir la Reanudación rápida?</value></data>
+  <data name="WhereShouldQuickResumeGo" xml:space="preserve"><value>¿Dónde debe ir Quick Resume?</value></data>
   <data name="Wide" xml:space="preserve"><value>Ancho</value></data>
   <data name="WideAndExpandedTilesOnHome" xml:space="preserve"><value>Mosaicos anchos y expandidos en Inicio</value></data>
   <data name="WindowsCouldnSaveKeyTryAgain" xml:space="preserve"><value>Windows no pudo guardar la clave. Inténtalo de nuevo o selecciona Omitir por ahora.</value></data>
@@ -817,11 +817,11 @@
   <data name="Compact" xml:space="preserve"><value>Compacto</value></data>
   <data name="Full" xml:space="preserve"><value>Completo</value></data>
   <data name="OverlayRow" xml:space="preserve"><value>Fila</value></data>
-  <data name="TopLeft" xml:space="preserve"><value>Arriba a la izquierda</value></data>
+  <data name="TopLeft" xml:space="preserve"><value>Arriba izq.</value></data>
   <data name="Top" xml:space="preserve"><value>Arriba</value></data>
-  <data name="TopRight" xml:space="preserve"><value>Arriba a la derecha</value></data>
-  <data name="BottomLeft" xml:space="preserve"><value>Abajo a la izquierda</value></data>
-  <data name="BottomRight" xml:space="preserve"><value>Abajo a la derecha</value></data>
+  <data name="TopRight" xml:space="preserve"><value>Arriba der.</value></data>
+  <data name="BottomLeft" xml:space="preserve"><value>Abajo izq.</value></data>
+  <data name="BottomRight" xml:space="preserve"><value>Abajo der.</value></data>
   <data name="Small" xml:space="preserve"><value>Pequeño</value></data>
   <data name="Medium" xml:space="preserve"><value>Mediano</value></data>
   <data name="Large" xml:space="preserve"><value>Grande</value></data>
@@ -849,7 +849,7 @@
   <data name="PowerMode" xml:space="preserve"><value>Modo de energía</value></data>
   <data name="GamePreset" xml:space="preserve"><value>Preajuste del juego</value></data>
   <data name="OperatingMode" xml:space="preserve"><value>Modo de funcionamiento</value></data>
-  <data name="ManualPowerLimit" xml:space="preserve"><value>Límite de potencia manual</value></data>
+  <data name="ManualPowerLimit" xml:space="preserve"><value>Límite manual</value></data>
   <data name="GamePresetDescription0" xml:space="preserve"><value>Activado: {0} usa sus propios ajustes, y los cambios que hagas aquí se guardan en ellos. Desactivado: usa tus ajustes normales y su preajuste se conserva.</value></data>
   <data name="Silent0WPerformance1WTurbo2WManual" xml:space="preserve"><value>Silencioso {0} W · Rendimiento {1} W · Turbo {2} W · Manual</value></data>
   <data name="ManualPowerLimitRange01" xml:space="preserve"><value>{0}–{1} W (al cambiarlo pasa a Manual)</value></data>
@@ -859,9 +859,9 @@
   <data name="SavedFor0OnBattery" xml:space="preserve"><value>guardado para {0}, con batería</value></data>
   <data name="DefaultWhilePluggedIn" xml:space="preserve"><value>predeterminado, enchufado</value></data>
   <data name="DefaultWhileOnBattery" xml:space="preserve"><value>predeterminado, con batería</value></data>
-  <data name="PerformanceOverlay" xml:space="preserve"><value>Superposición de rendimiento</value></data>
-  <data name="OverlayPosition" xml:space="preserve"><value>Posición de la superposición</value></data>
-  <data name="FrameRateLimit" xml:space="preserve"><value>Límite de fotogramas por segundo</value></data>
+  <data name="PerformanceOverlay" xml:space="preserve"><value>Superpos. rendimiento</value></data>
+  <data name="OverlayPosition" xml:space="preserve"><value>Posición superpos.</value></data>
+  <data name="FrameRateLimit" xml:space="preserve"><value>Límite de FPS</value></data>
   <data name="FanMode" xml:space="preserve"><value>Modo del ventilador</value></data>
   <data name="CpuBoost" xml:space="preserve"><value>Turbo de CPU</value></data>
   <data name="CpuBoostDescription" xml:space="preserve"><value>Permite que el procesador funcione por encima de su reloj base. Desactivado va más fresco y silencioso, y ahorra batería.</value></data>
@@ -905,7 +905,7 @@
   <data name="Resolution" xml:space="preserve"><value>Resolución</value></data>
   <data name="NativeSuffix" xml:space="preserve"><value>  (nativa)</value></data>
   <data name="LowerResolutionsRunFasterAndUseLessPower" xml:space="preserve"><value>Las resoluciones más bajas van más rápido y consumen menos</value></data>
-  <data name="RefreshRate" xml:space="preserve"><value>Frecuencia de actualización</value></data>
+  <data name="RefreshRate" xml:space="preserve"><value>Frec. actualiz.</value></data>
   <data name="Brightness" xml:space="preserve"><value>Brillo</value></data>
   <data name="ControllerMapping" xml:space="preserve"><value>Asignación del mando</value></data>
   <data name="ThisGame" xml:space="preserve"><value>Este juego</value></data>
@@ -914,8 +914,8 @@
   <data name="DefaultGameMap" xml:space="preserve"><value>Mapa En juegos</value></data>
   <data name="GlobalMap" xml:space="preserve"><value>Mapa Global</value></data>
   <data name="Triggers0" xml:space="preserve"><value>Gatillos · {0}</value></data>
-  <data name="LeftTriggerActuation" xml:space="preserve"><value>Activación del gatillo izquierdo</value></data>
-  <data name="RightTriggerActuation" xml:space="preserve"><value>Activación del gatillo derecho</value></data>
+  <data name="LeftTriggerActuation" xml:space="preserve"><value>Activ. gatillo izq.</value></data>
+  <data name="RightTriggerActuation" xml:space="preserve"><value>Activ. gatillo der.</value></data>
   <data name="TriggersSticksAndVibration" xml:space="preserve"><value>Ajustar gatillos, sticks y vibración</value></data>
   <data name="SticksAndVibration" xml:space="preserve"><value>Ajustar sticks y vibración</value></data>
   <data name="StickDeadZones" xml:space="preserve"><value>Zonas muertas de los sticks</value></data>
@@ -1211,7 +1211,7 @@
   <data name="Lowest" xml:space="preserve"><value> · más bajo</value></data>
   <data name="InYourLibrary" xml:space="preserve"><value>en tu biblioteca</value></data>
   <data name="InstallingFrom0YouCanLeaveThisPage" xml:space="preserve"><value>Instalando desde {0} · puedes salir de esta página, la descarga continúa</value></data>
-  <data name="SuspendedWithQuickResumePicksUpWhereYouLeft" xml:space="preserve"><value>Suspendido con Reanudación rápida · sigue justo donde lo dejaste</value></data>
+  <data name="SuspendedWithQuickResumePicksUpWhereYouLeft" xml:space="preserve"><value>Suspendido con Quick Resume · sigue justo donde lo dejaste</value></data>
   <data name="InstalledNotPlayedYet" xml:space="preserve"><value>Instalado · sin jugar todavía</value></data>
   <data name="0Played" xml:space="preserve"><value>  ·  {0} jugadas</value></data>
   <data name="IncludedWithYourGamePassMembership" xml:space="preserve"><value>Incluido con tu suscripción a Game Pass</value></data>
@@ -1266,7 +1266,7 @@
   <data name="InstalledAndAddedToYourLibrary" xml:space="preserve"><value>Instalado y añadido a tu biblioteca.</value></data>
   <data name="0CouldnTBeInstalled" xml:space="preserve"><value>No se pudo instalar {0}</value></data>
   <data name="SomethingWentWrong" xml:space="preserve"><value>Algo salió mal.</value></data>
-  <data name="YouTurnedQuickResumeOffForThisGame" xml:space="preserve"><value>Desactivaste la Reanudación rápida para este juego</value></data>
+  <data name="YouTurnedQuickResumeOffForThisGame" xml:space="preserve"><value>Desactivaste Quick Resume para este juego</value></data>
   <data name="ItUsesAntiCheatFrozenGameAsTampering" xml:space="preserve"><value>Usa antitrampas, que puede tratar un juego congelado como manipulación</value></data>
   <data name="TheGameIsNotRunning" xml:space="preserve"><value>El juego no se está ejecutando</value></data>
   <data name="WindowsDidnTAllowScarlettToFreeze" xml:space="preserve"><value>Windows no permitió que Scarlett congelara el juego</value></data>
@@ -2548,7 +2548,7 @@
     <value>Puedes cambiarlo más tarde, y ajustar los vatios de cada nivel, en {0}.</value>
   </data>
   <data name="LegionSleepBody" xml:space="preserve">
-    <value>El Reposo mejorado ya funciona en la Legion Go: el botón de encendido pausa tu juego en Reanudación rápida y pone el dispositivo en reposo a la manera de Scarlett. Configurarlo lleva un minuto.</value>
+    <value>El Reposo mejorado ya funciona en la Legion Go: el botón de encendido pausa tu juego en Quick Resume y pone el dispositivo en reposo a la manera de Scarlett. Configurarlo lleva un minuto.</value>
   </data>
   <data name="LegionSleepBefore" xml:space="preserve">
     <value>Windows pide aprobación de administrador una vez, salvo que el control de Scarlett ya la haya dado. Después pulsas el botón de encendido una vez para que Scarlett lo aprenda.</value>
@@ -2743,7 +2743,7 @@
     <value>Scarlett se reinició para terminar de aplicar el tema.</value>
   </data>
   <data name="RestartKeepsGames0" xml:space="preserve">
-    <value>{0} no se cierra: sigue en ejecución, o congelado en Reanudación rápida, y podrás volver a él cuando Scarlett se haya iniciado de nuevo.</value>
+    <value>{0} no se cierra: sigue en ejecución, o congelado en Quick Resume, y podrás volver a él cuando Scarlett se haya iniciado de nuevo.</value>
   </data>
   <data name="GoBackToVersion0Of1InUse" xml:space="preserve">
     <value>¿Volver a la versión {0} de {1}? Scarlett cambiará a ella al momento.</value>
