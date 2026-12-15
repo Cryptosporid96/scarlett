@@ -5,6 +5,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.8 (2026-12-15)
+
 - **Legion Go: Gamepad only is no longer offered, as it could leave the controller switched off after sleep.** To
   switch the gamepad off for sleep, Scarlett asks Windows to turn it off. On a Legion Go, Windows refuses while a
   program has the gamepad open (Scarlett itself, File Explorer, a game), but keeps the request and turns the gamepad
