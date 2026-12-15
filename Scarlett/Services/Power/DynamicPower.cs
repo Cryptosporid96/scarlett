@@ -76,6 +76,12 @@ namespace Scarlett.Services.Power
     /// far share), never for one swing or a far reading. Swings that drop a mark leave the plateau. A ten-second mean
     /// in the target's band at the plateau's limit or above ends it at once: the target was within reach there. The
     /// plateau it ends stays a candidate, so one more failed raise or retry not clearly over its mean brings it back.
+    /// A plateau that holds the ten-second mean under the band is retried: PlateauRetrySeconds after it forms or comes
+    /// back, ProbeStep watts over the limit, the wait doubling to PlateauRetryMaxSeconds. A retry whose mean meets the
+    /// band ends the plateau as a reach does; one short of it goes back down and changes nothing else, so out of reach
+    /// a retry costs a few seconds at two more watts. Out of reach the limit can still settle well over the knee: with
+    /// no plateau on, a raise in a swinging scene stands when its mean gains on a dip, and only trials in the band
+    /// (reached on a swing) take watts back; a plateau's limit is where the verdicts that made it came from.
     /// It also goes with a change of scene (the GPU load off a mark's, a far reading under the best mean, both means
     /// far over it), with a raise that gains clearly more than the best mean, and with a new target. What the game
     /// gives there is reported in Reachable.
@@ -168,6 +174,11 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal const double MeansSeconds = 120;
         internal const int MeanReadings = 10;
+        /// <summary>
+        /// A plateau that holds the ten-second mean under the band retries a raise over it PlateauRetrySeconds after it
+        /// forms; each retry short of the band doubles the wait, to PlateauRetryMaxSeconds.
+        /// </summary>
+        internal const double PlateauRetrySeconds = 30, PlateauRetryMaxSeconds = 120;
         /// <summary>A retry past a mark is this many watts.</summary>
         internal const int ProbeStep = 2;
         /// <summary>The first retry past a mark that holds a raise back waits this long; each that gains nothing doubles it, to MaxWaitSeconds.</summary>
@@ -234,6 +245,8 @@ namespace Scarlett.Services.Power
             internal double Trig;
             /// <summary>A raise made on a long mean of one scene: the reading and the short mean that set it off agree with it.</summary>
             internal bool Steady = true;
+            /// <summary>A plateau's own retry: it stands only on the band, and teaches nothing else.</summary>
+            internal bool Retry;
             /// <summary>The rate a lowering was judged on: seen, or what the GPU said could be given.</summary>
             internal double Est;
             internal double Sum, First = double.NaN;
@@ -319,6 +332,8 @@ namespace Scarlett.Services.Power
         /// <summary>The plateau: the lowest limit that gave the best mean seen out of reach, and that mean (NaN: none).</summary>
         private int _plateauLimit;
         private double _plateauRate;
+        /// <summary>When the plateau's next retry may come, and the wait after it.</summary>
+        private double _plateauRetryAt, _plateauWait;
         private Candidate? _candidate;
         /// <summary>Every reading at each settled limit lately: their sum and count, and when the last came.</summary>
         private readonly Dictionary<int, (double Sum, int Count, double At)> _means = new();
@@ -348,6 +363,7 @@ namespace Scarlett.Services.Power
             _spreadSq = 0; _spreadN = 0; _sceneSq = 0; _sceneN = 0;
             _readAt = double.NaN; _lastMean = double.NaN; _lastFps = double.NaN;
             _plateauLimit = 0; _plateauRate = double.NaN;
+            _plateauRetryAt = 0; _plateauWait = 0;
             _candidate = null; _means.Clear();
             _atCeiling = false; _chain = false; _gpuDoubt = false;
             _est = 0;
@@ -684,6 +700,18 @@ namespace Scarlett.Services.Power
             bool shortOver = full && x > t + ShortBand(t);
             bool longOver = longFull && xl > t + LongBand(t) && x > t + b;
             bool under = farUnder || shortUnder || longUnder;
+            // A plateau that holds the ten-second mean under the band is retried on a back-off: a plateau formed under
+            // the knee, or brought back by one noisy verdict, would otherwise hold the limit there for good.
+            if (!under && PlateauOn(t, b) && longFull && xl < t - b && now >= _plateauRetryAt && limit < ceiling
+                && (_mark == null || _mark.Asleep))
+            {
+                _plateauWait = Math.Min(2 * _plateauWait, PlateauRetryMaxSeconds);
+                _plateauRetryAt = now + _plateauWait;
+                _inBandSince = double.NaN;
+                int up = Math.Min(limit + ProbeStep, ceiling);
+                _pending = new Move(Kind.Probe, limit, up, xl) { Retry = true };
+                return up;
+            }
             if (under && PlateauOn(t, b) && limit >= _plateauLimit)
             {
                 // Out of reach at the plateau's limit or over it: a raise only for a ten-second mean clearly under the
@@ -799,6 +827,22 @@ namespace Scarlett.Services.Power
                 // change.
                 else if (here && after < m.Before - 2 * Band(m.Before) && Differs(_mark!, after, gpu, false)) DropMark();
                 return null;
+            }
+            if (m.Retry)
+            {
+                // A plateau's retry: the band met over it ends the plateau, which stays a kept candidate; short of the
+                // band, back down, with nothing learnt.
+                if (after >= t - b)
+                {
+                    if (HasPlateau)
+                    {
+                        _candidate = new Candidate(_plateauLimit, _plateauRate, now, true);
+                        DropPlateau();
+                    }
+                    return null;
+                }
+                _pending = new Move(Kind.Undo, m.To, m.From, after);
+                return m.From;
             }
             if (m.Kind == Kind.Raise || m.Kind == Kind.Probe)
             {
@@ -1017,7 +1061,14 @@ namespace Scarlett.Services.Power
             else
             {
                 _plateauLimit = limit; _plateauRate = rate;
+                RetryLater(_now);
             }
+        }
+
+        /// <summary>A plateau that forms (or comes back) waits PlateauRetrySeconds for its first retry.</summary>
+        private void RetryLater(double now)
+        {
+            _plateauWait = PlateauRetrySeconds; _plateauRetryAt = now + PlateauRetrySeconds;
         }
 
         /// <summary>A raise or retry that gained nothing against the steady mean it left, and did not clearly lose either.</summary>
@@ -1044,6 +1095,7 @@ namespace Scarlett.Services.Power
                 if (c.Kept)
                 {
                     _plateauLimit = Math.Min(m.From, c.Limit); _plateauRate = c.Rate;
+                    RetryLater(now);
                 }
                 else Plateau(Math.Min(m.From, c.Limit), Math.Max(m.Before, c.Rate));
                 return;
@@ -1062,6 +1114,7 @@ namespace Scarlett.Services.Power
             foreach (var (l, m) in _means)
                 if (now - m.At <= MeansSeconds && m.Count >= MeanReadings && m.Sum / m.Count >= least && l < low) low = l;
             _plateauLimit = low; _plateauRate = xl; _candidate = null;
+            RetryLater(now);
         }
 
         /// <summary>Every reading at a settled limit (out of a change's long window) goes into that limit's mean.</summary>
