@@ -5,6 +5,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.8 (2026-12-15)
+
 - **Legion Go 2: Switch controller mode, for games that lose the controller after sleep (experimental, off by
   default).** Settings → Sleep; it needs Enhanced sleep and Quick Resume's "Suspend when switching games". Some games,
   Schedule I for one, never get the controller back if it disappears while they are frozen, and the Legion's
@@ -23,8 +25,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   (set that way in Armoury Crate, for example) stayed dark however often the switch was turned. Now Scarlett sends it at
   full brightness each time it turns the light on, as Armoury Crate does. Not tried on an X20. Reported by Syphex on
   Discord.
-
-## 0.2.8 (2026-12-15)
 
 - **Legion Go: Gamepad only is no longer offered, as it could leave the controller switched off after sleep.** To
   switch the gamepad off for sleep, Scarlett asks Windows to turn it off. On a Legion Go, Windows refuses while a
