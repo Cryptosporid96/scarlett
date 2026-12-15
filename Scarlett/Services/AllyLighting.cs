@@ -250,7 +250,8 @@ namespace Scarlett.Services
                     // Read under the lock: of two quick changes, the one written last is always the latest setting.
                     if (SettingsStore.Data.StickLighting?.Copy() is not { } lighting) return;
                     // When the lights are lit besides while awake (the Ally's sleep lighting), before the look as Armoury
-                    // Crate sends it, and whichever way the look goes: "off" means dark while the device sleeps too.
+                    // Crate sends it. Whichever way the look goes: the chip lights the rings asleep by its own setting,
+                    // even while Windows Dynamic Lighting has them awake, so "off" there needs it too.
                     Writer?.SendLitStates(lighting, why);
                     if (path == StickLightingPath.LampArray)
                     {

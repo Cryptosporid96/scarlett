@@ -50,17 +50,19 @@ namespace Scarlett.Tests
             AssertReport(StickLightingReports.LightPower(ringsBesidesAwake: false, xboxButton: true), 0xD1, 0x09, 0x01, 0x12);
         }
 
-        [Fact]
-        public void TheRingsAreLitBesidesAwakeUnlessTheyAreOff()
-        {
-            Assert.True(StickLightingReports.RingsLitBesidesAwake(null));
-            Assert.True(StickLightingReports.RingsLitBesidesAwake(new StickLighting()));
-            Assert.False(StickLightingReports.RingsLitBesidesAwake(new StickLighting { On = false }));
-            // A chosen black is off too, but colour cycle and rainbow ignore the colour.
-            string black = StickLightingReports.CustomId(0, 0, 0);
-            Assert.False(StickLightingReports.RingsLitBesidesAwake(new StickLighting { Colour = black }));
-            Assert.True(StickLightingReports.RingsLitBesidesAwake(new StickLighting { Colour = black, Effect = StickLightingReports.Rainbow }));
-        }
+        [Theory]
+        // Off: every write, so a chip that forgot it is dark asleep again; on the X20 the button's mask carried it.
+        [InlineData(true, false, false, true)]
+        [InlineData(true, true, false, true)]
+        [InlineData(true, false, true, true)]
+        [InlineData(true, true, true, false)]
+        // On: only to undo Scarlett's own awake-only; the user's or Armoury Crate's setting is left alone otherwise.
+        [InlineData(false, true, false, true)]
+        [InlineData(false, true, true, true)]
+        [InlineData(false, false, false, false)]
+        [InlineData(false, false, true, false)]
+        public void TheLitStatesAreSentForRingsOffAndToUndoThem(bool ringsOff, bool sentAwakeOnly, bool sentWithButton, bool sent) =>
+            Assert.Equal(sent, StickLightingReports.LitStatesNeedSending(ringsOff, sentAwakeOnly, sentWithButton));
 
         [Fact]
         public void BrightnessIsTheAuraLevelReport()

@@ -15,6 +15,10 @@ namespace Scarlett.Services.Devices
         private byte? _applied;
         private StickLightingReports.Look? _lastLook;
         private long _lastAt;
+        /// <summary>Held for every read-decide-send of the power-state mask, so an older one never lands after a newer one.</summary>
+        private readonly object _maskGate = new();
+        /// <summary>The X20's Xbox button bit as last sent (null: not yet in this run).</summary>
+        private bool? _buttonLit;
 
         private AllyAuraLights() { }
 
@@ -35,20 +39,53 @@ namespace Scarlett.Services.Devices
         public void Forget() => _applied = null;
 
         /// <summary>
-        /// The chip's power-state mask (<see cref="StickLightingReports.LightPower"/>): with the rings off, lit only while
-        /// awake, so the chip doesn't light them while the device sleeps; the X20's Xbox button light as it is now.
+        /// The chip's power-state mask (<see cref="StickLightingReports.LightPower"/>) for the rings: with them off, lit
+        /// only while awake, so the chip doesn't light them while the device sleeps; on again, every state, once, to undo
+        /// that; otherwise left alone (<see cref="StickLightingReports.LitStatesNeedSending"/>). On the X20 with the Xbox
+        /// button's bit as last sent.
         /// </summary>
         public void SendLitStates(StickLighting lighting, string why)
         {
-            bool besidesAwake = StickLightingReports.RingsLitBesidesAwake(lighting);
-            var report = StickLightingReports.LightPower(besidesAwake, XboxButtonLight.Lit);
-            if (AllyController.Send(new[] { report }, "lighting states") is not { } taken)
+            lock (_maskGate)
             {
-                DebugLogger.Log($"[Lighting] lit states not written ({why}): the controller wasn't found");
-                return;
+                bool off = StickLightingReports.IsOff(lighting);
+                bool sentAwakeOnly = SettingsStore.Data.StickLightsAwakeOnly;
+                // The X20's mask goes out with the button's light just before every write but a change in Settings.
+                bool x20 = AllyModel.Current?.BoardPrefix == AllyModel.XboxAllyX20Board;
+                if (!StickLightingReports.LitStatesNeedSending(off, sentAwakeOnly, sentWithButton: x20)) return;
+                // Before the button's light was ever sent in this run: on, as XboxButtonLight has it unless switched off.
+                if (SendMask(awakeOnly: off, x20 && (_buttonLit ?? true), why, "rings") && off != sentAwakeOnly)
+                {
+                    SettingsStore.Data.StickLightsAwakeOnly = off;
+                    SettingsStore.Save();
+                }
             }
-            DebugLogger.Log($"[Lighting] {why}: rings lit {(besidesAwake ? "in every state" : "only while awake (dark asleep, at boot and shut down)")}:"
-                + $" {StickLightingReports.Describe(report, 5)}: {(taken[0] ? "ok" : "refused")}");
+        }
+
+        /// <summary>
+        /// The X20's Xbox button light (XboxButtonLight): the mask with its bit, and the rings' bits as Scarlett last sent
+        /// them (awake-only for rings it set to off, every state otherwise, as Armoury Crate sends it). True when the chip took it.
+        /// </summary>
+        internal bool SendXboxButton(bool lit, string why)
+        {
+            lock (_maskGate)
+            {
+                _buttonLit = lit;
+                return SendMask(SettingsStore.Data.StickLightsAwakeOnly, lit, why, "Xbox button light");
+            }
+        }
+
+        private static bool SendMask(bool awakeOnly, bool button, string why, string what)
+        {
+            var report = StickLightingReports.LightPower(ringsBesidesAwake: !awakeOnly, xboxButton: button);
+            if (AllyController.Send(new[] { report }, what) is not { } taken)
+            {
+                DebugLogger.Log($"[Lighting] lit states not written ({why}, {what}): the controller wasn't found");
+                return false;
+            }
+            DebugLogger.Log($"[Lighting] {why} ({what}): rings lit {(awakeOnly ? "only while awake (dark asleep, at boot and shut down)" : "in every state")}"
+                + $"{(button ? ", Xbox button lit" : "")}: {StickLightingReports.Describe(report, 5)}: {(taken[0] ? "ok" : "refused")}");
+            return taken[0];
         }
 
         public void Send(StickLighting lighting, bool dark, string why, bool user)
