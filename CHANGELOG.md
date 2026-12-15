@@ -18,6 +18,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   way, only for sleeps with a frozen game. Not on the original Legion Go or the Go S yet. Tried by hand on a Go 2 (the
   gamepad left in 0.2 s and came back by command), not yet with a game; waking with Legion L or R in DirectInput mode
   is untried.
+- **ROG Xbox Ally X20: the Xbox button light also sets the button's brightness.** The button has a brightness of its
+  own, apart from the stick lights. Scarlett only switched the light on, so a button whose brightness was at its lowest
+  (set that way in Armoury Crate, for example) stayed dark however often the switch was turned. Now Scarlett sends it at
+  full brightness each time it turns the light on, as Armoury Crate does. Not tried on an X20. Reported by Syphex on
+  Discord.
 
 ## 0.2.8 (2026-12-15)
 

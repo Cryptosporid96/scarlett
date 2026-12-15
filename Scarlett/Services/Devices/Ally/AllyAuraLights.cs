@@ -75,16 +75,23 @@ namespace Scarlett.Services.Devices
             }
         }
 
+        /// <summary>
+        /// The mask, then with the X20's button lit its brightness at full (<see cref="StickLightingReports.XboxButtonLevel"/>):
+        /// the bit alone leaves a button whose level is 0 (Armoury Crate's dimmest, or a chip that came up at 0) dark.
+        /// Switched off, only the mask goes: the level stays as the chip has it. True when the chip took the mask.
+        /// </summary>
         private static bool SendMask(bool awakeOnly, bool button, string why, string what)
         {
-            var report = StickLightingReports.LightPower(ringsBesidesAwake: !awakeOnly, xboxButton: button);
-            if (AllyController.Send(new[] { report }, what) is not { } taken)
+            var mask = StickLightingReports.LightPower(ringsBesidesAwake: !awakeOnly, xboxButton: button);
+            var reports = button ? new[] { mask, StickLightingReports.XboxButtonLevel(StickLightingReports.MaxLevel) } : new[] { mask };
+            if (AllyController.Send(reports, what) is not { } taken)
             {
                 DebugLogger.Log($"[Lighting] lit states not written ({why}, {what}): the controller wasn't found");
                 return false;
             }
             DebugLogger.Log($"[Lighting] {why} ({what}): rings lit {(awakeOnly ? "only while awake (dark asleep, at boot and shut down)" : "in every state")}"
-                + $"{(button ? ", Xbox button lit" : "")}: {StickLightingReports.Describe(report, 5)}: {(taken[0] ? "ok" : "refused")}");
+                + $"{(button ? ", Xbox button lit" : "")}: {StickLightingReports.Describe(mask, 5)}: {(taken[0] ? "ok" : "refused")}"
+                + (button ? $"; button level {StickLightingReports.Describe(reports[1], 5)}: {(taken[1] ? "ok" : "refused")}" : ""));
             return taken[0];
         }
 

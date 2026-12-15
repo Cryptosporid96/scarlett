@@ -71,7 +71,7 @@ namespace Scarlett.Services
         private const byte CmdEffect = 0xB3, CmdApply = 0xB4, CmdSet = 0xB5, CmdBrightness = 0xBA;
         private const byte ZoneAll = 0x00, SpeedNormal = 0xEB;
         /// <summary>The chip's configuration page (the mapping's) and its command for the lights' power-state mask.</summary>
-        private const byte CodePage = 0xD1, CmdLightPower = 0x09;
+        private const byte CodePage = 0xD1, CmdLightPower = 0x09, CmdXboxButtonLevel = 0x20;
 
         public const int MaxLevel = 3;
 
@@ -247,6 +247,15 @@ namespace Scarlett.Services
         public static byte[] LightPower(bool ringsBesidesAwake, bool xboxButton) =>
             Report(ReportId, CodePage, CmdLightPower, 0x01,
                 (byte)((ringsBesidesAwake ? PowerRingsAlways : PowerRingsAwakeOnly) | (xboxButton ? PowerXboxButton : 0)));
+
+        /// <summary>
+        /// The ROG Xbox Ally X20's Xbox button brightness, 5A D1 20 01 &lt;0-3&gt;, apart from the rings' level. The mask's
+        /// bit (<see cref="LightPower"/>) only lets the button light; at level 0 it stays dark with the bit set. Armoury
+        /// Crate SE 3.1.7 sends it after the mask (SetXboxLedBrightness), and the decky-colores plugin sends the same
+        /// pair on an RC74XA, where it lights the button after a start and a resume.
+        /// </summary>
+        public static byte[] XboxButtonLevel(int level) =>
+            Report(ReportId, CodePage, CmdXboxButtonLevel, 0x01, (byte)Math.Clamp(level, 0, MaxLevel));
 
         public static byte[] Effect(Look look) =>
             Report(ReportId, CmdEffect, ZoneAll, look.Effect, look.R, look.G, look.B, look.Effect == 0x00 ? (byte)0 : SpeedNormal, 0x00);
