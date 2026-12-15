@@ -21,7 +21,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   grows to hold it. A value on the right (such as "Use default") no longer squeezes the description, which now runs
   under the title and the value across the whole row. In Settings, the sidebar's category names and summaries and the
   hub tiles' names scroll the same way on the focused one (those rows keep their height), and a row's note now wraps
-  instead of running past the card's edge. With Windows' Animation effects off (Settings → Accessibility → Visual
+  instead of running past the card's edge. In the game menu, Quick access and Command Center, a name cut on a tile or
+  card that can't grow (action and quick tiles, Switch to cards, apps, the rail's tabs, achievements) scrolls on the lit
+  one, a full-screen row's name wraps in full on the lit row, and the status line and the detail panel's title end in
+  "…" instead of running past their edge. With Windows' Animation effects off (Settings → Accessibility → Visual
   effects), Scarlett now turns its own motion off too, and scrolling words wrap instead. Themes can set the scroll's
   wait, speed and hold (`marqueeDelay`, `marqueeSpeed`, `marqueeHold`), and a theme's text can scroll or wrap on focus
   the same way (`overflow`, `focusOnly`). Reported by Cryptosporidium96 on Discord.
