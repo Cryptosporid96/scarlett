@@ -306,6 +306,7 @@ measurements of shared components, because the smart primitives in phase 4 expos
 | In-game menu | `MenuPad` 40, `RailWidth` 84, top bar 76, footer 60, sidebar 400 to 520, quick tiles 64 and 104 (Command Center's Wide Power tile 140, a Wide slider's thumb 14 on a bar 6), board columns 340 to 520 with gaps 20 and 16, card padding 16 × 14 |
 | Achievement pop-up | edge 28, side 24, and its four layout sizes |
 | Key picker | key size 58, gap 6 |
+| Panel hints | `Hint.ChipPadding` 8: the room around a clickable hint (a panel's B hint) for its click and hover, as `ChipInset` (8 × 4) and the matching negative `ChipOutset`, so the hint row doesn't move |
 
 Fixed drawing sizes stay local: controller drawings, the Settings preview at 540 × 304, the sleep screen's
 column, orb and sky, and the controller map picture.

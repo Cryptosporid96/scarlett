@@ -83,6 +83,8 @@ namespace Scarlett.Surfaces
         /// <summary>The store record and title the open page's art was looked up with (<see cref="ReloadArt"/>).</summary>
         private StoreGame? _artStore;
         private string _artTitle = "";
+        /// <summary>Counts banner swaps (<see cref="SwapBannerAsync"/>): only the newest one's picture is shown.</summary>
+        private int _bannerSwap;
         private (StoreGame? Product, Task Load) _detailsLoad = (null, Task.CompletedTask); // the newest details load
         /// <summary>The media's frames on the page, in <see cref="GamePageViewModel.Media"/>'s order.</summary>
         private readonly List<Border> _mediaFrames = new();
@@ -285,6 +287,7 @@ namespace Scarlett.Surfaces
             GpLogo.Visibility = Visibility.Collapsed;
             GpLogo.Source = null;
             GpArt.Source = null;
+            _bannerSwap++; // a swap still decoding for the page shown before is dropped
             FitArt();
             // A kept record whose details are all in has no load coming to replace "Loading details" with what the first
             // open ended on: it says that at once.
@@ -490,6 +493,8 @@ namespace Scarlett.Surfaces
         /// </summary>
         private async Task SwapBannerAsync(string? path, string title)
         {
+            // Change artwork and then Reset to default straight away: the first decode can end last. Only the newest counts.
+            int swap = ++_bannerSwap;
             BitmapImage? image = null;
             if (path != null)
             {
@@ -503,7 +508,7 @@ namespace Scarlett.Surfaces
                 }
                 catch (Exception ex) { DebugLogger.Log($"[GamePage] banner {path}: {ex.Message}"); }
             }
-            if (!_model.IsOpen || _pageKey != UnifiedStore.Key(title)) return;
+            if (swap != _bannerSwap || !_model.IsOpen || _pageKey != UnifiedStore.Key(title)) return;
             GpArt.Source = image;
         }
 
