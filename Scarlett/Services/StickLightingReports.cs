@@ -51,9 +51,15 @@ namespace Scarlett.Services
     /// <para>The protocol as documented by the Linux drivers and tools for the Ally (hid-asus, hid-asus-ally, Handheld
     /// Daemon) and G-Helper.</para>
     /// <para>The chip's power-state mask (0xD1 0x09 0x01 mask, <see cref="LightPower"/>) says when the lights are lit:
-    /// at boot, awake, asleep, shut down. The stick lighting never writes it. On the ROG Xbox Ally X20 its fifth bit is
-    /// the Xbox button's light, which the chip forgets when it restarts (it comes back from sleep dark) and Armoury
-    /// Crate sends again each time: with Scarlett in control that is <see cref="XboxButtonLight"/>'s to send.</para>
+    /// at boot, awake, asleep, shut down. It is apart from the look: with the rings set to off (static black at level 0)
+    /// a chip whose sleep bit is set still lights them while the device sleeps (seen blinking on an Ally until Armoury
+    /// Crate's sleep lighting was switched off). So while the rings are off it is sent before their reports with them
+    /// lit only while awake (the awake bit stays set: the look alone makes them dark then). Once they are on again it is
+    /// sent once with them lit in every state (ASUS's default), to undo that, and otherwise left as the user or Armoury
+    /// Crate set it (<see cref="LitStatesNeedSending"/>). On the ROG Xbox Ally X20 its fifth bit is the
+    /// Xbox button's light, which the chip forgets when it restarts (it comes back from sleep dark) and Armoury Crate
+    /// sends again each time: with Scarlett in control that is <see cref="XboxButtonLight"/>'s to send. Bits as G-Helper
+    /// (ApplyAllyPower) and Handheld Daemon (rog_ally) send them on every Ally.</para>
     /// </summary>
     internal static class StickLightingReports
     {
@@ -215,15 +221,32 @@ namespace Scarlett.Services
         public const byte PowerBoot = 0x01, PowerAwake = 0x02, PowerSleep = 0x04, PowerShutdown = 0x08, PowerXboxButton = 0x10;
         /// <summary>The rings lit in every state: the low bits Armoury Crate was seen to send, with and without the Xbox button's.</summary>
         public const byte PowerRingsAlways = PowerBoot | PowerAwake | PowerSleep | PowerShutdown;
+        /// <summary>The rings lit only while awake: what is sent while they are set to off.</summary>
+        public const byte PowerRingsAwakeOnly = PowerAwake;
 
         /// <summary>
-        /// The power-state mask with the Xbox button's light on or off: 5A D1 09 01 1F / 0F, the two reports Armoury
-        /// Crate 3.1.5 sends on a ROG Xbox Ally X20 when its Xbox button light is switched (captured by the
-        /// ally-x20-steamos project, which found the bit). The chip has no command to read the mask, so the rings'
-        /// bits are sent as Armoury Crate sends them.
+        /// Whether a write of the rings sends the power-state mask, whose rings' bits are then "only while awake" exactly
+        /// when <paramref name="ringsOff"/>. <paramref name="sentAwakeOnly"/>: Scarlett's last mask had them awake-only
+        /// (saved: the chip can't be read). <paramref name="sentWithButton"/>: the mask was just sent with the X20's Xbox
+        /// button bit, with the rings' bits as <paramref name="sentAwakeOnly"/> says.
+        /// <list type="bullet">
+        /// <item>Off: sent each time, so a chip that forgot it (a restart, Armoury Crate) is dark asleep again; on the X20
+        /// only when it changes, as the button's mask already carried it.</item>
+        /// <item>On: sent only to undo Scarlett's own awake-only. Otherwise the user's or Armoury Crate's setting stays.</item>
+        /// </list>
         /// </summary>
-        public static byte[] LightPower(bool xboxButton) =>
-            Report(ReportId, CodePage, CmdLightPower, 0x01, (byte)(PowerRingsAlways | (xboxButton ? PowerXboxButton : 0)));
+        public static bool LitStatesNeedSending(bool ringsOff, bool sentAwakeOnly, bool sentWithButton) =>
+            ringsOff != sentAwakeOnly || (ringsOff && !sentWithButton);
+
+        /// <summary>
+        /// The power-state mask. With the rings lit in every state and the Xbox button's light on or off it is
+        /// 5A D1 09 01 1F / 0F, the two reports Armoury Crate 3.1.5 sends on a ROG Xbox Ally X20 when its Xbox button
+        /// light is switched (captured by the ally-x20-steamos project, which found the bit). The chip has no command to
+        /// read the mask, so every bit is sent each time.
+        /// </summary>
+        public static byte[] LightPower(bool ringsBesidesAwake, bool xboxButton) =>
+            Report(ReportId, CodePage, CmdLightPower, 0x01,
+                (byte)((ringsBesidesAwake ? PowerRingsAlways : PowerRingsAwakeOnly) | (xboxButton ? PowerXboxButton : 0)));
 
         public static byte[] Effect(Look look) =>
             Report(ReportId, CmdEffect, ZoneAll, look.Effect, look.R, look.G, look.B, look.Effect == 0x00 ? (byte)0 : SpeedNormal, 0x00);

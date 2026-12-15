@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Ally stick lights set to off stay dark while asleep.** The Ally's controller has its own setting for when the stick
+  lights are lit (at boot, awake, asleep, shut down), apart from what they show. Scarlett didn't change it for the
+  rings (on the ROG Xbox Ally X20 it sent it with the Xbox button's light, rings lit in every state), so with the
+  lights off in Scarlett they still blinked while the Ally slept, until sleep lighting was switched off in Armoury
+  Crate. Now, while Scarlett has the lights, setting them to off also keeps them dark asleep, at boot and when shut
+  down. Turned back on, they are lit in every state again, as ASUS has them by default; while they stay on, the
+  setting is left as you or Armoury Crate set it, except on the X20, where the Xbox button's light is sent with the
+  rings lit in every state, as before. Reported on Discord by huuuman. Not yet tried on a device.
 - **Sleep puts desktop PCs to sleep.** Scarlett's Sleep turned the screen off, which is how a handheld sleeps
   (Modern Standby). Many desktop PCs sleep the older way (S3) instead, and there turning the screen off is all it did:
   the PC stayed awake and came back to Home at the first touch of the mouse or controller. Scarlett now asks Windows
