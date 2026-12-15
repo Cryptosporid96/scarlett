@@ -194,6 +194,9 @@ namespace Scarlett.Services
                         ExternalControllerSwitch.OnSystemWake();
                         // The chip may have been powered down while asleep; a few seconds for it to come back first.
                         AllyLighting.Reapply("wake", 3000);
+                        // And again once the controller is really back, which can take longer (an Ally's: AllyControllerReturn).
+                        try { Devices.Handheld.Current.ControllerPower?.Woke(); }
+                        catch (Exception ex) { DebugLogger.Log($"[Controller] wake handler failed: {ex.Message}"); }
                         return (IntPtr)1;
                     }
                     if (msg == 0x0218 /*WM_POWERBROADCAST*/ && w == (IntPtr)0x8013 /*PBT_POWERSETTINGCHANGE*/ && l != IntPtr.Zero)

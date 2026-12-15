@@ -166,6 +166,10 @@ namespace Scarlett.Services.Devices
         /// Windows said devices changed (any thread). Must return at once: a device with work to do then queues it.
         /// </summary>
         void DevicesChanged() { }
+        /// <summary>
+        /// The device woke from sleep (any thread). Must return at once: a device with work to do then queues it.
+        /// </summary>
+        void Woke() { }
     }
 
     /// <summary>

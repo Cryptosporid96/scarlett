@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Ally: the controller and the X20's Xbox button light are checked again once the controller is back after a
+  wake.** The Xbox button light was only sent again 3 seconds after a wake, which a controller still coming back
+  misses, and the button then stayed dark. Now it is sent (with any stick lights Scarlett set) once Windows has the
+  built-in gamepad again, after a wake or any time the controller drops and returns. And if the controller is there
+  but its gamepad stays switched off for 8 seconds with nothing of Scarlett's holding it off, Scarlett switches it on,
+  as it already did at every start (twice at most, until the gamepad is seen again). Not tried on an X20. Reported by
+  Callum on Discord.
 - **Dynamic no longer stays low after deciding the game "can't reach" a target it can.** Dynamic (experimental) holds
   the limit where more watts stopped raising the frame rate. That decision could be wrong, or could come back after
   the game had just shown it reaches the target, and the limit then stayed low until the scene or the target changed.
