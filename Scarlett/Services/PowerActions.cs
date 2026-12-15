@@ -26,10 +26,11 @@ namespace Scarlett.Services
         {
             if (Way == SleepWay.Suspend)
             {
-                // A second press while the first is on its way would put the PC back to sleep as it wakes.
+                // A second press while the first is on its way, or the press that woke the PC (focus still on the Sleep
+                // tile), would put it straight back to sleep.
                 if (Interlocked.Exchange(ref _suspending, 1) == 1)
                 {
-                    DebugLogger.Log("[Power] sleep: already suspending");
+                    DebugLogger.Log("[Power] sleep ignored: already suspending, or the PC has only just woken");
                     return;
                 }
                 DebugLogger.Log("[Power] sleep (S3 standby: suspending)");
@@ -85,10 +86,16 @@ namespace Scarlett.Services
         private static void Suspend()
         {
             try { SuspendOnce(); }
-            finally { Volatile.Write(ref _suspending, 0); }
+            finally
+            {
+                // As the handheld flow's WakePressGuard: a press this soon after waking is the wake press itself.
+                Thread.Sleep(WakePressGuard);
+                Volatile.Write(ref _suspending, 0);
+            }
         }
 
         private static int _suspending;
+        private static readonly TimeSpan WakePressGuard = TimeSpan.FromMilliseconds(1500);
 
         private static void SuspendOnce()
         {
