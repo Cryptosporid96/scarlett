@@ -268,10 +268,15 @@ namespace Scarlett.Services
                 if (rt > TriggerThreshold) now.Add(PadButton.RT);
             }
 
+            // A dialog Windows shows for Scarlett is in front (File Explorer's program picker): desktop controls drive it
+            // as an app, so the screen behind it takes nothing from the controller (see below).
+            bool dialog = ScarlettScreens.DialogInFront();
+
             // View and ≡ held together (docs/theme-packages.md, decision 5): counted before the priming below, so a hold
-            // begun before this reader started counts too. Asked of the shell only while both are down.
+            // begun before this reader started counts too. Asked of the shell only while both are down. Not while a
+            // dialog is in front: the panel would open unseen behind it, and the hold starts over.
             bool bothMenuButtons = now.Contains(PadButton.View) && now.Contains(PadButton.Menu);
-            if (_recoveryHold.Update(bothMenuButtons, bothMenuButtons && !_background && RecoveryHoldAllowed?.Invoke() == true, Environment.TickCount64))
+            if (_recoveryHold.Update(bothMenuButtons, bothMenuButtons && !dialog && !_background && RecoveryHoldAllowed?.Invoke() == true, Environment.TickCount64))
             {
                 DebugLogger.Log("[Input] View and Menu held for three seconds: recovery panel");
                 RecoveryHeld?.Invoke();
@@ -286,6 +291,16 @@ namespace Scarlett.Services
                     _saidPriming = true;
                     DebugLogger.Log($"[Input] {string.Join(", ", now)} held since the reader started {(Environment.TickCount64 - _startedAt) / 1000.0:F1} s ago: no press counts until let go (PlayStation pad shows {dualsense.Buttons}, background {_background})");
                 }
+                _prev.Clear();
+                _prev.UnionWith(now);
+                return;
+            }
+
+            // With a dialog in front the screen behind it takes no press. What is held then doesn't count, nor repeat, once
+            // it closes.
+            if (dialog)
+            {
+                foreach (var btn in now) _held[btn] = DateTime.MaxValue;
                 _prev.Clear();
                 _prev.UnionWith(now);
                 return;

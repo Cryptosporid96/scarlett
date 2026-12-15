@@ -16,7 +16,7 @@ namespace Scarlett.Services
         public bool OnboardingDone { get; init; } = true;
         /// <summary>The app that has the controller instead of Scarlett (GyroAimService.ControllerHolder), or null.</summary>
         public string? ControllerHolder { get; init; }
-        /// <summary>One of Scarlett's own windows is in front.</summary>
+        /// <summary>One of Scarlett's own screens is in front (ScarlettScreens); a dialog shown for it, such as the program picker, is not.</summary>
         public bool ScarlettInFront { get; init; }
         /// <summary>Scarlett's in-game menu is open (it leaves the game's window in front).</summary>
         public bool MenuOpen { get; init; }
