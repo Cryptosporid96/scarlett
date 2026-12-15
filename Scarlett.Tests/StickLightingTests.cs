@@ -38,9 +38,31 @@ namespace Scarlett.Tests
         public void TheLightPowerReportIsArmouryCratesWithTheXboxButtonsBit()
         {
             // The rings lit in every state, as Armoury Crate sends them; only the Xbox button's bit differs.
-            AssertReport(StickLightingReports.LightPower(xboxButton: true), 0xD1, 0x09, 0x01, 0x1F);
-            AssertReport(StickLightingReports.LightPower(xboxButton: false), 0xD1, 0x09, 0x01, 0x0F);
+            AssertReport(StickLightingReports.LightPower(ringsBesidesAwake: true, xboxButton: true), 0xD1, 0x09, 0x01, 0x1F);
+            AssertReport(StickLightingReports.LightPower(ringsBesidesAwake: true, xboxButton: false), 0xD1, 0x09, 0x01, 0x0F);
         }
+
+        [Fact]
+        public void RingsSetToOffAreLitOnlyWhileAwake()
+        {
+            // Boot, sleep and shutdown bits cleared: the chip doesn't light (blink) them while the device sleeps.
+            AssertReport(StickLightingReports.LightPower(ringsBesidesAwake: false, xboxButton: false), 0xD1, 0x09, 0x01, 0x02);
+            AssertReport(StickLightingReports.LightPower(ringsBesidesAwake: false, xboxButton: true), 0xD1, 0x09, 0x01, 0x12);
+        }
+
+        [Theory]
+        // Off: every write, so a chip that forgot it is dark asleep again; on the X20 the button's mask carried it.
+        [InlineData(true, false, false, true)]
+        [InlineData(true, true, false, true)]
+        [InlineData(true, false, true, true)]
+        [InlineData(true, true, true, false)]
+        // On: only to undo Scarlett's own awake-only; the user's or Armoury Crate's setting is left alone otherwise.
+        [InlineData(false, true, false, true)]
+        [InlineData(false, true, true, true)]
+        [InlineData(false, false, false, false)]
+        [InlineData(false, false, true, false)]
+        public void TheLitStatesAreSentForRingsOffAndToUndoThem(bool ringsOff, bool sentAwakeOnly, bool sentWithButton, bool sent) =>
+            Assert.Equal(sent, StickLightingReports.LitStatesNeedSending(ringsOff, sentAwakeOnly, sentWithButton));
 
         [Fact]
         public void BrightnessIsTheAuraLevelReport()
