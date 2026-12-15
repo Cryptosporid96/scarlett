@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The list of programs to add shows each program's icon, and Windows' own apps are in it.** Add a game, Add an app
+  and Change program listed every program with one of two symbols, so a long list was hard to read. Each row now has
+  the program's own icon, and so do the files when you browse for one. Settings was missing from the list, with
+  Windows' other built-in apps such as Windows Backup: Scarlett left out everything that is part of Windows. They are
+  listed now. Reported by Oye.5ive on Discord. Not yet tried on a device.
 - **The Store's Deals shelf has more deals, from every store.** Deals were one list of 30 from CheapShark with Steam,
   GOG and Epic ranked together, and GOG's bundles and Epic's deals could take every place: on 2026-12-15 it held 19
   from GOG, 11 from Epic and none from Steam. Now each store's best deals are asked for apart, 20 from each, and the

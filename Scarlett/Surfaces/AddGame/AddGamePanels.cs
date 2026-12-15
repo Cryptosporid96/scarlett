@@ -88,6 +88,7 @@ namespace Scarlett.Surfaces
                         Detail = current ? L10n.Get("InUse") : added ? L10n.Get("AlreadyInYourLibrary") : steamShortcut ? L10n.Get("SteamShortcutStartsWithSteamInput") : prog.Group,
                         PreviewDetail = $"{prog.Group}\n{prog.Target}",
                         Glyph = prog.Kind == LaunchKind.Aumid ? "" : "",
+                        IconOf = prog.Icon,
                         Enabled = !added,
                         Invoke = () => AddProgram(prog.Name, prog.Kind, prog.Target, isApp, replace),
                     });
@@ -189,7 +190,7 @@ namespace Scarlett.Surfaces
                         var name = string.IsNullOrWhiteSpace(product) ? Path.GetFileNameWithoutExtension(path) : product.Trim();
                         var steam = extension == ".url" ? ManualLibrary.SteamUrl(path) : null;
                         rows.Add(new PadRow { Label = Path.GetFileName(path), Detail = replace != null ? name : L10n.Get("AddAs") + name + "\"",
-                            PreviewDetail = replace != null ? path : L10n.Format("AddAs01", name, path), Glyph = "",
+                            PreviewDetail = replace != null ? path : L10n.Format("AddAs01", name, path), Glyph = "", IconOf = path,
                             Invoke = () => AddProgram(name, steam == null ? LaunchKind.Exe : LaunchKind.Uri, steam ?? path, isApp, replace) });
                     }
                 }

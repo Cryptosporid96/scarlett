@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -36,15 +37,60 @@ namespace Scarlett.Services.Library
             return done.Task;
         }
 
-        private static Pixels? Get(string path, int size)
+        /// <summary>
+        /// The same for a list's rows, exactly <paramref name="size"/> pixels square: asked one after another on one
+        /// thread, in the order they were asked for, so a list of a few hundred programs fills in from its top without
+        /// a thread each. <paramref name="wanted"/> is asked just before the work: false (the list has gone) gives null
+        /// at once. Never throws: an item the shell can't read gives null.
+        /// </summary>
+        public static Task<Pixels?> QueueAsync(string path, int size, Func<bool> wanted)
+        {
+            var done = new TaskCompletionSource<Pixels?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (Waiting)
+            {
+                Waiting.Enqueue((path, size, wanted, done));
+                if (!_working)
+                {
+                    _working = true;
+                    var thread = new Thread(WorkThrough) { IsBackground = true, Name = "ShellIcons" };
+                    thread.SetApartmentState(ApartmentState.STA);
+                    thread.Start();
+                }
+            }
+            return done.Task;
+        }
+
+        private static readonly Queue<(string Path, int Size, Func<bool> Wanted, TaskCompletionSource<Pixels?> Done)> Waiting = new();
+        private static bool _working;
+
+        /// <summary>The queue's thread: ends when the queue is empty, and the next request starts another.</summary>
+        private static void WorkThrough()
+        {
+            while (true)
+            {
+                (string Path, int Size, Func<bool> Wanted, TaskCompletionSource<Pixels?> Done) next;
+                lock (Waiting)
+                {
+                    if (Waiting.Count == 0) { _working = false; return; }
+                    next = Waiting.Dequeue();
+                }
+                Pixels? icon = null;
+                try { if (next.Wanted()) icon = Get(next.Path, next.Size, biggerIsFine: false); }
+                catch (Exception ex) { DebugLogger.Log($"[Art] icon of {next.Path} failed: {ex.Message}"); }
+                next.Done.SetResult(icon);
+            }
+        }
+
+        private static Pixels? Get(string path, int size, bool biggerIsFine = true)
         {
             var id = typeof(IShellItemImageFactory).GUID;
             if (SHCreateItemFromParsingName(path, IntPtr.Zero, ref id, out var factory) < 0 || factory == null) return null;
             IntPtr bitmap = IntPtr.Zero;
             try
             {
-                // The icon, never a preview of the file's contents; a larger one than asked for is fine.
-                if (factory.GetImage(new SIZE { cx = size, cy = size }, 0x4 /* SIIGBF_ICONONLY */ | 0x1 /* SIIGBF_BIGGERSIZEOK */, out bitmap) < 0
+                // The icon, never a preview of the file's contents. A tile takes a larger one than asked for gladly;
+                // a row wants its size exactly (a few hundred icons at 256 pixels would be a lot to keep).
+                if (factory.GetImage(new SIZE { cx = size, cy = size }, 0x4 /* SIIGBF_ICONONLY */ | (biggerIsFine ? 0x1 /* SIIGBF_BIGGERSIZEOK */ : 0), out bitmap) < 0
                     || bitmap == IntPtr.Zero) return null;
                 if (GetObject(bitmap, Marshal.SizeOf<BITMAP>(), out BITMAP info) == 0 || info.bmWidth <= 0 || info.bmHeight == 0) return null;
                 int width = info.bmWidth, height = Math.Abs(info.bmHeight);

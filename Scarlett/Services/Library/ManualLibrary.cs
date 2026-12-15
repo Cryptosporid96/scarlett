@@ -8,8 +8,12 @@ using Windows.Storage;
 
 namespace Scarlett.Services.Library
 {
-    /// <summary>A program you could add: a Start menu shortcut or a packaged (Store) app.</summary>
-    public sealed record InstalledProgram(string Name, LaunchKind Kind, string Target, string Group);
+    /// <summary>
+    /// A program you could add: a Start menu shortcut or a packaged (Store) app. <see cref="Icon"/>: what Windows shows
+    /// its icon for, as the shell names it (the shortcut's file, or a Store app's place in the apps folder); see
+    /// <see cref="ShellIcon"/>.
+    /// </summary>
+    public sealed record InstalledProgram(string Name, LaunchKind Kind, string Target, string Group, string? Icon = null);
 
     /// <summary>Games and apps added by hand, plus discovery of installed programs to add from.</summary>
     public static class ManualLibrary
@@ -110,7 +114,7 @@ namespace Scarlett.Services.Library
                 if (string.IsNullOrEmpty(desktop) || !Directory.Exists(desktop)) continue;
                 foreach (var url in TopLevel(desktop, "*.url"))
                     if (SteamUrl(url) is string link)
-                        found.TryAdd(Path.GetFileNameWithoutExtension(url), new InstalledProgram(Path.GetFileNameWithoutExtension(url), LaunchKind.Uri, link, SteamShortcutGroup));
+                        found.TryAdd(Path.GetFileNameWithoutExtension(url), new InstalledProgram(Path.GetFileNameWithoutExtension(url), LaunchKind.Uri, link, SteamShortcutGroup, url));
             }
             foreach (var root in new[]
                      {
@@ -124,9 +128,9 @@ namespace Scarlett.Services.Library
                     var name = Path.GetFileNameWithoutExtension(lnk);
                     if (Junk.Any(j => name.Contains(j, StringComparison.OrdinalIgnoreCase))) continue;
                     if (lnk.EndsWith(".url", StringComparison.OrdinalIgnoreCase) && SteamUrl(lnk) is string link)
-                        found.TryAdd(name, new InstalledProgram(name, LaunchKind.Uri, link, SteamShortcutGroup));
+                        found.TryAdd(name, new InstalledProgram(name, LaunchKind.Uri, link, SteamShortcutGroup, lnk));
                     else
-                        found.TryAdd(name, new InstalledProgram(name, LaunchKind.Exe, lnk, "Programs"));
+                        found.TryAdd(name, new InstalledProgram(name, LaunchKind.Exe, lnk, "Programs", lnk));
                 }
             }
             try
@@ -136,12 +140,16 @@ namespace Scarlett.Services.Library
                 {
                     try
                     {
-                        if (pkg.IsFramework || pkg.IsResourcePackage || pkg.SignatureKind == Windows.ApplicationModel.PackageSignatureKind.System) continue;
+                        if (pkg.IsFramework || pkg.IsResourcePackage) continue;
+                        // Windows' own packages count too: Settings is one. They were left out as a whole, but the
+                        // list entries are only what the Start menu lists (of 44 such packages on Windows 11 26300,
+                        // four entries: Settings, Windows Backup, Get Started and Click to Do).
+                        string group = pkg.SignatureKind == Windows.ApplicationModel.PackageSignatureKind.System ? "Windows" : "Store apps";
                         foreach (var entry in pkg.GetAppListEntries())
                         {
                             var name = entry.DisplayInfo.DisplayName;
                             if (string.IsNullOrWhiteSpace(name)) continue;
-                            found.TryAdd(name, new InstalledProgram(name, LaunchKind.Aumid, entry.AppUserModelId, "Store apps"));
+                            found.TryAdd(name, new InstalledProgram(name, LaunchKind.Aumid, entry.AppUserModelId, group, AppsFolder + entry.AppUserModelId));
                         }
                     }
                     catch { /* some packages can't be inspected */ }
@@ -153,6 +161,9 @@ namespace Scarlett.Services.Library
         }
 
         public const string SteamShortcutGroup = "Steam shortcut";
+
+        /// <summary>Where the shell keeps every app the Start menu lists; a Store app is found there by its ID.</summary>
+        public const string AppsFolder = @"shell:AppsFolder\";
 
         /// <summary>The steam://rungameid/ link in an Internet Shortcut (.url) file, or null.</summary>
         public static string? SteamUrl(string file)

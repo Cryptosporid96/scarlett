@@ -183,6 +183,11 @@ namespace Scarlett.Theming
             public static double RowHeight { get; internal set; } = 52;
             public static double HeaderHeight { get; internal set; } = 44;
             public static double IndentWidth { get; internal set; } = 30;
+            /// <summary>
+            /// A row's program icon (a file's or app's own icon, as the add picker shows them), square. Not open to themes
+            /// (no list.* token for it in the catalog).
+            /// </summary>
+            public static double IconSize { get; internal set; } = 32;
         }
 
         public static class Settings
