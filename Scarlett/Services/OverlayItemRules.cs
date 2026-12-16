@@ -55,6 +55,13 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// The fan mode in force: the Game preset's while it is on for the game in front and holds one (it is written at
+        /// the game switch, so the saved choice may not have caught up yet), else the saved choice.
+        /// </summary>
+        public static string? FanModeInForce(bool presetInForce, string? presetFanMode, string? saved) =>
+            presetInForce && !string.IsNullOrEmpty(presetFanMode) ? presetFanMode : saved;
+
+        /// <summary>
         /// The CPU's clock speed in GHz, as Task Manager works it out: its nominal frequency (MHz) times its performance
         /// as a share of that (%, over 100 while it boosts). Null without both or with nonsense.
         /// </summary>

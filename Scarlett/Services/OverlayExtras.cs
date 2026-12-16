@@ -61,7 +61,7 @@ namespace Scarlett.Services
                 frameLimit, frameLimit > 0 && FrameLimitCheck.NotLimiting,
                 Has("preset") && game != null && GamePresets.InForceHere ? GamePresets.IsOn(game) : null,
                 // The fan's mode has a row in Full only (Row and Compact show the fan's speed alone).
-                full && Has("fan") ? FanModeNow() : null,
+                full && Has("fan") ? FanModeNow(game) : null,
                 Has("frozen") ? QuickResume.Games.Count : 0,
                 Has("clock") ? Clock.Ghz() : null,
                 Has("vram") ? Vram.UsedGb() : null,
@@ -98,11 +98,13 @@ namespace Scarlett.Services
         private static int? Int(JsonObject? o, string key) => o?[key] is JsonValue v && v.TryGetValue<int>(out var i) ? i : null;
         private static bool Bool(JsonObject? o, string key) => o?[key] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
 
-        /// <summary>The fan mode's label, where the device has fan profiles and Scarlett controls it.</summary>
-        private static string? FanModeNow()
+        /// <summary>The fan mode's label, where the device has fan profiles: the one in force, with the game's preset (as the frame limit).</summary>
+        private static string? FanModeNow(Game? game)
         {
             if (!PowerService.Supported || Handheld.Current.Thermal is not { Available: true } thermal) return null;
-            string label = L10n.Get(thermal.KeyFor(SettingsStore.Data.FanMode));
+            bool preset = game != null && GamePresets.InForceHere && PowerService.HasProfile(game);
+            string? presetFan = preset && SettingsStore.Data.GamePresets.TryGetValue(game!.Key, out var p) ? p.Values.FanMode : null;
+            string label = L10n.Get(thermal.KeyFor(OverlayItemRules.FanModeInForce(preset, presetFan, SettingsStore.Data.FanMode)));
             return label.Length > 0 ? label : null;
         }
 

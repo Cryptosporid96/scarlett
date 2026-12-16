@@ -9329,4 +9329,12 @@ Menu · M    Exibir · V</value>
     <value>Quantos jogos o Quick Resume mantém congelados. Mostrado só quando há algum.</value>
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
+  <data name="OverlayDynamicTarget" xml:space="preserve">
+    <value>Meta do Dinâmico</value>
+    <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>
+  </data>
+  <data name="OverlayBatteryLifeTarget" xml:space="preserve">
+    <value>Meta da Duração da bateria</value>
+    <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>
+  </data>
 </root>

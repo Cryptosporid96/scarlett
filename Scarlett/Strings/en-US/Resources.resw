@@ -10030,4 +10030,12 @@
     <value>How many games Quick Resume holds frozen. Shown only while there are some.</value>
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
+  <data name="OverlayDynamicTarget" xml:space="preserve">
+    <value>Dynamic target</value>
+    <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>
+  </data>
+  <data name="OverlayBatteryLifeTarget" xml:space="preserve">
+    <value>Battery life target</value>
+    <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>
+  </data>
 </root>

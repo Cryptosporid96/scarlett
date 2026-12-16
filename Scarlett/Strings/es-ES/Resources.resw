@@ -3528,4 +3528,12 @@
     <value>Cuántos juegos mantiene congelados Quick Resume. Solo se muestra cuando hay alguno.</value>
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
+  <data name="OverlayDynamicTarget" xml:space="preserve">
+    <value>Objetivo de Dinámico</value>
+    <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>
+  </data>
+  <data name="OverlayBatteryLifeTarget" xml:space="preserve">
+    <value>Objetivo de Duración de batería</value>
+    <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>
+  </data>
 </root>

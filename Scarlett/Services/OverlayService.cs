@@ -434,13 +434,14 @@ namespace Scarlett.Services
             x.VramGb is not double used ? null
             : total && x.VramTotalGb is double all ? $"{used:0.0} / {all:0.#} GB" : $"{used:0.0} GB";
 
-        /// <summary>The limit in force with the way's value, on one line for Row and Compact: "13 W · 45 fps", "13 W · 3 h 05".</summary>
+        /// <summary>The limit in force with the way's target, on one line for Row and Compact: "13 W → 45 fps", "13 W → 3 h 05".</summary>
         private static string? PowerShort(OverlayExtras.PowerLine? p)
         {
             if (p == null) return null;
             string watts = p.Applied > 0 ? p.Applied + " W" : "—";
-            if (p.Target is int fps) return watts + " · " + L10n.Format("PowerWayFps0", fps);
-            if (p.Left is int left) return watts + " · " + HoursText(left);
+            // The arrow: a target, not a reading.
+            if (p.Target is int fps) return watts + " → " + L10n.Format("PowerWayFps0", fps);
+            if (p.Left is int left) return watts + " → " + HoursText(left);
             return watts;
         }
 
@@ -608,7 +609,7 @@ namespace Scarlett.Services
                     // The power limit while Scarlett controls it: Dynamic's target or Battery life's time, the limit in
                     // force, and the line the in-game menu's Power tile has under it.
                     var p = extra.Power;
-                    string? way = p?.Way switch { Power.PowerWays.DynamicId => L10n.Get("PowerWayDynamic"), Power.PowerWays.BatteryId => L10n.Get("PowerWayBatteryLife"), _ => null };
+                    string? way = p?.Way switch { Power.PowerWays.DynamicId => L10n.Get("OverlayDynamicTarget"), Power.PowerWays.BatteryId => L10n.Get("OverlayBatteryLifeTarget"), _ => null };
                     string wayValue = p?.Target is int target ? L10n.Format("PowerWayFps0", target) : p?.Left is int left ? L10n.Format("PowerWayLeft0", HoursText(left)) : "—";
                     string? status = PowerStatusText(p);
                     // Battery life against what the battery says now (Windows' estimate at the current draw).

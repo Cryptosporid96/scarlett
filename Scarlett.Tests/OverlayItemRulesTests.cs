@@ -96,4 +96,12 @@ public class OverlayItemRulesTests
     [InlineData(-5, 0, 0)]
     public void Hours_and_minutes(int minutes, int hours, int rest) =>
         Assert.Equal((hours, rest), OverlayItemRules.HoursMinutes(minutes));
+
+    [Theory]
+    [InlineData(true, "turbo", "silent", "turbo")]   // the preset's mode, before the saved choice catches up
+    [InlineData(true, null, "silent", "silent")]     // a preset that holds no fan mode leaves the saved one
+    [InlineData(false, "turbo", "silent", "silent")] // preset off (or not in force here)
+    [InlineData(false, null, null, null)]
+    public void Fan_mode_in_force_follows_the_game_preset(bool presetInForce, string? presetFan, string? saved, string? shown) =>
+        Assert.Equal(shown, OverlayItemRules.FanModeInForce(presetInForce, presetFan, saved));
 }
