@@ -7954,7 +7954,7 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>O que Silencioso, Desempenho e Turbo usam: os watts da própria ASUS para este ROG Ally, como no Armoury Crate. Altere um nível abaixo para definir os watts dele. Cada jogo definido em um nível o acompanha; limites manuais continuam como estão.</value>
-    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (alterado)</value>
@@ -9137,5 +9137,13 @@ Menu · M    Exibir · V</value>
   <data name="FrameLimitNeedsPerformanceControl" xml:space="preserve">
     <value>Indisponível: o Scarlett mantém o limite de FPS com seus controles de desempenho, que existem nos modelos ROG Ally e Legion Go. A configuração de taxa de quadros do próprio jogo continua funcionando.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available where Scarlett has no power control (living-room PC, unknown handheld)</comment>
+  </data>
+  <data name="FrameTimeGraph" xml:space="preserve">
+    <value>Tempo de quadro</value>
+    <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="FrameTimeGraphDescription" xml:space="preserve">
+    <value>Os tempos de quadro do jogo nos últimos dois segundos, como uma linha: um pico é um engasgo. Só em Compacto e Completo.</value>
+    <comment>OverlaySettingsRows.cs</comment>
   </data>
 </root>

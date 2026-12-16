@@ -2287,7 +2287,7 @@
   </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>Lo que usan Silencioso, Rendimiento y Turbo: los vatios propios de ASUS para esta ROG Ally, como en Armoury Crate. Cambia un nivel abajo para elegir sus vatios. Cada juego con un nivel lo sigue; los límites manuales no cambian.</value>
-    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (cambiado)</value>
@@ -3343,4 +3343,6 @@
     <value>No disponible: Scarlett guarda el límite de FPS con sus controles de rendimiento, que tiene en los modelos ROG Ally y Legion Go. El ajuste de FPS del propio juego sigue funcionando.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available where Scarlett has no power control (living-room PC, unknown handheld)</comment>
   </data>
+  <data name="FrameTimeGraph" xml:space="preserve"><value>Tiempo de fotograma</value></data>
+  <data name="FrameTimeGraphDescription" xml:space="preserve"><value>Los tiempos de fotograma del juego en los últimos dos segundos, como una línea: un pico es un tirón. Solo en Compacto y Completo.</value></data>
 </root>

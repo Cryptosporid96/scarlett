@@ -8042,7 +8042,7 @@ X / Y · X / Y
   </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>静音、性能和增强所用的设置：华硕为这台 ROG Ally 设定的瓦数，与 Armoury Crate 相同。在下方更改某个档位即可设置其瓦数。设为某个档位的游戏都会跟随它；手动限制保持不变。</value>
-    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0}（已更改）</value>
@@ -9556,5 +9556,13 @@ X / Y · X / Y
   <data name="FrameLimitNeedsPerformanceControl" xml:space="preserve">
     <value>不可用：Scarlett 通过其性能控制来管理帧率限制，仅在 ROG Ally 和 Legion Go 机型上提供。游戏自带的帧率设置仍然有效。</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available where Scarlett has no power control (living-room PC, unknown handheld)</comment>
+  </data>
+  <data name="FrameTimeGraph" xml:space="preserve">
+    <value>帧时间</value>
+    <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="FrameTimeGraphDescription" xml:space="preserve">
+    <value>以折线显示游戏最近两秒的帧时间：尖峰即卡顿。仅限紧凑和完整样式。</value>
+    <comment>OverlaySettingsRows.cs</comment>
   </data>
 </root>
