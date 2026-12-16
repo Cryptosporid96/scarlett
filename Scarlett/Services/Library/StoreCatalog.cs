@@ -69,8 +69,8 @@ namespace Scarlett.Services.Library
         private static async Task<List<string>> ListAsync(string listId)
         {
             var ids = new List<string>();
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync(
-                $"https://catalog.gamepass.com/sigls/v2?id={listId}&language={Language}&market={Market}"));
+            using var doc = await Http.GetJsonAsync(
+                $"https://catalog.gamepass.com/sigls/v2?id={listId}&language={Language}&market={Market}");
             foreach (var e in doc.RootElement.EnumerateArray())
                 if (e.TryGetProperty("id", out var id)) ids.Add(id.GetString()!);
             return ids;
@@ -87,7 +87,7 @@ namespace Scarlett.Services.Library
                 $"https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={string.Join(',', ids.Select(Uri.EscapeDataString))}&market={Market}&languages={Language},en-us&MS-CV=DGU1mcuYo0WMMp+F.1";
 
             var bundled = new List<string>();
-            using (var doc = JsonDocument.Parse(await Http.GetStringAsync(Url(new[] { productId }))))
+            using (var doc = await Http.GetJsonAsync(Url(new[] { productId })))
             {
                 foreach (var p in doc.RootElement.GetProperty("Products").EnumerateArray())
                 {
@@ -106,7 +106,7 @@ namespace Scarlett.Services.Library
             if (bundled.Count == 0) return null;
 
             var contents = new List<(string, string)>();
-            using (var doc = JsonDocument.Parse(await Http.GetStringAsync(Url(bundled))))
+            using (var doc = await Http.GetJsonAsync(Url(bundled)))
             {
                 foreach (var p in doc.RootElement.GetProperty("Products").EnumerateArray())
                 {
@@ -128,7 +128,7 @@ namespace Scarlett.Services.Library
             foreach (var batch in ids.Chunk(20))
             {
                 var url = $"https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={string.Join(',', batch)}&market={Market}&languages={Language},en-us&MS-CV=DGU1mcuYo0WMMp+F.1";
-                using var doc = JsonDocument.Parse(await Http.GetStringAsync(url));
+                using var doc = await Http.GetJsonAsync(url);
                 foreach (var p in doc.RootElement.GetProperty("Products").EnumerateArray())
                 {
                     // Game Pass's lists are games; an add-on in one would sit on the shelves as if it were a game.
@@ -255,7 +255,7 @@ namespace Scarlett.Services.Library
                     req.Headers.Authorization = new("Bearer", sgdbKey);
                     using var res = await Http.SendAsync(req);
                     if (!res.IsSuccessStatusCode) return;
-                    using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+                    using var doc = await res.Content.ReadJsonAsync();
                     if (doc.RootElement.TryGetProperty("data", out var d) && d.TryGetProperty("name", out var n))
                         lock (owned) owned[id] = n.GetString() ?? "";
                 }
@@ -335,13 +335,13 @@ namespace Scarlett.Services.Library
             var file = Path.Combine(CacheDir, name + ".json");
             if (!force && File.Exists(file) && DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < CacheTtl)
             {
-                try { return JsonSerializer.Deserialize(await File.ReadAllTextAsync(file), ScarlettJsonContext.Default.ListStoreItem) ?? new(); }
+                try { return await ReadCacheAsync(file); }
                 catch { }
             }
             try
             {
                 var items = await Task.Run(fetch);
-                await File.WriteAllTextAsync(file, JsonSerializer.Serialize(items, ScarlettJsonContext.Default.ListStoreItem));
+                await WriteCacheAsync(file, items);
                 DebugLogger.Log($"[Store] {name}: {items.Count} items");
                 return items;
             }
@@ -349,9 +349,27 @@ namespace Scarlett.Services.Library
             {
                 DebugLogger.Log($"[Store] {name} failed: {ex.Message}");
                 if (File.Exists(file))
-                    try { return JsonSerializer.Deserialize(await File.ReadAllTextAsync(file), ScarlettJsonContext.Default.ListStoreItem) ?? new(); } catch { }
+                    try { return await ReadCacheAsync(file); } catch { }
                 return new List<StoreItem>();
             }
+        }
+
+        // A list kept is read and written as a stream, not as one string: the Game Pass catalogue's (several hundred games
+        // with their descriptions) is megabytes as a string, on the large object heap, read each time the Game Pass tab
+        // loads and written at every refresh. Written beside the file first and moved over it, so a failed write leaves
+        // the list kept before.
+        private static async Task<List<StoreItem>> ReadCacheAsync(string file)
+        {
+            await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 16384, useAsync: true);
+            return await JsonSerializer.DeserializeAsync(stream, ScarlettJsonContext.Default.ListStoreItem) ?? new();
+        }
+
+        private static async Task WriteCacheAsync(string file, List<StoreItem> items)
+        {
+            var part = file + ".part";
+            await using (var stream = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 16384, useAsync: true))
+                await JsonSerializer.SerializeAsync(stream, items, ScarlettJsonContext.Default.ListStoreItem);
+            File.Move(part, file, overwrite: true);
         }
 
         private static string Clean(string s) => Regex.Replace(s.Replace("®", "").Replace("™", ""), @"\s{2,}", " ").Trim();

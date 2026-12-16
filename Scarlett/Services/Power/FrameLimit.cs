@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Scarlett.Models;
+using Scarlett.Services.FrameLimiter;
 
 namespace Scarlett.Services.Power
 {
@@ -11,6 +12,8 @@ namespace Scarlett.Services.Power
     /// power limit follows the game: a game with Game preset on keeps its own limit (in its preset, GamePresets), every
     /// other game and everything outside games gets the default. Until a limit is chosen in Scarlett nothing is written, so a limit set in AMD's
     /// own software stays; after that Scarlett's choice is written over it at the next change of game.
+    /// With Scarlett's own frame limiter on (GameLimiter), the same limit goes to the library in the game in front, and
+    /// while it limits that game the driver's limit is off (LimitWriters.Driver): one limiter at a time.
     /// </summary>
     internal static class FrameLimit
     {
@@ -24,6 +27,8 @@ namespace Scarlett.Services.Power
             _started = true;
             PowerService.Changed += ApplySoon;
             PowerService.ControlChanged += _ => ApplySoon();
+            // Scarlett's limiter took the game in front, or let it go: the driver's limit goes off, or back.
+            GameLimiter.Changed += ApplySoon;
             if (SettingsStore.Data.FrameLimitOnBeforeCap != null)
             {
                 // What that build can have written is a target Dynamic had then. Recorded now, before a target can be
@@ -113,6 +118,12 @@ namespace Scarlett.Services.Power
 
         private static int? Target() => FrameRateLimits.Target(GameLimit(ProfileGame()), SettingsStore.Data.DefaultFrameLimit);
 
+        /// <summary>
+        /// The player's limit for the game in front (0 = off, or none chosen in Scarlett): what Scarlett's frame limiter
+        /// writes into the game. Only ever the player's, never Dynamic's target.
+        /// </summary>
+        public static int TargetNow => Target() ?? 0;
+
         private static int Of(AmdGraphics.FrameRate driver) => driver.On ? driver.Fps : 0;
 
         /// <summary>The default limit (0 = off): what the driver has until one is chosen in Scarlett.</summary>
@@ -139,6 +150,7 @@ namespace Scarlett.Services.Power
         /// <summary>Writes the limit that applies now, and waits for it: after a change the player made, so what is shown next is true.</summary>
         public static string? Apply()
         {
+            GameLimiter.Request(); // the limit in the game too, off the calling thread
             if (Target() is not int target) return null;
             Volatile.Write(ref _wanted, target);
             lock (Gate)
@@ -167,10 +179,15 @@ namespace Scarlett.Services.Power
 
         private static string? Write(int target)
         {
+            // Off while Scarlett's limiter limits the game in front; the target itself is kept, and written here again
+            // once the game is no longer hooked or in front.
+            if (LimitWriters.Driver(target, GameLimiter.On, GameLimiter.Front) is not int write) return null;
             var driver = AmdGraphics.Read().FrameLimit;
-            if (!driver.Supported || Of(driver) == target) return null;
-            DebugLogger.Log($"[FrameLimit] {(target > 0 ? target + " FPS" : "off")} (was {(driver.On ? driver.Fps + " FPS" : "off")})");
-            return AmdGraphics.SetFrameLimit(target > 0, target > 0 ? target : null);
+            if (!driver.Supported || Of(driver) == write) return null;
+            DebugLogger.Log($"[FrameLimit] {(write > 0 ? write + " FPS" : "off")} (was {(driver.On ? driver.Fps + " FPS" : "off")})"
+                + (write != target ? $": Scarlett's frame limiter holds the game at {target} FPS" : ""));
+            // Off keeps the driver's rate, so nothing of the player's limit is lost while the library has the game.
+            return AmdGraphics.SetFrameLimit(write > 0, write > 0 ? write : null);
         }
     }
 }

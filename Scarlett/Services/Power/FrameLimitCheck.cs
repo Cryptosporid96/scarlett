@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using Scarlett.Services.FrameLimiter;
 
 namespace Scarlett.Services.Power
 {
     /// <summary>
     /// Feeds <see cref="FrameLimitWatch"/> from what Scarlett already reads: the frame counter (FpsService, running only
     /// while the overlay shows frames) and the limit as last seen in the driver (<see cref="AmdGraphics.FrameLimitSeen"/>,
-    /// so it says nothing until the limit has been read or written once this run). It starts no trace and no timer: the
+    /// so it says nothing until the limit has been read or written once this run), or, while Scarlett's own limiter has
+    /// the game in front hooked, the limit the library paces to (the driver's is off then): the check is always against
+    /// the limit in force (LimitWriters.InForce). It starts no trace and no timer: the
     /// overlay's tick calls <see cref="Look"/>, which does nothing past two checks unless the frame counter runs and a
     /// limit is on, and then looks at most once a second. Only the running game's own frames count, and only while it is
     /// in front. Overlay thread only; <see cref="NotLimiting"/> is read from any thread.
@@ -24,7 +27,7 @@ namespace Scarlett.Services.Power
         private static volatile bool _notLimiting;
         private static bool _failed;
 
-        /// <summary>The running game presents over the frame rate limit: the driver's limit doesn't act on it.</summary>
+        /// <summary>The running game presents over the frame rate limit: the limit in force (the driver's, or Scarlett's limiter's) doesn't act on it.</summary>
         public static bool NotLimiting => _notLimiting;
 
         /// <param name="counting">The frame counter is wanted (the overlay shows frames).</param>
@@ -32,7 +35,9 @@ namespace Scarlett.Services.Power
         {
             try
             {
-                int limit = AmdGraphics.FrameLimitSeen;
+                var limiter = GameLimiter.Front;
+                bool ours = GameLimiter.On && limiter.Limiting;
+                int limit = LimitWriters.InForce(AmdGraphics.FrameLimitSeen, GameLimiter.On, limiter);
                 if (!counting || limit <= 0) { Reset(); return; }
                 double now = Clock.Elapsed.TotalSeconds;
                 if (now - _lastLook < 1) return;
@@ -60,8 +65,8 @@ namespace Scarlett.Services.Power
                 int? fps = f is { } r && string.Equals(r.App, _pidName, StringComparison.OrdinalIgnoreCase) ? r.Fps : null;
                 bool started = Watch.Look(now, limit, fps, game.Key);
                 _notLimiting = Watch.NotLimiting;
-                if (started && Logged.Add(game.Key + "|" + limit))
-                    DebugLogger.Log($"[FrameLimit] {game.Name} presents {fps} fps under a limit of {limit}: the driver's limit does not act on it");
+                if (started && Logged.Add(game.Key + "|" + limit + (ours ? "|own" : "")))
+                    DebugLogger.Log($"[FrameLimit] {game.Name} presents {fps} fps under a limit of {limit}: {(ours ? "Scarlett's frame limiter" : "the driver's limit")} does not act on it");
             }
             catch (Exception ex)
             {
