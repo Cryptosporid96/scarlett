@@ -9202,10 +9202,6 @@ Menu · M    Exibir · V</value>
     <value>{0} não está salva com Lembrar de mim. Entre nela uma vez no Steam com Lembrar de mim marcado.</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
-  <data name="SteamDidntSignInAs0" xml:space="preserve">
-    <value>O Steam não entrou como {0}. O login salvo pode ter expirado: abra o Steam e entre com Lembrar de mim marcado.</value>
-    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
-  </data>
   <data name="SteamDidntClose" xml:space="preserve">
     <value>O Steam não fechou, então a conta não foi trocada</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
@@ -9272,5 +9268,25 @@ Menu · M    Exibir · V</value>
   <data name="FrameTimeGraphDescription" xml:space="preserve">
     <value>Os tempos de quadro do jogo nos últimos dois segundos, como uma linha: um pico é um engasgo. Só em Compacto e Completo.</value>
     <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="SteamNeedsSignIn0" xml:space="preserve">
+    <value>O Steam precisa que você entre de novo em {0}, então nada foi iniciado. O login do Steam está aberto: entre com Lembrar de mim marcado e tente de novo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamSignedInAsOther01" xml:space="preserve">
+    <value>O Steam entrou em {0} em vez de {1}, então nada foi iniciado. Entre em {1} no Steam com Lembrar de mim marcado e tente de novo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamDidntStart" xml:space="preserve">
+    <value>O Steam não abriu de novo depois de fechar, então nada foi iniciado. Abra o Steam e tente de novo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamStartedDuringSwitch" xml:space="preserve">
+    <value>Algo abriu o Steam de novo enquanto a conta era trocada. Tente de novo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="AnotherAccount" xml:space="preserve">
+    <value>outra conta</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
   </data>
 </root>

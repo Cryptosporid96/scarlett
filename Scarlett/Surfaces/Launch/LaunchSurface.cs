@@ -149,6 +149,7 @@ namespace Scarlett.Surfaces
             int launchId = ++_launchId;
             bool handedOver = false;
             string? failure = null;
+            bool showSteam = false; // Steam needs its sign-in for the game's account: its window comes up once the page is back
             string lastStep = "";
             var coveredBy = new HashSet<IntPtr>();
             bool saidMinimized = false;
@@ -302,6 +303,13 @@ namespace Scarlett.Surfaces
                     }
                 }
             }
+            catch (SteamSignInNeededException ex)
+            {
+                // Nothing was started: the game would have opened on the wrong account. The message says what to do.
+                DebugLogger.Log($"[Launch] {g.Key}: Steam isn't signed in to the game's account; not starting it");
+                failure = ex.Message;
+                showSteam = true;
+            }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Launch] {g.Key} failed: {ex.Message}");
@@ -324,6 +332,7 @@ namespace Scarlett.Surfaces
                         // Gave up or cancelled: return to the game page.
                         _gamePage.ShowPageAgain();
                         if (failure != null) _host.ShowToast(failure, NoticeKind.Error);
+                        if (showSteam) SteamAccountSwitch.ShowSteam();
                         else if (wasLaunching)
                         {
                             DebugLogger.Log($"[Launch] {g.Name}: no game window after {monitor?.Elapsed.TotalSeconds:0} s; back to the game page");

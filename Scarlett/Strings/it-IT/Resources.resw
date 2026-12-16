@@ -7521,10 +7521,6 @@ Menu · M    View · V</value>
     <value>{0} non è salvato con Ricordami. Accedi una volta in Steam con Ricordami selezionato.</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
-  <data name="SteamDidntSignInAs0" xml:space="preserve">
-    <value>Steam non ha effettuato l’accesso come {0}. L’accesso salvato potrebbe essere scaduto: apri Steam e accedi con Ricordami selezionato.</value>
-    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
-  </data>
   <data name="SteamDidntClose" xml:space="preserve">
     <value>Steam non si è chiuso, quindi l’account non è stato cambiato</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
@@ -7591,5 +7587,25 @@ Menu · M    View · V</value>
   <data name="FrameTimeGraphDescription" xml:space="preserve">
     <value>I tempi dei frame del gioco negli ultimi due secondi, come linea: un picco è uno scatto. Solo in Compatto e Full.</value>
     <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="SteamNeedsSignIn0" xml:space="preserve">
+    <value>Steam richiede di accedere di nuovo a {0}, quindi non è stato avviato nulla. L’accesso di Steam è aperto: accedi con Ricordami selezionato, poi riprova.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamSignedInAsOther01" xml:space="preserve">
+    <value>Steam ha effettuato l’accesso a {0} invece che a {1}, quindi non è stato avviato nulla. Accedi a {1} in Steam con Ricordami selezionato, poi riprova.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamDidntStart" xml:space="preserve">
+    <value>Steam non si è riavviato dopo la chiusura, quindi non è stato avviato nulla. Apri Steam, poi riprova.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamStartedDuringSwitch" xml:space="preserve">
+    <value>Qualcosa ha riavviato Steam mentre l’account veniva cambiato. Riprova.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="AnotherAccount" xml:space="preserve">
+    <value>un altro account</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
   </data>
 </root>

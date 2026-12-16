@@ -9890,10 +9890,6 @@
     <value>{0} isn’t saved with Remember me. Sign in to it once in Steam with Remember me ticked.</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
-  <data name="SteamDidntSignInAs0" xml:space="preserve">
-    <value>Steam didn’t sign in as {0}. Its saved sign-in may have expired: open Steam and sign in with Remember me ticked.</value>
-    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
-  </data>
   <data name="SteamDidntClose" xml:space="preserve">
     <value>Steam didn’t close, so its account wasn’t switched</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
@@ -9973,5 +9969,25 @@
   <data name="FrameTimeGraphDescription" xml:space="preserve">
     <value>The game's frame times over the last two seconds, as a line: a spike is a stutter. Compact and Full only.</value>
     <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="SteamNeedsSignIn0" xml:space="preserve">
+    <value>Steam needs you to sign in to {0} again, so nothing was started. Steam’s sign-in is open: sign in with Remember me ticked, then try again.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamSignedInAsOther01" xml:space="preserve">
+    <value>Steam signed in to {0} instead of {1}, so nothing was started. Sign in to {1} in Steam with Remember me ticked, then try again.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamDidntStart" xml:space="preserve">
+    <value>Steam didn’t start again after closing, so nothing was started. Open Steam, then try again.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamStartedDuringSwitch" xml:space="preserve">
+    <value>Something started Steam again while its account was being switched. Try again.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="AnotherAccount" xml:space="preserve">
+    <value>another account</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
   </data>
 </root>

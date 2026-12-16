@@ -9595,10 +9595,6 @@
     <value>{0} tidak disimpan dengan Ingat saya. Masuk sekali di Steam dengan Ingat saya dicentang.</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
-  <data name="SteamDidntSignInAs0" xml:space="preserve">
-    <value>Steam tidak masuk sebagai {0}. Info masuk yang tersimpan mungkin sudah kedaluwarsa: buka Steam dan masuk dengan Ingat saya dicentang.</value>
-    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
-  </data>
   <data name="SteamDidntClose" xml:space="preserve">
     <value>Steam tidak tertutup, jadi akunnya tidak diganti</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
@@ -9665,5 +9661,25 @@
   <data name="FrameTimeGraphDescription" xml:space="preserve">
     <value>Waktu frame game selama dua detik terakhir, sebagai garis: lonjakan berarti tersendat. Hanya di Ringkas dan Lengkap.</value>
     <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="SteamNeedsSignIn0" xml:space="preserve">
+    <value>Steam perlu kamu masuk lagi ke {0}, jadi tidak ada yang dimulai. Jendela masuk Steam sudah terbuka: masuk dengan Ingat saya dicentang, lalu coba lagi.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamSignedInAsOther01" xml:space="preserve">
+    <value>Steam masuk ke {0}, bukan {1}, jadi tidak ada yang dimulai. Masuk ke {1} di Steam dengan Ingat saya dicentang, lalu coba lagi.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamDidntStart" xml:space="preserve">
+    <value>Steam tidak terbuka lagi setelah ditutup, jadi tidak ada yang dimulai. Buka Steam, lalu coba lagi.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamStartedDuringSwitch" xml:space="preserve">
+    <value>Ada yang membuka Steam lagi saat akunnya sedang diganti. Coba lagi.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="AnotherAccount" xml:space="preserve">
+    <value>akun lain</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
   </data>
 </root>
