@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: Scarlett stuck at 30 FPS after a game preset with a lower refresh rate.** When a game's preset put the
+  screen at a lower refresh rate (30 Hz, say) and the game was then frozen or closed, Scarlett's own screens could stay
+  at that frame rate with the normal refresh rate back, and choppy until Scarlett restarted. Now, after a preset has
+  changed the refresh rate under a game, Scarlett minimises and restores its own window once when you're back, which
+  you may see as one blink. Games whose preset doesn't change the refresh rate are not affected. Found on the Legion
+  Go 2; the fix is not yet tried on a device.
+
 - **Themes: Home's carousel can line its tiles up at the top.** A layout can set `"tileAlign": "top"` on the Home
   carousel so tiles hang from the top edge and the focused tile grows downward; `"bottom"` (the default) keeps
   today's look. The theme checker knows the option. Contributed by [trubus155-bit](https://github.com/trubus155-bit)

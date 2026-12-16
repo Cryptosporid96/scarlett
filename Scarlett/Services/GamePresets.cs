@@ -207,6 +207,28 @@ namespace Scarlett.Services
         private static PresetWriteQueue<Job>? _queue; // made at the first switch asked for, from what the settings say
         private static Task _worker = Task.CompletedTask;
         private static volatile bool _stopping;
+        private static volatile bool _paceResetOwed;
+
+        /// <summary>
+        /// A switch into a game's preset changed the refresh rate, and Scarlett's window hasn't had its frame pace reset
+        /// since (RefreshPaceRules, MainWindow.ResetFramePaceIfOwed). Read on the UI thread, set by the worker.
+        /// </summary>
+        internal static bool PaceResetOwed => _paceResetOwed;
+
+        /// <summary>The window's frame pace was reset (UI thread).</summary>
+        internal static void PaceResetDone() => _paceResetOwed = false;
+
+        /// <summary>A switch is waiting or being written.</summary>
+        internal static bool SwitchBusy
+        {
+            get { lock (Gate) return _queue?.Running == true; }
+        }
+
+        /// <summary>A game's preset is in force (or being put in force): its settings, not the normal ones, are on the device.</summary>
+        internal static bool GamePresetInForce
+        {
+            get { lock (StateGate) return SettingsStore.Data.GamePresetApplied != null; }
+        }
 
         private static void Soon()
         {
@@ -303,7 +325,11 @@ namespace Scarlett.Services
             DebugLogger.Log(want != null
                 ? $"[GamePreset] {job.Name ?? want}'s preset in force ({GamePresetRules.Describe(target)})"
                 : $"[GamePreset] normal settings back ({GamePresetRules.Describe(target)})");
-            Write(GamePresetRules.Changes(target, live));
+            bool refreshChanged = Write(GamePresetRules.Changes(target, live));
+            bool owed = RefreshPaceRules.OwedAfterSwitch(_paceResetOwed, toGamePreset: want != null, refreshChanged);
+            if (owed && !_paceResetOwed)
+                DebugLogger.Log("[GamePreset] the refresh rate changed under a game: Scarlett's window gets its frame pace back when it is next in front");
+            _paceResetOwed = owed;
             lock (StateGate)
             {
                 d.GamePresetUnfinished = false;
@@ -385,25 +411,31 @@ namespace Scarlett.Services
         /// <summary>
         /// Writes <paramref name="changes"/> (GamePresetRules.Changes: only what differs) the way the menus do, on the
         /// worker. Each part on its own: one the device refuses is logged and the rest still go; one that takes long is
-        /// logged with its time. The fan mode is the UI thread's (<see cref="OnUi"/>).
+        /// logged with its time. The fan mode is the UI thread's (<see cref="OnUi"/>). True when the refresh rate was among
+        /// the changes and the display took it (RefreshPaceRules).
         /// </summary>
-        private static void Write(PresetValues changes)
+        private static bool Write(PresetValues changes)
         {
-            if (GamePresetRules.IsEmpty(changes)) return;
-            void Part(string what, Func<string?> write)
+            if (GamePresetRules.IsEmpty(changes)) return false;
+            bool Part(string what, Func<string?> write)
             {
                 var sw = Stopwatch.StartNew();
+                bool written = false;
                 try
                 {
                     if (write() is { } error) DebugLogger.Log($"[GamePreset] {what} not changed: {error}");
+                    else written = true;
                 }
                 catch (Exception ex) { DebugLogger.Log($"[GamePreset] {what} not changed: {ex.Message}"); }
                 if (sw.ElapsedMilliseconds > SlowMs) DebugLogger.Log($"[GamePreset] {what} took {sw.ElapsedMilliseconds} ms");
+                return written;
             }
+            bool refreshChanged = false;
             if ((changes.Width != null && changes.Height != null) || changes.RefreshRate != null)
                 // On a living-room PC the mode is one the player confirmed on that display (the menu's Keep, or the mode
                 // it had when the preset was made), written to the display Scarlett is on (CommandCenterBridge.SetDisplayMode).
-                Part("display mode", () => CommandCenterBridge.SetDisplayMode(changes.Width ?? 0, changes.Height ?? 0, changes.RefreshRate ?? 0));
+                refreshChanged = Part("display mode", () => CommandCenterBridge.SetDisplayMode(changes.Width ?? 0, changes.Height ?? 0, changes.RefreshRate ?? 0))
+                    && changes.RefreshRate != null;
             if (changes.Rsr != null || changes.RsrSharpness != null) Part("RSR", () => AmdGraphics.SetRsr(changes.Rsr, changes.RsrSharpness));
             if (changes.Fsr4 is bool fsr4) Part("FSR 4", () => AmdGraphics.SetFsr4(fsr4));
             if (changes.FrameGen is bool frameGen) Part("AFMF", () => AmdGraphics.SetFrameGen(frameGen));
@@ -411,6 +443,7 @@ namespace Scarlett.Services
                 Part("CPU boost", () => PowerService.ScarlettControl ? CpuBoost.Set(boost) : "Scarlett doesn't control performance");
             if (changes.FanMode is string fans)
                 Part("fan mode", () => OnUi(() => Handheld.Current.Thermal is { Available: true } thermal ? thermal.Set(fans) : "no fan modes here"));
+            return refreshChanged;
         }
 
         /// <summary>
