@@ -44,7 +44,7 @@ fill in `suggestion` and send the file back, or list the keys and your wording i
 | Enhanced sleep | السكون المحسّن | |
 | Hibernate | الإسبات | |
 | Download mode | وضع التنزيل | |
-| Desktop controls | عناصر تحكم سطح المكتب | |
+| Desktop controls | تحكم سطح المكتب (label), عناصر تحكم سطح المكتب (in sentences) | the short form fits the Settings list |
 | Controller / Gamepad only / Whole controller | وحدة التحكم / ذراع التحكم فقط / وحدة التحكم بالكامل | two reconnect modes that must read differently |
 | Button map, Global, In games | تخطيط الأزرار، العام، «في الألعاب» | |
 | Game preset | الإعداد المسبق للعبة | |
@@ -70,6 +70,20 @@ These are good places to start:
 - `ActuatesAt`, `LastPlayed2`: joined to other text in the code (a trigger point, a time ago); see how they read
   together in the app.
 - `EnhancedSleepSetupMembershipFailed`: the Windows group "Performance Log Users" is left in English.
+
+## How Arabic text sits in the left-to-right layout
+
+Things you will notice on screen, and want to tell us about if they bother you:
+
+- **Each line reads right to left on its own.** Windows looks at a line's first letter: an Arabic letter makes the
+  whole line read right to left, a Latin one (a name like Steam) makes it read left to right. That is why sentences
+  here start with an Arabic word where possible ("يجهز Steam اللعبة…" rather than "Steam يجهز اللعبة…"). Lines that
+  start with a game or friend name the app fills in (`{0}`) can still come out in the wrong order.
+- **Digits next to Arabic text are drawn as Arabic-Indic digits** (١٠ لعبة), while numbers on their own stay
+  Western (66). Windows does this when it draws the text; the strings themselves hold 0–9. Say if you would rather
+  see Western digits everywhere.
+- Short labels sit on the left as in English, and icons stay on the left of their labels. A description that
+  wraps onto several lines lines up on the right edge of its box, as Arabic text should.
 
 ## What this pull request leaves out
 

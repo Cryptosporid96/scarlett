@@ -130,11 +130,11 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="ArmouryCrateControlSwitchScarlettPerformance" xml:space="preserve">
-    <value>Armoury Crate هو المتحكم. بدّل إلى تحكم Scarlett في الأداء من الإعدادات لضبط الأوضاع والإعدادات المسبقة للألعاب.</value>
+    <value>يتحكم Armoury Crate في الأداء. بدّل إلى تحكم Scarlett في الأداء من الإعدادات لضبط الأوضاع والإعدادات المسبقة للألعاب.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="ArmouryCrateControlSwitchScarlettPerformance2" xml:space="preserve">
-    <value>Armoury Crate هو المتحكم. بدّل إلى تحكم Scarlett في الأداء من الإعدادات لتغيير الأوضاع هنا.</value>
+    <value>يتحكم Armoury Crate في الأداء. بدّل إلى تحكم Scarlett في الأداء من الإعدادات لتغيير الأوضاع هنا.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="ArmouryCrateIsBackOn" xml:space="preserve">
@@ -142,7 +142,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="ArmouryCrateIsControllingPerformance" xml:space="preserve">
-    <value>Armoury Crate يتحكم في الأداء</value>
+    <value>يتحكم Armoury Crate في الأداء</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="ArmouryCrateIsControllingPerformanceDescription" xml:space="preserve">
@@ -678,7 +678,7 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="GogGalaxyNotInstalled" xml:space="preserve">
-    <value>GOG Galaxy غير مثبت على هذا الكمبيوتر.</value>
+    <value>لم يتم تثبيت GOG Galaxy على هذا الكمبيوتر.</value>
     <comment>LibrarySettingsRows.cs</comment>
   </data>
   <data name="Graphics" xml:space="preserve">
@@ -1514,7 +1514,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="Scarlett0IsAvailable" xml:space="preserve">
-    <value>Scarlett {0} متاح</value>
+    <value>يتوفر Scarlett {0}</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.xaml.cs</comment>
   </data>
   <data name="ScarlettCanFetchArtworkFromStores" xml:space="preserve">
@@ -1526,11 +1526,11 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="ScarlettHomeScreenWindowsXboxMode" xml:space="preserve">
-    <value>Scarlett شاشة رئيسية لوضع Xbox في Windows (تجربة ملء الشاشة). شغّل وضع Xbox باستخدام Xbox Full Screen Experience Tool، ثم افتح Scarlett مرة أخرى.</value>
+    <value>يمكن أن يكون Scarlett الشاشة الرئيسية لوضع Xbox في Windows (تجربة ملء الشاشة). شغّل وضع Xbox باستخدام Xbox Full Screen Experience Tool، ثم افتح Scarlett مرة أخرى.</value>
     <comment>SetupPage.xaml.cs</comment>
   </data>
   <data name="ScarlettIsTheHomeApp" xml:space="preserve">
-    <value>Scarlett هو التطبيق الرئيسي</value>
+    <value>التطبيق الرئيسي هو Scarlett</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="ScarlettIsTheHomeAppDescription" xml:space="preserve">
@@ -2226,7 +2226,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="XboxAndGamePass" xml:space="preserve">
-    <value>Xbox وGame Pass</value>
+    <value>خدمتا Xbox وGame Pass</value>
     <comment>OnboardingPage.Accounts.cs</comment>
   </data>
   <data name="XboxArtworkNoReplacement" xml:space="preserve">
@@ -3064,7 +3064,7 @@ X / Y · X / Y
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="PerGameTDP" xml:space="preserve">
-    <value>TDP لكل لعبة</value>
+    <value>قيمة TDP لكل لعبة</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="SetSeparateWattLimitsBatteryPluggedIn" xml:space="preserve">
@@ -3495,7 +3495,7 @@ X / Y · X / Y
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessAndAfmf" xml:space="preserve">
-    <value>AMD Fluid Motion Frames مفعّل أيضًا. توليد الإطارات بالاثنين معًا يبدو أسوأ عادةً: أوقف أحدهما.</value>
+    <value>ميزة AMD Fluid Motion Frames مفعّلة أيضًا. توليد الإطارات بالاثنين معًا يبدو أسوأ عادةً: أوقف أحدهما.</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
   </data>
   <data name="LosslessAskedToScale" xml:space="preserve">
@@ -3823,11 +3823,11 @@ X / Y · X / Y
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="0IsPlayingOn1" xml:space="preserve">
-    <value>{0} يلعب على {1}</value>
+    <value>يلعب {0} على {1}</value>
     <comment>ShellPage.Friends.cs</comment>
   </data>
   <data name="0PlayedRecentlyOn1" xml:space="preserve">
-    <value>{0} لعب مؤخرًا على {1}</value>
+    <value>لعب {0} مؤخرًا على {1}</value>
     <comment>ShellPage.Friends.cs</comment>
   </data>
   <data name="LessThanAMinute" xml:space="preserve">
@@ -4303,15 +4303,15 @@ X / Y · X / Y
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="UpdateAvailableInstallsOnHome" xml:space="preserve">
-    <value>Scarlett {0} متاح · سيُثبَّت عند عودتك إلى الرئيسية دون لعبة قيد التشغيل</value>
+    <value>يتوفر Scarlett {0} · سيُثبَّت عند عودتك إلى الرئيسية دون لعبة قيد التشغيل</value>
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="UpdateAvailableInSettings" xml:space="preserve">
-    <value>Scarlett {0} متاح · الإعدادات ← التحديثات والمعلومات</value>
+    <value>يتوفر Scarlett {0} · الإعدادات ← التحديثات والمعلومات</value>
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="ScarlettIsUpToDate" xml:space="preserve">
-    <value>Scarlett محدّث</value>
+    <value>إصدار Scarlett محدّث</value>
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="NoVerifiedInstallerForThisDevice" xml:space="preserve">
@@ -4895,7 +4895,7 @@ X / Y · X / Y
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0IsOpenAndMayNeedYouPressY" xml:space="preserve">
-    <value>{0} مفتوح وقد يحتاج إليك  ·  اضغط Y لإظهاره</value>
+    <value>تم فتح {0} وقد يحتاج إليك  ·  اضغط Y لإظهاره</value>
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0RelayedByScarlett" xml:space="preserve">
@@ -4903,7 +4903,7 @@ X / Y · X / Y
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0NeedsYou" xml:space="preserve">
-    <value>{0} يحتاج إليك</value>
+    <value>يحتاج {0} إليك</value>
     <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="0OpenedAWindow" xml:space="preserve">
@@ -5027,7 +5027,7 @@ X / Y · X / Y
     <comment>DownloadManager.cs</comment>
   </data>
   <data name="0IsReadyToPlay" xml:space="preserve">
-    <value>{0} جاهزة للعب</value>
+    <value>أصبحت {0} جاهزة للعب</value>
     <comment>DownloadManager.cs</comment>
   </data>
   <data name="InstalledAndAddedToYourLibrary" xml:space="preserve">
@@ -5119,7 +5119,7 @@ X / Y · X / Y
     <comment>XboxInstaller.cs</comment>
   </data>
   <data name="SteamIsnTInstalled" xml:space="preserve">
-    <value>Steam غير مثبت</value>
+    <value>لم يتم تثبيت Steam</value>
     <comment>SteamInstaller.cs</comment>
   </data>
   <data name="StartingSteamInTheBackground" xml:space="preserve">
@@ -5407,7 +5407,7 @@ X / Y · X / Y
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="SteamIsGettingTheGameReady" xml:space="preserve">
-    <value>Steam يجهز اللعبة…</value>
+    <value>يجهز Steam اللعبة…</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="StartingTheGame" xml:space="preserve">
@@ -5419,19 +5419,19 @@ X / Y · X / Y
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="EpicGamesIsGettingTheGameReady" xml:space="preserve">
-    <value>Epic Games يجهز اللعبة…</value>
+    <value>يجهز Epic Games اللعبة…</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="XboxIsGetting0Ready" xml:space="preserve">
-    <value>Xbox يجهز {0}…</value>
+    <value>يجهز Xbox {0}…</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="XboxIsGettingTheGameReadyPressYToSeeItsScreen" xml:space="preserve">
-    <value>Xbox يجهز اللعبة  ·  اضغط Y لعرض شاشتها</value>
+    <value>يجهز Xbox اللعبة  ·  اضغط Y لعرض شاشتها</value>
     <comment>LaunchMonitor.cs</comment>
   </data>
   <data name="0IsWorkingPressYToSeeIt" xml:space="preserve">
-    <value>{0} يعمل  ·  اضغط Y لعرضه</value>
+    <value>يعمل {0}  ·  اضغط Y لعرضه</value>
     <comment>LaunchMonitor.cs — {0} is a launcher’s name</comment>
   </data>
   <data name="WaitingToStart" xml:space="preserve">
@@ -5515,11 +5515,11 @@ X / Y · X / Y
     <comment>ControllerMap.DeviceButtons.cs, ShellPage.PerformanceControls.cs — why a device button or a performance setting can't be changed while Armoury Crate controls performance</comment>
   </data>
   <data name="RsrOn" xml:space="preserve">
-    <value>RSR مفعّل</value>
+    <value>تقنية RSR مفعّلة</value>
     <comment>ShellPage.SettingsRows.cs — Settings → Performance summary line part</comment>
   </data>
   <data name="RsrOff" xml:space="preserve">
-    <value>RSR معطّل</value>
+    <value>تقنية RSR معطّلة</value>
     <comment>ShellPage.SettingsRows.cs — Settings → Performance summary line part</comment>
   </data>
   <data name="MenuOn" xml:space="preserve">
@@ -5583,7 +5583,7 @@ X / Y · X / Y
     <comment>ShellPage.SettingsRows.cs — Settings → Updates and about: the installed Scarlett version</comment>
   </data>
   <data name="ScarlettOnDiscord" xml:space="preserve">
-    <value>Scarlett على Discord</value>
+    <value>خادم Scarlett على Discord</value>
     <comment>ShellPage.SettingsRows.cs — Settings → Updates and about → About row that opens the Discord invite</comment>
   </data>
   <data name="ScarlettOnDiscordDescription" xml:space="preserve">
@@ -6187,7 +6187,7 @@ X / Y · X / Y
     <comment>ShellPage.SettingsRows.cs. Performance control option that has the device now</comment>
   </data>
   <data name="GHelperMouseMode" xml:space="preserve">
-    <value>G-Helper يحول عناصر التحكم إلى ماوس</value>
+    <value>يحوّل G-Helper عناصر التحكم إلى ماوس</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="GHelperMouseModeDescription" xml:space="preserve">
@@ -6211,7 +6211,7 @@ X / Y · X / Y
     <comment>ShellPage.Panels.cs. Device control progress window. {0} = Scarlett, Armoury Crate, G-Helper…</comment>
   </data>
   <data name="App0ControlsPerformance" xml:space="preserve">
-    <value>{0} يتحكم في الأداء</value>
+    <value>يتحكم {0} في الأداء</value>
     <comment>ShellPage.Panels.cs. Device control progress window. Result line. {0} = Armoury Crate, G-Helper…</comment>
   </data>
   <data name="SwitchStepApprove" xml:space="preserve">
@@ -6291,7 +6291,7 @@ X / Y · X / Y
     <comment>Joins the other items of a list: "A, B" (then ListAnd01 adds " and C")</comment>
   </data>
   <data name="ControlAppsBackOn0" xml:space="preserve">
-    <value>{0} تعمل مجددًا</value>
+    <value>عادت {0} للعمل</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. Prompt title. {0} = a list of two or more app names</comment>
   </data>
   <data name="ControlRunningBesideScarlett0" xml:space="preserve">
@@ -6315,7 +6315,7 @@ X / Y · X / Y
     <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = Handheld Companion</comment>
   </data>
   <data name="AppsAreOffAgain0" xml:space="preserve">
-    <value>{0} متوقفة مجددًا. يتحكم Scarlett في الأداء</value>
+    <value>توقفت {0} مجددًا. يتحكم Scarlett في الأداء</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. Progress window result. {0} = a list of two or more app names</comment>
   </data>
   <data name="KeepAppRunning0" xml:space="preserve">
@@ -6817,7 +6817,7 @@ X / Y · X / Y
     <comment>FeatureSteps.cs — button on the Discord invitation: it stops showing after updates</comment>
   </data>
   <data name="DesktopControls" xml:space="preserve">
-    <value>عناصر تحكم سطح المكتب</value>
+    <value>تحكم سطح المكتب</value>
     <comment>DesktopControls</comment>
   </data>
   <data name="HoldActionDesktopControls" xml:space="preserve">
@@ -7033,7 +7033,7 @@ X / Y · X / Y
     <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — Settings summary; {0} is a size such as 212 GB</comment>
   </data>
   <data name="StorageMicroSdFree0" xml:space="preserve">
-    <value>microSD {0} متاحة</value>
+    <value>المساحة المتاحة في microSD: {0}</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — Settings summary; {0} is a size such as 98 GB</comment>
   </data>
   <data name="StorageDrives" xml:space="preserve">
@@ -7049,7 +7049,7 @@ X / Y · X / Y
     <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — how much of a drive the listed games take; {0} is a size</comment>
   </data>
   <data name="StorageInternalSsd" xml:space="preserve">
-    <value>SSD الداخلي</value>
+    <value>محرك SSD الداخلي</value>
     <comment>ShellPage.Storage.cs — drive name on a handheld</comment>
   </data>
   <data name="StorageSystemDrive" xml:space="preserve">
@@ -7696,7 +7696,7 @@ X / Y · X / Y
     <comment>ShellPreview.cs — screen reader name of the drawing beside the UseQuickAccess choice</comment>
   </data>
   <data name="GameBarPreviewOverARunningGame" xml:space="preserve">
-    <value>Game Bar فوق لعبة قيد التشغيل</value>
+    <value>شريط Game Bar فوق لعبة قيد التشغيل</value>
     <comment>ShellPreview.cs — screen reader name of the drawing beside the KeepGameBar choice</comment>
   </data>
   <data name="FanQuiet" xml:space="preserve">
@@ -7888,7 +7888,7 @@ X / Y · X / Y
     <comment>EnhancedSleepGuideCard.cs — under the steps of the Enhanced sleep setup guide once it is done</comment>
   </data>
   <data name="Connections" xml:space="preserve">
-    <value>Wi-Fi وBluetooth</value>
+    <value>الاتصالات</value>
     <comment>Settings → Wi-Fi and Bluetooth and Command Center's edit panel heading: Wi-Fi, Bluetooth, airplane mode, Windows Settings</comment>
   </data>
   <data name="ConnectionsSummary01" xml:space="preserve">
@@ -8652,7 +8652,7 @@ X / Y · X / Y
     <comment>ShellPage.Recovery.cs — recovery panel: {0} is the theme in use</comment>
   </data>
   <data name="RecoveryBodyNotDrawn" xml:space="preserve">
-    <value>{0} محددة لكن تعذّر استخدامها، لذا يظهر Scarlett Default. يؤدي «إعادة تعيين السمة» إلى تحديد Scarlett Default نهائيًا.</value>
+    <value>السمة {0} محددة لكن تعذّر استخدامها، لذا يظهر Scarlett Default. يؤدي «إعادة تعيين السمة» إلى تحديد Scarlett Default نهائيًا.</value>
     <comment>ShellPage.Recovery.cs — recovery panel: {0} is selected but couldn’t be used this start</comment>
   </data>
   <data name="RecoveryBodyDefault" xml:space="preserve">
@@ -8728,7 +8728,7 @@ X / Y · X / Y
     <comment>SystemSettingsRows.cs — under Background</comment>
   </data>
   <data name="BackgroundScarlett" xml:space="preserve">
-    <value>Scarlett الداكن</value>
+    <value>داكن Scarlett</value>
     <comment>A background choice: Scarlett's own dark grays</comment>
   </data>
   <data name="BackgroundSlate" xml:space="preserve">
@@ -9564,7 +9564,7 @@ X / Y · X / Y
     <comment>KeepThemePrompt — goes back to the theme used before</comment>
   </data>
   <data name="ThemeKept0" xml:space="preserve">
-    <value>{0} هي سمتك الآن.</value>
+    <value>أصبحت {0} سمتك الآن.</value>
     <comment>MainWindow.Preview.cs — notification after Keep on the Keep theme prompt; {0} is the theme's name</comment>
   </data>
   <data name="WentBackToTheme0" xml:space="preserve">
@@ -9800,7 +9800,7 @@ X / Y · X / Y
     <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
   </data>
   <data name="XboxSignInRegion" xml:space="preserve">
-    <value>Xbox Live غير متوفر في بلد أو منطقة حساب Microsoft هذا.</value>
+    <value>خدمة Xbox Live غير متوفرة في بلد أو منطقة حساب Microsoft هذا.</value>
     <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>
   </data>
   <data name="XboxSignInFamily" xml:space="preserve">
@@ -9864,7 +9864,7 @@ X / Y · X / Y
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
   <data name="SteamSignedInAs0" xml:space="preserve">
-    <value>Steam مسجّل الدخول باسم {0}</value>
+    <value>تم تسجيل الدخول إلى Steam باسم {0}</value>
     <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
   </data>
   <data name="Close0AndSwitchSteamTo1" xml:space="preserve">
@@ -9892,7 +9892,7 @@ X / Y · X / Y
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
   <data name="SteamAccountNeedsRememberMe0" xml:space="preserve">
-    <value>{0} غير محفوظ بخيار «تذكرني». سجّل الدخول إليه مرة في Steam مع تحديد «تذكرني».</value>
+    <value>الحساب {0} غير محفوظ بخيار «تذكرني». سجّل الدخول إليه مرة في Steam مع تحديد «تذكرني».</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
   <data name="SteamDidntSignInAs0" xml:space="preserve">
@@ -9904,7 +9904,7 @@ X / Y · X / Y
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
   <data name="SteamNotFound" xml:space="preserve">
-    <value>Steam غير مثبّت</value>
+    <value>لم يتم تثبيت Steam</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
   <data name="ASteamGame" xml:space="preserve">
@@ -9952,7 +9952,7 @@ X / Y · X / Y
     <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
   </data>
   <data name="DiscordNotRunning" xml:space="preserve">
-    <value>Discord لا يعمل. افتحه أولًا من مربع Discord.</value>
+    <value>تطبيق Discord لا يعمل. افتحه أولًا من مربع Discord.</value>
     <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
   </data>
   <data name="DiscordKeys" xml:space="preserve">
