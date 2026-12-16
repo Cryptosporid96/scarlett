@@ -9523,4 +9523,12 @@
     <value>Tidak dapat menghubungi SteamGridDB, jadi karya seninya tidak ditampilkan. Cari lagi untuk mencoba ulang.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="FrameTimeGraph" xml:space="preserve">
+    <value>Waktu frame</value>
+    <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="FrameTimeGraphDescription" xml:space="preserve">
+    <value>Waktu frame game selama dua detik terakhir, sebagai garis: lonjakan berarti tersendat. Hanya di Ringkas dan Lengkap.</value>
+    <comment>OverlaySettingsRows.cs</comment>
+  </data>
 </root>

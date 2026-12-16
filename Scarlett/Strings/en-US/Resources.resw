@@ -9818,4 +9818,12 @@
     <value>Couldn’t reach SteamGridDB, so its artwork isn’t shown. Search again to retry.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="FrameTimeGraph" xml:space="preserve">
+    <value>Frame time</value>
+    <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="FrameTimeGraphDescription" xml:space="preserve">
+    <value>The game's frame times over the last two seconds, as a line: a spike is a stutter. Compact and Full only.</value>
+    <comment>OverlaySettingsRows.cs</comment>
+  </data>
 </root>

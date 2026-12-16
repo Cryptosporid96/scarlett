@@ -3335,4 +3335,6 @@
     <value>No se pudo conectar con SteamGridDB, así que no se muestran sus imágenes. Vuelve a buscar para reintentarlo.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="FrameTimeGraph" xml:space="preserve"><value>Tiempo de fotograma</value></data>
+  <data name="FrameTimeGraphDescription" xml:space="preserve"><value>Los tiempos de fotograma del juego en los últimos dos segundos, como una línea: un pico es un tirón. Solo en Compacto y Completo.</value></data>
 </root>

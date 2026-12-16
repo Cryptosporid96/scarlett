@@ -7449,4 +7449,12 @@ Menu · M    View · V</value>
     <value>Impossibile raggiungere SteamGridDB, quindi i suoi artwork non sono mostrati. Cerca di nuovo per riprovare.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="FrameTimeGraph" xml:space="preserve">
+    <value>Tempo frame</value>
+    <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="FrameTimeGraphDescription" xml:space="preserve">
+    <value>I tempi dei frame del gioco negli ultimi due secondi, come linea: un picco è uno scatto. Solo in Compatto e Full.</value>
+    <comment>OverlaySettingsRows.cs</comment>
+  </data>
 </root>

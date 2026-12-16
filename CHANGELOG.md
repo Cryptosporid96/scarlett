@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Overlay: a frame time graph.** A new overlay item, Frame time, draws the game's frame times of the last two
+  seconds as a small line under the Compact style's values and under the Full style's frame rate, with the graph's top
+  ("17 ms") at its corner, so a stutter shows as a spike that an average frame rate hides. Choose it like the other
+  items in Settings → Overlay (Compact and Full only; it's off until chosen). It is drawn at the overlay's own four
+  updates a second, from the frames the frame counter already reads. Not tried on a device. Requested by
+  Muted-Green-2880 (Reddit).
 - **Every ROG Ally: Silent, Performance and Turbo can be set in Settings.** Settings → Performance → Power levels,
   which the original Ally got for ASUS's 10 / 15 / 25 W, is now on the Ally X, the Xbox Ally X, the X20 and the Xbox
   Ally too. Each starts from its model's watts as before: 13 / 17 / 25 W, Turbo 20 W on the Xbox Ally (its maximum).

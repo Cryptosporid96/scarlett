@@ -9130,4 +9130,12 @@ Menu · M    Exibir · V</value>
     <value>Não foi possível acessar o SteamGridDB, então as artes dele não aparecem. Pesquise de novo para tentar outra vez.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="FrameTimeGraph" xml:space="preserve">
+    <value>Tempo de quadro</value>
+    <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="FrameTimeGraphDescription" xml:space="preserve">
+    <value>Os tempos de quadro do jogo nos últimos dois segundos, como uma linha: um pico é um engasgo. Só em Compacto e Completo.</value>
+    <comment>OverlaySettingsRows.cs</comment>
+  </data>
 </root>
