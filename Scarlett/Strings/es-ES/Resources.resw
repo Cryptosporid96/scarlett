@@ -1525,7 +1525,7 @@
   <data name="GyroWhenDetail" xml:space="preserve"><value>Mantener un botón deja la vista quieta el resto del tiempo. LT es apuntar en la mayoría de los shooters. En algunos portátiles, como la ROG Ally, pulsar el otro gatillo mientras mantienes uno detiene el giroscopio.</value></data>
   <data name="GyroAlways" xml:space="preserve"><value>Siempre en juego</value></data>
   <data name="GyroWithStick" xml:space="preserve"><value>Mientras se mueve el stick derecho</value></data>
-  <data name="GyroWithStickDetail" xml:space="preserve"><value>Muchos juegos cambian entre controles de mando y de ratón en cada movimiento, así que usar ambos a la vez hace saltar la vista. Pausar deja que el stick tome el control y devuelve el giroscopio un momento después de soltarlo. En algunos portátiles, como la ROG Ally, pausar no funciona, así que el giroscopio y el stick mueven la vista juntos.</value></data>
+  <data name="GyroWithStickDetail" xml:space="preserve"><value>Muchos juegos cambian entre controles de mando y de ratón en cada movimiento, así que usar ambos a la vez hace saltar la vista. Pausar deja que el stick tome el control y devuelve el giroscopio un momento después de soltarlo.</value></data>
   <data name="GyroStickPause" xml:space="preserve"><value>Pausar giroscopio</value></data>
   <data name="GyroStickBoth" xml:space="preserve"><value>Usar ambos</value></data>
   <data name="GyroWhileHolding0" xml:space="preserve"><value>Mientras se mantiene {0}</value></data>
@@ -3135,9 +3135,9 @@
     <value>Sin fotogramas del juego · se mantiene en {0} W</value>
     <comment>GameMenuSurface.cs: under Dynamic or Battery life on the Power tile when no frame can be read from the running game, so the limit stands still; {0} is the watts held</comment>
   </data>
-  <data name="PowerWayCantReach0Fps1W" xml:space="preserve">
-    <value>No llega a {0} fps · se mantiene en {1} W</value>
-    <comment>GameMenuSurface.cs: under Dynamic on the Power tile when more watts don't bring the game to the frame rate target, so the limit is held at the lowest that gives what the game can do; {0} is the target, {1} the watts held</comment>
+  <data name="PowerWayCantReach0FpsGives1Holding2W" xml:space="preserve">
+    <value>No llega a {0} fps aquí · el juego da unos {1} · se mantiene en {2} W</value>
+    <comment>GameMenuSurface.cs: under Dynamic on the Power tile when more watts don't bring the game to the frame rate target, so the limit is held at the lowest that gives what the game can do; {0} is the target, {1} the frame rate the game gives (a ten-second average), {2} the watts held</comment>
   </data>
   <data name="PowerWayNeedsFrameCounter" xml:space="preserve">
     <value>Dinámico necesita configurar una vez el contador de fotogramas: Ajustes → Superposición → Configurar el contador de fotogramas</value>
@@ -3423,6 +3423,30 @@
     <value>Un juego de Steam</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
+  <data name="OwnFrameLimiter" xml:space="preserve">
+    <value>Limitador de FPS de Scarlett (experimental)</value>
+    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter, marked as experimental like GyroAimingExperimental</comment>
+  </data>
+  <data name="OwnFrameLimiterDescription" xml:space="preserve">
+    <value>Actúa dentro del juego, así que limita los juegos en cualquier modo de ventana (por ahora DirectX 10, 11 y 12). Los juegos con antitrampas no se tocan, pero un juego cuyo antitrampas Scarlett no reconozca podría negarse a iniciarse, expulsarte o banear tu cuenta. Desactívalo si un juego se comporta de forma extraña.</value>
+    <comment>PerformanceSettingsRows.cs — under Scarlett's own frame limiter switch: what it does and the anti-cheat risk, in plain words</comment>
+  </data>
+  <data name="OwnFrameLimiterNotInBuild" xml:space="preserve">
+    <value>No está incluido en esta versión de Scarlett.</value>
+    <comment>PerformanceSettingsRows.cs — the frame limiter switch is unavailable: this build was made without its library</comment>
+  </data>
+  <data name="FrameLimitCantAntiCheat" xml:space="preserve">
+    <value>No se puede limitar este juego: antitrampas</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs — second line of the Frame rate limit tile: Scarlett's limiter stays out of this game because of its anti-cheat</comment>
+  </data>
+  <data name="FrameLimitCant" xml:space="preserve">
+    <value>No se puede limitar este juego</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs — second line of the Frame rate limit tile: Scarlett's limiter can't work in this game (32-bit, administrator, unsupported graphics, blocked, another limiter)</comment>
+  </data>
+  <data name="FrameLimitSmartAppControl" xml:space="preserve">
+    <value>No se pueden limitar los juegos: Control inteligente de aplicaciones está activado</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs, PerformanceSettingsRows.cs — Windows' Smart App Control blocks Scarlett's limiter in every game</comment>
+  </data>
   <data name="Discord" xml:space="preserve">
     <value>Discord</value>
   </data>
@@ -3472,4 +3496,68 @@
   </data>
   <data name="FrameTimeGraph" xml:space="preserve"><value>Tiempo de fotograma</value></data>
   <data name="FrameTimeGraphDescription" xml:space="preserve"><value>Los tiempos de fotograma del juego en los últimos dos segundos, como una línea: un pico es un tirón. Solo en Compacto y Completo.</value></data>
+  <data name="OverlayPowerLimit" xml:space="preserve">
+    <value>Límite de potencia</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayPowerLimitDescription" xml:space="preserve">
+    <value>El límite en vigor y cómo se fija: el objetivo de Dinámico o el tiempo de Duración de batería, y por qué se mantiene. Se muestra mientras Scarlett controla el rendimiento.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayLimit" xml:space="preserve">
+    <value>Límite</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayBatteryEstimate" xml:space="preserve">
+    <value>Estimación de batería</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayCantReach0Gives1" xml:space="preserve">
+    <value>No llega a {0} FPS · el juego da ~{1}</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayNoFramesLimitHeld" xml:space="preserve">
+    <value>Sin fotogramas del juego · límite fijo</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayCantLast0W" xml:space="preserve">
+    <value>No durará tanto · mantiene {0} W</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayClockSpeed" xml:space="preserve">
+    <value>Frecuencia</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayClock" xml:space="preserve">
+    <value>Frecuencia</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayClockSpeedDescription" xml:space="preserve">
+    <value>Añade la frecuencia de la CPU junto a CPU.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayVideoMemoryDescription" xml:space="preserve">
+    <value>Memoria de vídeo en uso; Completo muestra también la que tiene la gráfica.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayFrameLimitDescription" xml:space="preserve">
+    <value>El límite de FPS en vigor y, en Completo, si actúa sobre el juego.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayFrozenGames" xml:space="preserve">
+    <value>Juegos congelados</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayFrozenGamesDescription" xml:space="preserve">
+    <value>Cuántos juegos mantiene congelados Quick Resume. Solo se muestra cuando hay alguno.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayDynamicTarget" xml:space="preserve">
+    <value>Objetivo de Dinámico</value>
+    <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>
+  </data>
+  <data name="OverlayBatteryLifeTarget" xml:space="preserve">
+    <value>Objetivo de Duración de batería</value>
+    <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>
+  </data>
 </root>

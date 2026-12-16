@@ -2306,9 +2306,10 @@ namespace Scarlett.Surfaces
                 return L10n.Format("PowerWayCantLast0W", applied > 0 ? applied : (int)(Num(st, "minW") ?? PowerService.MinWatts));
             // The way runs but reads no frame from the game: say why the limit stands still.
             if (applied > 0 && Bool(Obj(st, "dyn"), "quiet") == true) return L10n.Format("PowerWayNoFrames0W", applied);
-            // More watts don't bring the game to the target: the limit is held at the lowest that gives what it can do.
-            if (applied > 0 && way == PowerWays.DynamicId && Num(Obj(st, "dyn"), "reach") != null && Num(Obj(st, "dyn"), "fps") is double target)
-                return L10n.Format("PowerWayCantReach0Fps1W", (int)target, applied);
+            // More watts don't bring the game to the target: the limit is held at the lowest that gives what it can do,
+            // and the line names what the game gives there (a ten-second average).
+            if (applied > 0 && way == PowerWays.DynamicId && Num(Obj(st, "dyn"), "reach") is double gives && Num(Obj(st, "dyn"), "fps") is double target)
+                return L10n.Format("PowerWayCantReach0FpsGives1Holding2W", (int)target, (int)gives, applied);
             return applied > 0 ? L10n.Format("PowerWayNow0W", applied) : "";
         }
 
