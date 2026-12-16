@@ -16,8 +16,9 @@ namespace Scarlett.Surfaces
     // the Command Center tiles' look (an icon and a name, the value large, a line under it). Which tiles show is
     // GamePerformanceStrip's, the cursor along them GamePageViewModel's; this draws them, fills in their values and
     // does what A and X do on them. A opens the Game preset editor (≡ Options' panels: GamePresetRequested) at the
-    // tile's row; X on a power tile switches its way in place. Values are read without waiting on a driver
-    // (GamePresets.SeenForSummary, DynamicTargetSeen), so drawing the strip again on every change costs nothing.
+    // tile's row; X on a power tile switches its way in place. Values are read without asking a driver or the display
+    // (GamePresets.SeenForSummary, DynamicTargetSeen, AmdGraphics.LastShown), so drawing the strip again on every change
+    // costs nothing.
     internal sealed partial class GamePageSurface
     {
         /// <summary>A tile of the strip, as drawn: its frame, icon, name, value and the line under the value.</summary>
@@ -142,7 +143,11 @@ namespace Scarlett.Surfaces
             if (!_placesPerformance || !_model.IsOpen || _host.Launching || CurrentJob != null) return GamePerformanceState.None;
             if (CurrentCopy?.Game is not Game g || g.IsApp) return GamePerformanceState.None;
             var choices = GamePresets.SeenForSummary()?.Choices;
-            bool frameLimit = !DeviceProfile.IsLivingRoom && AmdGraphics.Shown().FrameLimit.Supported;
+            // The driver's frame rate limit as last read, never read here: this runs on every refresh of the strip (the
+            // page opening, its details loading, every preset change, each step in the editor), and a stale read of ADLX
+            // costs a frame or more at a low power limit. Until the summaries' first read is in, the tile is absent; that
+            // read raises GamePresets.Changed, which draws the strip again with it.
+            bool frameLimit = !DeviceProfile.IsLivingRoom && AmdGraphics.LastShown.FrameLimit.Supported;
             return new GamePerformanceState(g, GamePresets.InForceHere, GamePresets.IsOn(g), GamePresets.Saved(g) != null,
                 GamePresetEditor.PowerRows, frameLimit, choices?.Modes != null, choices?.Rsr == true, choices?.Fsr4 == true,
                 choices?.FrameGen == true, choices?.CpuBoost == true, choices?.FanModes != null);
