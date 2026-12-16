@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **ROG Xbox Ally X20: the Action button works.** Armoury Crate's Action button (the right-hand button, Scarlett's
+  Library button) sends codes of its own on the X20, which Scarlett didn't know, so pressing or holding it did nothing.
+  Now its press does what the Library button's press is set to (opening the Library until changed), and its hold what
+  the Library hold is set to. With Armoury Crate in control, the button stays Armoury Crate's. The codes come from
+  the Linux projects that support the X20; not tried on an X20 by us. Reported by KingMonke90 on Discord.
 - **Change artwork says when SteamGridDB isn't part of the results.** SteamGridDB's covers, banners, logos and icons
   are in the artwork picker and its search only with your own SteamGridDB API key (Settings → Accounts → API keys);
   Scarlett doesn't ship one. Without a key, the picker only said so when it found nothing at all, so with LaunchBox
