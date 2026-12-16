@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Steam games can start with an account of their own.** With two or more Steam accounts saved on the PC, a Steam
+  game's Options has a Steam account row: Any account (as before), or one of the accounts Steam remembers. Pressing
+  Play then closes Steam, sets it to sign in to that account the way account switchers do (Steam's AutoLoginUser and
+  the account's entry in loginusers.vdf), starts Steam quietly and starts the game once Steam is signed in. If
+  another Steam game is running or in Quick Resume, Scarlett asks before closing it. Settings → Library → Steam has a
+  Steam signs in as row to switch by hand. No password is asked for or kept: only accounts saved in Steam with
+  Remember me can be used, and the others say so. Not tried with two real accounts yet. Requested by Danndares on
+  Discord.
 - **Quick access: Discord tiles.** While Discord is installed, four tiles can be added to the Command Center board,
   under their own Discord heading. Discord brings Discord's window up beside the game (starting it, or bringing it
   out of the tray). Discord mute, Discord deafen and Discord overlay close Quick access and press the keys you set
