@@ -134,7 +134,13 @@ namespace Scarlett.Tests
             Assert.Contains("catch { Forget $OtherClass; $null = (Firmware $OtherClass).SetFeatureValue($id, $value) }", Helper);
             Assert.Contains("catch { Forget $ZoneClass; [uint32]((Firmware $ZoneClass).GetSmartFanMode().Data) }", Helper);
             Assert.Contains("catch { Forget $ZoneClass; $null = (Firmware $ZoneClass).SetSmartFanMode($mode) }", Helper);
-            Assert.Contains("try { Send-FanTable $table } catch { Forget $FanClass; Send-FanTable $table }", Helper);
+            // The fan table: fetched once again on failure, and on a second refusal sent zero-padded to 64 bytes (the Go 2's
+            // firmware takes only that), padded from then on.
+            Assert.Contains("if ($script:fanPad) { try { Send-FanTable $padded } catch { Forget $FanClass; Send-FanTable $padded }; return }", Helper);
+            Assert.Contains("try { Send-FanTable $table } catch {", Helper);
+            Assert.Contains("Forget $FanClass", Helper);
+            Assert.Contains("try { Send-FanTable $table } catch { Send-FanTable $padded; $script:fanPad = $true }", Helper);
+            Assert.Contains("$padded = [byte[]]($table + (New-Object byte[] (64 - $table.Length)))", Helper);
             // Optional readings are not tried twice: a feature the model lacks would cost a fetch on every poll.
             Assert.Contains("function Try-Feature([uint32]$id) { try { [string][uint32]((Firmware $OtherClass).GetFeatureValue($id).value) } catch { '-' } }", Helper);
             Assert.Contains("if (-not $objects[$ZoneClass] -or -not $objects[$OtherClass]) { exit 3 }", Helper);
