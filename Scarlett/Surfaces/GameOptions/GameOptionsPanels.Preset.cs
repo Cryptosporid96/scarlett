@@ -182,9 +182,14 @@ namespace Scarlett.Surfaces
             // A change made elsewhere meanwhile (a switch of preset finished, Command Center): the values as they are now.
             Action changed = Refresh;
             GamePresets.Changed += changed;
+            // The editor opened from what was last read and reads the device again on a pool thread: what that read
+            // brought, when it differs (a row may come or go: Refresh builds them again then, the cursor staying put).
+            Action reread = Refresh;
+            editor.Updated += reread;
             p.Closed += () =>
             {
                 GamePresets.Changed -= changed;
+                editor.Updated -= reread;
                 under?.List.RefreshValues();
                 Edited(g);
             };

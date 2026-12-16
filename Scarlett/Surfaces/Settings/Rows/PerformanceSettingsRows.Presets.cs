@@ -22,7 +22,11 @@ namespace Scarlett.Surfaces
         /// <summary>What the last build's Game presets rows were built for (PerformanceSettingsPlan.Shape): a change builds Settings again.</summary>
         private string? _presetsShown;
 
-        /// <summary>The side pane's editor model per game (by key), made the first time its row is focused in a build of Settings.</summary>
+        /// <summary>
+        /// The side pane's editor model per game (by key), made the first time its row is focused in a build of Settings.
+        /// Made from what was last read, never reading the device (readAgain: false): the pane is built on every move of
+        /// the cursor, and a read of the display modes and the graphics driver there cost frames at a low power limit.
+        /// </summary>
         private readonly Dictionary<string, GamePresetEditor> _paneEditors = new();
 
         private DispatcherQueue? _ui;
@@ -137,7 +141,10 @@ namespace Scarlett.Surfaces
         /// </summary>
         private UIElement PresetPane(Game g)
         {
-            if (!_paneEditors.TryGetValue(g.Key, out var editor)) _paneEditors[g.Key] = editor = new GamePresetEditor(g);
+            if (!_paneEditors.TryGetValue(g.Key, out var editor)) _paneEditors[g.Key] = editor = new GamePresetEditor(g, readAgain: false);
+            // A newer read since (the summaries read again every 10 s while they are drawn; the first read, which draws
+            // Settings again, fills in a pane made before it): its values, read by someone else.
+            else editor.FollowSeen();
             var has = editor.Rows().Where(x => x.Row != null).Select(x => x.Row!.Value).ToHashSet();
             string Marked(PresetRow row, string value) => editor.Follows(row) ? L10n.Format("GamePresetNormalValue0", value) : value;
             string Power(PresetRow row) => Marked(row, GamePresetText.WayName(editor.Way(row)) + " · " + editor.Value(row));

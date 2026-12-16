@@ -517,7 +517,10 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The normal settings now (<see cref="NormalValues"/>) and what this device can be set to (PresetChoices), in one
-        /// read of the device, as the menus show it: for the editor as it opens. Any thread.
+        /// read of the device, as the menus show it: for the editor, on a pool thread once it has opened from what was
+        /// last read (<see cref="LastSeen"/>), and for the summaries' read. It asks the display for its modes and the
+        /// graphics driver for its features, which can take tens of milliseconds on a handheld at a low power limit: on
+        /// the UI thread only when nothing was ever read. Any thread.
         /// </summary>
         public static (PresetValues Normal, PresetChoices Choices) ReadNow()
         {
@@ -554,6 +557,19 @@ namespace Scarlett.Services
                     if (first && !_stopping) _ui?.TryEnqueue(() => Changed?.Invoke());
                 });
             }
+            return seen == null ? null : (seen.Normal, seen.Choices);
+        }
+
+        /// <summary>
+        /// The normal settings and what this device can be set to as last read (<see cref="ReadNow"/>, here or for the
+        /// summaries), however old: null before the first read. Starts no read and never waits, unlike
+        /// <see cref="SeenForSummary"/>: for the Game preset editor, which opens from it and reads again in the background
+        /// itself. Each read makes a new Normal, so the same Normal object is the same read; it is shared, not to be
+        /// changed (copy it). Any thread.
+        /// </summary>
+        public static (PresetValues Normal, PresetChoices Choices)? LastSeen()
+        {
+            var seen = Volatile.Read(ref _seen);
             return seen == null ? null : (seen.Normal, seen.Choices);
         }
 
