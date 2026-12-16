@@ -35,6 +35,78 @@ namespace Scarlett.Services.Library
 
         /// <summary>The account Steam is signed in to now (ActiveProcess\ActiveUser); 0 when none, or Steam is closed.</summary>
         uint ActiveUser { get; }
+
+        /// <summary>
+        /// ActiveUser back to 0 while Steam is closed: a value left from before (Steam ended, not shut down) would otherwise
+        /// read as signed in before Steam has signed in to anything.
+        /// </summary>
+        void ForgetActiveUser();
+    }
+
+    /// <summary>What a switch waiting for Steam to sign in has come to (<see cref="SteamSignInWatch"/>).</summary>
+    internal enum SteamSignInOutcome
+    {
+        /// <summary>Not yet: keep waiting.</summary>
+        Waiting,
+        /// <summary>Steam is signed in to the account.</summary>
+        SignedIn,
+        /// <summary>Steam is up but signed in to nothing: it is showing its sign-in (the account's saved sign-in is gone).</summary>
+        NeedsSignIn,
+        /// <summary>Steam signed in to another account.</summary>
+        OtherAccount,
+        /// <summary>Steam never came up.</summary>
+        DidNotStart,
+    }
+
+    /// <summary>
+    /// Watches Steam come up after a switch, one look at a time, and says when to stop waiting. Steam that is up but signed
+    /// in to nothing for <see cref="SignInLimit"/> is showing its sign-in; signed in to another account for
+    /// <see cref="OtherLimit"/>, it took that one; not running at all after <see cref="StartLimit"/>, it didn't start. Steam
+    /// may restart itself once while it updates, so a Steam that was up and went away is waited for until
+    /// <see cref="TotalLimit"/>. Nothing here launches anything: the caller only goes on with <see cref="SteamSignInOutcome.SignedIn"/>.
+    /// </summary>
+    internal sealed class SteamSignInWatch
+    {
+        public static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(20);
+        public static readonly TimeSpan SignInLimit = TimeSpan.FromSeconds(45);
+        public static readonly TimeSpan OtherLimit = TimeSpan.FromSeconds(5);
+        public static readonly TimeSpan TotalLimit = TimeSpan.FromSeconds(120);
+
+        private readonly uint _target;
+        private TimeSpan? _upSince, _otherSince;
+        private bool _seenUp;
+
+        public SteamSignInWatch(uint target) => _target = target;
+
+        /// <summary>The other account Steam signed in to (with <see cref="SteamSignInOutcome.OtherAccount"/>).</summary>
+        public uint OtherUser { get; private set; }
+
+        /// <param name="elapsed">Time since Steam was started.</param>
+        public SteamSignInOutcome Next(TimeSpan elapsed, bool steamRunning, uint activeUser)
+        {
+            if (steamRunning && _target != 0 && activeUser == _target) return SteamSignInOutcome.SignedIn;
+            if (!steamRunning)
+            {
+                _upSince = _otherSince = null;
+                if (!_seenUp && elapsed >= StartLimit) return SteamSignInOutcome.DidNotStart;
+                return elapsed >= TotalLimit ? SteamSignInOutcome.DidNotStart : SteamSignInOutcome.Waiting;
+            }
+            _seenUp = true;
+            _upSince ??= elapsed;
+            if (activeUser != 0)
+            {
+                if (activeUser != OtherUser) _otherSince = elapsed;
+                OtherUser = activeUser;
+                _otherSince ??= elapsed;
+                if (elapsed - _otherSince.Value >= OtherLimit) return SteamSignInOutcome.OtherAccount;
+            }
+            else
+            {
+                _otherSince = null;
+                if (elapsed - _upSince.Value >= SignInLimit) return SteamSignInOutcome.NeedsSignIn;
+            }
+            return elapsed >= TotalLimit ? SteamSignInOutcome.NeedsSignIn : SteamSignInOutcome.Waiting;
+        }
     }
 
     /// <summary>
@@ -111,6 +183,15 @@ namespace Scarlett.Services.Library
             registry.AutoLoginUser = account.AccountName;
             registry.RememberPassword = 1;
         }
+
+        /// <summary>
+        /// Whether Steam must be switched (or started and checked) before a game that wants <paramref name="account"/> can
+        /// start: unless Steam is running and signed in to it now. Steam closed, or up but signed in to nothing (at its
+        /// sign-in), counts as not signed in, whatever AutoLoginUser names: a game started then would end up on whichever
+        /// account the player or Steam picks.
+        /// </summary>
+        public static bool NeedsSwitch(bool steamRunning, uint activeUser, SteamAccount account) =>
+            !(steamRunning && account.AccountId != 0 && activeUser == account.AccountId);
 
         /// <summary>Steam is signed in to <paramref name="account"/> now.</summary>
         public static bool SignedInAs(ISteamRegistry registry, SteamAccount account) =>
@@ -259,6 +340,16 @@ namespace Scarlett.Services.Library
         }
 
         public uint ActiveUser => Read(Key + @"\ActiveProcess", "ActiveUser") is int value ? unchecked((uint)value) : 0;
+
+        public void ForgetActiveUser()
+        {
+            try
+            {
+                using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Key + @"\ActiveProcess", writable: true);
+                if (key?.GetValue("ActiveUser") is int value && value != 0) key.SetValue("ActiveUser", 0, Microsoft.Win32.RegistryValueKind.DWord);
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or System.IO.IOException) { }
+        }
 
         private static object? Read(string path, string name)
         {

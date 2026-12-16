@@ -9891,10 +9891,6 @@ X / Y · X / Y
     <value>الحساب {0} غير محفوظ بخيار «تذكرني». سجّل الدخول إليه مرة في Steam مع تحديد «تذكرني».</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
-  <data name="SteamDidntSignInAs0" xml:space="preserve">
-    <value>لم يسجّل Steam الدخول باسم {0}. ربما انتهت صلاحية تسجيل الدخول المحفوظ: افتح Steam وسجّل الدخول مع تحديد «تذكرني».</value>
-    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
-  </data>
   <data name="SteamDidntClose" xml:space="preserve">
     <value>لم يُغلق Steam، لذا لم يُبدَّل حسابه</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>

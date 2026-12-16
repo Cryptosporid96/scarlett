@@ -151,8 +151,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the account's entry in loginusers.vdf), starts Steam quietly and starts the game once Steam is signed in. If
   another Steam game is running or in Quick Resume, Scarlett asks before closing it. Settings → Library → Steam has a
   Steam signs in as row to switch by hand. No password is asked for or kept: only accounts saved in Steam with
-  Remember me can be used, and the others say so. Not tried with two real accounts yet. Requested by Danndares on
-  Discord.
+  Remember me can be used, and the others say so. A game is only started once Steam is confirmed signed in to its
+  account: when Steam waits at its sign-in (the account's saved sign-in has expired) or signs in to another account,
+  nothing starts, a message says what to do, and Steam's sign-in window is brought up over Scarlett instead of staying
+  hidden behind the loading screen. Not tried with two real accounts yet. Requested by Danndares on Discord; the
+  stalled switch and the game opening on the wrong account were reported by King26 on Discord.
 - **Quick access: Discord tiles.** While Discord is installed, four tiles can be added to the Command Center board,
   under their own Discord heading. Discord brings Discord's window up beside the game (starting it, or bringing it
   out of the tray). Discord mute, Discord deafen and Discord overlay close Quick access and press the keys you set

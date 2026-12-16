@@ -9641,10 +9641,6 @@ X / Y · X / Y
     <value>{0} 未以“记住我”保存。请在 Steam 中勾选“记住我”登录一次。</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
-  <data name="SteamDidntSignInAs0" xml:space="preserve">
-    <value>Steam 未能以 {0} 登录。保存的登录可能已过期：请打开 Steam 并勾选“记住我”登录。</value>
-    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
-  </data>
   <data name="SteamDidntClose" xml:space="preserve">
     <value>Steam 未关闭，因此未切换账户</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
@@ -9735,6 +9731,26 @@ X / Y · X / Y
   <data name="FrameTimeGraphDescription" xml:space="preserve">
     <value>以折线显示游戏最近两秒的帧时间：尖峰即卡顿。仅限紧凑和完整样式。</value>
     <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="SteamNeedsSignIn0" xml:space="preserve">
+    <value>Steam 需要你重新登录 {0}，因此未启动任何内容。Steam 的登录窗口已打开：请勾选“记住我”登录，然后重试。</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamSignedInAsOther01" xml:space="preserve">
+    <value>Steam 登录的是 {0} 而不是 {1}，因此未启动任何内容。请在 Steam 中勾选“记住我”登录 {1}，然后重试。</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamDidntStart" xml:space="preserve">
+    <value>Steam 关闭后未能重新启动，因此未启动任何内容。请打开 Steam，然后重试。</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamStartedDuringSwitch" xml:space="preserve">
+    <value>切换账户期间有程序重新启动了 Steam。请重试。</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="AnotherAccount" xml:space="preserve">
+    <value>另一个账户</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
   </data>
   <data name="OverlayPowerLimit" xml:space="preserve">
     <value>功耗上限</value>
