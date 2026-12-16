@@ -9385,4 +9385,124 @@ Menu · M    Exibir · V</value>
     <value>{0} desativado</value>
     <comment>GamePresetText.cs: summary part, a feature off</comment>
   </data>
+  <data name="NormalSettingsSection" xml:space="preserve">
+    <value>Configurações normais · para o Início e jogos sem predefinição</value>
+    <comment>PerformanceSettingsRows.cs: Settings → Performance, heading over the normal power and frame rate limit</comment>
+  </data>
+  <data name="NormalPowerBatteryDetail" xml:space="preserve">
+    <value>Manual define os watts, Dinâmico mantém uma taxa de quadros com o mínimo de watts possível, Duração da bateria faz a bateria durar o tempo escolhido. X alterna.</value>
+    <comment>PerformanceSettingsRows.Normal.cs: the normal On battery row's description (X switches the way)</comment>
+  </data>
+  <data name="NormalPowerPluggedDetail" xml:space="preserve">
+    <value>Manual define os watts, Dinâmico mantém uma taxa de quadros com o mínimo de watts possível. X alterna.</value>
+    <comment>PerformanceSettingsRows.Normal.cs: the normal Plugged in row's description (X switches the way)</comment>
+  </data>
+  <data name="NormalFrameLimitDetail" xml:space="preserve">
+    <value>Para o Início e jogos sem predefinição própria</value>
+    <comment>PerformanceSettingsRows.Normal.cs: the normal frame rate limit row's description</comment>
+  </data>
+  <data name="GamePresetsSection" xml:space="preserve">
+    <value>Predefinições de jogos</value>
+    <comment>PerformanceSettingsRows.Presets.cs: heading of the Game presets list when no game has one</comment>
+  </data>
+  <data name="GamePresetsSection0" xml:space="preserve">
+    <value>Predefinições de jogos · {0}</value>
+    <comment>PerformanceSettingsRows.Presets.cs: heading of the Game presets list; {0} = how many games have one</comment>
+  </data>
+  <data name="GamePresetsNotInForce" xml:space="preserve">
+    <value>As predefinições de jogos não são usadas enquanto o Armoury Crate controla o desempenho. Elas ficam guardadas.</value>
+    <comment>PerformanceSettingsRows.Presets.cs: in place of the list while another app (Armoury Crate is replaced by its name) controls performance</comment>
+  </data>
+  <data name="GamePresetsNone" xml:space="preserve">
+    <value>Nenhum jogo tem predefinição ainda. Uma predefinição dá a um jogo sua própria potência, taxa de quadros, tela e gráficos enquanto ele está em primeiro plano.</value>
+    <comment>PerformanceSettingsRows.Presets.cs: in place of the list when no game has a preset</comment>
+  </data>
+  <data name="GamePresetMakeFor" xml:space="preserve">
+    <value>Criar predefinição para outro jogo</value>
+    <comment>PerformanceSettingsRows.Presets.cs / GameOptionsPanels.Preset.cs: row and panel title, pick a game to make a preset for</comment>
+  </data>
+  <data name="GamePresetPickFromLibrary" xml:space="preserve">
+    <value>Escolha na sua biblioteca</value>
+    <comment>PerformanceSettingsRows.Presets.cs / GameOptionsPanels.Preset.cs: line under Make a preset for another game</comment>
+  </data>
+  <data name="GamePresetTagOn" xml:space="preserve">
+    <value>ATIVADA</value>
+    <comment>PerformanceSettingsRows.Presets.cs: small tag on a game whose preset is on; short, capitals where the language has them</comment>
+  </data>
+  <data name="GamePresetTagOffKept" xml:space="preserve">
+    <value>DESATIVADA · GUARDADA</value>
+    <comment>PerformanceSettingsRows.Presets.cs: small tag on a game whose preset is off but kept; short</comment>
+  </data>
+  <data name="GamePresetCopyToHint" xml:space="preserve">
+    <value>Copiar para…</value>
+    <comment>PerformanceSettingsRows.Presets.cs: Y hint, copy this game's preset to another game; short</comment>
+  </data>
+  <data name="GamePresetNormalValue0" xml:space="preserve">
+    <value>Normal ({0})</value>
+    <comment>PerformanceSettingsRows.Presets.cs: side pane, a value that follows the normal setting; {0} = the value</comment>
+  </data>
+  <data name="GamePresetKeptDetail0" xml:space="preserve">
+    <value>Desativada: {0} usa suas configurações normais. A predefinição fica guardada para quando for ativada de novo.</value>
+    <comment>PerformanceSettingsRows.Presets.cs: side pane of a game whose preset is off; {0} = game name</comment>
+  </data>
+  <data name="GamePresetsPaneHint" xml:space="preserve">
+    <value>A edita, como nas Opções do jogo. X ativa ou desativa; desativada, fica guardada.</value>
+    <comment>PerformanceSettingsRows.Presets.cs: side pane, what A and X do on a game's row</comment>
+  </data>
+  <data name="GamePagePerformanceHeading" xml:space="preserve">
+    <value>DESEMPENHO</value>
+    <comment>game page: the Performance strip's heading (capitals)</comment>
+  </data>
+  <data name="GamePageTagPresetOn" xml:space="preserve">
+    <value>PREDEFINIÇÃO ATIVA</value>
+    <comment>game page: Performance strip tag, the game's preset is on (capitals)</comment>
+  </data>
+  <data name="GamePageTagNormal" xml:space="preserve">
+    <value>CONFIGURAÇÕES NORMAIS</value>
+    <comment>game page: Performance strip tag, the normal settings apply (capitals)</comment>
+  </data>
+  <data name="GamePagePresetOff0" xml:space="preserve">
+    <value>A predefinição de {0} está desativada</value>
+    <comment>game page: Performance strip, right of the heading; {0} the game</comment>
+  </data>
+  <data name="GamePageNoPreset0" xml:space="preserve">
+    <value>{0} não tem predefinição própria</value>
+    <comment>game page: Performance strip, right of the heading; {0} the game</comment>
+  </data>
+  <data name="GamePageMakeOne0" xml:space="preserve">
+    <value>Criar uma para {0}</value>
+    <comment>game page: Performance strip, the wide first tile of a game without a preset; {0} the game</comment>
+  </data>
+  <data name="GamePageMakeOneDetail" xml:space="preserve">
+    <value>Começa como cópia das suas configurações normais</value>
+    <comment>game page: Performance strip, under 'Make one for {0}'</comment>
+  </data>
+  <data name="GamePageMakeAPreset" xml:space="preserve">
+    <value>Criar predefinição</value>
+    <comment>game page: hint for A on the 'Make one' tile</comment>
+  </data>
+  <data name="GamePageFrameLimit" xml:space="preserve">
+    <value>Limite de FPS</value>
+    <comment>game page: Performance strip tile name (short, about 156 px)</comment>
+  </data>
+  <data name="GamePageFanCpu" xml:space="preserve">
+    <value>Ventoinha · CPU</value>
+    <comment>game page: Performance strip tile name, fan mode and CPU boost (short)</comment>
+  </data>
+  <data name="GamePageTileOwn" xml:space="preserve">
+    <value>Configurações próprias</value>
+    <comment>game page: Performance strip, under On on the Game preset tile (short)</comment>
+  </data>
+  <data name="GamePageTileKept" xml:space="preserve">
+    <value>Salva, sem uso</value>
+    <comment>game page: Performance strip, under Off on the Game preset tile (short)</comment>
+  </data>
+  <data name="HomeHeroPresetColon" xml:space="preserve">
+    <value>  ·  Predefinição do jogo · </value>
+    <comment>Home: the hero's line, before the power with the game's preset on (keep the spaces and dots)</comment>
+  </data>
+  <data name="ShellPagePresetButtonOn.Text" xml:space="preserve">
+    <value>Predefinição ativa</value>
+    <comment>Home: under the power on the hero's Game preset button (short)</comment>
+  </data>
 </root>

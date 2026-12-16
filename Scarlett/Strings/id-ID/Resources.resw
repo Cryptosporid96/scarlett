@@ -9778,4 +9778,124 @@
     <value>{0} mati</value>
     <comment>GamePresetText.cs: summary part, a feature off</comment>
   </data>
+  <data name="NormalSettingsSection" xml:space="preserve">
+    <value>Pengaturan biasa · untuk Beranda dan game tanpa preset</value>
+    <comment>PerformanceSettingsRows.cs: Settings → Performance, heading over the normal power and frame rate limit</comment>
+  </data>
+  <data name="NormalPowerBatteryDetail" xml:space="preserve">
+    <value>Manual mengatur watt, Dinamis menjaga frame rate dengan watt sesedikit mungkin, Daya tahan baterai membuat baterai bertahan selama waktu yang Anda atur. X mengganti.</value>
+    <comment>PerformanceSettingsRows.Normal.cs: the normal On battery row's description (X switches the way)</comment>
+  </data>
+  <data name="NormalPowerPluggedDetail" xml:space="preserve">
+    <value>Manual mengatur watt, Dinamis menjaga frame rate dengan watt sesedikit mungkin. X mengganti.</value>
+    <comment>PerformanceSettingsRows.Normal.cs: the normal Plugged in row's description (X switches the way)</comment>
+  </data>
+  <data name="NormalFrameLimitDetail" xml:space="preserve">
+    <value>Untuk Beranda dan game tanpa preset sendiri</value>
+    <comment>PerformanceSettingsRows.Normal.cs: the normal frame rate limit row's description</comment>
+  </data>
+  <data name="GamePresetsSection" xml:space="preserve">
+    <value>Preset game</value>
+    <comment>PerformanceSettingsRows.Presets.cs: heading of the Game presets list when no game has one</comment>
+  </data>
+  <data name="GamePresetsSection0" xml:space="preserve">
+    <value>Preset game · {0}</value>
+    <comment>PerformanceSettingsRows.Presets.cs: heading of the Game presets list; {0} = how many games have one</comment>
+  </data>
+  <data name="GamePresetsNotInForce" xml:space="preserve">
+    <value>Preset game tidak dipakai saat Armoury Crate mengontrol performa. Preset tetap disimpan.</value>
+    <comment>PerformanceSettingsRows.Presets.cs: in place of the list while another app (Armoury Crate is replaced by its name) controls performance</comment>
+  </data>
+  <data name="GamePresetsNone" xml:space="preserve">
+    <value>Belum ada game yang punya preset. Preset memberi game daya, frame rate, layar, dan grafisnya sendiri saat game ada di depan.</value>
+    <comment>PerformanceSettingsRows.Presets.cs: in place of the list when no game has a preset</comment>
+  </data>
+  <data name="GamePresetMakeFor" xml:space="preserve">
+    <value>Buat preset untuk game lain</value>
+    <comment>PerformanceSettingsRows.Presets.cs / GameOptionsPanels.Preset.cs: row and panel title, pick a game to make a preset for</comment>
+  </data>
+  <data name="GamePresetPickFromLibrary" xml:space="preserve">
+    <value>Pilih dari pustaka Anda</value>
+    <comment>PerformanceSettingsRows.Presets.cs / GameOptionsPanels.Preset.cs: line under Make a preset for another game</comment>
+  </data>
+  <data name="GamePresetTagOn" xml:space="preserve">
+    <value>NYALA</value>
+    <comment>PerformanceSettingsRows.Presets.cs: small tag on a game whose preset is on; short, capitals where the language has them</comment>
+  </data>
+  <data name="GamePresetTagOffKept" xml:space="preserve">
+    <value>MATI · DISIMPAN</value>
+    <comment>PerformanceSettingsRows.Presets.cs: small tag on a game whose preset is off but kept; short</comment>
+  </data>
+  <data name="GamePresetCopyToHint" xml:space="preserve">
+    <value>Salin ke…</value>
+    <comment>PerformanceSettingsRows.Presets.cs: Y hint, copy this game's preset to another game; short</comment>
+  </data>
+  <data name="GamePresetNormalValue0" xml:space="preserve">
+    <value>Biasa ({0})</value>
+    <comment>PerformanceSettingsRows.Presets.cs: side pane, a value that follows the normal setting; {0} = the value</comment>
+  </data>
+  <data name="GamePresetKeptDetail0" xml:space="preserve">
+    <value>Mati: {0} memakai pengaturan biasa Anda. Preset disimpan untuk saat dinyalakan lagi.</value>
+    <comment>PerformanceSettingsRows.Presets.cs: side pane of a game whose preset is off; {0} = game name</comment>
+  </data>
+  <data name="GamePresetsPaneHint" xml:space="preserve">
+    <value>A mengeditnya, seperti di Opsi game. X menyalakan atau mematikannya; saat mati, preset tetap disimpan.</value>
+    <comment>PerformanceSettingsRows.Presets.cs: side pane, what A and X do on a game's row</comment>
+  </data>
+  <data name="GamePagePerformanceHeading" xml:space="preserve">
+    <value>PERFORMA</value>
+    <comment>game page: the Performance strip's heading (capitals)</comment>
+  </data>
+  <data name="GamePageTagPresetOn" xml:space="preserve">
+    <value>PRESET GAME AKTIF</value>
+    <comment>game page: Performance strip tag, the game's preset is on (capitals)</comment>
+  </data>
+  <data name="GamePageTagNormal" xml:space="preserve">
+    <value>PENGATURAN BIASA</value>
+    <comment>game page: Performance strip tag, the normal settings apply (capitals)</comment>
+  </data>
+  <data name="GamePagePresetOff0" xml:space="preserve">
+    <value>Preset {0} nonaktif</value>
+    <comment>game page: Performance strip, right of the heading; {0} the game</comment>
+  </data>
+  <data name="GamePageNoPreset0" xml:space="preserve">
+    <value>{0} belum punya preset sendiri</value>
+    <comment>game page: Performance strip, right of the heading; {0} the game</comment>
+  </data>
+  <data name="GamePageMakeOne0" xml:space="preserve">
+    <value>Buat untuk {0}</value>
+    <comment>game page: Performance strip, the wide first tile of a game without a preset; {0} the game</comment>
+  </data>
+  <data name="GamePageMakeOneDetail" xml:space="preserve">
+    <value>Dimulai sebagai salinan pengaturan biasa</value>
+    <comment>game page: Performance strip, under 'Make one for {0}'</comment>
+  </data>
+  <data name="GamePageMakeAPreset" xml:space="preserve">
+    <value>Buat preset</value>
+    <comment>game page: hint for A on the 'Make one' tile</comment>
+  </data>
+  <data name="GamePageFrameLimit" xml:space="preserve">
+    <value>Batas FPS</value>
+    <comment>game page: Performance strip tile name (short, about 156 px)</comment>
+  </data>
+  <data name="GamePageFanCpu" xml:space="preserve">
+    <value>Kipas · CPU</value>
+    <comment>game page: Performance strip tile name, fan mode and CPU boost (short)</comment>
+  </data>
+  <data name="GamePageTileOwn" xml:space="preserve">
+    <value>Pengaturan sendiri</value>
+    <comment>game page: Performance strip, under On on the Game preset tile (short)</comment>
+  </data>
+  <data name="GamePageTileKept" xml:space="preserve">
+    <value>Disimpan, tidak dipakai</value>
+    <comment>game page: Performance strip, under Off on the Game preset tile (short)</comment>
+  </data>
+  <data name="HomeHeroPresetColon" xml:space="preserve">
+    <value>  ·  Preset game · </value>
+    <comment>Home: the hero's line, before the power with the game's preset on (keep the spaces and dots)</comment>
+  </data>
+  <data name="ShellPagePresetButtonOn.Text" xml:space="preserve">
+    <value>Preset game aktif</value>
+    <comment>Home: under the power on the hero's Game preset button (short)</comment>
+  </data>
 </root>

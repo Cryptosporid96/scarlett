@@ -52,8 +52,23 @@ namespace Scarlett.Services
             : WayName(power.Way) + " " + PowerValue(power, fps);
 
         /// <summary>The game's power on a source on one line (its preset's, or the normal settings' with none).</summary>
-        public static string Power(Game g, PowerSource source) =>
-            Power(GamePresets.PowerOf(g, source), GamePresets.DynamicTargetOf(g, source).Fps);
+        public static string Power(Game g, PowerSource source)
+        {
+            var power = GamePresets.PowerOf(g, source);
+            return Power(power, power.Way == PowerWay.Dynamic ? GamePresets.DynamicTargetOf(g, source).Fps : 0);
+        }
+
+        /// <summary>
+        /// The game's power on a source on one line, cheaply, for what is drawn on every move (Home's hero line and
+        /// button, the game page's strip): asks neither the display nor a driver (GamePresets.DynamicTargetSeen).
+        /// <paramref name="inForce"/>: the power put in force when it is in front (the normal settings' while its preset
+        /// is off); otherwise its preset's, on or off.
+        /// </summary>
+        public static string PowerSeen(Game g, PowerSource source, bool inForce = false)
+        {
+            var power = inForce ? GamePresets.PowerInForce(g, source) : GamePresets.PowerOf(g, source);
+            return Power(power, power.Way == PowerWay.Dynamic ? GamePresets.DynamicTargetSeen(g, source, inForce) : 0);
+        }
 
         /// <summary>The time the device's Battery life has left now ("2 h 15 min"), or "–" with none ahead.</summary>
         private static string DeviceTimeLeft() =>

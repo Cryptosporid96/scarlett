@@ -39,6 +39,12 @@ namespace Scarlett.Surfaces
         /// whether it downloads.
         /// </summary>
         public static readonly ContributionPoint<GamePageAction<Border>, GamePageState> GamePageActions = new(GamePageViewModel.PointId);
+
+        /// <summary>
+        /// The tiles of the game page's Performance strip, each with its element on the page. Visible for the game the
+        /// page shows, its preset and what the device can set (GamePerformanceStrip).
+        /// </summary>
+        public static readonly ContributionPoint<GamePerformanceTile<Border>, GamePerformanceState> GamePagePerformanceTiles = new(GamePerformanceStrip.PointId);
     }
 
     /// <summary>

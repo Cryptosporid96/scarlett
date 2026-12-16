@@ -614,7 +614,7 @@ namespace Scarlett.Layout
         private static readonly string[] GamePageFeeds =
         {
             "gamepage.title", "gamepage.copies", "gamepage.copy", "gamepage.main-button", "gamepage.actions", "gamepage.zone",
-            "gamepage.action", "gamepage.media", "gamepage.media.selected",
+            "gamepage.action", "gamepage.performance", "gamepage.performance.selected", "gamepage.media", "gamepage.media.selected",
         };
 
         // The game page's actions and, in the media viewer, which of them are Required there.
@@ -732,13 +732,15 @@ namespace Scarlett.Layout
                 Part("friends.spotlight")),
 
             // The game page. Its rows take the cursor: the buttons (Play and the gamepage.action buttons, or Pause and
-            // Cancel while the download shows in their place), the screenshots and trailers, and the description. The
+            // Cancel while the download shows in their place), the Performance strip (the game's preset as tiles, on
+            // gamepage.performance.tile; a layout may leave it out), the screenshots and trailers, and the description. The
             // loading screen is a surface of its own ("launch"), drawn inside the page's gamepage.launch.
             Surface("game-page", GamePageFeeds, GamePageActions(viewer: false),
                 Part("gamepage.art"), Part("gamepage.back"), Part("gamepage.title"),
                 Part("gamepage.buttons", true, "gamepage.primary", "gamepage.store", "gamepage.options", "gamepage.download.pause",
                     "gamepage.download.cancel", "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
                 Part("gamepage.download"), Part("gamepage.launch"),
+                Part("gamepage.performance", true, "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
                 Part("gamepage.media", true, "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down", "gamepage.media.select",
                     "gamepage.media.previous", "gamepage.media.next"),
                 Part("gamepage.description", true, "gamepage.up", "gamepage.down")),

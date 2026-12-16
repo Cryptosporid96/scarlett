@@ -71,6 +71,11 @@ namespace Scarlett.Surfaces
             _textEntry = textEntry;
             _addGame = addGame;
             _controlSwitch = controlSwitch;
+            // The game page's Performance strip and Home's Game preset button open the editor here; an edit made in it
+            // redraws the strip. The three live as long as the shell, so nothing is taken off.
+            gamePage.GamePresetRequested += OpenGamePreset;
+            homeSurface.GamePresetRequested += g => OpenGamePreset(g);
+            GamePresetEdited += gamePage.GamePresetEdited;
             // ≡ Options' panel is built ahead while Scarlett is idle after start (Warm), and again after its look changed.
             _dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
             _host.Lifetime.On(() => Scarlett.Theming.Palette.Changed += OptionsLookChanged, () => Scarlett.Theming.Palette.Changed -= OptionsLookChanged, "Palette.Changed");

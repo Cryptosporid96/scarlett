@@ -601,11 +601,51 @@ namespace Scarlett.Services
             string? way = plugged ? d.DefaultPowerWayPlugged : d.DefaultPowerWayBattery;
             int fps = plugged ? d.DefaultDynamicFpsPlugged : d.DefaultDynamicFpsBattery;
             int normalWatts = PowerService.DefaultWatts(s);
-            if (PresetOf(g) is not { } preset)
-                return GamePresetEdits.PowerOf(new GamePreset { NormalPowerBattery = true, NormalPowerPlugged = true }, plugged, way, fps, normalWatts) with { Normal = false };
+            if (PresetOf(g) is not { } preset) return NormalPower(s);
             var view = GamePresetEdits.PowerOf(preset, plugged, way, fps, normalWatts);
             if (!view.Normal && preset.On && PowerService.GameWatts(g, s) is int own && own >= 0) view = view with { Watts = own };
             return view;
+        }
+
+        /// <summary>The normal settings' power on a source: what a game without an on preset plays with.</summary>
+        private static PowerView NormalPower(PowerSource s)
+        {
+            var d = SettingsStore.Data;
+            bool plugged = s == PowerSource.Plugged;
+            return GamePresetEdits.PowerOf(new GamePreset { NormalPowerBattery = true, NormalPowerPlugged = true }, plugged,
+                plugged ? d.DefaultPowerWayPlugged : d.DefaultPowerWayBattery, plugged ? d.DefaultDynamicFpsPlugged : d.DefaultDynamicFpsBattery,
+                PowerService.DefaultWatts(s)) with { Normal = false };
+        }
+
+        /// <summary>
+        /// The game's power on a source as it is put in force when the game is in front: its preset's while that is on
+        /// (<see cref="PowerOf"/>), else the normal settings' (a preset that is off is kept, not used).
+        /// </summary>
+        public static PowerView PowerInForce(Game g, PowerSource s) => IsOn(g) ? PowerOf(g, s) : NormalPower(s);
+
+        /// <summary>
+        /// Dynamic's target for the game on a source, as <see cref="DynamicTargetOf"/> works it out, for what is drawn on
+        /// every move (Home's hero line and button, the game page's strip): the normal refresh rate is the one kept while a
+        /// preset is in force, else the one last read for summaries (<see cref="SeenForSummary"/>), so neither the display
+        /// nor a driver is asked. <paramref name="inForce"/>: the target put in force (<see cref="PowerInForce"/>: the
+        /// normal one while the preset is off); otherwise the preset's, on or off, as the editor shows it.
+        /// </summary>
+        public static int DynamicTargetSeen(Game g, PowerSource s, bool inForce = false)
+        {
+            var preset = (inForce && !IsOn(g) ? null : PresetOf(g)) ?? new GamePreset();
+            var power = inForce ? PowerInForce(g, s) : PowerOf(g, s);
+            int hz = preset.Values?.RefreshRate ?? NormalRefreshSeen();
+            int limit = FrameRateLimits.Target(preset.FrameLimit, SettingsStore.Data.DefaultFrameLimit) ?? AmdGraphics.FrameLimitSeen;
+            return DynamicTarget.Effective(power.Fps, limit, hz);
+        }
+
+        /// <summary>The normal refresh rate as <see cref="DynamicTargetSeen"/> takes it (Hz, 0 unknown): kept, or last read; never read here.</summary>
+        private static int NormalRefreshSeen()
+        {
+            var d = SettingsStore.Data;
+            lock (StateGate)
+                if (d.GamePresetApplied != null && d.GamePresetNormal?.RefreshRate is int kept) return kept;
+            return SeenForSummary()?.Normal.RefreshRate ?? 0;
         }
 
         /// <summary>

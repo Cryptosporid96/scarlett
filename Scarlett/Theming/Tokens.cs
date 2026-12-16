@@ -238,6 +238,19 @@ namespace Scarlett.Theming
             public static double BladeCurve { get; internal set; } = 14;
         }
 
+        /// <summary>
+        /// The game page's Performance strip (Surfaces/GamePage/GamePageSurface.Performance.cs): its tiles' height, the
+        /// widest a tile gets, the gap between tiles, and how much wider than the others the "Make one" tile is. Not open
+        /// to themes (no gamepage.* tokens in the catalog).
+        /// </summary>
+        public static class GamePage
+        {
+            public static double StripTileHeight { get; internal set; } = 64;
+            public static double StripTileMaxWidth { get; internal set; } = 156;
+            public static double StripTileGap { get; internal set; } = 10;
+            public static double StripWideShare { get; internal set; } = 0.8;
+        }
+
         public static class KeyPicker
         {
             public static double KeySize { get; internal set; } = 58;

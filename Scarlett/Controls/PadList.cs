@@ -109,20 +109,35 @@ namespace Scarlett.Controls
         public Func<string?>? ExtraLabel { get; init; }
         /// <summary>The extra action itself (see <see cref="ExtraLabel"/>).</summary>
         public Action? ExtraAction { get; init; }
+        /// <summary>
+        /// Settings lists: the label of an action on X (in the hints, and a touch button under the preview); null = none
+        /// right now. Other lists leave X to their panel.
+        /// </summary>
+        public Func<string?>? XLabel { get; init; }
+        /// <summary>The action on X itself (see <see cref="XLabel"/>).</summary>
+        public Action? XAction { get; init; }
         /// <summary>Drawn dimmed while true (something switched off, such as a hidden tab); the row stays usable. Settings and plain lists.</summary>
         public Func<bool>? Dimmed { get; init; }
         /// <summary>
-        /// Plain lists: small chips on the row's second line, in place of a description (the ways of a power limit:
-        /// Manual · Dynamic · Battery life), the one <see cref="ChipLit"/> names drawn lit.
+        /// Small chips on the row's second line (the ways of a power limit: Manual · Dynamic · Battery life), the one
+        /// <see cref="ChipLit"/> names drawn lit. Plain lists: in place of a description; settings lists: always shown,
+        /// under the label.
         /// </summary>
         public IReadOnlyList<string>? Chips { get; init; }
-        /// <summary>Plain lists: the index of the chip drawn lit (-1: none). Read on every refresh.</summary>
+        /// <summary>The index of the chip drawn lit (-1: none). Read on every refresh. Plain and settings lists.</summary>
         public Func<int>? ChipLit { get; init; }
         /// <summary>
-        /// Plain lists: a small tag before the value while non-null ("Normal": the row follows another setting), the value
-        /// drawn dimmer beside it. Read on every refresh.
+        /// A small tag before the value while non-null ("Normal": the row follows another setting; "On" for a game preset),
+        /// the value drawn dimmer beside it. Read on every refresh. Plain and settings lists.
         /// </summary>
         public Func<string?>? Tag { get; init; }
+        /// <summary>The tag drawn in the accent while true (a game preset that is on); null or false: the quiet tag.</summary>
+        public Func<bool>? TagLit { get; init; }
+        /// <summary>
+        /// Settings lists: a line under the label on every row, not only the focused one, read on every refresh (a game
+        /// preset's summary). The description (<see cref="Detail"/>) still shows only on the focused row.
+        /// </summary>
+        public Func<string?>? Summary { get; init; }
         /// <summary>
         /// The row can be picked up and moved in a list that moves rows (<see cref="PadList.MoveRow"/>): A picks it up,
         /// and only such rows take its place.
@@ -219,6 +234,8 @@ namespace Scarlett.Controls
         {
             public required FrameworkElement Card;
             public TextBlock? Detail;
+            /// <summary>The line under the label on every row (<see cref="PadRow.Summary"/>).</summary>
+            public TextBlock? Summary;
             public FrameworkElement? NoteLine;
             public TextBlock? NoteText;
             public TextBlock? SwitchText;
@@ -732,6 +749,13 @@ namespace Scarlett.Controls
                 TextWrapping = TextWrapping.WrapWholeWords, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis,
             });
             var parts = new SettingsParts { Card = grid };
+            // The summary and the chips show on every row, under the label; the description below them only on the focused one.
+            if (r.Summary != null)
+            {
+                parts.Summary = new TextBlock { FontSize = TypeRamp.Label, Opacity = 0.7, MaxLines = 1, TextTrimming = TextTrimming.CharacterEllipsis };
+                text.Children.Add(parts.Summary);
+            }
+            if (r.Chips is { Count: > 0 } chips) text.Children.Add(ChipLine(chips, index));
             string? detail = r.Detail ?? r.PreviewDetail;
             if (detail != null && detail != r.Label)
             {
@@ -855,6 +879,16 @@ namespace Scarlett.Controls
                     };
                     right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { parts.Ring, right } };
                 }
+            }
+            // A tag before whatever is at the right (a row with nothing there gets an empty value beside it).
+            if (r.Tag != null && !r.Fact)
+            {
+                if (value == null)
+                {
+                    value = new TextBlock { FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+                    right ??= value;
+                }
+                right = WithTag(value, right ?? value);
             }
             if (right != null)
             {
@@ -984,6 +1018,13 @@ namespace Scarlett.Controls
 
             string? blocked = row.Blocked?.Invoke();
             parts.Card.Opacity = !row.Enabled || blocked != null || row.Dimmed?.Invoke() == true ? 0.45 : 1;
+            if (parts.Summary != null)
+            {
+                string? summary = row.Summary?.Invoke();
+                parts.Summary.Text = summary ?? "";
+                parts.Summary.Visibility = string.IsNullOrEmpty(summary) ? Visibility.Collapsed : Visibility.Visible;
+            }
+            UpdateChipsAndTag(i, row);
             if (parts.NoteLine != null)
             {
                 string? note = blocked ?? row.Note?.Invoke();
@@ -1025,6 +1066,14 @@ namespace Scarlett.Controls
         private void UpdatePlainExtras(int i, PadRow row)
         {
             if (row.Header) return;
+            UpdateChipsAndTag(i, row);
+            if (row.Dimmed != null && i < _rowElements.Count)
+                _rowElements[i].Opacity = !row.Enabled ? 0.4 : row.Dimmed() ? 0.5 : 1;
+        }
+
+        /// <summary>A row's chips lit and its tag shown (and lit), as they are now. Plain and settings lists.</summary>
+        private void UpdateChipsAndTag(int i, PadRow row)
+        {
             if (_chips.TryGetValue(i, out var chips))
             {
                 int lit = row.ChipLit?.Invoke() ?? -1;
@@ -1041,9 +1090,13 @@ namespace Scarlett.Controls
                 tag.Text.Text = said ?? "";
                 tag.Box.Visibility = said == null ? Visibility.Collapsed : Visibility.Visible;
                 tag.Value.Opacity = said == null ? 0.8 : 0.5;
+                if (row.TagLit != null)
+                {
+                    bool lit = row.TagLit();
+                    tag.Box.Background = new SolidColorBrush(lit ? Palette.Alpha(Palette.Accent, Theming.Opacity.Strong) : Palette.LightAt(Theming.Opacity.Strong));
+                    tag.Text.Foreground = lit ? Palette.AccentBrush : new SolidColorBrush(Palette.LightAt(Theming.Opacity.Text));
+                }
             }
-            if (row.Dimmed != null && i < _rowElements.Count)
-                _rowElements[i].Opacity = !row.Enabled ? 0.4 : row.Dimmed() ? 0.5 : 1;
         }
 
         /// <summary>Plain lists: change a row's description line (only rows built with a <see cref="PadRow.Detail"/> have one).</summary>

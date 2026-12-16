@@ -5,6 +5,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Game presets from Home.** A game's preset can now be seen and changed without starting the game. The game page
+  has a Performance strip under its buttons: the preset's power on battery and plugged in, frame rate limit, display,
+  graphics, and fan and CPU boost, each opening the Game preset editor at its row (X on a power tile switches its way).
+  The same editor is the Game preset row in a game's ≡ Options. The first change to a game without a preset turns its
+  preset on, with a notice. While a game's preset is on, Home's hero shows a third button with the preset's power. A
+  preset can hold Battery life with a play time: the end time is set when the game starts. Settings → Performance
+  now shows the normal settings (each power source's way: Manual, Dynamic or Battery life, the Dynamic target, and the
+  frame rate limit) and lists every game's preset, with edit, on/off (off keeps it) and copy to another game. Each
+  preset row can follow the normal setting (Y, Use normal). The controller map stays out of presets. Not tried on a
+  device.
+
 - **Game preset on PCs: a game keeps its own resolution, refresh rate and frame rate limit.** Game preset was only
   offered where Scarlett controls performance (ROG Ally and Legion Go models). Now it is offered on a living-room PC
   or a handheld Scarlett doesn't know too, holding only what that PC has: the display mode and, with an AMD

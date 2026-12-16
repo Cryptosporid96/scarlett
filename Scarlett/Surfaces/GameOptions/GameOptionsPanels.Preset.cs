@@ -105,7 +105,7 @@ namespace Scarlett.Surfaces
                         return new PadRow
                         {
                             Label = L10n.Get("GamePreset"), Detail = SwitchDetail(), Glyph = "",
-                            Value = () => editor.Value(r), Invoke = () => Done(editor.Toggle(r), read: true),
+                            IsOn = () => editor.On, Invoke = () => Done(editor.Toggle(r), read: true),
                         };
                     case PresetRow.Battery:
                     case PresetRow.Plugged:
@@ -192,8 +192,11 @@ namespace Scarlett.Surfaces
             _host.OpenPanel(p);
         }
 
-        /// <summary>A game's preset was changed from its editor: Home's hero line follows, and whoever listens.</summary>
-        private void Edited(Game g)
+        /// <summary>
+        /// A game's preset was changed from its editor (or turned on or off, or copied, elsewhere: Settings → Performance):
+        /// Home's hero line follows, and whoever listens.
+        /// </summary>
+        internal void Edited(Game g)
         {
             _homeSurface.UpdateHeroMeta();
             GamePresetEdited?.Invoke(g);
@@ -227,20 +230,19 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Copy this game's preset to another game of the library (by name). A game that has a preset of its own asks
-        /// first, since its preset is replaced. The other game's preset is on afterwards.
+        /// first, since its preset is replaced. The other game's preset is on afterwards. Also Y on a game in Settings →
+        /// Performance's Game presets.
         /// </summary>
-        private void PickGameToCopyTo(Game g)
+        internal void PickGameToCopyTo(Game g)
         {
             var p = new PadPanel(PanelSide.Right, L10n.Get("GamePresetCopyTo"), g.Name, 440);
-            var games = LibraryService.Games
-                .Where(x => !x.IsApp && x.Key != g.Key && !LibraryService.IsHidden(x))
-                .GroupBy(x => x.Key).Select(group => group.First())
-                .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            var games = PresetGameChoices(g);
             void Copy(Game to)
             {
                 var change = GamePresets.CopyTo(g, to);
                 if (change.Error != null) { _host.ShowToast(change.Error, NoticeKind.Error); return; }
                 _host.ShowToast(L10n.Format("GamePresetCopiedTo0", to.Name));
+                Edited(to);
             }
             var rows = games.Select(to => new PadRow
             {
@@ -265,6 +267,35 @@ namespace Scarlett.Surfaces
             if (rows.Count == 0) rows.Add(new PadRow { Label = L10n.Get("NothingHere"), Enabled = false });
             p.List.SetRows(rows);
             p.SetHints(("A", L10n.Get("GamePresetCopyThere")), ("B", L10n.Get("Back")));
+            _host.OpenPanel(p);
+        }
+
+        /// <summary>The games of the library a preset can be made for or copied to, by name (apps and hidden games left out).</summary>
+        private static List<Game> PresetGameChoices(Game? except) => LibraryService.Games
+            .Where(x => !x.IsApp && x.Key != except?.Key && !LibraryService.IsHidden(x))
+            .GroupBy(x => x.Key).Select(group => group.First())
+            .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        /// <summary>
+        /// Settings → Performance's "Make a preset for another game": the games of the library without a preset, by name.
+        /// A opens the Game preset editor for the one picked (its first change makes the preset).
+        /// </summary>
+        internal void PickGameForPreset()
+        {
+            var p = new PadPanel(PanelSide.Right, L10n.Get("GamePresetMakeFor"), L10n.Get("GamePresetPickFromLibrary"), 440);
+            var rows = PresetGameChoices(null).Where(x => GamePresets.Saved(x) == null).Select(game => new PadRow
+            {
+                Label = game.Name,
+                Glyph = "\uE7FC",
+                Invoke = () =>
+                {
+                    p.Back?.Invoke();
+                    OpenGamePreset(game);
+                },
+            }).ToList();
+            if (rows.Count == 0) rows.Add(new PadRow { Label = L10n.Get("NothingHere"), Enabled = false });
+            p.List.SetRows(rows);
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
             _host.OpenPanel(p);
         }
 

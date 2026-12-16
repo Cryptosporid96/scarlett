@@ -88,6 +88,9 @@ namespace Scarlett.Controls
         /// <summary>The focused row's extra action (Y) as a touch button, under the preview.</summary>
         private readonly Border _extraButton;
         private readonly TextBlock _extraLabel = new() { FontSize = TypeRamp.BodySmall, VerticalAlignment = VerticalAlignment.Center };
+        /// <summary>The focused row's action on X (<see cref="PadRow.XAction"/>) as a touch button, under the preview.</summary>
+        private readonly Border _xButton;
+        private readonly TextBlock _xLabel = new() { FontSize = TypeRamp.BodySmall, VerticalAlignment = VerticalAlignment.Center };
         private readonly Border _previewPane;
         private readonly ColumnDefinition _previewColumn = new() { Width = new GridLength(0.9, GridUnitType.Star) };
         /// <summary>The page: the rows and the preview beside them (in the hub layout, shown while a category is open).</summary>
@@ -150,6 +153,9 @@ namespace Scarlett.Controls
         /// <summary>The row whose extra action Y runs: on a choice list, the picker it belongs to.</summary>
         private PadRow? ExtraRow => _onRail || _hubShown ? null : _history[^1].Choices ?? ActivePage.List.Current;
         private string? ExtraLabel => ExtraRow?.ExtraAction != null ? ExtraRow.ExtraLabel?.Invoke() : null;
+        /// <summary>The row whose action X runs: the focused row of a category's page or a page inside it, not a choice list.</summary>
+        private PadRow? XRow => _onRail || _hubShown || _history[^1].Choices != null ? null : ActivePage.List.Current;
+        private string? XLabel => XRow?.XAction != null ? XRow.XLabel?.Invoke() : null;
 
         /// <param name="build">Builds every category with its rows; called again by <see cref="Rebuild"/>. Empty categories are left out.</param>
         /// <param name="hub">Present the hub layout (tiles, then full-width pages) instead of the rail.</param>
@@ -207,6 +213,15 @@ namespace Scarlett.Controls
                 e.Handled = true;
                 RunExtra();
             };
+            var xContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { PadPanel.Glyph("X"), _xLabel } };
+            _xButton = Chip(xContent);
+            _xButton.HorizontalAlignment = HorizontalAlignment.Left;
+            _xButton.Visibility = Visibility.Collapsed;
+            _xButton.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                RunX();
+            };
             _previewPane = new Border
             {
                 Background = Surface,
@@ -214,7 +229,7 @@ namespace Scarlett.Controls
                 CornerRadius = Shape.CornerLarge,
                 Child = new ScrollViewer
                 {
-                    Content = new StackPanel { Spacing = 12, Children = { _preview, _extraButton } },
+                    Content = new StackPanel { Spacing = 12, Children = { _preview, _xButton, _extraButton } },
                     VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
                     HorizontalScrollMode = ScrollMode.Disabled,
                 },
@@ -445,6 +460,12 @@ namespace Scarlett.Controls
             if (button == PadButton.Y && ExtraLabel != null)
             {
                 RunExtra();
+                return true;
+            }
+            // X is the focused row's own action on X, where it has one (a game preset on or off, a power limit's way).
+            if (button == PadButton.X && XLabel != null)
+            {
+                RunX();
                 return true;
             }
 
@@ -697,6 +718,15 @@ namespace Scarlett.Controls
             ActivePage.List.RefreshValues(); // redraws the preview and the hints
         }
 
+        private void RunX()
+        {
+            if (XRow is not { XAction: { } action } || XLabel == null) return;
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+            UiSound.Play(ElementSoundKind.Invoke);
+            action();
+            ActivePage.List.RefreshValues(); // redraws the preview and the hints
+        }
+
         private void RememberPage()
         {
             var page = _history[^1];
@@ -803,6 +833,7 @@ namespace Scarlett.Controls
             else
             {
                 var list = new List<(string, string)> { ("LB / RB", L10n.Get("SwitchCategory")), ("A", ActionHint()) };
+                if (XLabel is { } x) list.Add(("X", x));
                 if (ExtraLabel is { } extra) list.Add(("Y", extra));
                 if (_history.Count > 1) list.Add(("← / B", L10n.Get("Back")));
                 else if (_tiles != null) list.Add(("B", L10n.Get("AllSettings")));
@@ -834,6 +865,9 @@ namespace Scarlett.Controls
             string? extraLabel = ExtraLabel;
             _extraLabel.Text = extraLabel ?? "";
             _extraButton.Visibility = extraLabel == null ? Visibility.Collapsed : Visibility.Visible;
+            string? xLabel = XLabel;
+            _xLabel.Text = xLabel ?? "";
+            _xButton.Visibility = xLabel == null ? Visibility.Collapsed : Visibility.Visible;
         }
 
         // ── Head ────────────────────────────────────────────────────────

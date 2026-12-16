@@ -287,15 +287,21 @@ namespace Scarlett.Surfaces
         /// (PowerWays.Next: Dynamic only with the frame counter set up, Battery life on battery only). With nothing to
         /// switch to, the reason as an error.
         /// </summary>
-        public GamePresets.PresetChange? CycleWay(PresetRow row)
+        public GamePresets.PresetChange? CycleWay(PresetRow row) => CycleWay(Game, row);
+
+        /// <summary>
+        /// X on a power row of <paramref name="game"/>'s preset, from any screen (the editor, the game page's strip): the
+        /// next way, as <see cref="CycleWay(PresetRow)"/> says. Reads nothing from the device.
+        /// </summary>
+        public static GamePresets.PresetChange? CycleWay(Game game, PresetRow row)
         {
             if (!IsPower(row)) return null;
             if (!PowerRows) return new GamePresets.PresetChange(false, PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
             var source = SourceOf(row);
-            var now = GamePresets.PowerOf(Game, source).Way;
+            var now = GamePresets.PowerOf(game, source).Way;
             var next = PowerWays.Next(now, source == PowerSource.Battery, GamePresets.DynamicOffered());
             if (next == now) return new GamePresets.PresetChange(false, L10n.Get("PowerWayNeedsFrameCounter"));
-            return GamePresets.SetPowerWay(Game, source, next);
+            return GamePresets.SetPowerWay(game, source, next);
         }
 
         /// <summary>Y: the row follows the normal setting.</summary>
