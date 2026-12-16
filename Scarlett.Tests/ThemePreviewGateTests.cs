@@ -71,7 +71,7 @@ namespace Scarlett.Tests
             (PreviewGate.Buy, "Scarlett/Surfaces/GamePage/GamePageSurface.cs", "private async Task PagePrimaryAsync()"),
             (PreviewGate.Buy, "Scarlett/Pages/ShellPage.Surfaces.cs", "void IShellHost.OpenPhoneCheckout(string checkout)"),
 
-            (PreviewGate.SignIn, "Scarlett/Surfaces/Accounts/SignInPanels.Xbox.cs", "internal async void OpenXboxSignIn()"),
+            (PreviewGate.SignIn, "Scarlett/Surfaces/Accounts/SignInPanels.Xbox.cs", "internal void OpenXboxSignIn()"),
             (PreviewGate.SignIn, "Scarlett/Surfaces/Accounts/SignInPanels.Steam.cs", "internal void OpenSteamSignIn()"),
             (PreviewGate.SignIn, "Scarlett/Surfaces/Accounts/SignInPanels.cs", "internal async void OpenEpicSignIn(Action? after)"),
 

@@ -9505,6 +9505,38 @@ X / Y · X / Y
     <value>已切换回整个控制器</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
   </data>
+  <data name="XboxSignInFinishOnPhone" xml:space="preserve">
+    <value>在 Authenticator 中批准还不是最后一步：请在该页面上同时接受 Scarlett 的请求。页面提示可以关闭后，此屏幕会自动继续。</value>
+    <comment>SignInPanels.Xbox.cs / OnboardingPage.Accounts.cs — under the Xbox sign-in code</comment>
+  </data>
+  <data name="XboxSignInCodeRanOut" xml:space="preserve">
+    <value>登录完成前代码已过期。请重试以获取新代码。</value>
+    <comment>XboxSignInText.cs — Xbox sign-in code expired</comment>
+  </data>
+  <data name="XboxSignInDeclined" xml:space="preserve">
+    <value>登录已在另一台设备上被拒绝。</value>
+    <comment>XboxSignInText.cs — Xbox sign-in declined</comment>
+  </data>
+  <data name="XboxSignInNoProfile" xml:space="preserve">
+    <value>此 Microsoft 帐户还没有 Xbox 个人资料。请先在 xbox.com 登录一次以创建，然后重试。</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916233</comment>
+  </data>
+  <data name="XboxSignInTerms" xml:space="preserve">
+    <value>此 Microsoft 帐户尚未接受 Xbox 条款。请先在 xbox.com 登录一次以接受条款，然后重试。</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
+  </data>
+  <data name="XboxSignInRegion" xml:space="preserve">
+    <value>此 Microsoft 帐户所在的国家或地区无法使用 Xbox Live。</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>
+  </data>
+  <data name="XboxSignInFamily" xml:space="preserve">
+    <value>Xbox 需要成年人先为此帐户授权：请在 family.microsoft.com 将其加入 Microsoft 家庭组，然后重试。</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916229 / 36 / 37 / 38 (child account, proof of age)</comment>
+  </data>
+  <data name="MicrosoftSaid0" xml:space="preserve">
+    <value>Microsoft 的回复：{0}</value>
+    <comment>XboxSignInText.cs — {0} is Microsoft's or Xbox Live's own error, untranslated</comment>
+  </data>
   <data name="ArtworkSgdbNoKey" xml:space="preserve">
     <value>没有 API 密钥时不会搜索 SteamGridDB。在 设置 → 账户 → API 密钥 里填入你自己的密钥，即可获得社区制作的封面、横幅和标志。</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note under the search button when no SteamGridDB key is set, so the choices are only from stores and LaunchBox</comment>

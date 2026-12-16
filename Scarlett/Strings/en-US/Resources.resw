@@ -9774,6 +9774,38 @@
     <value>Back to Whole controller</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
   </data>
+  <data name="XboxSignInFinishOnPhone" xml:space="preserve">
+    <value>Approving in Authenticator isn’t the last step: on that page, accept Scarlett’s request too. This screen moves on by itself once the page says you can close it.</value>
+    <comment>SignInPanels.Xbox.cs / OnboardingPage.Accounts.cs — under the Xbox sign-in code</comment>
+  </data>
+  <data name="XboxSignInCodeRanOut" xml:space="preserve">
+    <value>The code ran out before the sign-in was finished. Try again for a new one.</value>
+    <comment>XboxSignInText.cs — Xbox sign-in code expired</comment>
+  </data>
+  <data name="XboxSignInDeclined" xml:space="preserve">
+    <value>The sign-in was declined on the other device.</value>
+    <comment>XboxSignInText.cs — Xbox sign-in declined</comment>
+  </data>
+  <data name="XboxSignInNoProfile" xml:space="preserve">
+    <value>This Microsoft account has no Xbox profile yet. Sign in once at xbox.com to make one, then try again.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916233</comment>
+  </data>
+  <data name="XboxSignInTerms" xml:space="preserve">
+    <value>This Microsoft account hasn’t accepted Xbox’s terms yet. Sign in once at xbox.com to accept them, then try again.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
+  </data>
+  <data name="XboxSignInRegion" xml:space="preserve">
+    <value>Xbox Live isn’t available in this Microsoft account’s country or region.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>
+  </data>
+  <data name="XboxSignInFamily" xml:space="preserve">
+    <value>Xbox needs an adult to allow this account first: add it to a Microsoft family at family.microsoft.com, then try again.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916229 / 36 / 37 / 38 (child account, proof of age)</comment>
+  </data>
+  <data name="MicrosoftSaid0" xml:space="preserve">
+    <value>Microsoft said: {0}</value>
+    <comment>XboxSignInText.cs — {0} is Microsoft's or Xbox Live's own error, untranslated</comment>
+  </data>
   <data name="ArtworkSgdbNoKey" xml:space="preserve">
     <value>SteamGridDB isn’t searched without an API key. Add your own in Settings → Accounts → API keys for community covers, banners and logos.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note under the search button when no SteamGridDB key is set, so the choices are only from stores and LaunchBox</comment>

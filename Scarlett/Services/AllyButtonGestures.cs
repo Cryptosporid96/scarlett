@@ -34,11 +34,20 @@ namespace Scarlett.Services
     /// 56 and 167 are its hold when it has a hold shortcut, raised once per hold together with F21 (the same quiet
     /// second), 168 is nothing and ends nothing, and none of them is ever a tap. What a held Library button sends there
     /// is not known (not F22, by the same report).
+    /// The X20's right-hand button (Armoury Crate's "Action" button, Scarlett's Library button) has codes of its own
+    /// (<see cref="ActionButtonByOwnCodes"/>): 160 (0xA0) for a press, as the other models' 147, followed by a zero 1 ms
+    /// later however long it is held (measured on an X20 by the ally-x20-steamos project; also in Handheld Daemon and in
+    /// rog-ally-x20-steamos-speaker-qam-fix), and 164 (0xA4) for a hold (Handheld Daemon only, beside the older Xbox
+    /// Allys' 167). So there 160 is a tap of the Library button and 164 its hold when it has a hold shortcut, raised once
+    /// per hold together with F22, and a 160 within the hold's quiet second is taken for that hold's let-go, not a press.
+    /// Scarlett did nothing with either before, so the button did nothing. Not seen by Scarlett yet.
     /// </summary>
     internal sealed class AllyButtonGestures
     {
         internal const byte ArmouryCratePress = 56, ArmouryCrateLongPress = 167, ArmouryCrateLongPressEnd = 168;
         internal const byte LibraryPress = 147, CommandCenterPress = 166;
+        /// <summary>The ROG Xbox Ally X20's right-hand (Action / Library) button: its press and its hold.</summary>
+        internal const byte X20ActionPress = 160, X20ActionHold = 164;
         /// <summary>The keys the chip's keyboard types for a held button (Windows virtual-key codes).</summary>
         internal const ushort CommandCenterHoldKey = 0x84 /* VK_F21 */, LibraryHoldKey = 0x85 /* VK_F22 */;
         // A hold's signal may repeat while the button stays down, or arrive both ways; a quiet second ends the hold.
@@ -55,13 +64,28 @@ namespace Scarlett.Services
 
         // Whether the Armoury Crate button's codes (56, 167, 168) are a hold of Command Center on this device.
         private readonly bool _armouryCrateCodesHoldCommandCenter;
+        // Whether the X20's own codes (160, 164) are the Library button on this device.
+        private readonly bool _actionButtonByOwnCodes;
 
         /// <param name="armouryCrateCodesHoldCommandCenter">
         /// Whether the Armoury Crate button's codes are a hold of the Command Center button on this device
         /// (<see cref="CommandCenterHoldsByArmouryCrateCode"/>); false: they are the Armoury Crate button's own.
         /// </param>
-        internal AllyButtonGestures(bool armouryCrateCodesHoldCommandCenter = false) =>
+        /// <param name="actionButtonByOwnCodes">
+        /// Whether the Library button reports with the X20's codes, 160 and 164 (<see cref="ActionButtonByOwnCodes"/>).
+        /// </param>
+        internal AllyButtonGestures(bool armouryCrateCodesHoldCommandCenter = false, bool actionButtonByOwnCodes = false)
+        {
             _armouryCrateCodesHoldCommandCenter = armouryCrateCodesHoldCommandCenter;
+            _actionButtonByOwnCodes = actionButtonByOwnCodes;
+        }
+
+        /// <summary>
+        /// Whether an Ally (by its board code; null: not a known Ally) reports its Library button with the X20's own
+        /// codes, 160 for a press and 164 for a hold: the ROG Xbox Ally X20 only (see the class summary).
+        /// </summary>
+        internal static bool ActionButtonByOwnCodes(string? boardPrefix) =>
+            boardPrefix == Power.AllyModel.XboxAllyX20Board;
 
         /// <summary>
         /// Whether an Ally (by its model's board code, AllyModel.BoardPrefix; null: not a known Ally) reports a held
@@ -77,7 +101,8 @@ namespace Scarlett.Services
 
         /// <summary>Whether Scarlett knows what a code on the buttons' collection is (on some model). Zero is no code.</summary>
         internal static bool IsKnownCode(byte code) =>
-            code is 0 or ArmouryCratePress or ArmouryCrateLongPress or ArmouryCrateLongPressEnd or LibraryPress or CommandCenterPress or PaddlesDefault;
+            code is 0 or ArmouryCratePress or ArmouryCrateLongPress or ArmouryCrateLongPressEnd or LibraryPress or CommandCenterPress or PaddlesDefault
+                or X20ActionPress or X20ActionHold;
 
         // When the last hold signal of each button arrived (raised or ignored as a repeat); null: no hold going on.
         private long? _libraryHoldAt, _commandCenterHoldAt;
@@ -118,6 +143,14 @@ namespace Scarlett.Services
         internal Gesture? Report(byte code, long now, Func<byte, bool> hasHold)
         {
             if (code == 0) return null;
+            if (_actionButtonByOwnCodes && code == X20ActionHold)
+                return hasHold(LibraryPress) ? Hold(LibraryPress, now) : null;
+            if (_actionButtonByOwnCodes && code == X20ActionPress)
+            {
+                // A press code right after this button's hold signal is that hold being let go, not a press of its own.
+                if (_libraryHoldAt is { } heldAt && now - heldAt >= 0 && now - heldAt < HoldRepeatMs) return null;
+                return new(Kind.Tap, LibraryPress);
+            }
             if (IsCommandCenterHoldCode(code))
             {
                 // The end code leaves the hold's quiet second running: whatever else this hold still sends is the same hold.

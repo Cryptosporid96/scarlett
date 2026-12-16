@@ -10,7 +10,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   doesn't control performance (a living-room PC, a handheld it doesn't know yet), the row was simply missing. Now the
   Performance tab shows it dimmed as Not available, with the reason (in the sidebar, under it). A game's own frame
   rate setting still works there. Not tried on a PC. Suggested by Muted-Green-2880 (Reddit).
-
+- **ROG Xbox Ally X20: the Action button works.** Armoury Crate's Action button (the right-hand button, Scarlett's
+  Library button) sends codes of its own on the X20, which Scarlett didn't know, so pressing or holding it did nothing.
+  Now its press does what the Library button's press is set to (opening the Library until changed), and its hold what
+  the Library hold is set to. With Armoury Crate in control, the button stays Armoury Crate's. The codes come from
+  the Linux projects that support the X20; not tried on an X20 by us. Reported by KingMonke90 on Discord.
 - **Change artwork says when SteamGridDB isn't part of the results.** SteamGridDB's covers, banners, logos and icons
   are in the artwork picker and its search only with your own SteamGridDB API key (Settings → Accounts → API keys);
   Scarlett doesn't ship one. Without a key, the picker only said so when it found nothing at all, so with LaunchBox
@@ -72,6 +76,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   (set that way in Armoury Crate, for example) stayed dark however often the switch was turned. Now Scarlett sends it at
   full brightness each time it turns the light on, as Armoury Crate does. Not tried on an X20. Reported by Syphex on
   Discord.
+- **Xbox sign-in says why it didn't finish, and offers Retry, instead of leaving the code on screen.** A sign-in check
+  that timed out (the handheld asleep or offline while you approve on your phone) was taken as the page being closed:
+  the sign-in stopped without a word, with the QR code and the code still showing. Checks that don't reach Microsoft
+  are now tried again while the code is good, and a sign-in that ends any other way says why: the code ran out, it
+  was declined, or Xbox Live turned the account away (no Xbox profile yet, Xbox terms not accepted, a country Xbox
+  Live doesn't serve, a child account that needs a Microsoft family), with Microsoft's own words below and Retry for
+  a new code. The page also says that approving in Authenticator isn't the last step: Scarlett's request has to be
+  accepted on the phone too. An account Xbox Live turns away is no longer kept as signed in. Each step of the sign-in
+  is written to the log (Settings → Updates and about → Recent log), never a code or a token. Reported by MontAle
+  (Discord). Not tried on a device yet.
 
 - **Legion Go: Gamepad only is no longer offered, as it could leave the controller switched off after sleep.** To
   switch the gamepad off for sleep, Scarlett asks Windows to turn it off. On a Legion Go, Windows refuses while a
