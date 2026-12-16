@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fan presets are Silent, Balanced and Turbo on every device.** The ROG Ally's middle fan profile is now called
+  Balanced (it was Performance), and the Legion Go S's fan curves are Silent, Balanced and Turbo (they were Quiet,
+  Balanced and Performance). Only the names changed: what each one does, and a choice already saved in Settings or a
+  game's preset, stay the same. The Legion helper also learned to send a fan table the way the Legion Go 2's
+  firmware takes it (padded to 64 bytes); the Go 2 still offers Automatic and Full speed until its fan curves are
+  worked out.
+
 - **Themes: Home's carousel can line its tiles up at the top.** A layout can set `"tileAlign": "top"` on the Home
   carousel so tiles hang from the top edge and the focused tile grows downward; `"bottom"` (the default) keeps
   today's look. The theme checker knows the option. Contributed by [trubus155-bit](https://github.com/trubus155-bit)

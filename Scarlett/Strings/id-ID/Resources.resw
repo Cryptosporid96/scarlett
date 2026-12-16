@@ -3123,7 +3123,7 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve">
-    <value>Otomatis: kipas mengikuti batas daya. Senyap, Performa, atau Turbo: kipas tetap pada mode tersebut berapa pun batas dayanya.</value>
+    <value>Otomatis: kipas mengikuti batas daya. Senyap, Seimbang, atau Turbo: kipas tetap pada mode tersebut berapa pun batas dayanya.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FanModeAutomatic" xml:space="preserve">
@@ -6150,7 +6150,7 @@
     <comment>GameMenuSurface.cs — short label of FanFullSpeed in the in-game menu segments</comment>
   </data>
   <data name="LegionFanModeDescription" xml:space="preserve">
-    <value>Eksperimental. Otomatis menyerahkan kipas ke firmware Lenovo. Senyap, Seimbang, dan Performa adalah kurva kipas; Kecepatan penuh menjaga kipas di kecepatan maksimum. Belum diuji oleh Scarlett di Legion Go.</value>
+    <value>Eksperimental. Otomatis menyerahkan kipas ke firmware Lenovo. Senyap, Seimbang, dan Turbo adalah kurva kipas; Kecepatan penuh menjaga kipas di kecepatan maksimum. Belum diuji oleh Scarlett di Legion Go.</value>
     <comment>LegionThermal.cs — Fan mode row detail on a Legion Go S</comment>
   </data>
   <data name="LegionFanModeFullSpeedOnlyDescription" xml:space="preserve">

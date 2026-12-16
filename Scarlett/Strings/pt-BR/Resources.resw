@@ -3436,7 +3436,7 @@ Menu · M    Exibir · V</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve">
-    <value>Automático segue o limite de energia. Silencioso, Desempenho ou Turbo mantém as ventoinhas nesse perfil em qualquer limite.</value>
+    <value>Automático segue o limite de energia. Silencioso, Equilibrado ou Turbo mantém as ventoinhas nesse perfil em qualquer limite.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FanModeAutomatic" xml:space="preserve">
@@ -7685,7 +7685,7 @@ Menu · M    Exibir · V</value>
     <comment>GameMenuSurface.cs — short label of FanFullSpeed in the in-game menu segments</comment>
   </data>
   <data name="LegionFanModeDescription" xml:space="preserve">
-    <value>Experimental. Automático deixa a ventoinha com o firmware da Lenovo. Silencioso, Equilibrado e Desempenho são curvas de ventoinha; Velocidade máxima mantém a ventoinha no máximo. Ainda não testado pelo Scarlett em um Legion Go.</value>
+    <value>Experimental. Automático deixa a ventoinha com o firmware da Lenovo. Silencioso, Equilibrado e Turbo são curvas de ventoinha; Velocidade máxima mantém a ventoinha no máximo. Ainda não testado pelo Scarlett em um Legion Go.</value>
     <comment>LegionThermal.cs — Fan mode row detail on a Legion Go S</comment>
   </data>
   <data name="LegionFanModeFullSpeedOnlyDescription" xml:space="preserve">

@@ -3443,7 +3443,7 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve">
-    <value>Automatic follows the power limit. Silent, Performance or Turbo keeps the fans on that profile at any limit.</value>
+    <value>Automatic follows the power limit. Silent, Balanced or Turbo keeps the fans on that profile at any limit.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FanModeAutomatic" xml:space="preserve">
@@ -7711,7 +7711,7 @@
     <comment>GameMenuSurface.cs — short label of FanFullSpeed in the in-game menu segments</comment>
   </data>
   <data name="LegionFanModeDescription" xml:space="preserve">
-    <value>Experimental. Automatic leaves the fan to Lenovo's firmware. Quiet, Balanced and Performance are fan curves; Full speed keeps the fan at its maximum. Not yet tested by Scarlett on a Legion Go.</value>
+    <value>Experimental. Automatic leaves the fan to Lenovo's firmware. Silent, Balanced and Turbo are fan curves; Full speed keeps the fan at its maximum. Not yet tested by Scarlett on a Legion Go.</value>
     <comment>LegionThermal.cs — Fan mode row detail on a Legion Go S</comment>
   </data>
   <data name="LegionFanModeFullSpeedOnlyDescription" xml:space="preserve">

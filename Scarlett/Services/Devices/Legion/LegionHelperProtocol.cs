@@ -146,9 +146,11 @@ namespace Scarlett.Services.Devices
         /// <summary>
         /// The bytes Fan_Set_Table takes, as GoPilot builds them (verified on a Go S; LenovoWmi.SetFanTable in
         /// https://github.com/dlavia/GoPilot): FSTM 0, FSID 0, FSTL 10 (u32), ten speeds (u16), SSID 0, STL 10 (u32), ten
-        /// temperatures (u16), 0. 52 bytes.
+        /// temperatures (u16), 0. 52 bytes, or zero-padded to <paramref name="length"/>: the Legion Go 2's firmware takes
+        /// the table only as a fixed 64-byte array (<see cref="PaddedLength"/>; its WMI method says Max=64, and 52 bytes get
+        /// "Invalid parameter"), read back exactly at every value from 1 to 100 (Go 2, 2026-12-16).
         /// </summary>
-        internal static byte[] Bytes(IReadOnlyList<int> speeds)
+        internal static byte[] Bytes(IReadOnlyList<int> speeds, int length = Length)
         {
             if (!Valid(speeds)) throw new ArgumentException("A fan curve is ten rising speeds from 0 to 100.", nameof(speeds));
             var bytes = new List<byte> { 0, 0, Points, 0, 0, 0 };
@@ -156,8 +158,15 @@ namespace Scarlett.Services.Devices
             bytes.AddRange(new byte[] { 0, Points, 0, 0, 0 });
             foreach (int t in Temperatures) { bytes.Add((byte)t); bytes.Add(0); }
             bytes.Add(0);
+            if (length < Length || length > PaddedLength) throw new ArgumentOutOfRangeException(nameof(length));
+            while (bytes.Count < length) bytes.Add(0);
             return bytes.ToArray();
         }
+
+        /// <summary>The table as GoPilot sends it, which the Go S takes.</summary>
+        internal const int Length = 52;
+        /// <summary>The table as the Go 2's firmware takes it: the same bytes, zero-padded.</summary>
+        internal const int PaddedLength = 64;
 
         internal static string Format(IReadOnlyList<int> speeds) => string.Join(",", speeds);
 
@@ -193,9 +202,9 @@ namespace Scarlett.Services.Devices
         private static readonly (string Id, string Mode, string Key)[] WithCurves =
         {
             (Automatic, "", "FanModeAutomatic"),
-            (Quiet, "Quiet", "FanQuiet"),
+            (Quiet, "Quiet", "Silent"),
             (Balanced, "Balanced", "FanBalanced"),
-            (Performance, "Performance", "Performance"),
+            (Performance, "Performance", "Turbo"),
             (FullSpeed, "Full speed", "FanFullSpeed"),
         };
 
