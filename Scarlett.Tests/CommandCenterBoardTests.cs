@@ -78,15 +78,16 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheGamePresetSwitchShowsBesideAGameWherePerformanceIsScarletts()
+        public void TheGamePresetSwitchShowsBesideAGameWherePresetsAreInForce()
         {
             Assert.True(GameMenuEntries.ShowsPresetSwitch(new GameMenuTileContext(Ally, GameMenuViewModel.QuickContext)));
             // Over Home nothing is in front; over a game the full menu has its row instead.
             Assert.False(GameMenuEntries.ShowsPresetSwitch(new GameMenuTileContext(Ally, GameMenuViewModel.OverHomeContext)));
             Assert.False(GameMenuEntries.ShowsPresetSwitch(new GameMenuTileContext(Ally, GameMenuViewModel.OverGameContext)));
-            // No library game in front, or another app controls performance.
+            // No library game in front, or another app controls performance (GamePreset is false then).
             Assert.False(GameMenuEntries.ShowsPresetSwitch(new GameMenuTileContext(Ally with { GamePreset = false }, GameMenuViewModel.QuickContext)));
-            Assert.False(GameMenuEntries.ShowsPresetSwitch(new GameMenuTileContext(Ally with { Power = false }, GameMenuViewModel.QuickContext)));
+            // A PC without power control: the preset holds its display mode and frame rate limit (Muted-Green-2880).
+            Assert.True(GameMenuEntries.ShowsPresetSwitch(new GameMenuTileContext(Ally with { Power = false, LivingRoom = true }, GameMenuViewModel.QuickContext)));
         }
 
         [Fact]

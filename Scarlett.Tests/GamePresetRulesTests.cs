@@ -81,6 +81,18 @@ namespace Scarlett.Tests
             Assert.Null(GamePresetRules.Wanted(true, "g1", null));
         }
 
+        [Theory]
+        // Scarlett controls performance: presets while it has the controls, not while another app has them.
+        [InlineData(true, true, true)]
+        [InlineData(true, false, false)]
+        // A PC without power control (a living-room PC): presets always, holding its display and frame rate limit.
+        [InlineData(false, false, true)]
+        [InlineData(false, true, true)]
+        public void PresetsAreInForceWhereScarlettHasTheControlsOrThereAreNone(bool powerSupported, bool scarlettControl, bool inForce)
+        {
+            Assert.Equal(inForce, GamePresetRules.InForceHere(powerSupported, scarlettControl));
+        }
+
         [Fact]
         public void TheNormalSettingsAreTheOnesKeptWhileAPresetIsInForce()
         {

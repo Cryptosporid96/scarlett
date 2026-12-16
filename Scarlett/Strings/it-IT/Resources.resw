@@ -7449,6 +7449,10 @@ Menu · M    View · V</value>
     <value>Impossibile raggiungere SteamGridDB, quindi i suoi artwork non sono mostrati. Cerca di nuovo per riprovare.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="GamePresetPcDescription0" xml:space="preserve">
+    <value>Attivo: {0} mantiene la propria risoluzione e frequenza di aggiornamento, e il proprio limite di frame rate se il driver grafico ne ha uno. Le modifiche fatte qui vengono salvate lì. Disattivo: usa le impostazioni normali e il suo preset viene conservato.</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab, Screen card on a PC without power control: under the Game preset switch; {0} is the game's name</comment>
+  </data>
   <data name="SteamAccountGameDescription" xml:space="preserve">
     <value>Steam accede con questo account prima che il gioco parta</value>
     <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
