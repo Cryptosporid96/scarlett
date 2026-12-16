@@ -612,7 +612,10 @@ namespace Scarlett.Services.Devices
         public static bool IsReply(LegionProtocol protocol, ReadOnlySpan<byte> report, LegionCommand command)
         {
             if (command.ReplyCmd is not byte cmd || command.ReplySub is not byte sub) return false;
-            if (!command.LengthReply) return IsReply(protocol, report, cmd, sub);
+            // A command for one of the two controllers (the gyro's) is answered by that one: the device byte must match.
+            if (!command.LengthReply)
+                return IsReply(protocol, report, cmd, sub)
+                    && (command.ReplyDevice is not byte to || protocol == LegionProtocol.GoS || report[4] == to);
             return protocol != LegionProtocol.GoS && report.Length > ReplyOffset(protocol)
                 && report[1] >= 5 && report[2] == cmd && report[3] == sub
                 && (command.ReplyDevice is not byte device || report[4] == device);

@@ -470,6 +470,8 @@ namespace Scarlett.Services
         private void Maintain()
         {
             var now = DateTime.UtcNow;
+            // A gap in the upkeep is a wake: the chip may have come up again in its own mode (AllyChipWrites).
+            if (HardwareRemappingAvailable && now - _lastTick > TimeSpan.FromSeconds(5)) AllyController.ForgetMode();
             if (TriggerRangesAvailable && (now - _lastTick > TimeSpan.FromSeconds(5) || now - _chipAt > TimeSpan.FromMinutes(2)))
                 RefreshContext(force: true);
             else if (_chipGame == null && _pid > 4 && _pid != Environment.ProcessId)

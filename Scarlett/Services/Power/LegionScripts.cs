@@ -187,7 +187,9 @@ namespace Scarlett.Services.Power
                 }
 
                 # GoPilot's Fan_Set_Table layout (verified on a Go S): FSTM 0, FSID 0, FSTL 10 (u32), ten speeds (u16), SSID 0,
-                # STL 10 (u32), ten temperatures (u16), 0.
+                # STL 10 (u32), ten temperatures (u16), 0. 52 bytes; the Go 2's firmware takes it only zero-padded to 64
+                # ("Invalid parameter" otherwise), so a refused table is sent again padded, and padded from then on.
+                $fanPad = $false
                 function Set-FanTable([int[]]$speeds) {
                     $bytes = New-Object 'System.Collections.Generic.List[byte]'
                     foreach ($b in 0, 0, 10, 0, 0, 0) { $bytes.Add([byte]$b) }
@@ -196,7 +198,12 @@ namespace Scarlett.Services.Power
                     foreach ($t in @({{temps}})) { $bytes.Add([byte]$t); $bytes.Add([byte]0) }
                     $bytes.Add([byte]0)
                     $table = [byte[]]$bytes.ToArray()
-                    try { Send-FanTable $table } catch { Forget $FanClass; Send-FanTable $table }
+                    $padded = [byte[]]($table + (New-Object byte[] ({{LegionFanTable.PaddedLength}} - $table.Length)))
+                    if ($script:fanPad) { try { Send-FanTable $padded } catch { Forget $FanClass; Send-FanTable $padded }; return }
+                    try { Send-FanTable $table } catch {
+                        Forget $FanClass
+                        try { Send-FanTable $table } catch { Send-FanTable $padded; $script:fanPad = $true }
+                    }
                 }
                 function Send-FanTable([byte[]]$table) {
                     $f = Firmware $FanClass

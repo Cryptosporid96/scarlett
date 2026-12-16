@@ -13,6 +13,8 @@ namespace Scarlett.Services
         private static DispatcherQueueTimer? _fallback;
         private static IntPtr _hook;
         private static bool _pending;
+        private static int _held;
+        private static bool _missed;
 
         internal static event Action? Changed;
 
@@ -37,6 +39,20 @@ namespace Scarlett.Services
             _fallback.Start();
         }
 
+        /// <summary>
+        /// Holds the news of foreground changes (UI thread) while Scarlett briefly minimises and restores its own window
+        /// (MainWindow.FramePace): nobody should act on Scarlett looking behind for that moment. <see cref="Release"/>
+        /// passes one change on if any came meanwhile, so everyone reads where the foreground really is.
+        /// </summary>
+        internal static void Hold() => _held++;
+
+        internal static void Release()
+        {
+            if (_held == 0 || --_held > 0 || !_missed) return;
+            _missed = false;
+            Notify();
+        }
+
         internal static void Stop()
         {
             if (_hook != IntPtr.Zero) UnhookWinEvent(_hook);
@@ -56,6 +72,7 @@ namespace Scarlett.Services
         {
             _pending = false;
             if (_dispatcher == null) return;
+            if (_held > 0) { _missed = true; return; }
             // Every listener reads the current state, so each change is passed on even when the front window ends up
             // the one seen last time: Scarlett can read itself as not in front in between (while it is being shown and
             // Windows hasn't handed it the foreground yet), and skipping the event left it acting as if it were behind.
