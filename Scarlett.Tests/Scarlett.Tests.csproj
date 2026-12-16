@@ -136,6 +136,7 @@
     <Compile Include="../Scarlett/Services/FpsSetup.cs" Link="Services/FpsSetup.cs" />
     <Compile Include="../Scarlett/Services/FrameTimeGraph.cs" Link="Services/FrameTimeGraph.cs" />
     <Compile Include="../Scarlett/Services/OverlayItemRules.cs" Link="Services/OverlayItemRules.cs" />
+    <Compile Include="../Scarlett/Services/PdhReading.cs" Link="Services/PdhReading.cs" />
     <Compile Include="../Scarlett/Services/ElevatedCommand.cs" Link="Services/ElevatedCommand.cs" />
     <Compile Include="../Scarlett/Services/FrameTally.cs" Link="Services/FrameTally.cs" />
     <Compile Include="../Scarlett/Services/Power/ServiceScripts.cs" Link="Power/ServiceScripts.cs" />

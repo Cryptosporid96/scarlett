@@ -83,4 +83,35 @@ namespace Scarlett.Services
             return (minutes / 60, minutes % 60);
         }
     }
+
+    /// <summary>
+    /// When the overlay asks the UI thread for a new reading of what the settings say (OverlayExtras): at most once per
+    /// <c>every</c> seconds for the same items, at once when the items change, and never while an ask is still on its
+    /// way, unless it has been waiting longer than <c>giveUp</c> seconds (a UI thread that never ran it). Times on a clock
+    /// that only goes forward. <see cref="Ask"/> is the overlay thread's; <see cref="Answered"/> may come from any thread.
+    /// </summary>
+    internal sealed class OverlayRefreshGate
+    {
+        private readonly double _every, _giveUp;
+        private double _askedAt = double.NegativeInfinity;
+        private string? _askedFor;
+        private int _pending;
+
+        public OverlayRefreshGate(double every = 1, double giveUp = 5) { _every = every; _giveUp = giveUp; }
+
+        /// <summary>Whether to ask now for <paramref name="items"/>; true marks an ask as on its way.</summary>
+        public bool Ask(double now, string items)
+        {
+            bool pending = System.Threading.Volatile.Read(ref _pending) == 1;
+            if (pending && now - _askedAt < _giveUp) return false;
+            if (!pending && items == _askedFor && now - _askedAt < _every) return false;
+            _askedAt = now;
+            _askedFor = items;
+            System.Threading.Volatile.Write(ref _pending, 1);
+            return true;
+        }
+
+        /// <summary>The ask was answered, or couldn't be sent.</summary>
+        public void Answered() => System.Threading.Volatile.Write(ref _pending, 0);
+    }
 }

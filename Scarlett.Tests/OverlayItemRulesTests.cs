@@ -104,4 +104,33 @@ public class OverlayItemRulesTests
     [InlineData(false, null, null, null)]
     public void Fan_mode_in_force_follows_the_game_preset(bool presetInForce, string? presetFan, string? saved, string? shown) =>
         Assert.Equal(shown, OverlayItemRules.FanModeInForce(presetInForce, presetFan, saved));
+
+    [Fact]
+    public void Refresh_is_asked_once_a_second_for_the_same_items()
+    {
+        var gate = new OverlayRefreshGate(every: 1, giveUp: 5);
+        Assert.True(gate.Ask(0, "full:power"));
+        gate.Answered();
+        Assert.False(gate.Ask(0.5, "full:power"));
+        Assert.True(gate.Ask(1.0, "full:power"));
+    }
+
+    [Fact]
+    public void Other_items_are_asked_for_at_once()
+    {
+        var gate = new OverlayRefreshGate(every: 1, giveUp: 5);
+        Assert.True(gate.Ask(0, "full:power"));
+        gate.Answered();
+        Assert.True(gate.Ask(0.2, "full:power,preset"));
+    }
+
+    [Fact]
+    public void Nothing_is_asked_while_an_ask_is_on_its_way_until_it_is_given_up()
+    {
+        var gate = new OverlayRefreshGate(every: 1, giveUp: 5);
+        Assert.True(gate.Ask(0, "full:power"));
+        Assert.False(gate.Ask(2, "full:power"));
+        Assert.False(gate.Ask(3, "full:preset")); // not even for other items: one at a time
+        Assert.True(gate.Ask(5.5, "full:power")); // the UI thread never ran it: asked again
+    }
 }

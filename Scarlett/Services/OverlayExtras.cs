@@ -14,10 +14,14 @@ namespace Scarlett.Services
     /// <summary>
     /// What the overlay shows beside the shared metrics (CommandCenterBridge.Metrics): the power limit and its way of
     /// control, Game preset, the frame rate limit, the fan mode, frozen games, the CPU's clock speed and video memory in
-    /// use. Read on the overlay's thread only for the items chosen, at most once a second (<see cref="Read"/>), and only
-    /// through what the owners already expose: nothing here sets anything, and Dynamic's and Battery life's state comes
-    /// from <see cref="DynamicPowerControl.State"/> as the Command Center bridge has it. Counters that take a while to
-    /// set up (clock speed, video memory) are made on a pool thread; until then they read as unknown.
+    /// use. Only for the items chosen, and only through what the owners already expose: nothing here sets anything, and
+    /// Dynamic's and Battery life's state comes from <see cref="DynamicPowerControl.State"/>.
+    ///
+    /// What the settings say (Game presets, the fan mode, the way of control, Quick Resume's list) is read on the UI
+    /// thread, which is the one that writes those collections, at most once a second while the overlay is up
+    /// (<see cref="OverlayRefreshGate"/>), and handed to the overlay's thread as one immutable record. The counters
+    /// (clock speed, video memory) are read on the overlay's thread through a PDH query each, kept open and made on a
+    /// pool thread the first time their item is chosen: an item that is off makes and reads nothing.
     /// </summary>
     internal static class OverlayExtras
     {
@@ -40,32 +44,60 @@ namespace Scarlett.Services
         /// </summary>
         internal sealed record PowerLine(string Way, int? Target, int? Left, int Applied, OverlayItemRules.PowerStatus Status, int? Reach, int Floor);
 
-        private static readonly TimeSpan Every = TimeSpan.FromSeconds(1);
-        private static Snapshot? _last;
-        private static DateTime _lastAt;
-        private static string _lastFor = "";
+        /// <summary>What the UI thread last read from the settings, for the items it was asked for.</summary>
+        private sealed record FromSettings(string For, PowerLine? Power, int? FrameLimit, bool NotLimiting, bool? Preset, string? FanMode, int Frozen);
 
-        /// <summary>The extras for the chosen items, read again at most once a second (or when the items change). Overlay thread.</summary>
+        private static readonly Stopwatch Clock = Stopwatch.StartNew();
+        private static readonly OverlayRefreshGate Gate = new();
+        private static volatile FromSettings? _settings;
+        private static Snapshot? _last;
+        private static double _countersAt = double.NegativeInfinity;
+        private static string _countersFor = "";
+        private static (double? Ghz, double? Vram) _counters;
+
+        /// <summary>The extras for the chosen items. Overlay thread: reads only what is already at hand, and asks for the rest.</summary>
         public static Snapshot Read(IReadOnlyCollection<string> chosen, bool full)
         {
             string forKey = (full ? "full:" : "") + string.Join(",", chosen);
-            var now = DateTime.UtcNow;
-            if (_last != null && forKey == _lastFor && now - _lastAt < Every) return _last;
-            _lastFor = forKey;
-            _lastAt = now;
+            double now = Clock.Elapsed.TotalSeconds;
+            bool Has(string id) => chosen.Contains(id);
+            // Nothing chosen that the settings answer (only metrics): no ask, no work on the UI thread.
+            bool needsSettings = Has("power") || Has("framelimit") || Has("preset") || (full && Has("fan")) || Has("frozen");
+            if (needsSettings && Gate.Ask(now, forKey))
+            {
+                var items = new HashSet<string>(chosen);
+                if (!PowerService.OnUi(() => { try { _settings = ReadSettings(forKey, items, full); } finally { Gate.Answered(); } }))
+                    Gate.Answered();
+            }
+            // The counters once a second (they move slowly), and at once for another set of items.
+            if (now - _countersAt >= 1 || forKey != _countersFor)
+            {
+                _countersAt = now;
+                _countersFor = forKey;
+                _counters = (Has("clock") ? Counters.Ghz() : null, Has("vram") ? Counters.VramUsedGb() : null);
+            }
+            // Until the UI thread has answered for these items, what it said for others would be wrong: nothing then.
+            var st = _settings is { } got && got.For == forKey ? got : null;
+            var next = new Snapshot(
+                st?.Power, st?.FrameLimit, st?.NotLimiting ?? false, st?.Preset, st?.FanMode, st?.Frozen ?? 0,
+                _counters.Ghz, _counters.Vram, Has("vram") ? Counters.VramTotalGb() : null);
+            // The same record while nothing changed (the overlay compares them whole).
+            return _last = next == _last ? _last! : next;
+        }
+
+        /// <summary>What the settings say for the chosen items. UI thread: the one that writes them.</summary>
+        private static FromSettings ReadSettings(string forKey, HashSet<string> chosen, bool full)
+        {
             bool Has(string id) => chosen.Contains(id);
             var game = PowerService.ForegroundGame;
             int? frameLimit = Has("framelimit") ? FrameLimitNow(game) : null;
-            return _last = new Snapshot(
+            return new FromSettings(forKey,
                 Has("power") ? PowerNow(game) : null,
                 frameLimit, frameLimit > 0 && FrameLimitCheck.NotLimiting,
                 Has("preset") && game != null && GamePresets.InForceHere ? GamePresets.IsOn(game) : null,
                 // The fan's mode has a row in Full only (Row and Compact show the fan's speed alone).
                 full && Has("fan") ? FanModeNow(game) : null,
-                Has("frozen") ? QuickResume.Games.Count : 0,
-                Has("clock") ? Clock.Ghz() : null,
-                Has("vram") ? Vram.UsedGb() : null,
-                Has("vram") ? Vram.TotalGb() : null);
+                Has("frozen") ? QuickResume.Games.Count : 0);
         }
 
         /// <summary>The frame rate limit: the driver's as last seen (no driver call), or Scarlett's own choice while it is off.</summary>
@@ -108,88 +140,53 @@ namespace Scarlett.Services
             return label.Length > 0 ? label : null;
         }
 
-        // ── Clock speed ─────────────────────────────────────────────────
+        // ── Counters ────────────────────────────────────────────────────
 
-        /// <summary>The CPU's clock speed from Windows' processor counters (what Task Manager shows as its speed).</summary>
-        private static class Clock
+        /// <summary>
+        /// The CPU's clock speed (Task Manager's "Speed": nominal frequency × % Processor Performance) and the graphics'
+        /// dedicated memory in use (Task Manager's "Dedicated GPU memory", the busiest adapter), each through a PDH query
+        /// of its own, made on a pool thread the first time it is asked for. Overlay thread.
+        /// </summary>
+        private static class Counters
         {
-            private static PerformanceCounter? _performance, _frequency;
-            private static int _making;
+            private static readonly string[] ClockPaths =
+                { @"\Processor Information(_Total)\Processor Frequency", @"\Processor Information(_Total)\% Processor Performance" };
+            private const string VramPath = @"\GPU Adapter Memory(*)\Dedicated Usage";
+            private static volatile PdhReading? _clock, _vram;
+            private static int _clockMade, _vramMade;
 
             public static double? Ghz()
             {
-                if (_performance is not { } performance || _frequency is not { } frequency)
+                if (_clock is not { } q)
                 {
-                    if (Interlocked.Exchange(ref _making, 1) == 0) _ = Task.Run(Make);
+                    Make(ref _clockMade, () => _clock = PdhReading.Open(ClockPaths), "clock speed");
                     return null;
                 }
-                try { return OverlayItemRules.ClockGhz(frequency.NextValue(), performance.NextValue()); }
-                catch { return null; }
+                return q.Collect() ? OverlayItemRules.ClockGhz(q.Value(0), q.Value(1)) : null;
             }
 
-            private static void Make()
+            public static double? VramUsedGb()
             {
-                try
+                if (_vram is not { } q)
                 {
-                    var performance = new PerformanceCounter("Processor Information", "% Processor Performance", "_Total", readOnly: true);
-                    var frequency = new PerformanceCounter("Processor Information", "Processor Frequency", "_Total", readOnly: true);
-                    performance.NextValue(); // a rate: its first reading has nothing to compare with
-                    frequency.NextValue();
-                    _frequency = frequency;
-                    _performance = performance;
-                    DebugLogger.Log("[Overlay] clock speed counters ready");
+                    Make(ref _vramMade, () => _vram = PdhReading.Open(VramPath), "video memory");
+                    return null;
                 }
-                catch (Exception ex) { DebugLogger.Log($"[Overlay] no clock speed: {ex.Message}"); } // _making stays set: not tried again
-            }
-        }
-
-        // ── Video memory ────────────────────────────────────────────────
-
-        /// <summary>
-        /// The graphics' dedicated memory in use, from Windows' GPU adapter memory counters (Task Manager's "Dedicated GPU
-        /// memory"), against what the graphics has (on an Ally, what the firmware set aside: GpuMemoryInUse). The
-        /// adapters are listed again every 30 s on a pool thread; the busiest is the one shown.
-        /// </summary>
-        private static class Vram
-        {
-            private static volatile List<PerformanceCounter>? _counters;
-            private static DateTime _listed;
-            private static int _listing;
-
-            public static double? UsedGb()
-            {
-                if (DateTime.UtcNow - _listed > TimeSpan.FromSeconds(30) && Interlocked.Exchange(ref _listing, 1) == 0)
-                {
-                    _listed = DateTime.UtcNow;
-                    _ = Task.Run(List);
-                }
-                if (_counters is not { Count: > 0 } counters) return null;
-                long most = 0;
-                foreach (var c in counters)
-                {
-                    try { most = Math.Max(most, (long)c.NextValue()); } catch { }
-                }
-                return OverlayItemRules.Gigabytes(most);
+                return q.Collect() && q.Largest(0) is double bytes ? OverlayItemRules.Gigabytes((long)bytes) : null;
             }
 
-            public static double? TotalGb() => GpuMemoryInUse.Megabytes is long mb ? OverlayItemRules.Gigabytes(mb * 1024 * 1024) : null;
+            /// <summary>What the graphics has (read once by GpuMemoryInUse).</summary>
+            public static double? VramTotalGb() => GpuMemoryInUse.Megabytes is long mb ? OverlayItemRules.Gigabytes(mb * 1024 * 1024) : null;
 
-            private static void List()
+            /// <summary>Makes a query once, off the overlay's thread (loading PDH's providers can take a moment); a refusal is logged and not tried again.</summary>
+            private static void Make(ref int made, Func<PdhReading?> open, string what)
             {
-                try
+                if (Interlocked.Exchange(ref made, 1) != 0) return;
+                _ = Task.Run(() =>
                 {
-                    var category = new PerformanceCounterCategory("GPU Adapter Memory");
-                    var fresh = category.GetInstanceNames()
-                        .Select(n => new PerformanceCounter("GPU Adapter Memory", "Dedicated Usage", n, readOnly: true)).ToList();
-                    var old = _counters;
-                    _counters = fresh;
-                    if (old != null) foreach (var c in old) c.Dispose();
-                }
-                catch (Exception ex)
-                {
-                    if (_counters == null) DebugLogger.Log($"[Overlay] no video memory reading: {ex.Message}");
-                }
-                finally { Volatile.Write(ref _listing, 0); }
+                    try { DebugLogger.Log(open() != null ? $"[Overlay] {what} counters ready" : $"[Overlay] no {what} counters"); }
+                    catch (Exception ex) { DebugLogger.Log($"[Overlay] no {what} counters: {ex.Message}"); }
+                });
             }
         }
     }
