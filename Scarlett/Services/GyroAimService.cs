@@ -606,12 +606,14 @@ namespace Scarlett.Services
             }
             if (buttons)
             {
-                // Some controllers' raw reports (the ROG Ally's) share one axis between the two triggers, so with the game
-                // in front pulling both reads as neither; and where Windows gives controller input only to the app in front
-                // (Microsoft GameInput's focus rule), there is nothing else to read. On those devices, holding one trigger
-                // and pulling the other stops aiming.
+                // The gamepad's raw reports share one axis between the two triggers (the Ally's, and the gamepad xusb22
+                // makes of a Legion Go's controller), so with the game in front pulling both reads as neither, and where
+                // Windows gives controller input only to the app in front (Microsoft GameInput's focus rule) there is
+                // nothing else in them. A device that reports each trigger on its own (a Legion Go's controller) is
+                // OR-ed in, so holding one trigger and pulling the other keeps aiming there.
                 var raw = BackgroundGamepad.Current;
-                pressed |= GyroAim.PressedMask(XInputButtons(raw.Buttons), raw.LeftTrigger, raw.RightTrigger);
+                pressed |= GyroAim.PressedMask(XInputButtons(raw.Buttons), raw.LeftTrigger, raw.RightTrigger)
+                    | SeparateTriggers.Current.PressedMask(tick);
             }
             return new Pad(pressed, right, seen);
         }

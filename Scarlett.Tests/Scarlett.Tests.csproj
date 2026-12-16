@@ -97,6 +97,7 @@
     <Compile Include="../Scarlett/Models/GamepadMapping.cs" Link="Models/GamepadMapping.cs" />
     <Compile Include="../Scarlett/Models/SecondaryFunction.cs" Link="Models/SecondaryFunction.cs" />
     <Compile Include="../Scarlett/Services/GyroAim.cs" Link="Services/GyroAim.cs" />
+    <Compile Include="../Scarlett/Services/SeparateTriggers.cs" Link="Services/SeparateTriggers.cs" />
     <Compile Include="../Scarlett/Models/GyroSettings.cs" Link="Models/GyroSettings.cs" />
     <Compile Include="../Scarlett/Services/Power/AllyModel.cs" Link="Power/AllyModel.cs" />
     <Compile Include="../Scarlett/Services/Power/AsusVideoMemory.cs" Link="Power/AsusVideoMemory.cs" />
