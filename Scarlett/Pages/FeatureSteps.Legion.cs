@@ -119,7 +119,7 @@ namespace Scarlett.Pages
             }
             else
             {
-                page = Heading(L10n.Get("LegionControlTitle"), L10n.Get("LegionControlBody"));
+                page = Heading(L10n.Get("LegionControlTitle"), L10n.Get(LegionModel.CurrentIsExperimental ? "LegionControlBody" : "LegionControlSupportedBody"));
                 page.Children.Add(OnboardingPage.Benefit(L10n.Get("PowerLevels"), L10n.Get("LegionControlLevelsDescription")));
                 page.Children.Add(OnboardingPage.Benefit(L10n.Get("LegionControlFan"), L10n.Get("LegionControlFanDescription")));
             }
@@ -220,7 +220,7 @@ namespace Scarlett.Pages
         private UIElement RenderLegionPowerLevels()
         {
             var levels = Handheld.Current.PowerLevels;
-            var page = Heading(L10n.Get("LegionPowerLevelsTitle"), L10n.Get("LegionPowerLevelsBody"));
+            var page = Heading(L10n.Get("LegionPowerLevelsTitle"), L10n.Get(LegionModel.CurrentIsExperimental ? "LegionPowerLevelsBody" : "LegionPowerLevelsSupportedBody"));
             var preview = new Border
             {
                 Padding = new Thickness(28), CornerRadius = Shape.CornerXL, VerticalAlignment = VerticalAlignment.Center,
@@ -652,7 +652,8 @@ namespace Scarlett.Pages
             var page = Heading(L10n.Get("LegionReconnectTitle"), L10n.Get("LegionReconnectBody"));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("LegionReconnectWhat"), L10n.Get("LegionReconnectWhatDescription")));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("PanelOffApproval"), L10n.Get("PanelOffApprovalDescription")));
-            page.Children.Add(OnboardingPage.Text(L10n.Get("LegionReconnectExperimental"), TypeRamp.Body, OnboardingPage.Muted));
+            if (LegionModel.CurrentIsExperimental)
+                page.Children.Add(OnboardingPage.Text(L10n.Get("LegionReconnectExperimental"), TypeRamp.Body, OnboardingPage.Muted));
 
             var setUp = _host.AddAction(L10n.Get("SetUpNow"), () => _ = SetUpControllerReconnectAsync(), primary: true);
             _host.AddAction(L10n.Get("NotNow"), () =>

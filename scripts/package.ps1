@@ -24,13 +24,21 @@ $version = $manifest.Package.Identity.Version
 if ($widgetManifest.Package.Identity.Version -ne $version) {
     throw "Version mismatch: app $version, widget $($widgetManifest.Package.Identity.Version). Keep both manifests on the same version."
 }
+# Version scheme (the in-app update check reads the tags; Scarlett/Services/UpdateCheck.Releases.cs):
+#   stable release      package X.Y.Z.0, tag vX.Y.Z, a full GitHub release (the Stable channel only sees these)
+#   experimental build  package X.Y.Z.N with N from 1 up, tag vX.Y.Z.N, published as a GitHub *pre-release*
+# Experimental builds are numbered under the next stable release: after 0.2.8 (0.2.8.0) come 0.2.8.1, 0.2.8.2 and so
+# on, and 0.2.9 (0.2.9.0) is higher than all of them, so it updates over them. Windows can't install an older version,
+# so someone who goes back to Stable keeps their experimental build until a higher stable release is out.
 $packageVersion = [version]$version
-if ($packageVersion.Revision -ne 0) {
-    throw "Public releases use a package version ending in .0 (for example 0.2.0.0 for tag v0.2.0)."
-}
-$short = $packageVersion.ToString(3)
+$experimental = $packageVersion.Revision -ne 0
+$short = if ($experimental) { $packageVersion.ToString(4) } else { $packageVersion.ToString(3) }
 $arch = $Platform.ToLower()
-Write-Host "==> Scarlett $short ($Platform)"
+if ($experimental) {
+    Write-Host "==> Scarlett $short ($Platform), an experimental build: publish it as a GitHub pre-release tagged v$short"
+} else {
+    Write-Host "==> Scarlett $short ($Platform)"
+}
 
 # ── Tools ───────────────────────────────────────────────────────────────────
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'

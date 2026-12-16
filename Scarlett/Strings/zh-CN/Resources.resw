@@ -8272,10 +8272,6 @@ X / Y · X / Y
     <value>查看您的 Xbox 好友和成就。此登录方式未经 Microsoft 批准，因此可能会失效。</value>
     <comment>OnboardingPage.Accounts.cs — detail beside XboxFriends on setup's account list</comment>
   </data>
-  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
-    <value>Scarlett 控制已可在 Legion Go 2 上使用：它会管理功耗，并使用 Legion L、Legion R 和背面按键。在更多人试用期间，它仍标记为实验性，因此除非您选择 Scarlett 控制，Legion Space 仍会接管。</value>
-    <comment>OnboardingPage.xaml.cs — setup's Device page on a Legion Go 2</comment>
-  </data>
   <data name="SetupLaunchBoxTitle" xml:space="preserve">
     <value>来自 LaunchBox 的详细信息</value>
     <comment>FeatureSteps.cs — switch on setup's emulated games page</comment>

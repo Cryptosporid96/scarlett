@@ -13,6 +13,6 @@ namespace Scarlett.Services.Devices
         public int[] Choices => LegionCharge.Percentages;
         public bool Set(int percent) => LegionFirmware.SetCharge(percent);
         public string? UnsupportedReasonKey => !PowerService.ScarlettControl ? "NeedsScarlettPerformanceControl" : LegionLink.UnavailableReasonKey;
-        public string DescriptionKey => "LegionChargeLimitDescription";
+        public string DescriptionKey => LegionModel.CurrentIsExperimental ? "LegionChargeLimitDescription" : "LegionChargeLimitSupportedDescription";
     }
 }

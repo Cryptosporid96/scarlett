@@ -9,7 +9,7 @@ namespace Scarlett.Services.Devices
         public bool Supported => AllyLighting.Supported;
         public void SetDark(bool dark) => AllyLighting.SetDark(dark);
         public string? UnsupportedReasonKey => null;
-        public string? NoteKey => "LegionControllerExperimentalNote";
+        public string? NoteKey => Power.LegionModel.CurrentIsExperimental ? "LegionControllerExperimentalNote" : null;
         public IControllerLights? Controller { get; } = new LegionControllerLights();
     }
 }

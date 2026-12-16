@@ -52,8 +52,12 @@ namespace Scarlett.Services.Library
             }
         }
 
-        /// <summary>There is a choice to make: Steam remembers two accounts or more.</summary>
-        public static bool Offered => Accounts().Count >= 2;
+        /// <summary>
+        /// There is a choice to make: Steam remembers two accounts or more. Experimental channel only
+        /// (<see cref="ExperimentalFeature.SteamAccountPerGame"/>): on Stable nothing here is offered or switched, and the
+        /// accounts chosen for games are kept for when it is on again.
+        /// </summary>
+        public static bool Offered => ExperimentalFeatures.IsOn(ExperimentalFeature.SteamAccountPerGame) && Accounts().Count >= 2;
 
         /// <summary>Whether a game can have its own account: a Steam game, while Steam remembers two accounts or more.</summary>
         public static bool Applies(Game g) => g.Source == GameSource.Steam && !g.IsApp && Offered;
@@ -65,7 +69,8 @@ namespace Scarlett.Services.Library
             SteamAccounts.Current(accounts, SteamRunning() ? Registry.ActiveUser : 0, Registry.AutoLoginUser);
 
         /// <summary>The Steam ID chosen for a game; null: whichever account is signed in.</summary>
-        public static string? ChosenFor(Game g) => SettingsStore.Data.GameSteamAccounts.GetValueOrDefault(g.Key);
+        public static string? ChosenFor(Game g) => ExperimentalFeatures.IsOn(ExperimentalFeature.SteamAccountPerGame)
+            ? SettingsStore.Data.GameSteamAccounts.GetValueOrDefault(g.Key) : null;
 
         public static void Choose(Game g, string? steamId)
         {

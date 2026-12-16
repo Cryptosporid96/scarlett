@@ -58,6 +58,14 @@ namespace Scarlett
         private readonly ControllerTapShortcut _xboxTap = new();
         // A living-room PC's Xbox button while it opens Quick access in place of Game Bar (see PollMenuShortcut).
         private readonly ControllerTapShortcut _xboxQuickTap = new();
+
+        /// <summary>
+        /// On a living-room PC, whether the controller's Xbox button opens Quick access: "Open Quick access instead of Game
+        /// Bar" on, and only on the Experimental channel (ExperimentalFeature.PcXboxButtonQuickAccess). On Stable the button
+        /// stays Game Bar's (or the in-game menu's), as in 0.2.7, and the switch keeps its saved value.
+        /// </summary>
+        private static bool LivingRoomQuickAccess =>
+            ExperimentalFeatures.IsOn(ExperimentalFeature.PcXboxButtonQuickAccess) && ControllerMap.QuickAccessReplacesGameBar;
         // The DualSense's PS button, polled like the Xbox button (a tap opens the menu; see PollMenuShortcut).
         private readonly ControllerTapShortcut _psTap = new();
         // The Xbox Allys' Xbox button while it is free for Scarlett (see UpdateXboxButton).
@@ -410,7 +418,7 @@ namespace Scarlett
         private void ApplyWindowsShortcuts(bool livingRoomMenu)
         {
             var data = SettingsStore.Data;
-            bool livingRoomTakes = LivingRoomXboxButton.TakesButton(LivingRoomXboxButton.Role(data.XboxButtonMenu, ControllerMap.QuickAccessReplacesGameBar));
+            bool livingRoomTakes = LivingRoomXboxButton.TakesButton(LivingRoomXboxButton.Role(data.XboxButtonMenu, LivingRoomQuickAccess));
             int? xboxButton = WindowsControllerShortcuts.Apply(WindowsControllerShortcuts.XboxButton,
                 WindowsControllerShortcuts.XboxButtonOff(livingRoomMenu, livingRoomTakes, xboxAllyTakesButton: false), data.WindowsXboxButtonBefore);
             int? viewAndMenu = WindowsControllerShortcuts.Apply(WindowsControllerShortcuts.ViewAndMenu,
@@ -448,7 +456,7 @@ namespace Scarlett
         private void PollMenuShortcut()
         {
             bool inGame = !GameSession.IsForeground(_hwnd) || ShellPageControl.GameMenuOpen;
-            var role = LivingRoomXboxButton.Role(SettingsStore.Data.XboxButtonMenu, ControllerMap.QuickAccessReplacesGameBar);
+            var role = LivingRoomXboxButton.Role(SettingsStore.Data.XboxButtonMenu, LivingRoomQuickAccess);
             bool xboxButton = role == LivingRoomXboxRole.Menu;
             // Quick access in place of Game Bar: a tap of the Xbox button runs what a device button set to Quick access
             // runs, wherever Game Bar would have opened (over Home, Home's menu, as on a handheld). Not while asleep.

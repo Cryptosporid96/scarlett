@@ -87,6 +87,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private PadRow? SteamAccountRow()
         {
+            if (!ExperimentalFeatures.IsOn(ExperimentalFeature.SteamAccountPerGame)) return null;
             var all = SteamAccountSwitch.Accounts();
             if (all.Count < 2) return null;
             var usable = all.Where(a => a.Remembered).ToList();

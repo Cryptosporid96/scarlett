@@ -8255,10 +8255,6 @@ X / Y · X / Y
     <value>شاهد أصدقاءك وإنجازاتك على Xbox. لم توافق Microsoft على طريقة تسجيل الدخول هذه، لذا قد تتوقف عن العمل.</value>
     <comment>OnboardingPage.Accounts.cs — detail beside XboxFriends on setup's account list</comment>
   </data>
-  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
-    <value>تحكم Scarlett جاهز على Legion Go 2: فهو يدير الطاقة ويستخدم أزرار Legion L وLegion R والأزرار الخلفية. لا يزال مصنفًا كميزة تجريبية بينما يجربه المزيد من الأشخاص، لذا يبقى Legion Space هو المتحكم ما لم تختر تحكم Scarlett.</value>
-    <comment>OnboardingPage.xaml.cs — setup's Device page on a Legion Go 2</comment>
-  </data>
   <data name="SetupLaunchBoxTitle" xml:space="preserve">
     <value>تفاصيل من LaunchBox</value>
     <comment>FeatureSteps.cs — switch on setup's emulated games page</comment>

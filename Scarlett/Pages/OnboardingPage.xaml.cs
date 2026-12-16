@@ -258,8 +258,8 @@ namespace Scarlett.Pages
             var details = Heading(_detected.LocalizedName,
                 _detected.IsExperimental ? L10n.Get("ExperimentalDeviceSupport") : _detected.LocalizedDetail,
                 L10n.Get("RecognizedYourHandheld"));
-            // The Go 2's control has been brought up to the Ally's; the other Legions' is still untried.
-            details.Children.Add(Text(LegionModel.Current?.Id == "legion-go-2" ? L10n.Get("ExperimentalLegionGo2Description")
+            // The Go 2 is fully supported; the other Legions' control is still untried.
+            details.Children.Add(Text(LegionModel.Current is { IsExperimental: false } ? L10n.Get("LegionGo2Description")
                 : LegionModel.Current != null ? L10n.Get("ExperimentalLegionDescription")
                 : _detected.IsExperimental ? L10n.Get("ExperimentalDeviceDescription")
                 : L10n.Get("ScarlettUsesModelShowRightControls"), TypeRamp.Subtitle, Muted));

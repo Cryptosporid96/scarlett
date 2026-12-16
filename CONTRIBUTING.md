@@ -84,9 +84,10 @@ from photos or spec sheets.
 Start with the first three. The rest are optional, and each is useful on its own.
 
 1. **Detection.** Recognize the device reliably, for example from its BIOS manufacturer and product name
-   (`HKLM\HARDWARE\DESCRIPTION\System\BIOS`), and name the model variants correctly. Experimental detection
-   lives in `Scarlett/Services/ExperimentalHandheld.cs` and feeds the setup profile in
-   `Scarlett/Models/DeviceProfile.cs`. Include the source for any new firmware IDs and confirm the match
+   (`HKLM\HARDWARE\DESCRIPTION\System\BIOS`), and name the model variants correctly. Lenovo detection
+   lives in `Scarlett/Services/LegionHandheld.cs` and feeds the setup profile in
+   `Scarlett/Models/DeviceProfile.cs`; a model whose support is still experimental is marked so there
+   (`LegionModel.IsExperimental`). Include the source for any new firmware IDs and confirm the match
    on the device.
 2. **The device in setup.** Setup's first step shows the device with its name and a short description.
    Device pictures are listed in `Scarlett/Assets/ControllerMapping/photo-highlights.json`: where to download

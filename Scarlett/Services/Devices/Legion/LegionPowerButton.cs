@@ -24,8 +24,11 @@ namespace Scarlett.Services.Devices
         /// </summary>
         internal static LegionPowerButton For(LegionModel model) => ByModel.GetOrAdd(model.Id, _ => new LegionPowerButton(model));
 
+        private readonly bool _experimental;
+
         private LegionPowerButton(LegionModel model)
         {
+            _experimental = model.IsExperimental;
             HintEdgeSide = LegionSleepFacts.PowerButtonOnLeft(model) ? HintSide.Left : HintSide.Right;
             HintInset = LegionSleepFacts.HintInset(model);
             HintRoundDiameter = LegionSleepFacts.ButtonDiameter(model);
@@ -37,7 +40,7 @@ namespace Scarlett.Services.Devices
         public double HintInset { get; }
         public HintSide HintEdgeSide { get; }
         public double? HintRoundDiameter { get; }
-        public string? NoteKey => "EnhancedSleepExperimentalNote";
+        public string? NoteKey => _experimental ? "EnhancedSleepExperimentalNote" : null;
         public string NeedsApprovalKey => "EnhancedSleepNeedsApprovalHandheld";
         public string SetUpDescriptionKey => "SetUpEnhancedSleepDescriptionHandheld";
     }

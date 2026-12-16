@@ -8270,10 +8270,6 @@
     <value>See your Xbox friends and achievements. Microsoft hasn't approved this sign-in, so it may stop working.</value>
     <comment>OnboardingPage.Accounts.cs — detail beside XboxFriends on setup's account list</comment>
   </data>
-  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
-    <value>Scarlett control is ready on the Legion Go 2: it manages power and uses the Legion L, Legion R and back buttons. It is still marked experimental while more people try it, so Legion Space stays in charge unless you choose Scarlett control.</value>
-    <comment>OnboardingPage.xaml.cs — setup's Device page on a Legion Go 2</comment>
-  </data>
   <data name="SetupLaunchBoxTitle" xml:space="preserve">
     <value>Details from LaunchBox</value>
     <comment>FeatureSteps.cs — switch on setup's emulated games page</comment>
@@ -10105,6 +10101,66 @@
   <data name="OverlayBatteryLifeTarget" xml:space="preserve">
     <value>Battery life target</value>
     <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>
+  </data>
+  <data name="UpdateChannel" xml:space="preserve">
+    <value>Update channel</value>
+    <comment>UpdatesSettingsRows.cs — Settings → Updates and about: which releases Scarlett updates to</comment>
+  </data>
+  <data name="UpdateChannelStable" xml:space="preserve">
+    <value>Stable</value>
+    <comment>UpdatesSettingsRows.cs — Update channel option</comment>
+  </data>
+  <data name="UpdateChannelExperimental" xml:space="preserve">
+    <value>Experimental</value>
+    <comment>UpdatesSettingsRows.cs — Update channel option</comment>
+  </data>
+  <data name="UpdateChannelStableDescription" xml:space="preserve">
+    <value>Stable: new features once they’ve been tried.</value>
+    <comment>UpdatesSettingsRows.cs — Update channel, one line for the Stable option</comment>
+  </data>
+  <data name="UpdateChannelExperimentalDescription" xml:space="preserve">
+    <value>Experimental: new features early, which may break.</value>
+    <comment>UpdatesSettingsRows.cs — Update channel, one line for the Experimental option</comment>
+  </data>
+  <data name="UpdateChannelKeepsBuild" xml:space="preserve">
+    <value>Going back to Stable keeps the version you have until a newer stable release is out.</value>
+    <comment>UpdatesSettingsRows.cs — Update channel: an experimental build can't be replaced by an older stable one (Windows can't install an older version)</comment>
+  </data>
+  <data name="LegionFanModeFullSpeedOnlySupportedDescription" xml:space="preserve">
+    <value>Automatic leaves the fan to Lenovo's firmware; Full speed keeps the fan at its maximum. Fan curves aren't offered on this model yet: how its firmware reads them is unknown.</value>
+    <comment>LegionThermal.cs — Fan mode row detail on a Legion Go 2 (fully supported, so not marked experimental)</comment>
+  </data>
+  <data name="LegionChargeLimitSupportedDescription" xml:space="preserve">
+    <value>80% turns on Lenovo's battery care, which stops charging at 80%; 100% charges fully.</value>
+    <comment>LegionChargeLimit.cs — Charge limit row detail on a Legion Go 2 (fully supported)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedDescription" xml:space="preserve">
+    <value>What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. Each level holds exactly its watts, with no boost above them, in Lenovo's Custom mode with your fan mode. Change a level below to set its watts. The power button shows purple.</value>
+    <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go 2 (fully supported); Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
+  </data>
+  <data name="LegionControlSupportedBody" xml:space="preserve">
+    <value>Legion Space still has your Legion Go. With Scarlett in control, power, the fan and the charge limit are set from Scarlett's in-game menu, Command Center and Settings.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go 2 (fully supported)</comment>
+  </data>
+  <data name="LegionPowerLevelsSupportedBody" xml:space="preserve">
+    <value>What Silent, Performance and Turbo use in the in-game menu, Command Center and with LT / RT.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go 2 (fully supported)</comment>
+  </data>
+  <data name="ControllerReconnectLegionSupportedNote" xml:space="preserve">
+    <value>Only Gamepad only reconnects the controller here. With Whole controller nothing is switched, so a game that was frozen through a sleep may not respond to the controller.</value>
+    <comment>SleepSettingsRows.cs — under Controller reconnect after sleep on a Legion Go 2 (fully supported); "Gamepad only" and "Whole controller" are its choices</comment>
+  </data>
+  <data name="BackButtonsControllerSupportedNote" xml:space="preserve">
+    <value>Y1, Y2, Y3, M2 and M3 can also act as a controller button. That is set inside the controller itself and applies while Scarlett controls the device.</value>
+    <comment>Controller page — added to the description of the Back buttons list on a Legion Go 2 (fully supported)</comment>
+  </data>
+  <data name="LegionGo2Description" xml:space="preserve">
+    <value>Scarlett control is ready on the Legion Go 2: it manages power, the fan and the charge limit, and uses the Legion L, Legion R and back buttons. Legion Space stays in charge unless you choose Scarlett control.</value>
+    <comment>OnboardingPage.xaml.cs — setup, the recognized handheld is a Legion Go 2 (fully supported)</comment>
+  </data>
+  <data name="LegionGo2Detail" xml:space="preserve">
+    <value>OLED · Detachable controllers</value>
+    <comment>DeviceProfile.cs — setup's device list, the line under Lenovo Legion Go 2</comment>
   </data>
   <data name="GamePresetRowDetail0" xml:space="preserve">
     <value>Power, frame rate, display and graphics for {0}</value>
