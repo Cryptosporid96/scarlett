@@ -25,6 +25,38 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Quick Resume now goes by the same list of anti-cheat files, so it also leaves alone games with EA anticheat,
   GameGuard, XIGNCODE3, Anti-Cheat Expert, HoYoverse's protection or PunkBuster in their folder, where it only
   looked for EasyAntiCheat and BattlEye folders before.
+
+- **The controller works in Task View in Xbox mode.** Task View opened in Xbox mode is a full-screen Windows window
+  that the controller can't move around, and desktop controls took it for a game and stayed off, so only touch worked
+  there. When Scarlett opens Task View (with a hold shortcut, or the View button with desktop controls on), desktop
+  controls now stay on over it: the right stick moves the pointer, A clicks and B (Escape) closes it. Quick settings
+  and Windows' other Xbox mode screens come up in the same window and keep Windows' own controller navigation, as does
+  Task View opened some other way. Task View on the desktop keeps Windows' own controller navigation as before. Read
+  from a Legion Go 2; not tried on a device yet.
+
+- **Themes: Home's carousel can line its tiles up at the top.** A layout can set `"tileAlign": "top"` on the Home
+  carousel so tiles hang from the top edge and the focused tile grows downward; `"bottom"` (the default) keeps
+  today's look. The theme checker knows the option. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
+  in [#283](https://github.com/Eltarras/scarlett/pull/283).
+
+- **Game preset on PCs: a game keeps its own resolution, refresh rate and frame rate limit.** Game preset was only
+  offered where Scarlett controls performance (ROG Ally and Legion Go models). Now it is offered on a living-room PC
+  or a handheld Scarlett doesn't know too, holding only what that PC has: the display mode and, with an AMD
+  graphics driver that has one, the frame rate limit. There are no power rows there. Turn it on from Quick access
+  (above the tiles) or the in-game menu's Performance tab (in the Screen card), and the game gets its settings each
+  time it runs, with your normal ones back when it closes. On a living-room PC, a display mode you keep after the
+  menu's confirm prompt is saved into the preset, and the preset writes it to the display Scarlett is on. The frame
+  rate limit tile is now offered wherever the driver has a limit. Not tried on a PC. Suggested by Muted-Green-2880
+  (Reddit).
+
+- **Steam games can start with an account of their own.** With two or more Steam accounts saved on the PC, a Steam
+  game's Options has a Steam account row: Any account (as before), or one of the accounts Steam remembers. Pressing
+  Play then closes Steam, sets it to sign in to that account the way account switchers do (Steam's AutoLoginUser and
+  the account's entry in loginusers.vdf), starts Steam quietly and starts the game once Steam is signed in. If
+  another Steam game is running or in Quick Resume, Scarlett asks before closing it. Settings → Library → Steam has a
+  Steam signs in as row to switch by hand. No password is asked for or kept: only accounts saved in Steam with
+  Remember me can be used, and the others say so. Not tried with two real accounts yet. Requested by Danndares on
+  Discord.
 - **Quick access: Discord tiles.** While Discord is installed, four tiles can be added to the Command Center board,
   under their own Discord heading. Discord brings Discord's window up beside the game (starting it, or bringing it
   out of the tray). Discord mute, Discord deafen and Discord overlay close Quick access and press the keys you set

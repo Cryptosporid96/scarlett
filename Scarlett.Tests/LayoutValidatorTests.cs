@@ -192,11 +192,17 @@ namespace Scarlett.Tests
             AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\"", "\"focusScale\": 1.1, \"tile\""))), "$.variants.default.children[1].focusScale");
             AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\"", "\"spacing\": 8, \"tile\""))), "$.variants.default.children[1].spacing");
             AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\": \"home-tile\"", "\"tile\": \"game-card\""))), "$.variants.default.children[1].tile");
+            Assert.Empty(Home(Grid(Hero, Row.Replace("\"tile\"", "\"tileAlign\": \"bottom\", \"tile\""))));
+            Assert.Empty(Home(Grid(Hero, Row.Replace("\"tile\"", "\"tileAlign\": \"top\", \"tile\""))));
+            AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\"", "\"tileAlign\": \"middle\", \"tile\""))), "$.variants.default.children[1].tileAlign");
 
             // On another feed of items it is drawn from a template, so Home's built-in tile can't be its tile
             // (LayoutCarouselTests holds the rest). It follows that feed's pick, so its previous and next run.
             AssertOnly(Home(Grid(Hero, Row.Replace("\"home.games\"", "\"home.quick-resume\", \"selected\": \"home.quick-resume.selected\""))),
                 "$.variants.default.children[1].tile");
+            var otherCarousel = Home(Grid(Hero, Row.Replace("\"home.games\"", "\"home.quick-resume\", \"selected\": \"home.quick-resume.selected\"")
+                .Replace("\"tile\"", "\"tileAlign\": \"top\", \"tile\"")));
+            Assert.Contains(otherCarousel, p => p.Path == "$.variants.default.children[1].tileAlign");
 
             // A surface with no feed of items has nothing a carousel can draw, and says so.
             var problems = Validate("""

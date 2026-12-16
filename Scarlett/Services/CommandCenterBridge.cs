@@ -561,7 +561,7 @@ namespace Scarlett.Services
             switch (name)
             {
                 case "gamebar": Keys.Send(Keys.Win, 0x47 /* G */); break;
-                case "taskview": Keys.Send(Keys.Win, 0x09 /* Tab */); break;
+                case "taskview": DesktopControlsService.TaskViewSent(); Keys.Send(Keys.Win, 0x09 /* Tab */); break;
                 case "screenshot": Keys.Send(Keys.Win, Keys.Alt, Keys.PrintScreen); break;
                 case "record": Keys.Send(Keys.Win, Keys.Alt, 0x47 /* G */); break;
                 // Game Bar's start / stop recording, for the window in front (Quick access's Record tile). "record" above
@@ -593,13 +593,20 @@ namespace Scarlett.Services
         internal static string? PreviewDisplayMode(IntPtr window, int w, int h, int hz, out Func<bool, string?>? finish) =>
             Display.Preview(window, w, h, hz, out finish);
 
-        /// <summary>The built-in screen's display mode as Windows keeps it (a game's own full-screen mode doesn't change it): what a game preset holds.</summary>
+        /// <summary>
+        /// The display mode Windows keeps (a game's own full-screen mode doesn't change it): what a game preset holds. The
+        /// built-in screen's; on a living-room PC the display Scarlett is on.
+        /// </summary>
         internal static (int W, int H, int Hz) SavedDisplayMode() => Display.Saved();
 
         /// <summary>The main display's refresh rate now (Hz, 0 when it can't be read): one display call.</summary>
         internal static int CurrentRefreshHz() => Display.CurrentHz();
 
-        /// <summary>Change the built-in screen's display mode, as the "display" command does (0 keeps a value). Returns an error, or null.</summary>
+        /// <summary>
+        /// Change the display mode, as the "display" command does (0 keeps a value): the built-in screen's, or on a
+        /// living-room PC the display Scarlett is on (only for a game preset's mode, one the player confirmed there).
+        /// Returns an error, or null.
+        /// </summary>
         internal static string? SetDisplayMode(int w, int h, int hz) => Display.Set(w, h, hz);
 
         /// <summary>
@@ -696,6 +703,8 @@ namespace Scarlett.Services
                         ["accent"] = Appearance.Accent,
                         ["highlight"] = Appearance.Highlight,
                         ["scarlett"] = PowerService.ScarlettControl,
+                        // Game presets are put in force here (GamePresets.InForceHere): also on a PC without power control.
+                        ["presets"] = GamePresets.InForceHere,
                         ["owner"] = control.Owner.Name, // what has the device when Scarlett doesn't
                         // The other control apps that run (beside the one in control, or under Scarlett control).
                         ["also"] = new JsonArray(control.AlsoRunning.Select(app => (JsonNode)JsonValue.Create(app.Name)!).ToArray()),
@@ -941,22 +950,28 @@ namespace Scarlett.Services
                 return EnumDisplaySettings(null, -1 /* ENUM_CURRENT_SETTINGS */, ref dm) && dm.dmPelsHeight > 0 ? dm.dmDisplayFrequency : 0;
             }
 
-            /// <summary>The mode Windows keeps in the registry for the main display (the current one where that can't be read); zeros when neither can.</summary>
+            /// <summary>
+            /// The mode Windows keeps in the registry for the main display, on a living-room PC the one Scarlett is on (the
+            /// current one where that can't be read); zeros when neither can.
+            /// </summary>
             public static (int W, int H, int Hz) Saved()
             {
+                string? device = DeviceName(IntPtr.Zero);
                 var dm = NewMode();
-                if (EnumDisplaySettings(null, -2 /* ENUM_REGISTRY_SETTINGS */, ref dm) && dm.dmPelsHeight > 0) return (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency);
+                if (EnumDisplaySettings(device, -2 /* ENUM_REGISTRY_SETTINGS */, ref dm) && dm.dmPelsHeight > 0) return (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency);
                 dm = NewMode();
-                return EnumDisplaySettings(null, -1 /* ENUM_CURRENT_SETTINGS */, ref dm) && dm.dmPelsHeight > 0 ? (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency) : (0, 0, 0);
+                return EnumDisplaySettings(device, -1 /* ENUM_CURRENT_SETTINGS */, ref dm) && dm.dmPelsHeight > 0 ? (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency) : (0, 0, 0);
             }
 
             /// <summary>Change resolution and/or refresh rate (0 keeps the current value). Returns an error or null.</summary>
             public static string? Set(int w, int h, int hz)
             {
-                // Handhelds only: a living-room PC goes through Preview so an unconfirmed mode reverts.
+                // A living-room PC's menu goes through Preview so an unconfirmed mode reverts; this is for a game preset's
+                // mode there, one the player confirmed on the display Scarlett is on (DeviceName: null on a handheld).
+                string? device = DeviceName(IntPtr.Zero);
                 var dm = NewMode();
-                if (!EnumDisplaySettings(null, -1, ref dm)) return "Couldn’t read the current display mode";
-                int result = ChangeMode(null, ref dm, w, h, hz, 0x01 /* CDS_UPDATEREGISTRY */);
+                if (!EnumDisplaySettings(device, -1, ref dm)) return "Couldn’t read the current display mode";
+                int result = ChangeMode(device, ref dm, w, h, hz, 0x01 /* CDS_UPDATEREGISTRY */);
                 return result == 0 ? null : $"The display didn't accept {w}x{h} @ {hz} Hz ({result})";
             }
 

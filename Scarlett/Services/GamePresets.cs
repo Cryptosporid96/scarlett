@@ -34,6 +34,12 @@ namespace Scarlett.Services
         /// <summary>A preset was turned on or off, changed, or put in force or back. On the UI thread.</summary>
         public static event Action? Changed;
 
+        /// <summary>
+        /// Presets are put in force on this device (GamePresetRules.InForceHere): where Scarlett has performance control,
+        /// while it has it; on a PC without, always, with only the display mode and the frame rate limit in them.
+        /// </summary>
+        public static bool InForceHere => GamePresetRules.InForceHere(PowerService.Supported, PowerService.ScarlettControl);
+
         private static DispatcherQueue? _ui;
         // What PowerService.Start passed on a safe start, for the start once the hold is lifted (StartHeld).
         private static DispatcherQueue? _heldUi;
@@ -118,7 +124,7 @@ namespace Scarlett.Services
         /// </summary>
         public static string? SetOn(Game g, bool on)
         {
-            if (!PowerService.Supported || SafeStart.Active) return null;
+            if (!InForceHere || SafeStart.Active) return null;
             if (on == IsOn(g)) return null;
             _ready = true; // the player is acting on what runs now
             if (on) TurnOn(g);
@@ -220,7 +226,7 @@ namespace Scarlett.Services
             if (_stopping) return;
             var d = SettingsStore.Data;
             var game = PowerService.ForegroundGame;
-            string? want = GamePresetRules.Wanted(PowerService.Supported && PowerService.ScarlettControl, game?.Key, game == null ? null : PresetOf(game));
+            string? want = GamePresetRules.Wanted(InForceHere, game?.Key, game == null ? null : PresetOf(game));
             if (want == null && !_ready) return;
             // The preset's values as they are now: the worker doesn't read the presets, which the UI thread changes.
             var values = want != null && d.GamePresets.TryGetValue(want, out var p) ? p.Values.Copy() : null;
@@ -395,7 +401,9 @@ namespace Scarlett.Services
                 if (sw.ElapsedMilliseconds > SlowMs) DebugLogger.Log($"[GamePreset] {what} took {sw.ElapsedMilliseconds} ms");
             }
             if ((changes.Width != null && changes.Height != null) || changes.RefreshRate != null)
-                Part("display mode", () => DeviceProfile.IsLivingRoom ? "living-room PC" : CommandCenterBridge.SetDisplayMode(changes.Width ?? 0, changes.Height ?? 0, changes.RefreshRate ?? 0));
+                // On a living-room PC the mode is one the player confirmed on that display (the menu's Keep, or the mode
+                // it had when the preset was made), written to the display Scarlett is on (CommandCenterBridge.SetDisplayMode).
+                Part("display mode", () => CommandCenterBridge.SetDisplayMode(changes.Width ?? 0, changes.Height ?? 0, changes.RefreshRate ?? 0));
             if (changes.Rsr != null || changes.RsrSharpness != null) Part("RSR", () => AmdGraphics.SetRsr(changes.Rsr, changes.RsrSharpness));
             if (changes.Fsr4 is bool fsr4) Part("FSR 4", () => AmdGraphics.SetFsr4(fsr4));
             if (changes.FrameGen is bool frameGen) Part("AFMF", () => AmdGraphics.SetFrameGen(frameGen));

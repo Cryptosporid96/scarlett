@@ -67,9 +67,17 @@ namespace Scarlett.Services
         public static int? FrameLimit(GamePreset? preset) => preset is { On: true } p ? p.FrameLimit : null;
 
         /// <summary>
+        /// Whether presets are put in force on this device (the <c>control</c> of <see cref="Wanted"/>). Where Scarlett
+        /// controls performance, while it has the controls (another app holding them has the power limits, and a preset
+        /// would fight it). Where it has no power control at all (a living-room PC, a handheld it doesn't know), always: a
+        /// preset there holds only what that PC has, the display mode and, where the driver has one, the frame rate limit.
+        /// </summary>
+        public static bool InForceHere(bool powerSupported, bool scarlettControl) => !powerSupported || scarlettControl;
+
+        /// <summary>
         /// Whose preset should be in force: the running game's (<paramref name="gameKey"/>, null when none runs) when its
-        /// preset is on and Scarlett controls performance here (<paramref name="control"/>), as the power limits need;
-        /// otherwise none (null), and the normal settings apply.
+        /// preset is on and presets are in force here (<paramref name="control"/>: <see cref="InForceHere"/>); otherwise
+        /// none (null), and the normal settings apply.
         /// </summary>
         public static string? Wanted(bool control, string? gameKey, GamePreset? preset) =>
             control && !string.IsNullOrEmpty(gameKey) && preset is { On: true } ? gameKey : null;

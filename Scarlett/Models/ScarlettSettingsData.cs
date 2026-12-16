@@ -202,6 +202,8 @@ namespace Scarlett.Models
         public Dictionary<string, string> GameNames { get; set; } = new();
         /// <summary>Extra command-line arguments entered in Scarlett, keyed by game.</summary>
         public Dictionary<string, string> GameLaunchOptions { get; set; } = new();
+        /// <summary>The Steam account (64-bit Steam ID) a Steam game starts with, keyed by game; none: whichever is signed in.</summary>
+        public Dictionary<string, string> GameSteamAccounts { get; set; } = new();
         /// <summary>Games and apps you hid (by game key): not on Home or in the Library, only under Library → Hidden.</summary>
         public List<string> HiddenGames { get; set; } = new();
         /// <summary>Show a message and a dot on Settings when a new version is out.</summary>
