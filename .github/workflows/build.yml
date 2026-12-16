@@ -1,4 +1,4 @@
-# Builds the app and the Command Center widget (Release, x64) on every push and pull request.
+# Builds the app, its frame limiter library and the Command Center widget (Release, x64) on every push and pull request.
 # Packages are not signed here: releases are made with scripts/package.ps1 and the release certificate.
 name: Build
 
@@ -33,6 +33,16 @@ jobs:
 
       - name: Run unit tests
         run: dotnet test Scarlett.Tests/Scarlett.Tests.csproj --configuration Release
+
+      # The frame limiter's native library (C++, x64). Built before the app, which packs it when it is there.
+      - name: Build frame limiter library
+        run: msbuild ScarlettLimiter\ScarlettLimiter.vcxproj /m /v:minimal /nologo /p:Configuration=Release /p:Platform=x64
+
+      - name: Run frame limiter library tests
+        run: |
+          msbuild ScarlettLimiter.Tests\ScarlettLimiter.Tests.vcxproj /m /v:minimal /nologo /p:Configuration=Release /p:Platform=x64
+          & .\ScarlettLimiter.Tests\bin\x64\Release\ScarlettLimiterTests.exe
+          if ($LASTEXITCODE -ne 0) { throw "The frame limiter library's tests failed" }
 
       - name: Build app
         run: msbuild Scarlett\Scarlett.csproj /restore /m /v:minimal /nologo /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64

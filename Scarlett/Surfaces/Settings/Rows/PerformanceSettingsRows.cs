@@ -47,6 +47,7 @@ namespace Scarlett.Surfaces
             AddRows("performance.presets", SettingsViewModel.PerformanceId, 150, GamePresetRows);
             AddRows("performance.videoMemory", SettingsViewModel.PerformanceId, 200, VideoMemoryRows);
             AddRows("performance.graphics", SettingsViewModel.PerformanceId, 300, GraphicsSettingsRows);
+            AddRows("performance.frameLimiter", SettingsViewModel.PerformanceId, 350, FrameLimiterRows);
             AddRows("performance.losslessScaling", SettingsViewModel.PerformanceId, 400, LosslessScalingSettingsRows);
             // Settings closes before a live rebuild tears the page down; this covers it if it didn't.
             Host.Lifetime.Defer(SettingsClosed, "PowerService.ControlStatusChanged");
@@ -409,6 +410,28 @@ namespace Scarlett.Surfaces
                     Stepper = true, Indent = true, Blocked = () => Needs(AmdGraphics.Read().Sharpening, "ImageSharpening"),
                     Value = () => Amount(AmdGraphics.Read().Sharpening),
                     Adjust = dir => { var f = AmdGraphics.Read().Sharpening; if (f.On) Report(AmdGraphics.SetSharpening(null, Nudge(f, dir))); } },
+            };
+        }
+
+        /// <summary>
+        /// Settings → Performance: Scarlett's own frame limiter, an experimental switch beside the AMD options, where the
+        /// driver has a frame rate limit (the limit itself is chosen in the menu, per game or as the default). Shown as
+        /// unavailable in a build made without the library. Smart App Control is only looked at once the switch is on.
+        /// </summary>
+        private static IReadOnlyList<PadRow> FrameLimiterRows()
+        {
+            if (!AmdGraphics.Read().FrameLimit.Supported) return [];
+            return new List<PadRow>
+            {
+                PadRow.Section(L10n.Get("FrameRateLimit")),
+                new() { Label = L10n.Get("OwnFrameLimiter"), Glyph = "\uE916",
+                    Detail = L10n.Get("OwnFrameLimiterDescription"),
+                    Blocked = () => Services.FrameLimiter.LimiterFiles.InThisBuild ? null : L10n.Get("OwnFrameLimiterNotInBuild"),
+                    // Read only once the switch is on (and then once a run).
+                    Note = () => Services.FrameLimiter.GameLimiter.On && Services.FrameLimiter.LimiterFiles.InThisBuild && Services.FrameLimiter.SmartAppControl.On
+                        ? L10n.Get("FrameLimitSmartAppControl") : null,
+                    IsOn = () => SettingsStore.Data.OwnFrameLimiter,
+                    Adjust = _ => Services.FrameLimiter.GameLimiter.SetOn(!SettingsStore.Data.OwnFrameLimiter) },
             };
         }
 

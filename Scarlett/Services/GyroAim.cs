@@ -71,6 +71,12 @@ namespace Scarlett.Services
         public static bool NeedsButtons(GyroSettings settings) => settings.HoldButton != GamepadInputId.Nothing;
 
         /// <summary>
+        /// Whether gyro aiming reads the controller at all while the game is in front: for the hold button, or for the
+        /// right stick when it pauses gyro. The controller's raw reports are then decoded whole (BackgroundGamepad).
+        /// </summary>
+        public static bool NeedsController(GyroSettings settings) => NeedsButtons(settings) || settings.WithStick == GyroStickMode.Pause;
+
+        /// <summary>
         /// Whether motion moves the view now. Always: yes. Hold a button: only while its bit is in pressed; holdMask is the
         /// bit the button shows up as in the game's map (0 when it can't be seen, for example a button set to send
         /// nothing), and then nothing moves, never everything.
@@ -86,6 +92,10 @@ namespace Scarlett.Services
 
         /// <summary>How far a stick is pushed, 0–1, from XInput's two axes (-32768–32767), in any direction.</summary>
         public static double StickMagnitude(short x, short y) => Math.Min(1.0, Math.Sqrt((double)x * x + (double)y * y) / 32767.0);
+
+        /// <summary>How far a stick is pushed, 0–1, from two axes in -1–1 (the controller's raw reports, BackgroundGamepad).</summary>
+        public static double RawStickMagnitude(double x, double y) =>
+            double.IsFinite(x) && double.IsFinite(y) ? Math.Min(1.0, Math.Sqrt(x * x + y * y)) : 0;
 
         /// <summary>
         /// The app that has the controller instead of Scarlett, by name, or null when Scarlett may use it. It follows the

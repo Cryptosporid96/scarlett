@@ -275,6 +275,9 @@ namespace Scarlett.Services
                                 if (logged) LogLegionRaw(device, report);
                                 if (kind is { } controller && LegionButtons.Decode(controller, report) is { } held)
                                 {
+                                    // Each trigger on its own, for gyro aiming (the gamepad's shared axis can't tell both from neither).
+                                    if (LegionButtons.DecodeTriggers(controller, report) is var (lt, rt))
+                                        SeparateTriggers.Current.Report(lt, rt, Environment.TickCount64);
                                     LegionReported(device, controller, newDevice);
                                     newDevice = false;
                                     LegionChanged(held);
@@ -345,6 +348,7 @@ namespace Scarlett.Services
         /// </summary>
         private static void LegionLetGo()
         {
+            SeparateTriggers.Current.Forget();
             _legionGestures.Cancel();
             LegionChanged(LegionButtons.Buttons.None);
         }

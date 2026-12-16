@@ -395,13 +395,18 @@ namespace Scarlett.Services
             var g = AmdGraphics.Read();
             static JsonObject F(AmdGraphics.Feature f) => new() { ["sup"] = f.Supported, ["on"] = f.On, ["sharp"] = f.Sharpness, ["min"] = f.Min, ["max"] = f.Max };
             var l = g.FrameLimit;
+            // While Scarlett's own limiter paces the game in front the driver's limit is off: the limit shown is the library's.
+            var limiter = FrameLimiter.GameLimiter.Front;
+            var (on, fps) = FrameLimiter.LimitWriters.Shown(l.On, l.Fps, FrameLimiter.GameLimiter.On, limiter);
             return new JsonObject
             {
                 ["rsr"] = F(g.Rsr), ["fsr4"] = F(g.Fsr4), ["framegen"] = F(g.FrameGen), ["sharpen"] = F(g.Sharpening),
                 // "on" and "fps" are the limit that applies now (the running game's, or the default); "def" is the default.
-                ["frtc"] = new JsonObject { ["sup"] = l.Supported, ["on"] = l.On, ["fps"] = l.Fps, ["min"] = l.Min, ["max"] = l.Max, ["def"] = FrameLimit.Default(l) },
-                // The running game presents over that limit: it isn't in exclusive full screen, where the limit acts (FrameLimitCheck).
+                ["frtc"] = new JsonObject { ["sup"] = l.Supported, ["on"] = on, ["fps"] = fps, ["min"] = l.Min, ["max"] = l.Max, ["def"] = FrameLimit.Default(l) },
+                // The running game presents over that limit: the limit in force doesn't act on it (FrameLimitCheck).
                 ["frtcNl"] = FrameLimitCheck.NotLimiting,
+                // Why Scarlett's own limiter isn't in the game in front ("sac", "ac", "no"), or null (FrameLimitLines).
+                ["frtcLim"] = FrameLimiter.GameLimiter.On ? FrameLimiter.FrameLimitLines.Code(limiter) : null,
             };
         }
 
@@ -570,7 +575,7 @@ namespace Scarlett.Services
             switch (name)
             {
                 case "gamebar": Keys.Send(Keys.Win, 0x47 /* G */); break;
-                case "taskview": Keys.Send(Keys.Win, 0x09 /* Tab */); break;
+                case "taskview": DesktopControlsService.TaskViewSent(); Keys.Send(Keys.Win, 0x09 /* Tab */); break;
                 case "screenshot": Keys.Send(Keys.Win, Keys.Alt, Keys.PrintScreen); break;
                 case "record": Keys.Send(Keys.Win, Keys.Alt, 0x47 /* G */); break;
                 // Game Bar's start / stop recording, for the window in front (Quick access's Record tile). "record" above
@@ -809,15 +814,22 @@ namespace Scarlett.Services
                         var read = Read();
                         _last = read.ToJsonString();
                         _lastAt = DateTime.UtcNow;
-                        _lastDraw = new Draw(_lastAt, (double?)read["draw"], (double?)read["apu"]);
+                        _lastDraw = new Draw(_lastAt, _readDraw, (double?)read["apu"], read["drawEst"] != null ? (double?)read["draw"] : null);
                     }
                     return (JsonObject)JsonNode.Parse(_last)!;
                 }
             }
 
-            /// <summary>What the whole device and the APU drew at a reading, and when.</summary>
-            internal sealed record Draw(DateTime At, double? Device, double? Apu);
+            /// <summary>
+            /// What the whole device and the APU drew at a reading, and when. Device is the battery's own reading (Battery
+            /// life learns the rest of the device from it); Estimate the total shown instead, where there is one (DeviceDraw).
+            /// </summary>
+            internal sealed record Draw(DateTime At, double? Device, double? Apu, double? Estimate = null);
             private static volatile Draw? _lastDraw;
+            /// <summary>The total the overlay and the menus show (under <see cref="Gate"/>).</summary>
+            private static readonly DeviceDraw ShownDraw = new();
+            /// <summary>The battery's reading at the last <see cref="Read"/>, as read (under <see cref="Gate"/>).</summary>
+            private static double? _readDraw;
 
             /// <summary>
             /// The draw figures of the last readings taken (null: none yet), without reading anything or waiting for a
@@ -836,8 +848,16 @@ namespace Scarlett.Services
                 var o = new JsonObject();
                 o["cpu"] = CpuPercent();
                 o["gpu"] = GpuPercent();
-                o["apu"] = ApuWatts();
-                o["draw"] = PowerService.SystemDrawWatts is double d ? Math.Round(d, 1) : null;
+                double? apu = ApuWatts();
+                o["apu"] = apu;
+                _readDraw = PowerService.SystemDrawWatts is double d ? Math.Round(d, 1) : null;
+                // The total shown: APU now + the rest of the device where that has been learned (drawEst), else the battery's reading.
+                if (ShownDraw.Take(DateTime.UtcNow, _readDraw, apu) is { } shown)
+                {
+                    o["draw"] = Math.Round(shown.Watts, 1);
+                    if (shown.Estimated) o["drawEst"] = true;
+                }
+                else o["draw"] = null;
                 var mem = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
                 if (GlobalMemoryStatusEx(ref mem))
                 {

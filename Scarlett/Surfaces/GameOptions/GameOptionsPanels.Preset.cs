@@ -333,7 +333,7 @@ namespace Scarlett.Surfaces
                 new PadRow { Label = L10n.Get("UseScarlettPerformanceControl"), Glyph = "",
                     Detail = PowerService.Oem(L10n.Get("UseScarlettPerformanceControlDescription")),
                     Invoke = () => { _host.ClosePanel(); _controlSwitch.TogglePowerControl(); } },
-                new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : L10n.Get("DashPluggedIn") },
+                new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.DeviceDrawEstimate is { } w ? $"{PowerService.DrawNumber(w.Watts, w.Estimated)} W" : L10n.Get("DashPluggedIn") },
             }, 1);
             ac.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
             ac.Closed += () => under?.List.RefreshValues();
