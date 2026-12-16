@@ -9130,4 +9130,43 @@ Menu · M    Exibir · V</value>
     <value>Não foi possível acessar o SteamGridDB, então as artes dele não aparecem. Pesquise de novo para tentar outra vez.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="Discord" xml:space="preserve">
+    <value>Discord</value>
+  </data>
+  <data name="DiscordMute" xml:space="preserve">
+    <value>Mudo no Discord</value>
+  </data>
+  <data name="DiscordDeafen" xml:space="preserve">
+    <value>Ensurdecer no Discord</value>
+  </data>
+  <data name="DiscordOverlay" xml:space="preserve">
+    <value>Sobreposição do Discord</value>
+  </data>
+  <data name="DiscordMuteOrUnmute" xml:space="preserve">
+    <value>Silenciar ou ativar</value>
+  </data>
+  <data name="DiscordDeafenOrUndeafen" xml:space="preserve">
+    <value>Ensurdecer ou não</value>
+  </data>
+  <data name="DiscordShowOrHide" xml:space="preserve">
+    <value>Mostrar ou ocultar</value>
+  </data>
+  <data name="DiscordStateNotShown" xml:space="preserve">
+    <value>Não dá para ver o estado</value>
+  </data>
+  <data name="DiscordOpening" xml:space="preserve">
+    <value>Abrindo o Discord…</value>
+  </data>
+  <data name="DiscordDidNotStart" xml:space="preserve">
+    <value>O Discord não abriu</value>
+  </data>
+  <data name="DiscordNotRunning" xml:space="preserve">
+    <value>O Discord não está aberto. Abra-o primeiro com o bloco Discord.</value>
+  </data>
+  <data name="DiscordKeys" xml:space="preserve">
+    <value>Teclas do Discord</value>
+  </data>
+  <data name="DiscordKeysDescription" xml:space="preserve">
+    <value>Os blocos de mudo, ensurdecer e sobreposição do Discord no acesso rápido pressionam teclas para os atalhos do Discord. Configure-os uma vez no Discord: Configurações → Atalhos de teclado, adicione Ativar/desativar mudo em {0}, Ativar/desativar ensurdecer em {1} e Ativar/desativar sobreposição em {2}. Para definir uma tecla sem teclado, escolha Gravar atalho no Discord, abra o acesso rápido e pressione o bloco correspondente: o Scarlett pressiona a tecla para o Discord gravar. O Scarlett não consegue ver se você está no mudo ou ensurdecido. A abre o Discord.</value>
+  </data>
 </root>

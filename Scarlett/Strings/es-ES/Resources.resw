@@ -3335,4 +3335,43 @@
     <value>No se pudo conectar con SteamGridDB, así que no se muestran sus imágenes. Vuelve a buscar para reintentarlo.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="Discord" xml:space="preserve">
+    <value>Discord</value>
+  </data>
+  <data name="DiscordMute" xml:space="preserve">
+    <value>Silencio en Discord</value>
+  </data>
+  <data name="DiscordDeafen" xml:space="preserve">
+    <value>Ensordecer en Discord</value>
+  </data>
+  <data name="DiscordOverlay" xml:space="preserve">
+    <value>Superposición de Discord</value>
+  </data>
+  <data name="DiscordMuteOrUnmute" xml:space="preserve">
+    <value>Silenciar o activar</value>
+  </data>
+  <data name="DiscordDeafenOrUndeafen" xml:space="preserve">
+    <value>Ensordecer o no</value>
+  </data>
+  <data name="DiscordShowOrHide" xml:space="preserve">
+    <value>Mostrar u ocultar</value>
+  </data>
+  <data name="DiscordStateNotShown" xml:space="preserve">
+    <value>No se ve si está activo</value>
+  </data>
+  <data name="DiscordOpening" xml:space="preserve">
+    <value>Abriendo Discord…</value>
+  </data>
+  <data name="DiscordDidNotStart" xml:space="preserve">
+    <value>Discord no se abrió</value>
+  </data>
+  <data name="DiscordNotRunning" xml:space="preserve">
+    <value>Discord no está abierto. Ábrelo primero con el mosaico Discord.</value>
+  </data>
+  <data name="DiscordKeys" xml:space="preserve">
+    <value>Teclas de Discord</value>
+  </data>
+  <data name="DiscordKeysDescription" xml:space="preserve">
+    <value>Los mosaicos de silencio, ensordecer y superposición de Discord en el acceso rápido pulsan teclas para los atajos de Discord. Configúralos una vez en Discord: Ajustes → Atajos de teclado, añade Activar/desactivar silencio en {0}, Activar/desactivar ensordecer en {1} y Activar/desactivar superposición en {2}. Para asignar una tecla sin teclado, elige Grabar atajo en Discord, abre el acceso rápido y pulsa el mosaico correspondiente: Scarlett pulsa su tecla para que Discord la grabe. Scarlett no puede ver si estás silenciado o ensordecido. A abre Discord.</value>
+  </data>
 </root>

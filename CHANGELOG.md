@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quick access: Discord tiles.** While Discord is installed, four tiles can be added to the Command Center board,
+  under their own Discord heading. Discord brings Discord's window up beside the game (starting it, or bringing it
+  out of the tray). Discord mute, Discord deafen and Discord overlay close Quick access and press the keys you set
+  once for Discord's Toggle Mute, Toggle Deafen and Toggle Overlay keybinds: F18, F19 and F20 (Settings → In game →
+  Discord keys says how, including how to set them without a keyboard). Scarlett can't see whether Discord has you
+  muted or deafened, so these tiles say what they do rather than show a state. Scarlett doesn't sign in to Discord or
+  read anything of it. Suggested by JuJoAr and riiivvaaas on Discord.
 - **ROG Xbox Ally X20: the Action button works.** Armoury Crate's Action button (the right-hand button, Scarlett's
   Library button) sends codes of its own on the X20, which Scarlett didn't know, so pressing or holding it did nothing.
   Now its press does what the Library button's press is set to (opening the Library until changed), and its hold what
