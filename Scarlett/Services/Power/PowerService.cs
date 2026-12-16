@@ -1085,7 +1085,10 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static LimitVerdict? LimitNotHolding { get; private set; }
 
-        /// <summary>The firmware isn't taking the limit (a Legion Go after a resume from hibernate): for the Power card. Null while it does.</summary>
+        /// <summary>
+        /// The firmware isn't taking the limit (a Legion Go after a resume from hibernate), or holds it at the edge of a range
+        /// it narrowed by itself (<see cref="LimitRefusal.Restricted"/>): for the Power card. Null while it takes the limit.
+        /// </summary>
         internal static LimitRefusal? LimitNotApplied { get; private set; }
 
         /// <summary>
@@ -1094,7 +1097,10 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static bool LimitUncertain => Backend?.LimitUncertain ?? false;
 
-        /// <summary>The limit was found not applied, once per episode (UI thread): for a notification.</summary>
+        /// <summary>
+        /// The limit was found not applied, once per episode, or held lower or higher after the firmware's range changed,
+        /// once per held value (UI thread): for a notification.
+        /// </summary>
         internal static event Action<LimitRefusal>? LimitRefused;
 
         /// <summary>The finding last handed to <see cref="SetLimitNotApplied"/>, before the UI thread has taken it. Under <see cref="RefusalGate"/>.</summary>
@@ -1104,9 +1110,10 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// The backend's finding, from any thread: null when the limit is applied again or no longer wanted. Taken on the
         /// UI thread, as the limit check's verdicts are, in the order the findings were handed in; the same finding again
-        /// changes nothing unless it is to be announced. Only a finding that appears, goes, or names another mode is logged
-        /// and raises <see cref="Changed"/>: one that differs only in watts or in the limits read replaces it quietly, since
-        /// a limit can move every 2 s and everything listening would redraw at each move.
+        /// changes nothing unless it is to be announced. Only a finding that appears, goes, names another mode or another
+        /// held limit (which also covers a restriction turning into a refusal and back) is logged and raises
+        /// <see cref="Changed"/>: one that differs only in watts, the range or the limits read replaces it quietly, since a
+        /// limit can move every 2 s and everything listening would redraw at each move.
         /// </summary>
         internal static void SetLimitNotApplied(LimitRefusal? refusal, bool announce)
         {
@@ -1114,13 +1121,15 @@ namespace Scarlett.Services.Power
             {
                 var had = LimitNotApplied;
                 LimitNotApplied = refusal;
-                bool changed = (had == null) != (refusal == null) || (had != null && refusal != null && had.Mode != refusal.Mode);
+                bool changed = (had == null) != (refusal == null)
+                    || (had != null && refusal != null && (had.Mode != refusal.Mode || had.Held != refusal.Held));
                 if (changed)
                 {
-                    DebugLogger.Log(refusal is { } r
-                        ? $"[Power] the {r.Watts} W limit is not applied: the firmware reads {r.Sustained?.ToString() ?? "?"}/{r.SlowBoost?.ToString() ?? "?"}/{r.FastBoost?.ToString() ?? "?"} W, "
-                            + (r.Mode != null ? $"the maker's {r.Mode} mode is in force" : "the maker's mode couldn't be set either")
-                        : "[Power] the limit is applied again");
+                    DebugLogger.Log(refusal is not { } r ? "[Power] the limit is applied again"
+                        : r.Restricted
+                            ? $"[Power] the {r.Watts} W limit is held at {r.Held} W: the firmware allows {r.RangeMin?.ToString() ?? "?"}–{r.RangeMax?.ToString() ?? "?"} W now"
+                            : $"[Power] the {r.Watts} W limit is not applied: the firmware reads {r.Sustained?.ToString() ?? "?"}/{r.SlowBoost?.ToString() ?? "?"}/{r.FastBoost?.ToString() ?? "?"} W, "
+                                + (r.Mode != null ? $"the maker's {r.Mode} mode is in force" : "the maker's mode couldn't be set either"));
                     Changed?.Invoke();
                 }
                 if (announce && refusal != null) LimitRefused?.Invoke(refusal);
