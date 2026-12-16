@@ -9658,8 +9658,8 @@ X / Y · X / Y
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
   <data name="OwnFrameLimiter" xml:space="preserve">
-    <value>Scarlett 帧率限制器（实验性）</value>
-    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter, marked as experimental like GyroAimingExperimental</comment>
+    <value>Scarlett 帧率限制器</value>
+    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter (on by default)</comment>
   </data>
   <data name="OwnFrameLimiterDescription" xml:space="preserve">
     <value>在游戏内部工作，因此在任何窗口模式下都能限制游戏帧率（目前支持 DirectX 10、11 和 12）。带反作弊的游戏不会被改动，但如果某个游戏的反作弊未被 Scarlett 识别，它可能拒绝启动、把你踢出或封禁你的账号。游戏出现异常时请关闭此功能。</value>

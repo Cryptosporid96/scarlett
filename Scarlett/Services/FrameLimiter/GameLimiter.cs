@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 namespace Scarlett.Services.FrameLimiter
 {
     /// <summary>
-    /// Scarlett's own frame limiter, for the one game in front: an experimental switch, off by default. While it is off
+    /// Scarlett's own frame limiter, for the one game in front: a switch, on by default (LimiterDecision.OnByDefault). While it is off
     /// nothing here runs (no file copied, no thread, no process opened): the handlers below return at once. On, at a
     /// change of game in front, of the limit or of the switch (never on a timer of its own) it gathers the facts,
     /// decides (<see cref="LimiterDecision"/>) and acts off the UI thread, one request at a time, the last one asked
