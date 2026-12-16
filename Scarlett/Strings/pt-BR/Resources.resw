@@ -7954,7 +7954,7 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>O que Silencioso, Desempenho e Turbo usam: os watts da própria ASUS para este ROG Ally, como no Armoury Crate. Altere um nível abaixo para definir os watts dele. Cada jogo definido em um nível o acompanha; limites manuais continuam como estão.</value>
-    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (alterado)</value>
@@ -9153,5 +9153,60 @@ Menu · M    Exibir · V</value>
   <data name="FrameLimitSmartAppControl" xml:space="preserve">
     <value>Não é possível limitar jogos: o Controle Inteligente de Aplicativos está ativado</value>
     <comment>GameMenuSurface.FrameLimitNote.cs, PerformanceSettingsRows.cs — Windows' Smart App Control blocks Scarlett's limiter in every game</comment>
+  </data>
+  <data name="Discord" xml:space="preserve">
+    <value>Discord</value>
+  </data>
+  <data name="DiscordMute" xml:space="preserve">
+    <value>Mudo no Discord</value>
+  </data>
+  <data name="DiscordDeafen" xml:space="preserve">
+    <value>Ensurdecer no Discord</value>
+  </data>
+  <data name="DiscordOverlay" xml:space="preserve">
+    <value>Sobreposição do Discord</value>
+  </data>
+  <data name="DiscordMuteOrUnmute" xml:space="preserve">
+    <value>Silenciar ou ativar</value>
+  </data>
+  <data name="DiscordDeafenOrUndeafen" xml:space="preserve">
+    <value>Ensurdecer ou não</value>
+  </data>
+  <data name="DiscordShowOrHide" xml:space="preserve">
+    <value>Mostrar ou ocultar</value>
+  </data>
+  <data name="DiscordStateNotShown" xml:space="preserve">
+    <value>Não dá para ver o estado</value>
+  </data>
+  <data name="DiscordOpening" xml:space="preserve">
+    <value>Abrindo o Discord…</value>
+  </data>
+  <data name="DiscordDidNotStart" xml:space="preserve">
+    <value>O Discord não abriu</value>
+  </data>
+  <data name="DiscordNotRunning" xml:space="preserve">
+    <value>O Discord não está aberto. Abra-o primeiro com o bloco Discord.</value>
+  </data>
+  <data name="DiscordKeys" xml:space="preserve">
+    <value>Teclas do Discord</value>
+  </data>
+  <data name="DiscordKeysDescription" xml:space="preserve">
+    <value>Os blocos de mudo, ensurdecer e sobreposição do Discord no acesso rápido pressionam teclas para os atalhos do Discord. Configure-os uma vez no Discord: Configurações → Atalhos de teclado, adicione Ativar/desativar mudo em {0}, Ativar/desativar ensurdecer em {1} e Ativar/desativar sobreposição em {2}. Para definir uma tecla sem teclado, escolha Gravar atalho no Discord, abra o acesso rápido e pressione o bloco correspondente: o Scarlett pressiona a tecla para o Discord gravar. O Scarlett não consegue ver se você está no mudo ou ensurdecido. A abre o Discord.</value>
+  </data>
+  <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
+    <value>Indisponível: o limite de FPS do Scarlett é o do AMD Software, e este driver gráfico não o tem. A configuração de taxa de quadros do próprio jogo continua funcionando.</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>
+  </data>
+  <data name="FrameLimitNeedsPerformanceControl" xml:space="preserve">
+    <value>Indisponível: o Scarlett mantém o limite de FPS com seus controles de desempenho, que existem nos modelos ROG Ally e Legion Go. A configuração de taxa de quadros do próprio jogo continua funcionando.</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available where Scarlett has no power control (living-room PC, unknown handheld)</comment>
+  </data>
+  <data name="FrameTimeGraph" xml:space="preserve">
+    <value>Tempo de quadro</value>
+    <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="FrameTimeGraphDescription" xml:space="preserve">
+    <value>Os tempos de quadro do jogo nos últimos dois segundos, como uma linha: um pico é um engasgo. Só em Compacto e Completo.</value>
+    <comment>OverlaySettingsRows.cs</comment>
   </data>
 </root>

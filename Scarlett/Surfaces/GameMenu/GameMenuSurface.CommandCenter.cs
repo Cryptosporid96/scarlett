@@ -223,6 +223,8 @@ namespace Scarlett.Surfaces
                 GameMenuViewModel.BuiltInControlsTile => new("\uE7FC", L10n.Get("BuiltInControls"), _ => OnOff(!ExternalControllerSwitch.BuiltInOff), (OnOff(false), null),
                     Toggle: ExternalControllerSwitch.Toggle),
                 GameMenuViewModel.MicrophoneTile or GameMenuViewModel.KeyboardTile or GameMenuViewModel.RecordTile => ActionTileSpec(id),
+                GameMenuViewModel.DiscordTile or GameMenuViewModel.DiscordMuteTile or GameMenuViewModel.DiscordDeafenTile
+                    or GameMenuViewModel.DiscordOverlayTile => DiscordTileSpec(id),
                 _ => null,
             };
         }
@@ -771,6 +773,7 @@ namespace Scarlett.Surfaces
             TileCategory.Graphics => "Graphics",
             TileCategory.Overlay => "Overlay",
             TileCategory.Connections => "Connections",
+            TileCategory.Discord => "Discord",
             _ => "System",
         });
 

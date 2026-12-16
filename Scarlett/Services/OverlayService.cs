@@ -41,9 +41,9 @@ namespace Scarlett.Services
         public static readonly (string Id, string Key)[] Styles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "OverlayRow"), ("compact", "Compact"), ("full", "Full") };
         public static readonly (string Id, string Key)[] Positions = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom-right", "BottomRight") };
         public static readonly (string Id, string Key)[] Sizes = { ("S", "Small"), ("M", "Medium"), ("L", "Large") };
-        /// <summary>Everything an overlay can show. "temp" adds temperatures to CPU and GPU.</summary>
+        /// <summary>Everything an overlay can show. "temp" adds temperatures to CPU and GPU; "frametime" is a graph (FrameTimeGraph), drawn by Compact and Full only (<see cref="ItemOffered"/>).</summary>
         public static readonly (string Id, string Key)[] Catalog =
-            { ("fps", "Fps"), ("cpu", "Cpu"), ("gpu", "Gpu"), ("temp", "Temperatures"), ("apu", "ApuPower"), ("draw", "TotalDraw"), ("ram", "Ram"), ("bat", "Battery"), ("fan", "Fan") };
+            { ("fps", "Fps"), (FrameTimeGraph.ItemId, "FrameTimeGraph"), ("cpu", "Cpu"), ("gpu", "Gpu"), ("temp", "Temperatures"), ("apu", "ApuPower"), ("draw", "TotalDraw"), ("ram", "Ram"), ("bat", "Battery"), ("fan", "Fan") };
 
         public static string Label(this (string Id, string Key)[] list, string id)
         {
@@ -66,6 +66,12 @@ namespace Scarlett.Services
             if (!d.OverlayStyleItems.TryGetValue(style, out var items)) d.OverlayStyleItems[style] = items = new() { "fps" };
             return items;
         }
+
+        /// <summary>Whether a style can show an item: the frame time graph needs Compact's or Full's room.</summary>
+        public static bool ItemOffered(string style, string item) => item != FrameTimeGraph.ItemId || FrameTimeGraph.DrawnIn(style);
+
+        /// <summary>Whether the frame time graph is drawn in this style now.</summary>
+        private static bool GraphIn(string style) => FrameTimeGraph.DrawnIn(style) && ItemsFor(style).Contains(FrameTimeGraph.ItemId);
 
         /// <summary>Show or hide one item in a style (kept in catalog order).</summary>
         public static void Toggle(string style, string item)
@@ -264,7 +270,7 @@ namespace Scarlett.Services
                 // Held on a safe start (SafeStart): no pill and no frame counter. The window and its thread stay, as they
                 // carry the screen, wake and device notices that Quick Resume and sleep need.
                 bool on = !SafeStart.Active && d.OverlayStyle is "minimal" or "row" or "compact" or "full";
-                bool counting = on && ItemsFor(d.OverlayStyle).Contains("fps");
+                bool counting = on && (ItemsFor(d.OverlayStyle).Contains("fps") || GraphIn(d.OverlayStyle));
                 FpsService.Ensure(counting);
                 // Whether the frame rate limit acts on the game, from the frames already counted (nothing new read).
                 Power.FrameLimitCheck.Look(counting);
@@ -337,7 +343,8 @@ namespace Scarlett.Services
                 look.Dim.ToArgb().ToString(), look.Callout.ToArgb().ToString(),
                 LosslessScaling.FrameGenNow.ToString(),
                 m.ToJsonString(),
-                f is { } x ? FpsText(x) + "/" + x.Low + "/" + x.FrameMs.ToString("0.0") + "/" + x.App : "-");
+                f is { } x ? FpsText(x) + "/" + x.Low + "/" + x.FrameMs.ToString("0.0") + "/" + x.App : "-",
+                GraphIn(d.OverlayStyle) ? FrameTimeGraph.Stamp(FpsService.CurrentFrameTimes()) : "");
         }
 
         // ── Content ─────────────────────────────────────────────────────
@@ -357,6 +364,9 @@ namespace Scarlett.Services
         }
 
         private static volatile Look _look = new();
+
+        // The frame time graph's painter: drawn on the overlay's thread only, its buffers kept between draws.
+        private static readonly FrameTimeGraphPainter Graph = new();
 
         private static readonly Color Blue = GdiPalette.From(Palette.Hud.Blue), Pink = GdiPalette.From(Palette.Hud.Pink),
             Orange = GdiPalette.From(Palette.Hud.Orange), Purple = GdiPalette.From(Palette.Hud.Purple), Slate = GdiPalette.From(Palette.Hud.Slate);
@@ -425,6 +435,12 @@ namespace Scarlett.Services
 
             float pad = 8 * scale, gap = 14 * scale, row = 18 * scale;
             var chosen = ItemsFor(d.OverlayStyle);
+            // The frame time graph (Compact and Full only), with the game's last two seconds of frames; none to draw
+            // until at least two are counted.
+            var times = GraphIn(d.OverlayStyle) ? FpsService.CurrentFrameTimes() : null;
+            bool graph = times is { Count: >= 2 };
+            void DrawGraph(Graphics g, RectangleF area) =>
+                Graph.Draw(g, area, times!, label, look.Accent, look.Dim, scale, "FRAME TIME");
             var draws = new List<Action<Graphics>>();
             float w, h;
 
@@ -484,15 +500,20 @@ namespace Scarlett.Services
                     var items = Items(chosen, m, look);
                     float lw = items.Count == 0 ? 0 : items.Max(i => Measure(i.L, label).Width) + 12 * scale;
                     float vw = items.Count == 0 ? 0 : items.Max(i => Measure(i.V, value).Width);
-                    w = Math.Max(pad * 2 + lw + vw, 40 * scale); h = pad * 2 + Math.Max(1, items.Count) * row;
+                    float graphH = 38 * scale;
+                    float listH = (graph && items.Count == 0 ? 0 : Math.Max(1, items.Count)) * row;
+                    w = Math.Max(pad * 2 + lw + vw, (graph ? 140 : 40) * scale);
+                    h = pad * 2 + listH + (graph ? (listH > 0 ? 4 * scale : 0) + graphH : 0);
+                    float cw = w;
                     draws.Add(g =>
                     {
                         for (int i = 0; i < items.Count; i++)
                         {
                             Text(g, items[i].L, label, items[i].C, pad, pad + i * row + 3.5f * scale);
-                            float vx = pad + lw + vw - Measure(items[i].V, value).Width;
+                            float vx = cw - pad - Measure(items[i].V, value).Width;
                             Text(g, items[i].V, value, look.Text, vx, pad + i * row);
                         }
+                        if (graph) DrawGraph(g, new RectangleF(pad, pad + listH + (listH > 0 ? 4 * scale : 0), cw - pad * 2, graphH));
                     });
                     break;
                 }
@@ -519,8 +540,11 @@ namespace Scarlett.Services
                     Group("SYSTEM", Purple, (Has("ram"), "RAM", (Num(m, "ram", "0.0", "") ?? "—") + " / " + (Num(m, "ramTotal", "0", " GB") ?? "—")), (Has("fan"), L10n.Get("Fan"), Num(m, "fan", "0", " RPM") ?? "—"));
                     w = 220 * scale;
                     var bigSize = apu == null ? SizeF.Empty : Measure(apu, big);
-                    float y0 = apu == null ? pad : pad + bigSize.Height + 6 * scale;
+                    float graphH = 44 * scale;
+                    float top = apu == null ? pad : pad + bigSize.Height + 6 * scale;
+                    float y0 = graph ? top + graphH + 8 * scale : top;
                     h = y0 + groups.Sum(gr => row * (gr.Rows.Count + 1) + 4 * scale) + pad;
+                    if (graph && groups.Count == 0) h -= 8 * scale;
                     draws.Add(g =>
                     {
                         if (apu != null)
@@ -528,6 +552,7 @@ namespace Scarlett.Services
                             Text(g, apu, big, fps != null ? look.Accent : look.Callout, pad, pad);
                             Text(g, unit, label, look.Dim, pad + bigSize.Width + 4 * scale, pad + bigSize.Height - 16 * scale);
                         }
+                        if (graph) DrawGraph(g, new RectangleF(pad, top, w - pad * 2, graphH));
                         float y = y0;
                         foreach (var gr in groups)
                         {

@@ -19,8 +19,36 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   remains:** a game whose anti-cheat Scarlett doesn't recognise could refuse to start, kick you or ban your account,
   as with any tool that works inside a game (RivaTuner, Special K). Turn the switch off if a game misbehaves.
   Not in this version: 32-bit games, DirectX 9, Vulkan and OpenGL (they keep the driver's limit and say "Can't limit
-  this game"), and PCs with Windows' Smart App Control on, where the library can't be loaded ("Can't limit games:
-  Smart App Control is on"). Not tried on a device by us.
+  this game", as do games that run as administrator, games whose folder Scarlett can't read to check it, and games
+  that already have RivaTuner's or Special K's limiter in them), and PCs with Windows' Smart App Control on, where
+  the library can't be loaded ("Can't limit games: Smart App Control is on"). Not tried on a device by us.
+  Quick Resume now goes by the same list of anti-cheat files, so it also leaves alone games with EA anticheat,
+  GameGuard, XIGNCODE3, Anti-Cheat Expert, HoYoverse's protection or PunkBuster in their folder, where it only
+  looked for EasyAntiCheat and BattlEye folders before.
+- **Quick access: Discord tiles.** While Discord is installed, four tiles can be added to the Command Center board,
+  under their own Discord heading. Discord brings Discord's window up beside the game (starting it, or bringing it
+  out of the tray). Discord mute, Discord deafen and Discord overlay close Quick access and press the keys you set
+  once for Discord's Toggle Mute, Toggle Deafen and Toggle Overlay keybinds: F18, F19 and F20 (Settings → In game →
+  Discord keys says how, including how to set them without a keyboard). Scarlett can't see whether Discord has you
+  muted or deafened, so these tiles say what they do rather than show a state. Scarlett doesn't sign in to Discord or
+  read anything of it. Suggested by JuJoAr and riiivvaaas on Discord.
+- **The in-game menu says why there is no frame rate limit, instead of leaving it out.** Scarlett's frame rate limit
+  is AMD Software's own, kept with Scarlett's performance controls. On a PC without AMD graphics, or where Scarlett
+  doesn't control performance (a living-room PC, a handheld it doesn't know yet), the row was simply missing. Now the
+  Performance tab shows it dimmed as Not available, with the reason (in the sidebar, under it). A game's own frame
+  rate setting still works there. Not tried on a PC. Suggested by Muted-Green-2880 (Reddit).
+- **Overlay: a frame time graph.** A new overlay item, Frame time, draws the game's frame times of the last two
+  seconds as a small line under the Compact style's values and under the Full style's frame rate, with the graph's top
+  ("17 ms") at its corner, so a stutter shows as a spike that an average frame rate hides. Choose it like the other
+  items in Settings → Overlay (Compact and Full only; it's off until chosen). It is drawn at the overlay's own four
+  updates a second, from the frames the frame counter already reads. Not tried on a device. Requested by
+  Muted-Green-2880 (Reddit).
+- **Every ROG Ally: Silent, Performance and Turbo can be set in Settings.** Settings → Performance → Power levels,
+  which the original Ally got for ASUS's 10 / 15 / 25 W, is now on the Ally X, the Xbox Ally X, the X20 and the Xbox
+  Ally too. Each starts from its model's watts as before: 13 / 17 / 25 W, Turbo 20 W on the Xbox Ally (its maximum).
+  Change a level there and the in-game menu, Command Center and its widget, and every default or game set to that
+  level follow it; limits set in Manual stay as they are. Nothing changes on the first start: the levels keep the
+  watts they had. Not tried on a device.
 - **ROG Xbox Ally X20: the Action button works.** Armoury Crate's Action button (the right-hand button, Scarlett's
   Library button) sends codes of its own on the X20, which Scarlett didn't know, so pressing or holding it did nothing.
   Now its press does what the Library button's press is set to (opening the Library until changed), and its hold what

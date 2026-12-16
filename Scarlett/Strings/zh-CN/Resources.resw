@@ -8042,7 +8042,7 @@ X / Y · X / Y
   </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>静音、性能和增强所用的设置：华硕为这台 ROG Ally 设定的瓦数，与 Armoury Crate 相同。在下方更改某个档位即可设置其瓦数。设为某个档位的游戏都会跟随它；手动限制保持不变。</value>
-    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0}（已更改）</value>
@@ -9572,5 +9572,60 @@ X / Y · X / Y
   <data name="FrameLimitSmartAppControl" xml:space="preserve">
     <value>无法限制游戏：智能应用控制已开启</value>
     <comment>GameMenuSurface.FrameLimitNote.cs, PerformanceSettingsRows.cs — Windows' Smart App Control blocks Scarlett's limiter in every game</comment>
+  </data>
+  <data name="Discord" xml:space="preserve">
+    <value>Discord</value>
+  </data>
+  <data name="DiscordMute" xml:space="preserve">
+    <value>Discord 静音</value>
+  </data>
+  <data name="DiscordDeafen" xml:space="preserve">
+    <value>Discord 闭麦闭听</value>
+  </data>
+  <data name="DiscordOverlay" xml:space="preserve">
+    <value>Discord 叠加层</value>
+  </data>
+  <data name="DiscordMuteOrUnmute" xml:space="preserve">
+    <value>静音或取消</value>
+  </data>
+  <data name="DiscordDeafenOrUndeafen" xml:space="preserve">
+    <value>闭听或取消</value>
+  </data>
+  <data name="DiscordShowOrHide" xml:space="preserve">
+    <value>显示或隐藏</value>
+  </data>
+  <data name="DiscordStateNotShown" xml:space="preserve">
+    <value>无法查看当前状态</value>
+  </data>
+  <data name="DiscordOpening" xml:space="preserve">
+    <value>正在打开 Discord…</value>
+  </data>
+  <data name="DiscordDidNotStart" xml:space="preserve">
+    <value>Discord 没有打开</value>
+  </data>
+  <data name="DiscordNotRunning" xml:space="preserve">
+    <value>Discord 未运行。请先用 Discord 磁贴打开它。</value>
+  </data>
+  <data name="DiscordKeys" xml:space="preserve">
+    <value>Discord 按键</value>
+  </data>
+  <data name="DiscordKeysDescription" xml:space="preserve">
+    <value>快速访问中的 Discord 静音、闭听和叠加层磁贴会为 Discord 的快捷键按下按键。请在 Discord 中设置一次：设置 → 快捷键，添加“切换静音”为 {0}、“切换闭听”为 {1}、“切换叠加层”为 {2}。没有键盘时，在 Discord 中选择“录制快捷键”，然后打开快速访问并按下对应的磁贴：Scarlett 会按下该按键供 Discord 录制。Scarlett 无法看到你是否已静音或闭听。按 A 打开 Discord。</value>
+  </data>
+  <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
+    <value>不可用：Scarlett 的帧率限制使用的是 AMD Software 的帧率限制，而此显卡驱动没有该功能。游戏自带的帧率设置仍然有效。</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>
+  </data>
+  <data name="FrameLimitNeedsPerformanceControl" xml:space="preserve">
+    <value>不可用：Scarlett 通过其性能控制来管理帧率限制，仅在 ROG Ally 和 Legion Go 机型上提供。游戏自带的帧率设置仍然有效。</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available where Scarlett has no power control (living-room PC, unknown handheld)</comment>
+  </data>
+  <data name="FrameTimeGraph" xml:space="preserve">
+    <value>帧时间</value>
+    <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="FrameTimeGraphDescription" xml:space="preserve">
+    <value>以折线显示游戏最近两秒的帧时间：尖峰即卡顿。仅限紧凑和完整样式。</value>
+    <comment>OverlaySettingsRows.cs</comment>
   </data>
 </root>

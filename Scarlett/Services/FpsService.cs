@@ -462,6 +462,27 @@ namespace Scarlett.Services
         /// </summary>
         public static (int Fps, int Low, double FrameMs, string App)? Current()
         {
+            if (Game() is not { } best) return null;
+            var all = best.All;
+            var last = all.Skip(Math.Max(0, all.Count - 60)).ToList();
+            double avg = last.Average();
+            var sorted = all.OrderByDescending(x => x).ToList();
+            double worst = sorted[Math.Min(sorted.Count - 1, Math.Max(0, sorted.Count / 100))];
+            return ((int)Math.Round(1000 / avg), (int)Math.Round(1000 / worst), avg, best.Name);
+        }
+
+        /// <summary>
+        /// The game's frame times of the last two seconds, oldest first, in ms: the same presenter <see cref="Current"/>
+        /// reports on. Null if nothing is presenting. For the overlay's frame time graph (FrameTimeGraph).
+        /// </summary>
+        public static IReadOnlyList<double>? CurrentFrameTimes() => Game()?.Recent;
+
+        /// <summary>
+        /// The presenter taken for the game: among the processes with at least 5 frames in the last two seconds (never
+        /// Windows' own presenters or Lossless Scaling), the one that owns the window in front, else the busiest.
+        /// </summary>
+        private static (int Pid, string Name, IReadOnlyList<double> Recent, IReadOnlyList<double> All)? Game()
+        {
             var candidates = Presenters()
                 .Where(e => e.Recent.Count >= 5 && !string.Equals(e.Name, LosslessApp, StringComparison.OrdinalIgnoreCase)
                     && !Ignore.Contains(e.Name, StringComparer.OrdinalIgnoreCase))
@@ -471,12 +492,7 @@ namespace Scarlett.Services
             try { front = GameSession.ForegroundProcessId; } catch { }
             var best = candidates.FirstOrDefault(e => e.Pid == front);
             if (best.All == null) best = candidates.OrderByDescending(e => e.Recent.Count).First();
-            var all = best.All;
-            var last = all.Skip(Math.Max(0, all.Count - 60)).ToList();
-            double avg = last.Average();
-            var sorted = all.OrderByDescending(x => x).ToList();
-            double worst = sorted[Math.Min(sorted.Count - 1, Math.Max(0, sorted.Count / 100))];
-            return ((int)Math.Round(1000 / avg), (int)Math.Round(1000 / worst), avg, best.Name);
+            return best;
         }
     }
 }

@@ -1,0 +1,65 @@
+using System;
+using System.Collections.Generic;
+
+namespace Scarlett.Services
+{
+    /// <summary>
+    /// Discord as Quick access's Discord tiles see it (docs/discord-integration.md, phase 1): which Discord builds there
+    /// are and where they live, which of their folders holds the program, and the keys the tiles press for Discord's own
+    /// keybinds. Scarlett never signs in to Discord and reads nothing of the player's account. Discord keeps its keybinds
+    /// in its local storage, next to the account's token, so Scarlett doesn't read them either: the player sets these
+    /// keys in Discord once (Settings → In game says how). No Windows calls: linked into the tests.
+    /// </summary>
+    internal static class DiscordRules
+    {
+        /// <summary>
+        /// The keys the tiles press: F18 for Discord's Toggle Mute, F19 for Toggle Deafen and F20 for Toggle Overlay.
+        /// Handhelds have no such keys and games don't use them, so pressing one over a game reaches only Discord. They
+        /// aren't keys Scarlett's own hardware types either (a back paddle's stand-in F13 / F14, the Ally's held buttons
+        /// F21 / F22).
+        /// </summary>
+        public const ushort MuteKey = 0x81, DeafenKey = 0x82, OverlayKey = 0x83;
+
+        /// <summary>How long the Discord tile waits for Discord's window after starting it, before saying it didn't come up.</summary>
+        public const int StartWaitMs = 12000;
+
+        /// <summary>How often it looks for that window meanwhile.</summary>
+        public const int StartPollMs = 250;
+
+        /// <summary>
+        /// The Discord builds, in the order they are looked for: Stable, PTB, Canary. Each installs under %LOCALAPPDATA%
+        /// in a folder of its own, its program (Folder.exe) in an "app-&lt;version&gt;" folder inside it.
+        /// </summary>
+        public static readonly IReadOnlyList<string> Builds = new[] { "Discord", "DiscordPTB", "DiscordCanary" };
+
+        /// <summary>
+        /// A top-level window of Discord's is its app window, not its overlay or a helper: it has a title and isn't a tool
+        /// window, click-through or one that never takes the focus (the overlay, drawn over games since 2025, is all of
+        /// these). <paramref name="exStyle"/> is the window's extended style (GWL_EXSTYLE).
+        /// </summary>
+        public static bool IsAppWindow(long exStyle, int titleLength) =>
+            titleLength > 0 && (exStyle & (ToolWindow | Transparent | NoActivate)) == 0;
+
+        private const long ToolWindow = 0x80, Transparent = 0x20, NoActivate = 0x08000000;
+
+        /// <summary>"F18" for 0x81: a function key's name, as Discord's keybind settings show it.</summary>
+        public static string KeyName(ushort key) => key is >= 0x70 and <= 0x87 ? "F" + (key - 0x6F) : $"0x{key:X2}";
+
+        /// <summary>
+        /// The newest of a Discord build's "app-&lt;version&gt;" folders, by version (an update leaves the old one until the
+        /// next start), from the names of the folders in its install folder; null when there is none.
+        /// </summary>
+        public static string? NewestAppFolder(IEnumerable<string> folderNames)
+        {
+            string? best = null;
+            Version? bestVersion = null;
+            foreach (var name in folderNames)
+            {
+                if (!name.StartsWith("app-", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!Version.TryParse(name["app-".Length..], out var version)) continue;
+                if (bestVersion == null || version > bestVersion) { best = name; bestVersion = version; }
+            }
+            return best;
+        }
+    }
+}

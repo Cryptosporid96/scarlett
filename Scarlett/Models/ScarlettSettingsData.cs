@@ -419,7 +419,7 @@ namespace Scarlett.Models
         public Dictionary<string, int> LastManualWatts { get; set; } = new();
         /// <summary>
         /// The power level each profile was set to (same keys as ManualPower; "silent", "perf" or "turbo"), on a device with
-        /// power levels of its own (a Legion Go's, an original Ally's): the profile follows the level's watts when the levels change. Null
+        /// power levels of its own (a Legion Go's, an Ally's): the profile follows the level's watts when the levels change. Null
         /// until the first start on such a device has recorded the levels already chosen (PowerService.MigrateLevels).
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -427,7 +427,7 @@ namespace Scarlett.Models
         /// <summary>A Legion Go's power levels: "lenovo" (the watts of Lenovo's own modes; also when missing) or "asus" (13 / 17 / 25 W).</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? PowerLevelPreset { get; set; }
-        /// <summary>The device's power levels set apart from their preset (level id → watts; a Legion Go's, an original Ally's); a level missing follows the preset.</summary>
+        /// <summary>The device's power levels set apart from their preset (level id → watts; a Legion Go's, an Ally's); a level missing follows the preset.</summary>
         public Dictionary<string, int> PowerLevelWatts { get; set; } = new();
         /// <summary>CPU boost turned off from Scarlett: the power plans Scarlett switches to get boost off too, until it's turned on or control is handed back.</summary>
         public bool CpuBoostOff { get; set; }

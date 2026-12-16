@@ -276,10 +276,10 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
-        /// The first start on a device with power levels of its own (LevelWatts.Device, a Legion Go's or an original Ally's):
+        /// The first start on a device with power levels of its own (LevelWatts.Device, a Legion Go's or an Ally's):
         /// the profiles set to one of Scarlett's fixed levels before (13 / 17 / 25 W, not Manual) keep that level, so they
-        /// follow its watts on this device (an original Ally's Silent: 13 W becomes 10 W); Manual and other watts stay as
-        /// saved (PowerLevelRules.KeptLevel). Once; after that every limit chosen records its level (RecordLevel).
+        /// follow its watts on this device (an original Ally's Silent: 13 W becomes 10 W; on the other Allys nothing
+        /// moves); Manual and other watts stay as saved (PowerLevelRules.KeptLevel). Once; after that every limit chosen records its level (RecordLevel).
         /// </summary>
         private static void MigrateLevels()
         {

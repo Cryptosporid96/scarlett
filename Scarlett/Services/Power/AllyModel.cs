@@ -8,10 +8,10 @@ namespace Scarlett.Services.Power
     /// <summary>
     /// The ROG Ally models Scarlett's power control is made for. Power limits are only ever written on one
     /// of these: other ASUS machines (ROG laptops, desktops) expose the same firmware interface but have very
-    /// different safe ranges. Each model has Silent / Performance / Turbo watts (Armoury Crate's modes, on battery): the
-    /// Ally X's 13 / 17 / 25 W, which are Scarlett's fixed levels (LevelWatts.Fixed), unless ASUS's own figures for the
-    /// model are known to differ (the original Ally's). The Xbox Ally's published figures disagree, so it keeps the fixed
-    /// ones, Turbo held at its 20 W maximum.
+    /// different safe ranges. Each model has Silent / Performance / Turbo watts (Armoury Crate's modes, on battery), the
+    /// preset of its power levels (Devices.AllyPowerLevels): the Ally X's 13 / 17 / 25 W unless ASUS's own figures for
+    /// the model are known to differ (the original Ally's). The Xbox Ally's published figures disagree, so it has the
+    /// Ally X's, Turbo held at its 20 W maximum.
     /// </summary>
     public sealed record AllyModel(string Name, string BoardPrefix, int MaxWatts, int SilentWatts = 13, int PerformanceWatts = 17, int TurboWatts = 25)
     {
@@ -39,13 +39,6 @@ namespace Scarlett.Services.Power
 
         /// <summary>ASUS's own modes and the watts each stands for on this model, on battery: what Armoury Crate's plans cap at.</summary>
         internal (string Name, int Watts)[] Presets => new[] { ("Silent", SilentWatts), ("Performance", PerformanceWatts), ("Turbo", TurboWatts) };
-
-        /// <summary>
-        /// ASUS's Silent / Performance / Turbo on this model differ from Scarlett's fixed 13 / 17 / 25 W (the Ally X's):
-        /// the model then has power levels of its own (Devices.AllyPowerLevels), so the menus and the profiles set to a level
-        /// follow its watts.
-        /// </summary>
-        internal bool HasOwnLevels => (SilentWatts, PerformanceWatts, TurboWatts) != (13, 17, 25);
 
         /// <summary>
         /// The original Ally and the Ally X have no Xbox button (the Xbox Allys do), so nothing on them opens Game Bar
