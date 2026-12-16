@@ -8038,6 +8038,10 @@
     <value>Experimental. What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. Each level holds exactly its watts, with no boost above them, in Lenovo's Custom mode with your fan mode. Change a level below to set its watts. The power button shows purple.</value>
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
   </data>
+  <data name="AllyPowerLevelsDescription" xml:space="preserve">
+    <value>What Silent, Performance and Turbo use: ASUS's own watts for this ROG Ally, as in Armoury Crate. Change a level below to set its watts. Every game set to a level follows it; Manual limits stay as they are.</value>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+  </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (changed)</value>
     <comment>PerformanceSettingsRows.cs — the Power levels value while a level is set apart from its preset; {0} Lenovo or ASUS</comment>

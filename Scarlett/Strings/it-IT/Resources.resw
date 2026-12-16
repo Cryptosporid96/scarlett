@@ -6240,6 +6240,10 @@ Menu · M    View · V</value>
     <value>Sperimentale. Cosa usano Silenzioso, Prestazioni e Turbo. Lenovo: i watt delle modalità Silenziosa, Bilanciata e Prestazioni di Lenovo. ASUS: 13, 17 e 25 W, come sulla ROG Ally. Ogni livello resta esattamente ai suoi watt, senza picchi oltre, nella modalità Personalizzata di Lenovo con la tua modalità ventola. Cambia un livello qui sotto per impostarne i watt. Il tasto di accensione diventa viola.</value>
   
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names</comment></data>
+  <data name="AllyPowerLevelsDescription" xml:space="preserve">
+    <value>Cosa usano Silenzioso, Prestazioni e Turbo: i watt di ASUS per questa ROG Ally, come in Armoury Crate. Cambia un livello qui sotto per impostarne i watt. Ogni gioco impostato su un livello lo segue; i limiti manuali restano come sono.</value>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+  </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (modificato)</value>
   
