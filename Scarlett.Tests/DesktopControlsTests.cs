@@ -156,6 +156,58 @@ namespace Scarlett.Tests
             Assert.False(DesktopControls.Decide(s, taskView).On);
         }
 
+        private static readonly DesktopFacts XboxTaskView = new()
+        {
+            ProcessId = 12012, ProgramPath = @"C:\Windows\System32\ShellHost.exe", WindowClass = "ShellUXFrameWindowClass", FullScreen = true,
+            OpenedTaskView = true,
+        };
+
+        [Fact]
+        public void XboxModeTaskViewKeepsFullDesktopControls()
+        {
+            // Full screen, but not a game: Windows doesn't drive this Task View with the controller, desktop controls do.
+            var d = Decide(XboxTaskView);
+            Assert.True(d.On);
+            Assert.False(d.PointerOnly);
+            Assert.Equal("Task View in Xbox mode", d.Reason);
+            Assert.Equal("shellhost.exe", d.App);
+            Assert.False(d.CountsAsGame);
+            Assert.True(d.CanToggle);
+        }
+
+        [Fact]
+        public void XboxModeTaskViewNeedsShellHostAndItsClass()
+        {
+            // The class alone, in another full-screen program, is still taken for a game.
+            var other = Decide(XboxTaskView with { ProgramPath = @"C:\Games\Some\game.exe" });
+            Assert.False(other.On);
+            Assert.Equal("game.exe is full screen, probably a game", other.Reason);
+            // Another full-screen ShellHost window is not Task View.
+            Assert.Equal("shellhost.exe is full screen, probably a game", Decide(XboxTaskView with { WindowClass = "SomethingElse" }).Reason);
+            // The desktop's Task View keeps its own rule.
+            Assert.Equal("Task View", Decide(XboxTaskView with { ProgramPath = @"C:\Windows\explorer.exe", WindowClass = "XamlExplorerHostIslandWindow" }).Reason);
+        }
+
+        [Fact]
+        public void TheSameShellHostFrameShowingAnotherScreenKeepsWindowsNavigation()
+        {
+            // Quick settings and ShellHost's other Xbox mode screens come in the same frame: Windows drives them with the
+            // controller, so desktop controls stay off as before (the touch keyboard over them too).
+            var quickSettings = Decide(XboxTaskView with { OpenedTaskView = false });
+            Assert.False(quickSettings.On);
+            Assert.Equal("shellhost.exe is full screen, probably a game", quickSettings.Reason);
+        }
+
+        [Fact]
+        public void XboxModeTaskViewFollowsTheOffList()
+        {
+            var s = new DesktopControlsSettings();
+            s.OffApps.Add("shellhost.exe");
+            var d = DesktopControls.Decide(s, XboxTaskView);
+            Assert.False(d.On);
+            Assert.Equal("turned off in shellhost.exe", d.Reason);
+        }
+
         [Fact]
         public void AppsThatTakeTheControllerThemselvesAreOff()
         {
