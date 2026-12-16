@@ -9086,6 +9086,38 @@ Menu · M    Exibir · V</value>
     <value>De volta para Controle inteiro</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
   </data>
+  <data name="XboxSignInFinishOnPhone" xml:space="preserve">
+    <value>Aprovar no Authenticator não é o último passo: nessa página, aceite também a solicitação do Scarlett. Esta tela avança sozinha quando a página disser que você pode fechá-la.</value>
+    <comment>SignInPanels.Xbox.cs / OnboardingPage.Accounts.cs — under the Xbox sign-in code</comment>
+  </data>
+  <data name="XboxSignInCodeRanOut" xml:space="preserve">
+    <value>O código expirou antes de o login terminar. Tente de novo para receber outro.</value>
+    <comment>XboxSignInText.cs — Xbox sign-in code expired</comment>
+  </data>
+  <data name="XboxSignInDeclined" xml:space="preserve">
+    <value>O login foi recusado no outro dispositivo.</value>
+    <comment>XboxSignInText.cs — Xbox sign-in declined</comment>
+  </data>
+  <data name="XboxSignInNoProfile" xml:space="preserve">
+    <value>Esta conta Microsoft ainda não tem perfil do Xbox. Entre uma vez em xbox.com para criar um e tente de novo.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916233</comment>
+  </data>
+  <data name="XboxSignInTerms" xml:space="preserve">
+    <value>Esta conta Microsoft ainda não aceitou os termos do Xbox. Entre uma vez em xbox.com para aceitá-los e tente de novo.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
+  </data>
+  <data name="XboxSignInRegion" xml:space="preserve">
+    <value>O Xbox Live não está disponível no país ou região desta conta Microsoft.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>
+  </data>
+  <data name="XboxSignInFamily" xml:space="preserve">
+    <value>O Xbox precisa que um adulto autorize esta conta antes: adicione-a a uma família Microsoft em family.microsoft.com e tente de novo.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916229 / 36 / 37 / 38 (child account, proof of age)</comment>
+  </data>
+  <data name="MicrosoftSaid0" xml:space="preserve">
+    <value>A Microsoft respondeu: {0}</value>
+    <comment>XboxSignInText.cs — {0} is Microsoft's or Xbox Live's own error, untranslated</comment>
+  </data>
   <data name="ArtworkSgdbNoKey" xml:space="preserve">
     <value>O SteamGridDB não é pesquisado sem uma chave de API. Adicione a sua em Configurações → Contas → Chaves de API para capas, banners e logos da comunidade.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note under the search button when no SteamGridDB key is set, so the choices are only from stores and LaunchBox</comment>

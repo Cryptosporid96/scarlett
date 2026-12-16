@@ -143,6 +143,7 @@
     <Compile Include="../Scarlett/Services/Downloads/SteamWait.cs" Link="Downloads/SteamWait.cs" />
     <Compile Include="../Scarlett/Services/Downloads/SteamRemoteData.cs" Link="Downloads/SteamRemoteData.cs" />
     <Compile Include="../Scarlett/Services/Library/SteamWebToken.cs" Link="Library/SteamWebToken.cs" />
+    <Compile Include="../Scarlett/Services/Library/XboxSignInAnswers.cs" Link="Library/XboxSignInAnswers.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonLog.cs" Link="Sleep/PowerButtonLog.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonPipe.cs" Link="Sleep/PowerButtonPipe.cs" />
     <Compile Include="../Scarlett/Services/Sleep/LivenessWatch.cs" Link="Sleep/LivenessWatch.cs" />

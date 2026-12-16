@@ -221,10 +221,12 @@ namespace Scarlett.Pages
 
         // Xbox: a code entered on another device (or the QR code scanned), so it works with a controller. The sign-in runs
         // while the page is open and stops when it is left; the page's texts are kept so a fresh render shows the same state.
+        // One that ended without signing in stays on the page with why and a Retry, which asks for a new code.
         private CancellationTokenSource? _xboxSignIn;
+        private bool _xboxFailed;
         private string _xboxStep = "", _xboxCode = "";
         private Uri? _xboxLink;
-        private TextBlock? _xboxStepText, _xboxCodeText;
+        private TextBlock? _xboxStepText, _xboxCodeText, _xboxFinishText;
         private Image? _xboxPhone;
 
         private UIElement RenderXboxAccount()
@@ -237,24 +239,36 @@ namespace Scarlett.Pages
             {
                 Text = _xboxCode, FontSize = TypeRamp.Hero, FontWeight = TypeRamp.Bold, IsTextSelectionEnabled = true, CharacterSpacing = 200,
             };
+            // Approving in Authenticator isn't the end: the page on the phone asks to accept Scarlett's access as well.
+            _xboxFinishText = Text(L10n.Get("XboxSignInFinishOnPhone"), TypeRamp.Body, Muted);
+            _xboxFinishText.Visibility = _xboxCode.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             body.Children.Add(_xboxStepText);
             body.Children.Add(_xboxCodeText);
+            body.Children.Add(_xboxFinishText);
             body.Children.Add(_xboxPhone);
             page.Children.Add(body);
             if (_xboxLink != null) ShowXboxPhoneCode(_xboxLink);
+            if (_xboxFailed) AddAction(L10n.Get("Retry"), RetryXboxSignIn, primary: true);
             AddAction(L10n.Get("BackToAccounts"), Back);
             if (_xboxSignIn == null) StartXboxSignIn();
             return page;
         }
 
+        private void RetryXboxSignIn()
+        {
+            EndXboxSignIn();
+            Render();
+        }
+
         private async void StartXboxSignIn()
         {
             var cts = _xboxSignIn = new CancellationTokenSource();
+            _xboxFailed = false;
             SetXboxStep(L10n.Get("GettingASignInCode"), "");
             _xboxLink = null;
             try
             {
-                var device = await XboxFriends.StartSignInAsync();
+                var device = await XboxFriends.StartSignInAsync(cts.Token);
                 if (cts.IsCancellationRequested) return;
                 SetXboxStep(L10n.Format("OnYourPhoneOrAnotherDeviceGoTo0", device.VerificationUri.Replace("https://", "")), device.UserCode);
                 if (Uri.TryCreate(device.VerificationUri, UriKind.Absolute, out var link) && link.Scheme == "https")
@@ -262,25 +276,27 @@ namespace Scarlett.Pages
                     _xboxLink = link;
                     ShowXboxPhoneCode(link);
                 }
-                bool ok = await XboxFriends.FinishSignInAsync(device, cts.Token);
-                if (cts.IsCancellationRequested || !IsShowingAccount(AccountPage.Xbox)) return;
+                await XboxFriends.FinishSignInAsync(device, cts.Token);
+                if (cts.IsCancellationRequested || !IsShowingAccount(AccountPage.Xbox))
+                {
+                    DebugLogger.Log("[Xbox] onboarding sign-in finished after its page was left");
+                    return;
+                }
                 EndXboxSignIn();
                 ShowAccount(AccountPage.List);
-                Hint.Text = !ok ? L10n.Get("XboxSignInDidntFinishTryAgain")
-                    : XboxFriends.Gamertag is string tag ? L10n.Format("SignedInToXboxAs0", tag) : L10n.Get("SignedInToXbox");
+                Hint.Text = XboxFriends.Gamertag is string tag ? L10n.Format("SignedInToXboxAs0", tag) : L10n.Get("SignedInToXbox");
             }
-            catch (OperationCanceledException) { }
+            // Only the page being left ends it quietly; a request that timed out is a failure to show like any other.
+            catch (OperationCanceledException) when (cts.IsCancellationRequested) { }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Xbox] onboarding sign-in failed: {ex.GetType().Name} {ex.Message}");
-                if (cts.IsCancellationRequested) return;
-                // As Settings says it: a refusal from Microsoft isn't a connection problem.
-                SetXboxStep(L10n.Get(ex is System.Net.Http.HttpRequestException { StatusCode: not null }
-                    ? "MicrosoftRefusedXboxSignIn" : "CouldnReachMicrosoftSignCheckConnection"), "");
+                if (cts.IsCancellationRequested || !ReferenceEquals(_xboxSignIn, cts)) return;
+                SetXboxStep(Surfaces.XboxSignInText.For(ex), "");
                 _xboxLink = null;
-                if (_xboxPhone != null) _xboxPhone.Visibility = Visibility.Collapsed;
-                // Left as it is: going back to the accounts and in again asks for a new code.
-                if (ReferenceEquals(_xboxSignIn, cts)) _xboxSignIn = null;
+                _xboxFailed = true;
+                // Drawn again for its Retry; the finished sign-in stays in _xboxSignIn so the render doesn't start another.
+                if (IsShowingAccount(AccountPage.Xbox)) Render();
             }
         }
 
@@ -290,6 +306,8 @@ namespace Scarlett.Pages
             _xboxCode = code;
             if (_xboxStepText != null) _xboxStepText.Text = step;
             if (_xboxCodeText != null) _xboxCodeText.Text = code;
+            if (_xboxFinishText != null) _xboxFinishText.Visibility = code.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (code.Length == 0 && _xboxPhone != null) _xboxPhone.Visibility = Visibility.Collapsed;
         }
 
         private async void ShowXboxPhoneCode(Uri link)
@@ -304,6 +322,7 @@ namespace Scarlett.Pages
         {
             _xboxSignIn?.Cancel();
             _xboxSignIn = null;
+            _xboxFailed = false;
             _xboxStep = _xboxCode = "";
             _xboxLink = null;
         }

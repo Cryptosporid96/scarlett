@@ -9479,6 +9479,38 @@
     <value>Kembali ke Seluruh kontroler</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
   </data>
+  <data name="XboxSignInFinishOnPhone" xml:space="preserve">
+    <value>Menyetujui di Authenticator bukan langkah terakhir: di halaman itu, terima juga permintaan Scarlett. Layar ini akan lanjut sendiri setelah halaman itu bilang kamu boleh menutupnya.</value>
+    <comment>SignInPanels.Xbox.cs / OnboardingPage.Accounts.cs — under the Xbox sign-in code</comment>
+  </data>
+  <data name="XboxSignInCodeRanOut" xml:space="preserve">
+    <value>Kode kedaluwarsa sebelum proses masuk selesai. Coba lagi untuk mendapat kode baru.</value>
+    <comment>XboxSignInText.cs — Xbox sign-in code expired</comment>
+  </data>
+  <data name="XboxSignInDeclined" xml:space="preserve">
+    <value>Proses masuk ditolak di perangkat lain.</value>
+    <comment>XboxSignInText.cs — Xbox sign-in declined</comment>
+  </data>
+  <data name="XboxSignInNoProfile" xml:space="preserve">
+    <value>Akun Microsoft ini belum punya profil Xbox. Masuk sekali di xbox.com untuk membuatnya, lalu coba lagi.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916233</comment>
+  </data>
+  <data name="XboxSignInTerms" xml:space="preserve">
+    <value>Akun Microsoft ini belum menyetujui ketentuan Xbox. Masuk sekali di xbox.com untuk menyetujuinya, lalu coba lagi.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916234</comment>
+  </data>
+  <data name="XboxSignInRegion" xml:space="preserve">
+    <value>Xbox Live tidak tersedia di negara atau wilayah akun Microsoft ini.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916235</comment>
+  </data>
+  <data name="XboxSignInFamily" xml:space="preserve">
+    <value>Xbox perlu izin orang dewasa untuk akun ini dulu: tambahkan ke keluarga Microsoft di family.microsoft.com, lalu coba lagi.</value>
+    <comment>XboxSignInText.cs — XSTS XErr 2148916229 / 36 / 37 / 38 (child account, proof of age)</comment>
+  </data>
+  <data name="MicrosoftSaid0" xml:space="preserve">
+    <value>Kata Microsoft: {0}</value>
+    <comment>XboxSignInText.cs — {0} is Microsoft's or Xbox Live's own error, untranslated</comment>
+  </data>
   <data name="ArtworkSgdbNoKey" xml:space="preserve">
     <value>SteamGridDB tidak dicari tanpa kunci API. Tambahkan kunci milikmu di Pengaturan → Akun → Kunci API untuk sampul, banner, dan logo buatan komunitas.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note under the search button when no SteamGridDB key is set, so the choices are only from stores and LaunchBox</comment>
