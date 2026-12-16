@@ -187,7 +187,7 @@ namespace Scarlett.Surfaces
                     continue;
                 }
                 bool makesOne = id == GamePerformanceStrip.Preset && _performance.MakesOne;
-                view.Name.Text = makesOne ? L10n.Format("GamePageMakeOne0", g.Name) : L10n.Get(TileNameKey(id));
+                view.Name.Text = makesOne ? L10n.Get("GamePageMakeOne") : L10n.Get(TileNameKey(id));
                 view.Name.Foreground = new SolidColorBrush(makesOne ? Palette.TextStrong : Palette.TextSecondary);
                 view.Icon.Foreground = new SolidColorBrush(makesOne ? Palette.Accent : Palette.TextSecondary);
                 view.Value.Text = text.Value;

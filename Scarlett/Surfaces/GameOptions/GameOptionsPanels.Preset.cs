@@ -104,7 +104,7 @@ namespace Scarlett.Surfaces
                     case PresetRow.Switch:
                         return new PadRow
                         {
-                            Label = L10n.Get("GamePreset"), Detail = SwitchDetail(), Glyph = "",
+                            Label = L10n.Get("GamePreset"), Detail = SwitchDetail(), Glyph = "",
                             IsOn = () => editor.On, Invoke = () => Done(editor.Toggle(r), read: true),
                         };
                     case PresetRow.Battery:

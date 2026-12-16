@@ -53,20 +53,16 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The hero line's power part: with Scarlett controlling power, the power that applies now on the source in use
-        /// and its way ("  ·  Game preset · Dynamic 45 fps on battery" with the game's preset on, else "  ·  Power: 15 W on
-        /// battery"); without, the preset on one line while it is on, else nothing. Reads no driver.
+        /// The hero line's power part: nothing while the game's preset is on (its button says it); otherwise, with
+        /// Scarlett controlling power, the power that applies now on the source in use ("  ·  Power: 15 W on battery").
+        /// Reads no driver.
         /// </summary>
         private static string HeroPowerLine(Game g)
         {
-            bool preset = !g.IsApp && GamePresets.InForceHere && GamePresets.IsOn(g);
-            if (PowerService.Supported && PowerService.ScarlettControl)
-            {
-                var source = PowerService.Source;
-                var now = GamePresetText.PowerSeen(g, source, inForce: true) + " " + PowerService.SourceName(source);
-                return (preset ? L10n.Get("HomeHeroPresetColon") : L10n.Get("PowerColon")) + now;
-            }
-            return preset ? L10n.Get("HomeHeroPresetColon") + GamePresetText.Summary(g) : "";
+            bool preset = HomeViewModel.ShowsPresetButton(g, GamePresets.IsOn(g), GamePresets.InForceHere);
+            if (preset || !PowerService.Supported || !PowerService.ScarlettControl) return "";
+            var source = PowerService.Source;
+            return L10n.Get("PowerColon") + GamePresetText.PowerSeen(g, source, inForce: true) + " " + PowerService.SourceName(source);
         }
 
         /// <summary>A on the Game preset button: the editor for the hero's game.</summary>

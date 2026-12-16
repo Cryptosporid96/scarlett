@@ -7222,7 +7222,7 @@ Menu · M    View · V</value>
     <comment>GameMenuSurface.cs: Battery life, short, before its time left on the Power tile ("Battery · 3 h 30 left")</comment>
   </data>
   <data name="PowerWayFps0" xml:space="preserve">
-    <value>{0} fps</value>
+    <value>{0} FPS</value>
     <comment>GameMenuSurface.cs: Dynamic's frame rate target on the Power tile; {0} is frames per second</comment>
   </data>
   <data name="PowerWayNow0W" xml:space="preserve">
@@ -7250,7 +7250,7 @@ Menu · M    View · V</value>
     <comment>GameMenuSurface.cs: under Dynamic or Battery life on the Power tile when no frame can be read from the running game, so the limit stands still; {0} is the watts held</comment>
   </data>
   <data name="PowerWayCantReach0Fps1W" xml:space="preserve">
-    <value>Non arriva a {0} fps · resta a {1} W</value>
+    <value>Non arriva a {0} FPS · resta a {1} W</value>
     <comment>GameMenuSurface.cs: under Dynamic on the Power tile when more watts don't bring the game to the frame rate target, so the limit is held at the lowest that gives what the game can do; {0} is the target, {1} the watts held</comment>
   </data>
   <data name="PowerWayNeedsFrameCounter" xml:space="preserve">
@@ -7681,7 +7681,7 @@ Menu · M    View · V</value>
     <comment>GameOptionsPanels.Preset.cs: button hint</comment>
   </data>
   <data name="GamePresetFrameLimit0" xml:space="preserve">
-    <value>limite {0} fps</value>
+    <value>limite {0} FPS</value>
     <comment>GamePresetText.cs: summary part</comment>
   </data>
   <data name="GamePresetNoFrameLimit" xml:space="preserve">
@@ -7748,8 +7748,8 @@ Menu · M    View · V</value>
     <value>ATTIVO</value>
     <comment>PerformanceSettingsRows.Presets.cs: small tag on a game whose preset is on; short, capitals where the language has them</comment>
   </data>
-  <data name="GamePresetTagOffKept" xml:space="preserve">
-    <value>DISATTIVO · CONSERVATO</value>
+  <data name="GamePresetTagOff" xml:space="preserve">
+    <value>DISATTIVO</value>
     <comment>PerformanceSettingsRows.Presets.cs: small tag on a game whose preset is off but kept; short</comment>
   </data>
   <data name="GamePresetCopyToHint" xml:space="preserve">
@@ -7765,7 +7765,7 @@ Menu · M    View · V</value>
     <comment>PerformanceSettingsRows.Presets.cs: side pane of a game whose preset is off; {0} = game name</comment>
   </data>
   <data name="GamePresetsPaneHint" xml:space="preserve">
-    <value>A lo modifica, come nelle Opzioni del gioco. X lo attiva o disattiva; disattivato resta conservato.</value>
+    <value>A apre il preset. X lo attiva o disattiva; disattivandolo le sue impostazioni restano conservate.</value>
     <comment>PerformanceSettingsRows.Presets.cs: side pane, what A and X do on a game's row</comment>
   </data>
   <data name="GamePagePerformanceHeading" xml:space="preserve">
@@ -7788,8 +7788,8 @@ Menu · M    View · V</value>
     <value>{0} non ha un preset suo</value>
     <comment>game page: Performance strip, right of the heading; {0} the game</comment>
   </data>
-  <data name="GamePageMakeOne0" xml:space="preserve">
-    <value>Creane uno per {0}</value>
+  <data name="GamePageMakeOne" xml:space="preserve">
+    <value>Creane uno per questo gioco</value>
     <comment>game page: Performance strip, the wide first tile of a game without a preset; {0} the game</comment>
   </data>
   <data name="GamePageMakeOneDetail" xml:space="preserve">
@@ -7815,10 +7815,6 @@ Menu · M    View · V</value>
   <data name="GamePageTileKept" xml:space="preserve">
     <value>Salvato, non in uso</value>
     <comment>game page: Performance strip, under Off on the Game preset tile (short)</comment>
-  </data>
-  <data name="HomeHeroPresetColon" xml:space="preserve">
-    <value>  ·  Preset del gioco · </value>
-    <comment>Home: the hero's line, before the power with the game's preset on (keep the spaces and dots)</comment>
   </data>
   <data name="ShellPagePresetButtonOn.Text" xml:space="preserve">
     <value>Preset attivo</value>

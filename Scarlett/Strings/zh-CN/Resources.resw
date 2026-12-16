@@ -9322,7 +9322,7 @@ X / Y · X / Y
     <comment>GameMenuSurface.cs: Battery life, short, before its time left on the Power tile ("Battery · 3 h 30 left")</comment>
   </data>
   <data name="PowerWayFps0" xml:space="preserve">
-    <value>{0} fps</value>
+    <value>{0} FPS</value>
     <comment>GameMenuSurface.cs: Dynamic's frame rate target on the Power tile; {0} is frames per second</comment>
   </data>
   <data name="PowerWayNow0W" xml:space="preserve">
@@ -9350,7 +9350,7 @@ X / Y · X / Y
     <comment>GameMenuSurface.cs: under Dynamic or Battery life on the Power tile when no frame can be read from the running game, so the limit stands still; {0} is the watts held</comment>
   </data>
   <data name="PowerWayCantReach0Fps1W" xml:space="preserve">
-    <value>达不到 {0} fps · 保持 {1} W</value>
+    <value>达不到 {0} FPS · 保持 {1} W</value>
     <comment>GameMenuSurface.cs: under Dynamic on the Power tile when more watts don't bring the game to the frame rate target, so the limit is held at the lowest that gives what the game can do; {0} is the target, {1} the watts held</comment>
   </data>
   <data name="PowerWayNeedsFrameCounter" xml:space="preserve">
@@ -9781,7 +9781,7 @@ X / Y · X / Y
     <comment>GameOptionsPanels.Preset.cs: button hint</comment>
   </data>
   <data name="GamePresetFrameLimit0" xml:space="preserve">
-    <value>上限 {0} fps</value>
+    <value>上限 {0} FPS</value>
     <comment>GamePresetText.cs: summary part</comment>
   </data>
   <data name="GamePresetNoFrameLimit" xml:space="preserve">
@@ -9848,8 +9848,8 @@ X / Y · X / Y
     <value>开</value>
     <comment>PerformanceSettingsRows.Presets.cs: small tag on a game whose preset is on; short, capitals where the language has them</comment>
   </data>
-  <data name="GamePresetTagOffKept" xml:space="preserve">
-    <value>关 · 已保留</value>
+  <data name="GamePresetTagOff" xml:space="preserve">
+    <value>关</value>
     <comment>PerformanceSettingsRows.Presets.cs: small tag on a game whose preset is off but kept; short</comment>
   </data>
   <data name="GamePresetCopyToHint" xml:space="preserve">
@@ -9865,7 +9865,7 @@ X / Y · X / Y
     <comment>PerformanceSettingsRows.Presets.cs: side pane of a game whose preset is off; {0} = game name</comment>
   </data>
   <data name="GamePresetsPaneHint" xml:space="preserve">
-    <value>按 A 编辑，与游戏选项中相同。按 X 打开或关闭；关闭后预设仍会保留。</value>
+    <value>按 A 打开预设。按 X 打开或关闭；关闭后其设置仍会保留。</value>
     <comment>PerformanceSettingsRows.Presets.cs: side pane, what A and X do on a game's row</comment>
   </data>
   <data name="GamePagePerformanceHeading" xml:space="preserve">
@@ -9888,8 +9888,8 @@ X / Y · X / Y
     <value>{0} 没有自己的预设</value>
     <comment>game page: Performance strip, right of the heading; {0} the game</comment>
   </data>
-  <data name="GamePageMakeOne0" xml:space="preserve">
-    <value>为 {0} 创建</value>
+  <data name="GamePageMakeOne" xml:space="preserve">
+    <value>为此游戏创建</value>
     <comment>game page: Performance strip, the wide first tile of a game without a preset; {0} the game</comment>
   </data>
   <data name="GamePageMakeOneDetail" xml:space="preserve">
@@ -9915,10 +9915,6 @@ X / Y · X / Y
   <data name="GamePageTileKept" xml:space="preserve">
     <value>已保留，未使用</value>
     <comment>game page: Performance strip, under Off on the Game preset tile (short)</comment>
-  </data>
-  <data name="HomeHeroPresetColon" xml:space="preserve">
-    <value>  ·  游戏预设 · </value>
-    <comment>Home: the hero's line, before the power with the game's preset on (keep the spaces and dots)</comment>
   </data>
   <data name="ShellPagePresetButtonOn.Text" xml:space="preserve">
     <value>游戏预设已开</value>

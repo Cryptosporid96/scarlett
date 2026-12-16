@@ -48,10 +48,10 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void Tags_OnOrOffKept()
+        public void Tags_OnOrOff()
         {
             Assert.Equal("GamePresetTagOn", PerformanceSettingsPlan.TagKey(true));
-            Assert.Equal("GamePresetTagOffKept", PerformanceSettingsPlan.TagKey(false));
+            Assert.Equal("GamePresetTagOff", PerformanceSettingsPlan.TagKey(false));
         }
 
         [Fact]

@@ -166,7 +166,7 @@ namespace Scarlett.Surfaces
             {
                 Label = L10n.Get("GamePreset"),
                 Detail = L10n.Format("GamePresetRowDetail0", g.Name),
-                Glyph = "\uE945",
+                Glyph = "\uEC4A",
                 Value = () => GamePresetText.RowValue(g),
                 Invoke = () => OpenGamePreset(g),
             });

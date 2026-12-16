@@ -54,8 +54,8 @@ namespace Scarlett.Surfaces
         /// </summary>
         internal static string Shape(bool inForceHere, IEnumerable<string> keys) => (inForceHere ? "1" : "0") + "\u001f" + string.Join("\u001f", keys);
 
-        /// <summary>A game's tag: "ON", or "OFF · KEPT" for a preset that is off (it is kept, not in force). A resource key.</summary>
-        internal static string TagKey(bool on) => on ? "GamePresetTagOn" : "GamePresetTagOffKept";
+        /// <summary>A game's tag: "ON", or "OFF" for a preset that is off (it is kept, not in force). A resource key.</summary>
+        internal static string TagKey(bool on) => on ? "GamePresetTagOn" : "GamePresetTagOff";
 
         /// <summary>
         /// ←/→ on the normal Dynamic target: the next 5 fps step (DynamicTarget.Stepped, inside 30..<paramref name="highest"/>),

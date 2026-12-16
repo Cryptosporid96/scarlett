@@ -107,7 +107,7 @@ namespace Scarlett.Surfaces
             return rows;
         }
 
-        /// <summary>A game with a preset: its summary, ON or OFF · KEPT; A edits, X turns it on or off, Y copies it to another game.</summary>
+        /// <summary>A game with a preset: its summary, ON or OFF (kept); A edits, X turns it on or off, Y copies it to another game.</summary>
         private PadRow PresetGameRow(Game g) => new()
         {
             Label = g.Name, Glyph = "",
