@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The in-game menu says why there is no frame rate limit, instead of leaving it out.** Scarlett's frame rate limit
+  is AMD Software's own, kept with Scarlett's performance controls. On a PC without AMD graphics, or where Scarlett
+  doesn't control performance (a living-room PC, a handheld it doesn't know yet), the row was simply missing. Now the
+  Performance tab shows it dimmed as Not available, with the reason (in the sidebar, under it). A game's own frame
+  rate setting still works there. Not tried on a PC. Suggested by Muted-Green-2880 (Reddit).
+
 - **Change artwork says when SteamGridDB isn't part of the results.** SteamGridDB's covers, banners, logos and icons
   are in the artwork picker and its search only with your own SteamGridDB API key (Settings → Accounts → API keys);
   Scarlett doesn't ship one. Without a key, the picker only said so when it found nothing at all, so with LaunchBox
