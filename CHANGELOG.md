@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quick Resume no longer sends Scarlett into a crash loop on resume.** Coming back to Scarlett rebuilds Home, and
+  each tile's art fades in a moment after it is made. That reveal could still be pending from the Home before and
+  changed the art's visibility away from Scarlett's own window thread, which crashed the compositor: Scarlett closed,
+  started again, rebuilt Home and crashed again. The reveal now runs on Scarlett's window thread and shows and hides
+  the tile itself, never the compositor's layer under it. Found by bisecting and fixed by
+  [MontAle](https://github.com/MontAle) ([#326](https://github.com/Eltarras/scarlett/pull/326)).
+
 - **Update channels: Stable and Experimental.** Settings → Updates and about → **Update channel**. **Stable**, the
   default, gets new features once they've been tried. **Experimental** gets new features early, which may break:
   experimental builds are published as GitHub pre-releases, numbered under the next stable release (after 0.2.8 come
