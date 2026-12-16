@@ -76,14 +76,30 @@ namespace Scarlett.Tests
             Assert.Equal(expected, LegionGyroReports.SensitivityByte(percent));
 
         [Fact]
-        public void OnlyActivationSensitivityAndInversionChange()
+        public void OnlyMappingTypeSensitivityAndInversionChange()
         {
             var settings = LegionGyroReports.SettingsFor(Shipped, new GyroStickWanted(GamepadInputId.LT, 150, InvertHorizontal: true));
-            Assert.Equal("01" + "01" + "02" + "4B4B" + "05FF00FF" + "02" + "012D", Convert.ToHexString(settings));
-            var always = LegionGyroReports.SettingsFor(Shipped, new GyroStickWanted(GamepadInputId.Nothing, 100, InvertHorizontal: false));
-            Assert.Equal(Convert.ToHexString(Shipped), Convert.ToHexString(always));
+            Assert.Equal("0101" + "01" + "4B4B" + "05FF00FF" + "02" + "01" + "2D", Convert.ToHexString(settings));
+            var plain = LegionGyroReports.SettingsFor(Shipped, new GyroStickWanted(GamepadInputId.Nothing, 100, InvertHorizontal: false));
+            Assert.Equal(Convert.ToHexString(Shipped), Convert.ToHexString(plain));
             // The read itself is left as it was.
             Assert.Equal("0101013232", Hex(Shipped, 5));
+        }
+
+        [Fact]
+        public void TheStickFollowsTurningNotTheAngle()
+        {
+            // As read on the Go 2 at dev .73: Continuous (byte 2 = 2) and left/right inverted (byte 9 = 2), up/down
+            // inverted too, left by another app. Scarlett asks for Instant, its own left/right inversion, and up/down not inverted.
+            var left = Convert.FromHexString("010102323205FF00FF02022D");
+            Assert.True(LegionGyroReports.LooksLikeSettings(left));
+            var settings = LegionGyroReports.SettingsFor(left, new GyroStickWanted(GamepadInputId.RT, 250, InvertHorizontal: false));
+            Assert.Equal(LegionGyroReports.MappingInstant, settings[LegionGyroReports.MappingTypeAt]);
+            Assert.Equal("01010164" + "6405FF00FF" + "0101" + "2D", Convert.ToHexString(settings));
+            // The hold button is sub 0x05's, never a byte of these settings.
+            Assert.Equal(
+                Convert.ToHexString(LegionGyroReports.SettingsFor(left, new GyroStickWanted(GamepadInputId.Nothing, 250, false))),
+                Convert.ToHexString(settings));
         }
 
         [Fact]
@@ -98,6 +114,9 @@ namespace Scarlett.Tests
             Assert.False(LegionGyroReports.LooksLikeSettings(Shipped[..11]));
             // Read as the 11 bytes first taken for it (the leading 01 dropped), the check must refuse it, as it did on the Go 2.
             Assert.False(LegionGyroReports.LooksLikeSettings(Shipped[1..]));
+            var badType = (byte[])Shipped.Clone();
+            badType[LegionGyroReports.MappingTypeAt] = 0;
+            Assert.False(LegionGyroReports.LooksLikeSettings(badType));
         }
 
         [Fact]

@@ -13,15 +13,20 @@ namespace Scarlett.Services.Devices
     /// <list type="bullet">
     /// <item>Sub 0x02, what the gyro drives: 1 nothing (what both read before), 3 the right stick (Legion Space's "As
     /// Right Stick"). Setting 1 was taken and read back 1.</item>
-    /// <item>Sub 0x05, the activation buttons: <c>01</c> none, <c>02 17</c> with Left Trigger (0x17, the remap
-    /// command's code for LT). Setting <c>01</c> was taken and read back <c>01</c>.</item>
-    /// <item>Sub 0x03, 12 bytes of settings, <c>01 01 01 32 32 05 FF 00 FF 01 01 2D</c> as shipped (read again by
-    /// Scarlett on the Go 2, dev .71): byte 2 inverts left and right (1 no, 2 yes; seen both ways), byte 9 is how the
-    /// buttons activate (1 always, 2 while held; seen both ways). Bytes 3 and 4 (0x32, 50) are taken to be the
-    /// sensitivity left/right and up/down, 0–100 as Legion Space's slider: <b>unverified</b>, Legion Space's sensitivity
-    /// changes never reached the controller during the capture. The rest is written back as read.</item>
+    /// <item>Sub 0x05, the activation buttons: <c>01</c> always, <c>02 17</c> while Left Trigger is held (0x17, the
+    /// remap command's code for LT). Setting <c>01</c> was taken and read back <c>01</c>.</item>
+    /// <item>Sub 0x03, 12 bytes of settings, <c>01 01 01 32 32 05 FF 00 FF 01 01 2D</c> as shipped. Byte 2 is the
+    /// mapping type: 1 Instant (the stick follows how fast the device turns and is back at the centre when it is held
+    /// still), 2 Continuous (the stick follows the angle the device is turned to, so it stays pushed until it is turned
+    /// back). Bytes 3 and 4 are the sensitivity left/right and up/down, 0–100 (50 as shipped). Bytes 9 and 10 invert
+    /// left/right and up/down (1 no, 2 yes). The rest is written back as read.</item>
     /// </list>
-    /// Protocol facts only, from the device's own replies.
+    /// <para>Sub 0x03's layout is from how Legion Space 1.4.4.41 builds it (its Go 2 gyro module sets Mapping Type in
+    /// byte 2, Sensitivity in bytes 3–4 and Axis Reverse in bytes 9–10, with 0 for Instant and not reversed, and its
+    /// controller library adds 1 to bytes 2, 9 and 10 before sending), and agrees with the reads. The first version of
+    /// this took byte 2 for invert and byte 9 for always/held from a capture: on dev .73 "Invert left and right" then
+    /// switched the controller to Continuous, which made the view keep turning while the device was held turned.</para>
+    /// Protocol facts only.
     /// </summary>
     internal static class LegionGyroReports
     {
@@ -32,9 +37,9 @@ namespace Scarlett.Services.Devices
         /// <summary>Sub 0x02's values.</summary>
         public const byte OutputNothing = 1, OutputRightStick = 3;
         /// <summary>Sub 0x03's length, and its bytes Scarlett changes.</summary>
-        public const int SettingsLength = 12, InvertXAt = 2, SensitivityXAt = 3, SensitivityYAt = 4, ActivationAt = 9;
-        /// <summary>Byte 9's values: always, or while an activation button is held.</summary>
-        public const byte ActivateAlways = 1, ActivateWhileHeld = 2;
+        public const int SettingsLength = 12, MappingTypeAt = 2, SensitivityXAt = 3, SensitivityYAt = 4, InvertXAt = 9, InvertYAt = 10;
+        /// <summary>Byte 2's values: Instant follows how fast the device turns, Continuous the angle it is turned to.</summary>
+        public const byte MappingInstant = 1, MappingContinuous = 2;
         /// <summary>The firmware's booleans here: 1 no, 2 yes.</summary>
         public const byte No = 1, Yes = 2;
 
@@ -68,8 +73,8 @@ namespace Scarlett.Services.Devices
         public static bool IsOutput(byte value) => value is >= 1 and <= 4;
 
         /// <summary>
-        /// The activation buttons as read, without the zeros after them: the first byte counts the bytes, itself
-        /// included (<c>01</c> none, <c>02 17</c> one), as far as seen. Null for anything else.
+        /// The activation buttons as read, without the zeros after them: <c>01</c> always, <c>02 17</c> while one button
+        /// is held, so the first byte is taken as the length, itself included. Null for anything else.
         /// </summary>
         public static byte[]? ActivationOf(byte[]? data) =>
             data is { Length: > 0 } && data[0] is >= 1 and <= 7 && data.Length >= data[0] ? data.AsSpan(0, data[0]).ToArray() : null;
@@ -87,16 +92,16 @@ namespace Scarlett.Services.Devices
             : null;
 
         /// <summary>
-        /// Gyro aiming's sensitivity in percent as the firmware's 0–100 (unverified, see the class notes): 100% is the
-        /// firmware's own 50, so the default feels as Legion Space ships it; double is the most it takes.
+        /// Gyro aiming's sensitivity in percent as the firmware's 0–100: 100% is the firmware's own 50, so the default
+        /// feels as Legion Space ships it; double is the most it takes. How it feels in games is untried.
         /// </summary>
         public static byte SensitivityByte(int percent) => (byte)Math.Clamp((int)Math.Round(percent / 2.0, MidpointRounding.AwayFromZero), 1, 100);
 
         /// <summary>Whether a read of sub 0x03 looks like its settings, before any of it is written back.</summary>
         public static bool LooksLikeSettings(byte[]? data) =>
             data is { Length: >= SettingsLength }
-            && data[InvertXAt] is No or Yes
-            && data[ActivationAt] is >= ActivateAlways and <= 3
+            && data[MappingTypeAt] is MappingInstant or MappingContinuous
+            && data[InvertXAt] is No or Yes && data[InvertYAt] is No or Yes
             && data[SensitivityXAt] <= 100 && data[SensitivityYAt] <= 100;
 
         /// <summary>The first 12 bytes of a read (the settings), for keeping and writing back.</summary>
@@ -123,13 +128,18 @@ namespace Scarlett.Services.Devices
             catch (FormatException) { return null; }
         }
 
-        /// <summary>The settings read (<paramref name="current"/>) with what Scarlett sets: activation, sensitivity, inversion.</summary>
+        /// <summary>
+        /// The settings read (<paramref name="current"/>) with what Scarlett sets: Instant, so the stick moves only while
+        /// the device turns; the sensitivity; left/right inverted as asked and up/down not (whatever another app left).
+        /// When it activates is sub 0x05's (ActivationData).
+        /// </summary>
         public static byte[] SettingsFor(byte[] current, GyroStickWanted wanted)
         {
             var settings = SettingsOf(current);
-            settings[InvertXAt] = wanted.InvertHorizontal ? Yes : No;
+            settings[MappingTypeAt] = MappingInstant;
             settings[SensitivityXAt] = settings[SensitivityYAt] = SensitivityByte(wanted.Sensitivity);
-            settings[ActivationAt] = ButtonCode(wanted.Hold) != null ? ActivateWhileHeld : ActivateAlways;
+            settings[InvertXAt] = wanted.InvertHorizontal ? Yes : No;
+            settings[InvertYAt] = No;
             return settings;
         }
     }
