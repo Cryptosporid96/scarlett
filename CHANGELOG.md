@@ -5,6 +5,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.8 (2026-12-15)
+
 - **Legion Go 2: a limit the firmware's own range doesn't reach is held at the nearest it allows, and Lenovo's mode no
   longer follows the limit while it isn't applied.** On a Go 2 at about 20 % battery, the firmware was seen to read
   25/25/30 W whatever limit was written. Scarlett took it for the fault it recovers from after hibernate, showed the
@@ -16,8 +18,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   retries). A retry also runs when the battery level crosses a 5-point step. The card and the notification say what
   the firmware reads. Not tried on a device: the state has to come back first, and why the firmware does it is not
   known.
-
-## 0.2.8 (2026-12-15)
 
 - **Legion Go 2: Switch controller mode, for games that lose the controller after sleep (experimental, off by
   default).** Settings → Sleep; it needs Enhanced sleep and Quick Resume's "Suspend when switching games". Some games,
