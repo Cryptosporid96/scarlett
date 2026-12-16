@@ -15,6 +15,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   frame rate limit) and lists every game's preset, with edit, on/off (off keeps it) and copy to another game. Each
   preset row can follow the normal setting (Y, Use normal). The controller map stays out of presets. Not tried on a
   device.
+- **Themes: Home's carousel can line its tiles up at the top.** A layout can set `"tileAlign": "top"` on the Home
+  carousel so tiles hang from the top edge and the focused tile grows downward; `"bottom"` (the default) keeps
+  today's look. The theme checker knows the option. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
+  in [#283](https://github.com/Eltarras/scarlett/pull/283).
 
 - **Game preset on PCs: a game keeps its own resolution, refresh rate and frame rate limit.** Game preset was only
   offered where Scarlett controls performance (ROG Ally and Legion Go models). Now it is offered on a living-room PC

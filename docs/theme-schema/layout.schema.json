@@ -851,6 +851,12 @@
               "spacing": {
                 "$ref": "#/definitions/number"
               },
+              "tileAlign": {
+                "enum": [
+                  "bottom",
+                  "top"
+                ]
+              },
               "previous": {
                 "$ref": "#/definitions/action"
               },
@@ -900,6 +906,7 @@
                 "tile",
                 "focusScale",
                 "spacing",
+                "tileAlign",
                 "previous",
                 "next",
                 "activate",

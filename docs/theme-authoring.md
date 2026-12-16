@@ -609,14 +609,15 @@ A row of tiles that scrolls across, with the ring sliding to the pick. No childr
 of two things, told apart by where it is and what it draws.
 
 **Home's own row**: a carousel on Home whose `items` is `home.games` or left out. It is drawn by Home's own code, with
-its motion, its growing tile and its Quick Resume group, and each property can only have the value below; the others
+its motion, its growing tile and its Quick Resume group. The properties below take only their listed values; the others
 (`focusScale`, `spacing`, `menu`) aren't available on it yet.
 
-| Property | Kind | Only value |
+| Property | Kind | Values |
 | --- | --- | --- |
 | `items` | feed | `home.games` |
 | `selected` | feed | `home.selected` |
 | `tile` | template | `home-tile` |
+| `tileAlign` | word | `bottom` (default), `top` |
 | `previous`, `next` | action | `home.previous`, `home.next` |
 | `activate` | action | `home.open` |
 | `x` | action | `home.close` |
@@ -625,6 +626,12 @@ its motion, its growing tile and its Quick Resume group, and each property can o
 Each property may be left out and the row is drawn the same, but the reachability check (section 7) counts only the
 actions a region names: leave out `previous`, `next`, `activate` or `x` and Home's Required actions must be carried by
 another region the cursor reaches. The same holds for the other smart primitives below.
+With `tileAlign: "bottom"` (or left out), tiles keep their bottom edge at the row's baseline and the focused tile grows
+upward. `tileAlign: "top"` anchors both resting and focused built-in Home tiles to the row's top edge, so the focused
+tile grows downward. Both modes keep the common vertical carousel anchor unchanged when Quick Resume running/suspended
+badges appear or disappear. The Quick Resume badge has inset clearance, stays within the compact tile's width and
+truncates an overlong localized status label; the focus ring and glow track the resting or expanded outline on the
+selected side of the tile.
 
 **A drawn carousel**: any other carousel, on any surface. Scarlett draws it from your template on a feed of items.
 
