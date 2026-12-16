@@ -293,6 +293,8 @@ namespace Scarlett.Services
                 FpsService.Ensure(counting);
                 // Whether the frame rate limit acts on the game, from the frames already counted (nothing new read).
                 Power.FrameLimitCheck.Look(counting);
+                // Scarlett's frame limiter, only while on and waiting for a game's first frames or its library's report.
+                FrameLimiter.GameLimiter.Look();
                 // Not over a sleep screen: a click or touch on it takes Scarlett out of the foreground, and the overlay then
                 // lit up download mode's dark screen (a Legion Go 2, where the dark screen is all that turns the panel off).
                 bool want = on && !_hiddenForMenu && !ScarlettInFront() && !Sleep.SleepCoordinator.Active;

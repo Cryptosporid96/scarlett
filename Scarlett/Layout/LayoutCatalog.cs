@@ -355,6 +355,9 @@ namespace Scarlett.Layout
         /// </summary>
         public static bool IsHomeRow(string surface, string? items) => surface == "home" && (items == null || items == HomeRowFeed);
 
+        /// <summary>The Home row's tile alignment; bottom keeps the row's existing baseline.</summary>
+        public const string TileAlignBottom = "bottom", TileAlignTop = "top";
+
         /// <summary>
         /// Whether a node is a region the renderer draws itself and whose bound actions only run when something presses
         /// them through the layout: a <c>button</c>, a <c>list</c>, or a <c>carousel</c> drawn from its tile (not Home's
@@ -490,10 +493,11 @@ namespace Scarlett.Layout
             // A row of tiles that scrolls across. On Home, on "home.games", it is Home's own row (IsHomeRow), drawn by Home's
             // own code with Home's own actions and the built-in tile: the values in Availability. Anywhere else it is drawn
             // by the renderer on any feed of items (FeedItems), a "tile" from JSON each (its root gives its "width"),
-            // "spacing" apart, with only the tiles in view built and the Home row's scrolling ease. "focusScale" is the row's.
+            // "spacing" apart, with only the tiles in view built and the Home row's scrolling ease. "focusScale" and
+            // "tileAlign" is available only on Home's own row.
             Node("carousel", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template), P("focusScale", PropertyKind.Number),
-                    P("spacing", PropertyKind.Number)),
+                    P("spacing", PropertyKind.Number), W("tileAlign", TileAlignBottom, TileAlignTop)),
                 Steps, Buttons) with
             {
                 Availability = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal)
@@ -501,7 +505,7 @@ namespace Scarlett.Layout
                     ["home"] = new Dictionary<string, string?>(StringComparer.Ordinal)
                     {
                         ["items"] = "home.games", ["selected"] = "home.selected", ["previous"] = "home.previous", ["next"] = "home.next",
-                        ["activate"] = "home.open", ["x"] = "home.close", ["y"] = "home.suspend", ["tile"] = "home-tile",
+                        ["activate"] = "home.open", ["x"] = "home.close", ["y"] = "home.suspend", ["tile"] = "home-tile", ["tileAlign"] = null,
                     },
                 },
             },

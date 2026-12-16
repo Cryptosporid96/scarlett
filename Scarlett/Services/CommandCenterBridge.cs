@@ -381,13 +381,18 @@ namespace Scarlett.Services
             var g = AmdGraphics.Read();
             static JsonObject F(AmdGraphics.Feature f) => new() { ["sup"] = f.Supported, ["on"] = f.On, ["sharp"] = f.Sharpness, ["min"] = f.Min, ["max"] = f.Max };
             var l = g.FrameLimit;
+            // While Scarlett's own limiter paces the game in front the driver's limit is off: the limit shown is the library's.
+            var limiter = FrameLimiter.GameLimiter.Front;
+            var (on, fps) = FrameLimiter.LimitWriters.Shown(l.On, l.Fps, FrameLimiter.GameLimiter.On, limiter);
             return new JsonObject
             {
                 ["rsr"] = F(g.Rsr), ["fsr4"] = F(g.Fsr4), ["framegen"] = F(g.FrameGen), ["sharpen"] = F(g.Sharpening),
                 // "on" and "fps" are the limit that applies now (the running game's, or the default); "def" is the default.
-                ["frtc"] = new JsonObject { ["sup"] = l.Supported, ["on"] = l.On, ["fps"] = l.Fps, ["min"] = l.Min, ["max"] = l.Max, ["def"] = FrameLimit.Default(l) },
-                // The running game presents over that limit: it isn't in exclusive full screen, where the limit acts (FrameLimitCheck).
+                ["frtc"] = new JsonObject { ["sup"] = l.Supported, ["on"] = on, ["fps"] = fps, ["min"] = l.Min, ["max"] = l.Max, ["def"] = FrameLimit.Default(l) },
+                // The running game presents over that limit: the limit in force doesn't act on it (FrameLimitCheck).
                 ["frtcNl"] = FrameLimitCheck.NotLimiting,
+                // Why Scarlett's own limiter isn't in the game in front ("sac", "ac", "no"), or null (FrameLimitLines).
+                ["frtcLim"] = FrameLimiter.GameLimiter.On ? FrameLimiter.FrameLimitLines.Code(limiter) : null,
             };
         }
 
@@ -556,7 +561,7 @@ namespace Scarlett.Services
             switch (name)
             {
                 case "gamebar": Keys.Send(Keys.Win, 0x47 /* G */); break;
-                case "taskview": Keys.Send(Keys.Win, 0x09 /* Tab */); break;
+                case "taskview": DesktopControlsService.TaskViewSent(); Keys.Send(Keys.Win, 0x09 /* Tab */); break;
                 case "screenshot": Keys.Send(Keys.Win, Keys.Alt, Keys.PrintScreen); break;
                 case "record": Keys.Send(Keys.Win, Keys.Alt, 0x47 /* G */); break;
                 // Game Bar's start / stop recording, for the window in front (Quick access's Record tile). "record" above

@@ -9323,9 +9323,9 @@
     <value>Tak ada frame dari game · tetap {0} W</value>
     <comment>GameMenuSurface.cs: under Dynamic or Battery life on the Power tile when no frame can be read from the running game, so the limit stands still; {0} is the watts held</comment>
   </data>
-  <data name="PowerWayCantReach0Fps1W" xml:space="preserve">
-    <value>Tak bisa capai {0} fps · tetap {1} W</value>
-    <comment>GameMenuSurface.cs: under Dynamic on the Power tile when more watts don't bring the game to the frame rate target, so the limit is held at the lowest that gives what the game can do; {0} is the target, {1} the watts held</comment>
+  <data name="PowerWayCantReach0FpsGives1Holding2W" xml:space="preserve">
+    <value>Tak bisa capai {0} fps di sini · game memberi sekitar {1} · tetap {2} W</value>
+    <comment>GameMenuSurface.cs: under Dynamic on the Power tile when more watts don't bring the game to the frame rate target, so the limit is held at the lowest that gives what the game can do; {0} is the target, {1} the frame rate the game gives (a ten-second average), {2} the watts held</comment>
   </data>
   <data name="PowerWayNeedsFrameCounter" xml:space="preserve">
     <value>Dinamis perlu penyiapan penghitung frame satu kali: Pengaturan → Overlay → Siapkan penghitung frame</value>
@@ -9610,6 +9610,30 @@
   <data name="ASteamGame" xml:space="preserve">
     <value>Game Steam</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="OwnFrameLimiter" xml:space="preserve">
+    <value>Pembatas Frame Rate Scarlett (Eksperimental)</value>
+    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter, marked as experimental like GyroAimingExperimental</comment>
+  </data>
+  <data name="OwnFrameLimiterDescription" xml:space="preserve">
+    <value>Bekerja di dalam game, sehingga dapat membatasi game dalam mode jendela apa pun (untuk saat ini DirectX 10, 11, dan 12). Game dengan anti-cheat tidak disentuh, tetapi game yang anti-cheat-nya tidak dikenali Scarlett bisa menolak berjalan, mengeluarkan Anda, atau memblokir akun Anda. Matikan jika ada game yang bermasalah.</value>
+    <comment>PerformanceSettingsRows.cs — under Scarlett's own frame limiter switch: what it does and the anti-cheat risk, in plain words</comment>
+  </data>
+  <data name="OwnFrameLimiterNotInBuild" xml:space="preserve">
+    <value>Tidak disertakan dalam build Scarlett ini.</value>
+    <comment>PerformanceSettingsRows.cs — the frame limiter switch is unavailable: this build was made without its library</comment>
+  </data>
+  <data name="FrameLimitCantAntiCheat" xml:space="preserve">
+    <value>Tidak dapat membatasi game ini: anti-cheat</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs — second line of the Frame rate limit tile: Scarlett's limiter stays out of this game because of its anti-cheat</comment>
+  </data>
+  <data name="FrameLimitCant" xml:space="preserve">
+    <value>Tidak dapat membatasi game ini</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs — second line of the Frame rate limit tile: Scarlett's limiter can't work in this game (32-bit, administrator, unsupported graphics, blocked, another limiter)</comment>
+  </data>
+  <data name="FrameLimitSmartAppControl" xml:space="preserve">
+    <value>Tidak dapat membatasi game: Smart App Control aktif</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs, PerformanceSettingsRows.cs — Windows' Smart App Control blocks Scarlett's limiter in every game</comment>
   </data>
   <data name="Discord" xml:space="preserve">
     <value>Discord</value>

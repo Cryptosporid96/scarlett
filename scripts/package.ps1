@@ -4,7 +4,8 @@
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\package.ps1 [-Platform x64]
 #
-# Needs Windows with the .NET 9 SDK and Visual Studio (or Build Tools) with the UWP workload.
+# Needs Windows with the .NET 9 SDK and Visual Studio (or Build Tools) with the UWP workload and, for the frame
+# limiter library, the C++ build tools and a Windows SDK.
 # Signing uses a self-signed code-signing certificate "CN=ScarlettDev" (the Publisher in both manifests)
 # from your user certificate store; it is created on first run. Keep it: back it up with
 #   Export-PfxCertificate -Cert Cert:\CurrentUser\My\<thumbprint> -FilePath ScarlettDev.pfx -Password (Read-Host -AsSecureString)
@@ -68,6 +69,24 @@ function Invoke-Build([string]$project, [string]$packageDir, [string[]]$extra) {
         "/p:AppxPackageDir=$packageDir\") + $extra
     & $msbuild @msbuildArgs
     if ($LASTEXITCODE -ne 0) { throw "Build failed: $project" }
+}
+
+# ── Frame limiter library (native, x64 only) ────────────────────────────────
+# Built before the app, which packs it when it is there (Scarlett.csproj). An ARM64 release has none.
+if ($Platform -eq 'x64') {
+    Write-Host '==> Building the frame limiter library'
+    & $msbuild (Join-Path $root 'ScarlettLimiter\ScarlettLimiter.vcxproj') '/m' '/v:minimal' '/nologo' '/p:Configuration=Release' '/p:Platform=x64'
+    if ($LASTEXITCODE -ne 0) { throw 'Build failed: ScarlettLimiter\ScarlettLimiter.vcxproj (needs the C++ build tools and a Windows SDK)' }
+    $limiter = Join-Path $root 'ScarlettLimiter\bin\x64\Release\ScarlettLimiter64.dll'
+    # Signed with the release certificate too: the copy Scarlett loads into a game lives outside the package.
+    $signtool = Get-ChildItem (Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin\*\x64\signtool.exe') -ErrorAction SilentlyContinue |
+        Sort-Object FullName | Select-Object -Last 1
+    if ($signtool) {
+        & $signtool.FullName sign /sha1 $cert.Thumbprint /s My /fd SHA256 $limiter
+        if ($LASTEXITCODE -ne 0) { throw 'Signing the frame limiter library failed' }
+    } else {
+        Write-Warning 'signtool.exe not found: the frame limiter library is packed unsigned.'
+    }
 }
 
 # ── App ─────────────────────────────────────────────────────────────────────
