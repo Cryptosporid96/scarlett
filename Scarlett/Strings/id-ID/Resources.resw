@@ -3440,6 +3440,26 @@
     <value>Selalu aktif di dalam game</value>
     <comment>Controller panel — Gyro aiming, When: motion always moves the view while the game is in front</comment>
   </data>
+  <data name="GyroAimingSwitchDetailStick" xml:space="preserve">
+    <value>Berfungsi di game apa pun yang mendukung kontroler.</value>
+    <comment>Controller panel — Gyro aiming switch, with gyro as right stick: where it works</comment>
+  </data>
+  <data name="GyroAimingDescriptionStick" xml:space="preserve">
+    <value>Bidik dengan menggerakkan perangkat. Kontroler menambahkan gerakan ke stik kanan.</value>
+    <comment>Controller panel — Gyro aiming page description, with gyro as right stick</comment>
+  </data>
+  <data name="GyroOutput" xml:space="preserve">
+    <value>Keluaran Giroskop</value>
+    <comment>Controller panel — Gyro aiming: what gyro moves in the game (the two choices below)</comment>
+  </data>
+  <data name="GyroAsRightStick" xml:space="preserve">
+    <value>Gunakan giroskop sebagai stik kanan</value>
+    <comment>Controller panel — Gyro aiming: the controller adds gyro to the right stick (default where the controller can)</comment>
+  </data>
+  <data name="GyroAsMouse" xml:space="preserve">
+    <value>Gunakan giroskop sebagai mouse</value>
+    <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
+  </data>
   <data name="GyroWithStick" xml:space="preserve">
     <value>Saat Stik Kanan Digerakkan</value>
     <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>

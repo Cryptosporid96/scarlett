@@ -46,6 +46,7 @@ namespace Scarlett.Services
             s.VerticalScale = Nearest(VerticalSteps, s.VerticalScale);
             if (!Enum.IsDefined(s.TurnAxis)) s.TurnAxis = GyroTurnAxis.Yaw;
             if (!Enum.IsDefined(s.WithStick)) s.WithStick = GyroStickMode.Pause;
+            if (!Enum.IsDefined(s.Target)) s.Target = GyroTarget.RightStick;
             return s;
         }
 
@@ -66,6 +67,22 @@ namespace Scarlett.Services
         /// </summary>
         public static bool ShouldListen(GyroSettings? forGame, bool sensorPresent, bool menuOpen, bool sleeping, string? controllerHolder) =>
             forGame is { Enabled: true } && sensorPresent && !menuOpen && !sleeping && controllerHolder == null;
+
+        /// <summary>
+        /// Whether the controller should move the right stick with gyro now: the same moments as <see cref="ShouldListen"/>
+        /// (no sensor of Windows needed: the controller uses its own), for settings that ask for the right stick, on a
+        /// controller that can (<paramref name="controllerCan"/>). Off at every other moment, which also turns it off on
+        /// Home, in the menu, for sleep and while another app has the controller.
+        /// </summary>
+        public static bool ShouldUseStick(GyroSettings? forGame, bool controllerCan, bool menuOpen, bool sleeping, string? controllerHolder) =>
+            forGame is { Enabled: true, Target: GyroTarget.RightStick } && controllerCan && !menuOpen && !sleeping && controllerHolder == null;
+
+        /// <summary>Whether these settings go to the right stick on this device (else mouse, as on a device whose controller can't).</summary>
+        public static bool UsesStick(GyroSettings settings, bool controllerCan) => controllerCan && settings.Target == GyroTarget.RightStick;
+
+        /// <summary>What the controller is asked for, from gyro aiming's settings.</summary>
+        public static Devices.GyroStickWanted StickWanted(GyroSettings settings) =>
+            new(settings.HoldButton, settings.Sensitivity, settings.InvertHorizontal);
 
         /// <summary>Whether "When" needs to know which buttons are held (anything but Always).</summary>
         public static bool NeedsButtons(GyroSettings settings) => settings.HoldButton != GamepadInputId.Nothing;

@@ -6074,6 +6074,26 @@ X / Y · X / Y
     <value>游戏中始终启用</value>
     <comment>Controller panel — Gyro aiming, When: motion always moves the view while the game is in front</comment>
   </data>
+  <data name="GyroAimingSwitchDetailStick" xml:space="preserve">
+    <value>适用于任何支持手柄的游戏。</value>
+    <comment>Controller panel — Gyro aiming switch, with gyro as right stick: where it works</comment>
+  </data>
+  <data name="GyroAimingDescriptionStick" xml:space="preserve">
+    <value>移动设备即可瞄准。手柄会把动作叠加到右摇杆上。</value>
+    <comment>Controller panel — Gyro aiming page description, with gyro as right stick</comment>
+  </data>
+  <data name="GyroOutput" xml:space="preserve">
+    <value>陀螺仪输出</value>
+    <comment>Controller panel — Gyro aiming: what gyro moves in the game (the two choices below)</comment>
+  </data>
+  <data name="GyroAsRightStick" xml:space="preserve">
+    <value>陀螺仪用作右摇杆</value>
+    <comment>Controller panel — Gyro aiming: the controller adds gyro to the right stick (default where the controller can)</comment>
+  </data>
+  <data name="GyroAsMouse" xml:space="preserve">
+    <value>陀螺仪用作鼠标</value>
+    <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
+  </data>
   <data name="GyroWithStick" xml:space="preserve">
     <value>右摇杆移动时</value>
     <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>

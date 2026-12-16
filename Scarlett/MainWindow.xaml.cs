@@ -197,6 +197,7 @@ namespace Scarlett
             CommandCenterBridge.QuickMenuRequested += () => DispatcherQueue.TryEnqueue(() => RunQuickMenuAction("bridge action"));
             // Before the listener: the controller's first report is what reads (and, once chosen, sends) the touchpad.
             Handheld.Current.ControllerConfig?.Touchpad?.Start();
+            Handheld.Current.ControllerConfig?.GyroStick?.Start();
             // The power button light is read once the firmware can be asked, and set again only where the user switched it.
             Handheld.Current.PowerLight?.Start();
             // The back buttons the controller sends as controller buttons follow the same map context as their presses.

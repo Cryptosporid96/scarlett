@@ -6048,6 +6048,26 @@ Menu · M    Exibir · V</value>
     <value>Sempre no jogo</value>
     <comment>Controller panel — Gyro aiming, When: motion always moves the view while the game is in front</comment>
   </data>
+  <data name="GyroAimingSwitchDetailStick" xml:space="preserve">
+    <value>Funciona em qualquer jogo com suporte a controle.</value>
+    <comment>Controller panel — Gyro aiming switch, with gyro as right stick: where it works</comment>
+  </data>
+  <data name="GyroAimingDescriptionStick" xml:space="preserve">
+    <value>Mire movendo o dispositivo. O controle soma o movimento ao analógico direito.</value>
+    <comment>Controller panel — Gyro aiming page description, with gyro as right stick</comment>
+  </data>
+  <data name="GyroOutput" xml:space="preserve">
+    <value>Saída do giroscópio</value>
+    <comment>Controller panel — Gyro aiming: what gyro moves in the game (the two choices below)</comment>
+  </data>
+  <data name="GyroAsRightStick" xml:space="preserve">
+    <value>Usar giroscópio como analógico direito</value>
+    <comment>Controller panel — Gyro aiming: the controller adds gyro to the right stick (default where the controller can)</comment>
+  </data>
+  <data name="GyroAsMouse" xml:space="preserve">
+    <value>Usar giroscópio como mouse</value>
+    <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
+  </data>
   <data name="GyroWithStick" xml:space="preserve">
     <value>Enquanto o analógico direito se move</value>
     <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
