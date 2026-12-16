@@ -7,7 +7,7 @@ namespace Scarlett.Services.Power
     /// <summary>
     /// Fan mode on the ROG Ally: which of the firmware's own fan profiles the fans follow. The firmware ties each
     /// profile to one of its operating modes (ASUS's "throttle thermal policy", <see cref="AsusAcpi.PerformanceMode"/>):
-    /// 0 is the balanced mode Armoury Crate calls Performance, 1 is Turbo, 2 is Silent. Automatic writes nothing and
+    /// 0 is the balanced mode Armoury Crate calls Performance (shown as Balanced), 1 is Turbo, 2 is Silent. Automatic writes nothing and
     /// leaves the mode to follow the power limit, as before; a chosen profile is written before the power limits,
     /// because writing the mode can make the firmware load that mode's own limits.
     /// </summary>
@@ -20,7 +20,7 @@ namespace Scarlett.Services.Power
         {
             (Automatic, "", "FanModeAutomatic"),
             ("silent", "Silent", "Silent"),
-            ("performance", "Performance", "Performance"),
+            ("performance", "Performance", "FanBalanced"),
             ("turbo", "Turbo", "Turbo"),
         };
 

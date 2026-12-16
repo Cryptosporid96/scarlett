@@ -870,7 +870,7 @@
   <data name="CpuBoost" xml:space="preserve"><value>Turbo de CPU</value></data>
   <data name="CpuBoostDescription" xml:space="preserve"><value>Permite que el procesador funcione por encima de su reloj base. Desactivado va más fresco y silencioso, y ahorra batería.</value></data>
   <data name="CpuBoostNotChanged" xml:space="preserve"><value>Windows no aceptó el cambio del turbo de CPU.</value></data>
-  <data name="FanModeDescription" xml:space="preserve"><value>Automático sigue el límite de potencia. Silencioso, Rendimiento o Turbo mantienen los ventiladores en ese perfil con cualquier límite.</value></data>
+  <data name="FanModeDescription" xml:space="preserve"><value>Automático sigue el límite de potencia. Silencioso, Equilibrado o Turbo mantienen los ventiladores en ese perfil con cualquier límite.</value></data>
   <data name="FanModeAutomatic" xml:space="preserve"><value>Automático</value></data>
   <data name="FrameRateLimitDescription" xml:space="preserve"><value>Con el preajuste del juego activado, este juego conserva su propio límite. Desactivado, usa el normal. Un límite más bajo ahorra batería y calor. Funciona en juegos en pantalla completa exclusiva. En otros juegos, usa el límite de fotogramas del propio juego.</value></data>
   <data name="FrameLimitNotLimiting" xml:space="preserve">
@@ -2038,7 +2038,7 @@
     <comment>GameMenuSurface.cs — short label of FanFullSpeed in the in-game menu segments</comment>
   </data>
   <data name="LegionFanModeDescription" xml:space="preserve">
-    <value>Experimental. Automático deja el ventilador al firmware de Lenovo. Silencioso, Equilibrado y Rendimiento son curvas de ventilador; Velocidad máxima mantiene el ventilador al máximo. Scarlett aún no lo ha probado en una Legion Go.</value>
+    <value>Experimental. Automático deja el ventilador al firmware de Lenovo. Silencioso, Equilibrado y Turbo son curvas de ventilador; Velocidad máxima mantiene el ventilador al máximo. Scarlett aún no lo ha probado en una Legion Go.</value>
     <comment>LegionThermal.cs — Fan mode row detail on a Legion Go S</comment>
   </data>
   <data name="LegionFanModeFullSpeedOnlyDescription" xml:space="preserve">

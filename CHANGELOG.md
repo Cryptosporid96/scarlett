@@ -11,6 +11,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   ([docs/translation-review/ar.md](docs/translation-review/ar.md)). Suggested by King26 on Discord, who offered to
   review it.
 
+- **Fan presets are Silent, Balanced and Turbo on every device.** The ROG Ally's middle fan profile is now called
+  Balanced (it was Performance), and the Legion Go S's fan curves are Silent, Balanced and Turbo (they were Quiet,
+  Balanced and Performance). Only the names changed: what each one does, and a choice already saved in Settings or a
+  game's preset, stay the same. The Legion helper also learned to send a fan table the way the Legion Go 2's
+  firmware takes it (padded to 64 bytes); the Go 2 still offers Automatic and Full speed until its fan curves are
+  worked out.
+
+- **ROG Ally back buttons set to a controller button.** Scarlett now puts the Ally's controller in its gamepad
+  mode before it writes the button mapping, and writes every button again after that, the way G-Helper, Handheld
+  Daemon and the Linux driver do. Before, a controller left in another mode could take Scarlett's mapping into that
+  mode: back buttons set to a keyboard key worked, but set to A or B they did nothing. The mode is set again after a
+  wake or when the controller comes back. Not tried on an Ally yet. Reported by King26 on Discord.
+
 - **Fixed: Scarlett stuck at 30 FPS after a game preset with a lower refresh rate.** When a game's preset put the
   screen at a lower refresh rate (30 Hz, say) and the game was then frozen or closed, Scarlett's own screens could stay
   at that frame rate with the normal refresh rate back, and choppy until Scarlett restarted. Now, after a preset has
