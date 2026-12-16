@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Scarlett speaks Arabic (text only, for now).** Every launcher string has a Modern Standard Arabic translation;
+  pick العربية in Settings → System → Language. The layout still runs left to right, and the Command Center widget
+  and the installer stay in English. The translation was made with AI and is being reviewed by a native speaker
+  ([docs/translation-review/ar.md](docs/translation-review/ar.md)). Suggested by King26 on Discord, who offered to
+  review it.
+
 - **Fan presets are Silent, Balanced and Turbo on every device.** The ROG Ally's middle fan profile is now called
   Balanced (it was Performance), and the Legion Go S's fan curves are Silent, Balanced and Turbo (they were Quiet,
   Balanced and Performance). Only the names changed: what each one does, and a choice already saved in Settings or a
