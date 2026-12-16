@@ -2287,7 +2287,7 @@
   </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>Lo que usan Silencioso, Rendimiento y Turbo: los vatios propios de ASUS para esta ROG Ally, como en Armoury Crate. Cambia un nivel abajo para elegir sus vatios. Cada juego con un nivel lo sigue; los límites manuales no cambian.</value>
-    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (cambiado)</value>
@@ -3374,4 +3374,14 @@
   <data name="DiscordKeysDescription" xml:space="preserve">
     <value>Los mosaicos de silencio, ensordecer y superposición de Discord en el acceso rápido pulsan teclas para los atajos de Discord. Configúralos una vez en Discord: Ajustes → Atajos de teclado, añade Activar/desactivar silencio en {0}, Activar/desactivar ensordecer en {1} y Activar/desactivar superposición en {2}. Para asignar una tecla sin teclado, elige Grabar atajo en Discord, abre el acceso rápido y pulsa el mosaico correspondiente: Scarlett pulsa su tecla para que Discord la grabe. Scarlett no puede ver si estás silenciado o ensordecido. A abre Discord.</value>
   </data>
+  <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
+    <value>No disponible: el límite de FPS de Scarlett es el de AMD Software, y este controlador gráfico no lo tiene. El ajuste de FPS del propio juego sigue funcionando.</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>
+  </data>
+  <data name="FrameLimitNeedsPerformanceControl" xml:space="preserve">
+    <value>No disponible: Scarlett guarda el límite de FPS con sus controles de rendimiento, que tiene en los modelos ROG Ally y Legion Go. El ajuste de FPS del propio juego sigue funcionando.</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available where Scarlett has no power control (living-room PC, unknown handheld)</comment>
+  </data>
+  <data name="FrameTimeGraph" xml:space="preserve"><value>Tiempo de fotograma</value></data>
+  <data name="FrameTimeGraphDescription" xml:space="preserve"><value>Los tiempos de fotograma del juego en los últimos dos segundos, como una línea: un pico es un tirón. Solo en Compacto y Completo.</value></data>
 </root>
