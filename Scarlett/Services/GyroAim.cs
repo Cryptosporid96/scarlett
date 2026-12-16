@@ -46,6 +46,7 @@ namespace Scarlett.Services
             s.VerticalScale = Nearest(VerticalSteps, s.VerticalScale);
             if (!Enum.IsDefined(s.TurnAxis)) s.TurnAxis = GyroTurnAxis.Yaw;
             if (!Enum.IsDefined(s.WithStick)) s.WithStick = GyroStickMode.Pause;
+            if (!Enum.IsDefined(s.Target)) s.Target = GyroTarget.RightStick;
             return s;
         }
 
@@ -67,8 +68,30 @@ namespace Scarlett.Services
         public static bool ShouldListen(GyroSettings? forGame, bool sensorPresent, bool menuOpen, bool sleeping, string? controllerHolder) =>
             forGame is { Enabled: true } && sensorPresent && !menuOpen && !sleeping && controllerHolder == null;
 
+        /// <summary>
+        /// Whether the controller should move the right stick with gyro now: the same moments as <see cref="ShouldListen"/>
+        /// (no sensor of Windows needed: the controller uses its own), for settings that ask for the right stick, on a
+        /// controller that can (<paramref name="controllerCan"/>). Off at every other moment, which also turns it off on
+        /// Home, in the menu, for sleep and while another app has the controller.
+        /// </summary>
+        public static bool ShouldUseStick(GyroSettings? forGame, bool controllerCan, bool menuOpen, bool sleeping, string? controllerHolder) =>
+            forGame is { Enabled: true, Target: GyroTarget.RightStick } && controllerCan && !menuOpen && !sleeping && controllerHolder == null;
+
+        /// <summary>Whether these settings go to the right stick on this device (else mouse, as on a device whose controller can't).</summary>
+        public static bool UsesStick(GyroSettings settings, bool controllerCan) => controllerCan && settings.Target == GyroTarget.RightStick;
+
+        /// <summary>What the controller is asked for, from gyro aiming's settings.</summary>
+        public static Devices.GyroStickWanted StickWanted(GyroSettings settings) =>
+            new(settings.HoldButton, settings.Sensitivity, settings.InvertHorizontal);
+
         /// <summary>Whether "When" needs to know which buttons are held (anything but Always).</summary>
         public static bool NeedsButtons(GyroSettings settings) => settings.HoldButton != GamepadInputId.Nothing;
+
+        /// <summary>
+        /// Whether gyro aiming reads the controller at all while the game is in front: for the hold button, or for the
+        /// right stick when it pauses gyro. The controller's raw reports are then decoded whole (BackgroundGamepad).
+        /// </summary>
+        public static bool NeedsController(GyroSettings settings) => NeedsButtons(settings) || settings.WithStick == GyroStickMode.Pause;
 
         /// <summary>
         /// Whether motion moves the view now. Always: yes. Hold a button: only while its bit is in pressed; holdMask is the
@@ -86,6 +109,10 @@ namespace Scarlett.Services
 
         /// <summary>How far a stick is pushed, 0–1, from XInput's two axes (-32768–32767), in any direction.</summary>
         public static double StickMagnitude(short x, short y) => Math.Min(1.0, Math.Sqrt((double)x * x + (double)y * y) / 32767.0);
+
+        /// <summary>How far a stick is pushed, 0–1, from two axes in -1–1 (the controller's raw reports, BackgroundGamepad).</summary>
+        public static double RawStickMagnitude(double x, double y) =>
+            double.IsFinite(x) && double.IsFinite(y) ? Math.Min(1.0, Math.Sqrt(x * x + y * y)) : 0;
 
         /// <summary>
         /// The app that has the controller instead of Scarlett, by name, or null when Scarlett may use it. It follows the

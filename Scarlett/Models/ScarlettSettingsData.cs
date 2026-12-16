@@ -294,10 +294,11 @@ namespace Scarlett.Models
         /// </summary>
         public int? DefaultFrameLimit { get; set; }
         /// <summary>
-        /// Scarlett's own frame limiter (experimental, off by default): a library of Scarlett's loaded into the game in
-        /// front, so the limit acts in any window mode, never into games with anti-cheat (Services.FrameLimiter.GameLimiter).
+        /// Scarlett's own frame limiter, on unless turned off (settings saved without it read as on): a library of
+        /// Scarlett's loaded into the game in front, so the limit acts in any window mode, never into games with
+        /// anti-cheat (Services.FrameLimiter.GameLimiter). A value the player saved is kept.
         /// </summary>
-        public bool OwnFrameLimiter { get; set; }
+        public bool OwnFrameLimiter { get; set; } = Services.FrameLimiter.LimiterDecision.OnByDefault;
         /// <summary>
         /// Left by a development build of 0.2.6 in which Dynamic put its frame rate target over the driver's frame rate
         /// limit: whether the driver's limit was on before that, and its rate. Read to put the player's own limit back
@@ -347,6 +348,11 @@ namespace Scarlett.Models
         public Dictionary<string, List<string>> OverlayStyleItems { get; set; } = new();
         /// <summary>Set once "fps" has been added to an older OverlayItems list.</summary>
         public bool OverlayFpsAdded { get; set; }
+        /// <summary>
+        /// Set once the items added after 0.2.8 (frame rate limit, Game preset, clock speed, power limit, video memory,
+        /// frozen games) have been put in the Full style's saved list (OverlayService.Start). Missing in older settings: false.
+        /// </summary>
+        public bool OverlayFullItemsAdded { get; set; }
         /// <summary>The frame counter's one-time admin setup has run (it applies after the next sign-in).</summary>
         public bool FpsSetupDone { get; set; }
         /// <summary>The Command Center button opens Scarlett's full-screen menu while a game is running.</summary>

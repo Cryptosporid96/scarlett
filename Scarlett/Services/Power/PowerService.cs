@@ -42,7 +42,13 @@ namespace Scarlett.Services.Power
 
         /// <summary>How this device's limits are written: null on a device Scarlett has no power control for.</summary>
         internal static IPowerBackend? Backend => DetectedBackend.Value;
-        private static readonly Lazy<IPowerBackend?> DetectedBackend = new(() => (IPowerBackend?)AllyPower.Detect() ?? LegionPower.Detect());
+        private static readonly Lazy<IPowerBackend?> DetectedBackend = new(() =>
+        {
+            IPowerBackend? found = (IPowerBackend?)AllyPower.Detect() ?? LegionPower.Detect();
+            // Dynamic waits as long as this device takes to show a new limit in the frame rate.
+            if (found != null) DynamicPower.DeviceResponseSeconds = found.FrameResponseSeconds;
+            return found;
+        });
         private static readonly (string Name, int Watts)[] AllyPresets = { ("Silent", 13), ("Performance", 17), ("Turbo", 25) };
         /// <summary>The maker's own modes and the limit each stands for (the Ally's where there is no power control).</summary>
         public static (string Name, int Watts)[] Presets => Backend?.Presets ?? AllyPresets;
@@ -636,6 +642,27 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
+        /// A game preset copied to another game (GamePresets.CopyFrom): the copy's profiles take the power levels, Manual
+        /// marks and last manual limits <paramref name="from"/>'s have, for both power sources. Saved by the caller.
+        /// </summary>
+        internal static void CopyProfile(Game from, Game to)
+        {
+            var d = SettingsStore.Data;
+            foreach (var s in new[] { PowerSource.Battery, PowerSource.Plugged })
+            {
+                string source = ProfileKey(from.Key, s), target = ProfileKey(to.Key, s);
+                if (d.PowerLevelOf is { } levels)
+                {
+                    if (levels.TryGetValue(source, out var level)) levels[target] = level;
+                    else levels.Remove(target);
+                }
+                if (d.ManualPower.Contains(source)) { if (!d.ManualPower.Contains(target)) d.ManualPower.Add(target); }
+                else d.ManualPower.Remove(target);
+                if (d.LastManualWatts.TryGetValue(source, out var last)) d.LastManualWatts[target] = last;
+            }
+        }
+
+        /// <summary>
         /// The power level the limit in force stands for: the one its profile was set to, else the one at its watts. Null
         /// for Manual, Windows (0), or a device without levels of its own (the backend then just writes the watts).
         /// </summary>
@@ -721,9 +748,10 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// The game's own limit for a power source, kept in its Game preset (-1: the default there). A limit for a game whose
-        /// preset is off turns it on. The frame rate limit that applies now may be another after that.
+        /// preset is off turns it on. The frame rate limit that applies now may be another after that. Without
+        /// <paramref name="apply"/> it is only saved (a preset edited from Home while its game isn't in force).
         /// </summary>
-        public static void SetGameWatts(Game g, PowerSource s, int watts)
+        public static void SetGameWatts(Game g, PowerSource s, int watts, bool apply = true)
         {
             // The player's own change, held back in a theme preview (docs/theme-packages.md, section 4); what Scarlett
             // applies by itself (Reapply) goes on.
@@ -740,6 +768,7 @@ namespace Scarlett.Services.Power
             }
             // A limit chosen by hand puts the profile back to Manual at that limit (a new preset copied the default's way).
             DynamicPowerControl.ToManual(g, s);
+            if (!apply) return;
             Reapply();
             FrameLimit.Apply();
         }
@@ -753,6 +782,7 @@ namespace Scarlett.Services.Power
             SettingsStore.Save();
             // A limit chosen by hand puts the profile back to Manual at that limit.
             DynamicPowerControl.ToManual(null, s);
+            GamePresets.NormalPowerChanged(); // presets whose power follows the normal settings follow it to Manual
             Reapply();
         }
 
@@ -768,14 +798,36 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// The whole device's draw as the power rows show it, beside the limit Scarlett applies when it controls power:
-        /// "Limit 13 W · device 21.4 W", else "21.4 W". Null without a reading (plugged in). UI thread.
+        /// "Limit 13 W · device 21.4 W", else "21.4 W" ("≈21.4" for an estimate). Null without a reading (plugged in). UI thread.
         /// </summary>
-        internal static string? DrawText(double? draw) =>
+        internal static string? DrawText(double? draw, bool estimated = false) =>
             draw is not double d ? null
-            : ScarlettControl && Supported && _applied > 0 ? L10n.Format("Limit0Device1", _applied, d.ToString("0.0"))
-            : $"{d:0.0} W";
+            : ScarlettControl && Supported && _applied > 0 ? L10n.Format("Limit0Device1", _applied, DrawNumber(d, estimated))
+            : $"{DrawNumber(d, estimated)} W";
 
-        /// <summary>Whole-device power draw from the battery sensor (only while on battery).</summary>
+        /// <summary><see cref="DrawText(double?, bool)"/> for <see cref="DeviceDrawEstimate"/>. UI thread.</summary>
+        internal static string? DeviceDrawText() => DeviceDrawEstimate is { } d ? DrawText(d.Watts, d.Estimated) : null;
+
+        /// <summary>A whole-device draw as shown: "14.2", or "≈14.2" where it is an estimate (APU + rest of the device).</summary>
+        internal static string DrawNumber(double watts, bool estimated) => (estimated ? "≈" : "") + watts.ToString("0.0");
+
+        /// <summary>
+        /// The whole device's draw as the overlay shows it: the estimate the shared metrics last worked out (APU now + the
+        /// rest of the device, see DeviceDraw) while they are being read (the overlay or the menu open, a way of control
+        /// running), else the battery's own reading. Null without a reading (plugged in). Any thread.
+        /// While the metrics are being read they took the battery's reading too, about a second ago: that one is shown
+        /// rather than asking the battery again, which the menu's rows did on the UI thread every second (a call into the
+        /// battery driver, up to a few ms at 7 W). The figure is the same (rounded to 0.1 W, as it is shown).
+        /// </summary>
+        internal static (double Watts, bool Estimated)? DeviceDrawEstimate =>
+            CommandCenterBridge.Metrics.LastDraw is { } last && DateTime.UtcNow - last.At <= EstimateFresh
+                ? last.Estimate is double e ? (e, true) : last.Device is double device ? (device, false) : null
+                : SystemDrawWatts is double raw ? (raw, false) : null;
+
+        /// <summary>How old the metrics' estimate may be for <see cref="DeviceDrawEstimate"/> (they are read about once a second while in use).</summary>
+        private static readonly TimeSpan EstimateFresh = TimeSpan.FromSeconds(3);
+
+        /// <summary>Whole-device power draw from the battery sensor (only while on battery). The raw reading: see <see cref="DeviceDrawEstimate"/> for what is shown.</summary>
         public static double? SystemDrawWatts
         {
             get

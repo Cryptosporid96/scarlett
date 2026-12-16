@@ -1,6 +1,6 @@
 # ScarlettLimiter
 
-**Experimental.** Scarlett's own frame rate limiter, the native half. Scarlett loads `ScarlettLimiter64.dll` into the
+Scarlett's own frame rate limiter, the native half. Scarlett loads `ScarlettLimiter64.dll` into the
 one game the player has in front (never into a game with anti-cheat; Scarlett makes that call), and the library holds
 each DXGI `Present` until the frame's deadline so the game presents at the limit Scarlett sets. It is the technique
 RivaTuner Statistics Server and Special K use.

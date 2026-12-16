@@ -870,7 +870,7 @@
   <data name="CpuBoost" xml:space="preserve"><value>Turbo de CPU</value></data>
   <data name="CpuBoostDescription" xml:space="preserve"><value>Permite que el procesador funcione por encima de su reloj base. Desactivado va más fresco y silencioso, y ahorra batería.</value></data>
   <data name="CpuBoostNotChanged" xml:space="preserve"><value>Windows no aceptó el cambio del turbo de CPU.</value></data>
-  <data name="FanModeDescription" xml:space="preserve"><value>Automático sigue el límite de potencia. Silencioso, Rendimiento o Turbo mantienen los ventiladores en ese perfil con cualquier límite.</value></data>
+  <data name="FanModeDescription" xml:space="preserve"><value>Automático sigue el límite de potencia. Silencioso, Equilibrado o Turbo mantienen los ventiladores en ese perfil con cualquier límite.</value></data>
   <data name="FanModeAutomatic" xml:space="preserve"><value>Automático</value></data>
   <data name="FrameRateLimitDescription" xml:space="preserve"><value>Con el preajuste del juego activado, este juego conserva su propio límite. Desactivado, usa el normal. Un límite más bajo ahorra batería y calor. Funciona en juegos en pantalla completa exclusiva. En otros juegos, usa el límite de fotogramas del propio juego.</value></data>
   <data name="FrameLimitNotLimiting" xml:space="preserve">
@@ -1524,8 +1524,28 @@
   <data name="GyroWhen" xml:space="preserve"><value>Cuándo</value></data>
   <data name="GyroWhenDetail" xml:space="preserve"><value>Mantener un botón deja la vista quieta el resto del tiempo. LT es apuntar en la mayoría de los shooters. En algunos portátiles, como la ROG Ally, pulsar el otro gatillo mientras mantienes uno detiene el giroscopio.</value></data>
   <data name="GyroAlways" xml:space="preserve"><value>Siempre en juego</value></data>
+  <data name="GyroAimingSwitchDetailStick" xml:space="preserve">
+    <value>Funciona en cualquier juego compatible con mando.</value>
+    <comment>Controller panel — Gyro aiming switch, with gyro as right stick: where it works</comment>
+  </data>
+  <data name="GyroAimingDescriptionStick" xml:space="preserve">
+    <value>Apunta moviendo el dispositivo. El mando suma el movimiento al stick derecho.</value>
+    <comment>Controller panel — Gyro aiming page description, with gyro as right stick</comment>
+  </data>
+  <data name="GyroOutput" xml:space="preserve">
+    <value>Salida del giroscopio</value>
+    <comment>Controller panel — Gyro aiming: what gyro moves in the game (the two choices below)</comment>
+  </data>
+  <data name="GyroAsRightStick" xml:space="preserve">
+    <value>Usar giroscopio como stick derecho</value>
+    <comment>Controller panel — Gyro aiming: the controller adds gyro to the right stick (default where the controller can)</comment>
+  </data>
+  <data name="GyroAsMouse" xml:space="preserve">
+    <value>Usar giroscopio como ratón</value>
+    <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
+  </data>
   <data name="GyroWithStick" xml:space="preserve"><value>Mientras se mueve el stick derecho</value></data>
-  <data name="GyroWithStickDetail" xml:space="preserve"><value>Muchos juegos cambian entre controles de mando y de ratón en cada movimiento, así que usar ambos a la vez hace saltar la vista. Pausar deja que el stick tome el control y devuelve el giroscopio un momento después de soltarlo. En algunos portátiles, como la ROG Ally, pausar no funciona, así que el giroscopio y el stick mueven la vista juntos.</value></data>
+  <data name="GyroWithStickDetail" xml:space="preserve"><value>Muchos juegos cambian entre controles de mando y de ratón en cada movimiento, así que usar ambos a la vez hace saltar la vista. Pausar deja que el stick tome el control y devuelve el giroscopio un momento después de soltarlo.</value></data>
   <data name="GyroStickPause" xml:space="preserve"><value>Pausar giroscopio</value></data>
   <data name="GyroStickBoth" xml:space="preserve"><value>Usar ambos</value></data>
   <data name="GyroWhileHolding0" xml:space="preserve"><value>Mientras se mantiene {0}</value></data>
@@ -2018,7 +2038,7 @@
     <comment>GameMenuSurface.cs — short label of FanFullSpeed in the in-game menu segments</comment>
   </data>
   <data name="LegionFanModeDescription" xml:space="preserve">
-    <value>Experimental. Automático deja el ventilador al firmware de Lenovo. Silencioso, Equilibrado y Rendimiento son curvas de ventilador; Velocidad máxima mantiene el ventilador al máximo. Scarlett aún no lo ha probado en una Legion Go.</value>
+    <value>Experimental. Automático deja el ventilador al firmware de Lenovo. Silencioso, Equilibrado y Turbo son curvas de ventilador; Velocidad máxima mantiene el ventilador al máximo. Scarlett aún no lo ha probado en una Legion Go.</value>
     <comment>LegionThermal.cs — Fan mode row detail on a Legion Go S</comment>
   </data>
   <data name="LegionFanModeFullSpeedOnlyDescription" xml:space="preserve">
@@ -3108,7 +3128,7 @@
     <comment>GameMenuSurface.cs: Battery life, short, before its time left on the Power tile ("Battery · 3 h 30 left")</comment>
   </data>
   <data name="PowerWayFps0" xml:space="preserve">
-    <value>{0} fps</value>
+    <value>{0} FPS</value>
     <comment>GameMenuSurface.cs: Dynamic's frame rate target on the Power tile; {0} is frames per second</comment>
   </data>
   <data name="PowerWayNow0W" xml:space="preserve">
@@ -3135,9 +3155,9 @@
     <value>Sin fotogramas del juego · se mantiene en {0} W</value>
     <comment>GameMenuSurface.cs: under Dynamic or Battery life on the Power tile when no frame can be read from the running game, so the limit stands still; {0} is the watts held</comment>
   </data>
-  <data name="PowerWayCantReach0Fps1W" xml:space="preserve">
-    <value>No llega a {0} fps · se mantiene en {1} W</value>
-    <comment>GameMenuSurface.cs: under Dynamic on the Power tile when more watts don't bring the game to the frame rate target, so the limit is held at the lowest that gives what the game can do; {0} is the target, {1} the watts held</comment>
+  <data name="PowerWayCantReach0FpsGives1Holding2W" xml:space="preserve">
+    <value>No llega a {0} FPS aquí · el juego da unos {1} · se mantiene en {2} W</value>
+    <comment>GameMenuSurface.cs: under Dynamic on the Power tile when more watts don't bring the game to the frame rate target, so the limit is held at the lowest that gives what the game can do; {0} is the target, {1} the frame rate the game gives (a ten-second average), {2} the watts held</comment>
   </data>
   <data name="PowerWayNeedsFrameCounter" xml:space="preserve">
     <value>Dinámico necesita configurar una vez el contador de fotogramas: Ajustes → Superposición → Configurar el contador de fotogramas</value>
@@ -3407,10 +3427,6 @@
     <value>{0} no está guardada con Recordarme. Inicia sesión con ella una vez en Steam marcando Recordarme.</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
-  <data name="SteamDidntSignInAs0" xml:space="preserve">
-    <value>Steam no inició sesión como {0}. Puede que su inicio de sesión guardado haya caducado: abre Steam e inicia sesión marcando Recordarme.</value>
-    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
-  </data>
   <data name="SteamDidntClose" xml:space="preserve">
     <value>Steam no se cerró, así que no se cambió la cuenta</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
@@ -3424,8 +3440,8 @@
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
   <data name="OwnFrameLimiter" xml:space="preserve">
-    <value>Limitador de FPS de Scarlett (experimental)</value>
-    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter, marked as experimental like GyroAimingExperimental</comment>
+    <value>Limitador de FPS de Scarlett</value>
+    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter (on by default)</comment>
   </data>
   <data name="OwnFrameLimiterDescription" xml:space="preserve">
     <value>Actúa dentro del juego, así que limita los juegos en cualquier modo de ventana (por ahora DirectX 10, 11 y 12). Los juegos con antitrampas no se tocan, pero un juego cuyo antitrampas Scarlett no reconozca podría negarse a iniciarse, expulsarte o banear tu cuenta. Desactívalo si un juego se comporta de forma extraña.</value>
@@ -3502,4 +3518,316 @@
   </data>
   <data name="FrameTimeGraph" xml:space="preserve"><value>Tiempo de fotograma</value></data>
   <data name="FrameTimeGraphDescription" xml:space="preserve"><value>Los tiempos de fotograma del juego en los últimos dos segundos, como una línea: un pico es un tirón. Solo en Compacto y Completo.</value></data>
+  <data name="SteamNeedsSignIn0" xml:space="preserve">
+    <value>Steam necesita que vuelvas a iniciar sesión con {0}, así que no se ha iniciado nada. El inicio de sesión de Steam está abierto: inicia sesión marcando Recordarme y vuelve a intentarlo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamSignedInAsOther01" xml:space="preserve">
+    <value>Steam inició sesión con {0} en lugar de {1}, así que no se ha iniciado nada. Inicia sesión con {1} en Steam marcando Recordarme y vuelve a intentarlo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamDidntStart" xml:space="preserve">
+    <value>Steam no volvió a abrirse tras cerrarse, así que no se ha iniciado nada. Abre Steam y vuelve a intentarlo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamStartedDuringSwitch" xml:space="preserve">
+    <value>Algo volvió a abrir Steam mientras se cambiaba la cuenta. Vuelve a intentarlo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="AnotherAccount" xml:space="preserve">
+    <value>otra cuenta</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="OverlayPowerLimit" xml:space="preserve">
+    <value>Límite de potencia</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayPowerLimitDescription" xml:space="preserve">
+    <value>El límite en vigor y cómo se fija: el objetivo de Dinámico o el tiempo de Duración de batería, y por qué se mantiene. Se muestra mientras Scarlett controla el rendimiento.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayLimit" xml:space="preserve">
+    <value>Límite</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayBatteryEstimate" xml:space="preserve">
+    <value>Estimación de batería</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayCantReach0Gives1" xml:space="preserve">
+    <value>No llega a {0} FPS · el juego da ~{1}</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayNoFramesLimitHeld" xml:space="preserve">
+    <value>Sin fotogramas del juego · límite fijo</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayCantLast0W" xml:space="preserve">
+    <value>No durará tanto · mantiene {0} W</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayClockSpeed" xml:space="preserve">
+    <value>Frecuencia</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayClock" xml:space="preserve">
+    <value>Frecuencia</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayClockSpeedDescription" xml:space="preserve">
+    <value>Añade la frecuencia de la CPU junto a CPU.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayVideoMemoryDescription" xml:space="preserve">
+    <value>Memoria de vídeo en uso; Completo muestra también la que tiene la gráfica.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayFrameLimitDescription" xml:space="preserve">
+    <value>El límite de FPS en vigor y, en Completo, si actúa sobre el juego.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayFrozenGames" xml:space="preserve">
+    <value>Juegos congelados</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayFrozenGamesDescription" xml:space="preserve">
+    <value>Cuántos juegos mantiene congelados Quick Resume. Solo se muestra cuando hay alguno.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayDynamicTarget" xml:space="preserve">
+    <value>Objetivo de Dinámico</value>
+    <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>
+  </data>
+  <data name="OverlayBatteryLifeTarget" xml:space="preserve">
+    <value>Objetivo de Duración de batería</value>
+    <comment>OverlayService.cs: Full overlay, the row naming the way's target (its value is "60 fps" or "3 h 30 left")</comment>
+  </data>
+  <data name="GamePresetRowDetail0" xml:space="preserve">
+    <value>Energía, FPS, pantalla y gráficos de {0}</value>
+    <comment>GameOptionsPanels.cs</comment>
+  </data>
+  <data name="GamePresetInForceWhile0" xml:space="preserve">
+    <value>Se aplica mientras {0} está en primer plano</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetOffDetail0" xml:space="preserve">
+    <value>Desactivado: {0} usa tus ajustes normales. Al activarlo, empieza como una copia de ellos.</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetOnFor0" xml:space="preserve">
+    <value>Preajuste del juego activado para {0}</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetNormalTag" xml:space="preserve">
+    <value>Normal</value>
+    <comment>GameOptionsPanels.Preset.cs: tag on a row that follows the normal setting</comment>
+  </data>
+  <data name="GamePresetFrameRate" xml:space="preserve">
+    <value>Velocidad de fotogramas</value>
+    <comment>GamePresetEditor.cs: section heading</comment>
+  </data>
+  <data name="GamePresetSection" xml:space="preserve">
+    <value>Preajuste</value>
+    <comment>GamePresetEditor.cs: section heading</comment>
+  </data>
+  <data name="GamePresetCopyFrom" xml:space="preserve">
+    <value>Copiar el preajuste de otro juego</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetCopyTo" xml:space="preserve">
+    <value>Copiar a otro juego</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetReset" xml:space="preserve">
+    <value>Restablecer a los ajustes normales</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetResetDetail" xml:space="preserve">
+    <value>Cada ajuste vuelve a seguir el normal</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetResetQuestion0" xml:space="preserve">
+    <value>¿Restablecer el preajuste de {0} a tus ajustes normales?</value>
+    <comment>GameOptionsPanels.Preset.cs: confirm question</comment>
+  </data>
+  <data name="GamePresetTurnOnOff" xml:space="preserve">
+    <value>Activar/desactivar</value>
+    <comment>GameOptionsPanels.Preset.cs: button hint</comment>
+  </data>
+  <data name="GamePresetWay" xml:space="preserve">
+    <value>Modo</value>
+    <comment>GameOptionsPanels.Preset.cs: button hint, the way of power control (Manual, Dynamic, Battery life)</comment>
+  </data>
+  <data name="GamePresetUseNormal" xml:space="preserve">
+    <value>Usar normal</value>
+    <comment>GameOptionsPanels.Preset.cs: button hint</comment>
+  </data>
+  <data name="GamePresetCopiedFrom0" xml:space="preserve">
+    <value>Preajuste de {0} copiado</value>
+    <comment>GameOptionsPanels.Preset.cs: toast</comment>
+  </data>
+  <data name="GamePresetCopiedTo0" xml:space="preserve">
+    <value>Preajuste copiado a {0}</value>
+    <comment>GameOptionsPanels.Preset.cs: toast</comment>
+  </data>
+  <data name="GamePresetCopyReplaces" xml:space="preserve">
+    <value>Ya tiene un preajuste: copiar lo reemplaza</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetReplaceQuestion0" xml:space="preserve">
+    <value>¿Reemplazar el preajuste de {0}?</value>
+    <comment>GameOptionsPanels.Preset.cs: confirm question</comment>
+  </data>
+  <data name="GamePresetReplace" xml:space="preserve">
+    <value>Reemplazar</value>
+    <comment>GameOptionsPanels.Preset.cs: confirm button</comment>
+  </data>
+  <data name="GamePresetCopyHere" xml:space="preserve">
+    <value>Copiar aquí</value>
+    <comment>GameOptionsPanels.Preset.cs: button hint</comment>
+  </data>
+  <data name="GamePresetCopyThere" xml:space="preserve">
+    <value>Copiar allí</value>
+    <comment>GameOptionsPanels.Preset.cs: button hint</comment>
+  </data>
+  <data name="GamePresetFrameLimit0" xml:space="preserve">
+    <value>límite de {0} FPS</value>
+    <comment>GamePresetText.cs: summary part</comment>
+  </data>
+  <data name="GamePresetNoFrameLimit" xml:space="preserve">
+    <value>sin límite de FPS</value>
+    <comment>GamePresetText.cs: summary part</comment>
+  </data>
+  <data name="GamePresetSameAsNormal" xml:space="preserve">
+    <value>Igual que tus ajustes normales</value>
+    <comment>GamePresetText.cs: summary</comment>
+  </data>
+  <data name="GamePresetOn0" xml:space="preserve">
+    <value>Activado · {0}</value>
+    <comment>GamePresetText.cs: the Game preset row's value</comment>
+  </data>
+  <data name="GamePresetPartOn0" xml:space="preserve">
+    <value>{0} activado</value>
+    <comment>GamePresetText.cs: summary part, a feature on</comment>
+  </data>
+  <data name="GamePresetPartOff0" xml:space="preserve">
+    <value>{0} desactivado</value>
+    <comment>GamePresetText.cs: summary part, a feature off</comment>
+  </data>
+  <data name="NormalSettingsSection" xml:space="preserve">
+    <value>Ajustes normales · para Inicio y juegos sin preajuste</value>
+    <comment>PerformanceSettingsRows.cs: Settings → Performance, heading over the normal power and frame rate limit</comment>
+  </data>
+  <data name="NormalPowerBatteryDetail" xml:space="preserve">
+    <value>Manual fija los vatios, Dinámico mantiene una tasa de fotogramas con los menos vatios posibles, Duración de batería hace que la batería dure el tiempo que elijas. X cambia.</value>
+    <comment>PerformanceSettingsRows.Normal.cs: the normal On battery row's description (X switches the way)</comment>
+  </data>
+  <data name="NormalPowerPluggedDetail" xml:space="preserve">
+    <value>Manual fija los vatios, Dinámico mantiene una tasa de fotogramas con los menos vatios posibles. X cambia.</value>
+    <comment>PerformanceSettingsRows.Normal.cs: the normal Plugged in row's description (X switches the way)</comment>
+  </data>
+  <data name="NormalFrameLimitDetail" xml:space="preserve">
+    <value>Para Inicio y los juegos sin preajuste propio</value>
+    <comment>PerformanceSettingsRows.Normal.cs: the normal frame rate limit row's description</comment>
+  </data>
+  <data name="GamePresetsSection" xml:space="preserve">
+    <value>Preajustes de juegos</value>
+    <comment>PerformanceSettingsRows.Presets.cs: heading of the Game presets list when no game has one</comment>
+  </data>
+  <data name="GamePresetsSection0" xml:space="preserve">
+    <value>Preajustes de juegos · {0}</value>
+    <comment>PerformanceSettingsRows.Presets.cs: heading of the Game presets list; {0} = how many games have one</comment>
+  </data>
+  <data name="GamePresetsNotInForce" xml:space="preserve">
+    <value>Los preajustes de juegos no se usan mientras Armoury Crate controla el rendimiento. Se conservan.</value>
+    <comment>PerformanceSettingsRows.Presets.cs: in place of the list while another app (Armoury Crate is replaced by its name) controls performance</comment>
+  </data>
+  <data name="GamePresetsNone" xml:space="preserve">
+    <value>Ningún juego tiene preajuste todavía. Un preajuste da a un juego su propia potencia, tasa de fotogramas, pantalla y gráficos mientras está en primer plano.</value>
+    <comment>PerformanceSettingsRows.Presets.cs: in place of the list when no game has a preset</comment>
+  </data>
+  <data name="GamePresetMakeFor" xml:space="preserve">
+    <value>Crear un preajuste para otro juego</value>
+    <comment>PerformanceSettingsRows.Presets.cs / GameOptionsPanels.Preset.cs: row and panel title, pick a game to make a preset for</comment>
+  </data>
+  <data name="GamePresetPickFromLibrary" xml:space="preserve">
+    <value>Elige de tu biblioteca</value>
+    <comment>PerformanceSettingsRows.Presets.cs / GameOptionsPanels.Preset.cs: line under Make a preset for another game</comment>
+  </data>
+  <data name="GamePresetTagOn" xml:space="preserve">
+    <value>ACTIVO</value>
+    <comment>PerformanceSettingsRows.Presets.cs: small tag on a game whose preset is on; short, capitals where the language has them</comment>
+  </data>
+  <data name="GamePresetTagOff" xml:space="preserve">
+    <value>INACTIVO</value>
+    <comment>PerformanceSettingsRows.Presets.cs: small tag on a game whose preset is off but kept; short</comment>
+  </data>
+  <data name="GamePresetCopyToHint" xml:space="preserve">
+    <value>Copiar a…</value>
+    <comment>PerformanceSettingsRows.Presets.cs: Y hint, copy this game's preset to another game; short</comment>
+  </data>
+  <data name="GamePresetNormalValue0" xml:space="preserve">
+    <value>Normal ({0})</value>
+    <comment>PerformanceSettingsRows.Presets.cs: side pane, a value that follows the normal setting; {0} = the value</comment>
+  </data>
+  <data name="GamePresetKeptDetail0" xml:space="preserve">
+    <value>Desactivado: {0} usa tus ajustes normales. El preajuste se guarda para cuando vuelvas a activarlo.</value>
+    <comment>PerformanceSettingsRows.Presets.cs: side pane of a game whose preset is off; {0} = game name</comment>
+  </data>
+  <data name="GamePresetsPaneHint" xml:space="preserve">
+    <value>A abre el preajuste. X lo activa o desactiva; al desactivarlo se guardan sus ajustes.</value>
+    <comment>PerformanceSettingsRows.Presets.cs: side pane, what A and X do on a game's row</comment>
+  </data>
+  <data name="GamePagePerformanceHeading" xml:space="preserve">
+    <value>RENDIMIENTO</value>
+    <comment>game page: the Performance strip's heading (capitals)</comment>
+  </data>
+  <data name="GamePageTagPresetOn" xml:space="preserve">
+    <value>PREAJUSTE ACTIVADO</value>
+    <comment>game page: Performance strip tag, the game's preset is on (capitals)</comment>
+  </data>
+  <data name="GamePageTagNormal" xml:space="preserve">
+    <value>AJUSTES NORMALES</value>
+    <comment>game page: Performance strip tag, the normal settings apply (capitals)</comment>
+  </data>
+  <data name="GamePagePresetOff0" xml:space="preserve">
+    <value>El preajuste de {0} está desactivado</value>
+    <comment>game page: Performance strip, right of the heading; {0} the game</comment>
+  </data>
+  <data name="GamePageNoPreset0" xml:space="preserve">
+    <value>{0} no tiene preajuste propio</value>
+    <comment>game page: Performance strip, right of the heading; {0} the game</comment>
+  </data>
+  <data name="GamePageMakeOne" xml:space="preserve">
+    <value>Crear uno para este juego</value>
+    <comment>game page: Performance strip, the wide first tile of a game without a preset; {0} the game</comment>
+  </data>
+  <data name="GamePageMakeOneDetail" xml:space="preserve">
+    <value>Empieza como copia de tus ajustes normales</value>
+    <comment>game page: Performance strip, under 'Make one for {0}'</comment>
+  </data>
+  <data name="GamePageMakeAPreset" xml:space="preserve">
+    <value>Crear preajuste</value>
+    <comment>game page: hint for A on the 'Make one' tile</comment>
+  </data>
+  <data name="GamePageFrameLimit" xml:space="preserve">
+    <value>Límite FPS</value>
+    <comment>game page: Performance strip tile name (short, about 156 px)</comment>
+  </data>
+  <data name="GamePageFanCpu" xml:space="preserve">
+    <value>Ventilador · CPU</value>
+    <comment>game page: Performance strip tile name, fan mode and CPU boost (short)</comment>
+  </data>
+  <data name="GamePageTileOwn" xml:space="preserve">
+    <value>Ajustes propios</value>
+    <comment>game page: Performance strip, under On on the Game preset tile (short)</comment>
+  </data>
+  <data name="GamePageTileKept" xml:space="preserve">
+    <value>Guardado, sin usar</value>
+    <comment>game page: Performance strip, under Off on the Game preset tile (short)</comment>
+  </data>
+  <data name="ShellPagePresetButtonOn.Text" xml:space="preserve">
+    <value>Preajuste activado</value>
+    <comment>Home: under the power on the hero's Game preset button (short)</comment>
+  </data>
 </root>

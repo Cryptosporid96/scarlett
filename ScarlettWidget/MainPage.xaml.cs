@@ -40,7 +40,7 @@ namespace ScarlettWidget
         /// The ids are what the "fanMode" command takes and the state reports; they and the labels must match
         /// FanProfiles.Choices in the app (Scarlett/Services/Power/PerformanceControls.cs).
         /// </summary>
-        private static readonly (string Id, string Label)[] AllyFanModes = { ("auto", "Automatic"), ("silent", "Silent"), ("performance", "Performance"), ("turbo", "Turbo") };
+        private static readonly (string Id, string Label)[] AllyFanModes = { ("auto", "Automatic"), ("silent", "Silent"), ("performance", "Balanced"), ("turbo", "Turbo") };
         private (string Id, string Label)[] FanModes => DeviceFanModes(_state) ?? AllyFanModes;
 
         /// <summary>The device's fan choices as Scarlett sends them ([{ "id", "label" }]), or null when it doesn't.</summary>
@@ -584,7 +584,7 @@ namespace ScarlettWidget
         /// <summary>Whether CPU boost is on, preferring a change just made here.</summary>
         private bool Boost(JsonObject s) => Pending("boost") as bool? ?? s?.Obj("sys")?.Bool("boost") == true;
 
-        /// <summary>Fan mode in More settings: Automatic → Silent → Performance → Turbo, wrapping round either way.</summary>
+        /// <summary>Fan mode in More settings: Automatic → Silent → Balanced → Turbo, wrapping round either way.</summary>
         private void StepFanMode(int dir)
         {
             int i = Array.FindIndex(FanModes, x => x.Id == FanMode(_state));
@@ -1635,7 +1635,11 @@ namespace ScarlettWidget
         private static readonly (string Id, string Label)[] OverlayStyles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "Row"), ("compact", "Compact"), ("full", "Full") };
         private static readonly (string Id, string Label)[] OverlayPositions = { ("top-left", "Top left"), ("top", "Top"), ("top-right", "Top right"), ("bottom-left", "Bottom left"), ("bottom-right", "Bottom right") };
         private static readonly (string Id, string Label)[] OverlayItems =
-            { ("fps", "FPS"), ("cpu", "CPU"), ("gpu", "GPU"), ("temp", "Temps"), ("apu", "APU power"), ("draw", "Total draw"), ("ram", "RAM"), ("bat", "Battery"), ("fan", "Fan") };
+            {
+                ("fps", "FPS"), ("framelimit", "Frame limit"), ("preset", "Game preset"), ("cpu", "CPU"), ("gpu", "GPU"), ("temp", "Temps"),
+                ("clock", "Clock speed"), ("power", "Power limit"), ("apu", "APU power"), ("draw", "Total draw"), ("ram", "RAM"),
+                ("vram", "Video memory"), ("bat", "Battery"), ("fan", "Fan"), ("frozen", "Frozen games"),
+            };
         private string _overlayEdit; // which style's items the overlay sheet edits
 
         private static string OverlayName(string id) => OverlayStyles.FirstOrDefault(x => x.Id == id).Label ?? "Off";
@@ -1891,7 +1895,7 @@ namespace ScarlettWidget
                 case "fan":
                 {
                     SheetHeader("", "Cooling");
-                    Sheet.Children.Add(Note(st?.Obj("sys")?.Str("fanNote") ?? "Automatic follows the power limit. Silent, Performance or Turbo keeps the fans on that profile at any limit."));
+                    Sheet.Children.Add(Note(st?.Obj("sys")?.Str("fanNote") ?? "Automatic follows the power limit. Silent, Balanced or Turbo keeps the fans on that profile at any limit."));
                     string cur = FanMode(st);
                     Group("Fan mode", FanModes.Select(x => Chip(x.Label, x.Id == cur, () => SetFanMode(x.Id))));
                     break;

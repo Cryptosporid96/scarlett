@@ -35,7 +35,9 @@ namespace Scarlett.Surfaces
             void Build() => SetRowsKeepingFocus(panel, shape, GyroRows(ControllerMap.PadMap), null);
             Build();
             RebuildOnChange(panel, Build);
-            PushMappingPage(panel, title, L10n.Get("GyroAimingDescription"));
+            bool stick = Services.Devices.Handheld.Current.ControllerConfig?.GyroStick != null
+                && GyroAim.UsesStick(GyroAim.Normalized(GyroAimService.GyroOf(ControllerMap.PadMap)), true);
+            PushMappingPage(panel, title, L10n.Get(stick ? "GyroAimingDescriptionStick" : "GyroAimingDescription"));
         }
 
         private static List<PadRow> GyroRows(Game? map)
@@ -43,18 +45,29 @@ namespace Scarlett.Surfaces
             GyroSettings Gyro() => GyroAim.Normalized(GyroAimService.GyroOf(map));
             void Change(Action<GyroSettings> change) => GyroAimService.Change(map, change);
             static double Fraction(int[] steps, int value) => Array.IndexOf(steps, GyroAim.Nearest(steps, value)) / (double)(steps.Length - 1);
+            // Where the controller can move the right stick itself, the choice between that and mouse; with the right
+            // stick, the rows only mouse movement has are left out.
+            bool stickOffered = Services.Devices.Handheld.Current.ControllerConfig?.GyroStick != null;
+            bool mouse = !GyroAim.UsesStick(Gyro(), stickOffered);
 
-            var rows = new List<PadRow>
+            var rows = new List<PadRow?>
             {
                 PadRow.Section(map == null ? L10n.Get("InEveryGame") : L10n.Format("InGame0", map.Name)),
                 new()
                 {
                     Label = L10n.Get("GyroAimingExperimental"),
-                    Detail = L10n.Get("GyroAimingSwitchDetail"),
+                    Detail = L10n.Get(mouse ? "GyroAimingSwitchDetail" : "GyroAimingSwitchDetailStick"),
                     IsOn = () => Gyro().Enabled,
                     Adjust = _ => Change(g => g.Enabled = !g.Enabled),
                     Note = () => GyroNote(map),
                 },
+                stickOffered ? new()
+                {
+                    Label = L10n.Get("GyroOutput"), Indent = true,
+                    Options = new[] { L10n.Get("GyroAsRightStick"), L10n.Get("GyroAsMouse") },
+                    Selected = () => Gyro().Target == GyroTarget.Mouse ? 1 : 0,
+                    Choose = index => Change(g => g.Target = index == 1 ? GyroTarget.Mouse : GyroTarget.RightStick),
+                } : null,
                 new()
                 {
                     Label = L10n.Get("GyroWhen"), Indent = true,
@@ -63,7 +76,7 @@ namespace Scarlett.Surfaces
                     Selected = () => Array.IndexOf(GyroAim.HoldChoices, Gyro().HoldButton),
                     Choose = index => Change(g => g.HoldButton = GyroAim.HoldChoices[index]),
                 },
-                new()
+                !mouse ? null : new()
                 {
                     Label = L10n.Get("GyroWithStick"), Indent = true,
                     PreviewDetail = L10n.Get("GyroWithStickDetail"),
@@ -79,7 +92,7 @@ namespace Scarlett.Surfaces
                     Fraction = () => Fraction(GyroAim.SensitivitySteps, Gyro().Sensitivity),
                     Adjust = step => Change(g => g.Sensitivity = GyroAim.Step(GyroAim.SensitivitySteps, g.Sensitivity, step)),
                 },
-                new()
+                !mouse ? null : new()
                 {
                     Label = L10n.Get("GyroVerticalSpeed"), Indent = true, Stepper = true,
                     PreviewDetail = L10n.Get("GyroVerticalSpeedDetail"),
@@ -87,7 +100,7 @@ namespace Scarlett.Surfaces
                     Fraction = () => Fraction(GyroAim.VerticalSteps, Gyro().VerticalScale),
                     Adjust = step => Change(g => g.VerticalScale = GyroAim.Step(GyroAim.VerticalSteps, g.VerticalScale, step)),
                 },
-                new()
+                !mouse ? null : new()
                 {
                     Label = L10n.Get("GyroTurnWith"), Indent = true,
                     PreviewDetail = L10n.Get("GyroTurnDetail"),
@@ -101,7 +114,7 @@ namespace Scarlett.Surfaces
                     IsOn = () => Gyro().InvertHorizontal,
                     Adjust = _ => Change(g => g.InvertHorizontal = !g.InvertHorizontal),
                 },
-                new()
+                !mouse ? null : new()
                 {
                     Label = L10n.Get("GyroInvertVertical"), Indent = true,
                     IsOn = () => Gyro().InvertVertical,
@@ -115,7 +128,7 @@ namespace Scarlett.Surfaces
                     PreviewDetail = L10n.Get("GyroUseDefaultDescription"),
                     Invoke = () => GyroAimService.UseDefault(game),
                 });
-            return rows;
+            return rows.OfType<PadRow>().ToList();
         }
 
         /// <summary>Under the switch: why it does nothing now (another app has the controller), or that a game follows the default.</summary>
