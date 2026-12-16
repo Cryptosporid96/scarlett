@@ -25,6 +25,7 @@
     <Compile Include="../Scarlett/Services/DualSense.cs" Link="Services/DualSense.cs" />
     <Compile Include="../Scarlett/Services/PadFace.cs" Link="Services/PadFace.cs" />
     <Compile Include="../Scarlett/Services/WindowsControllerShortcuts.cs" Link="Services/WindowsControllerShortcuts.cs" />
+    <Compile Include="../Scarlett/Services/LivingRoomXboxButton.cs" Link="Services/LivingRoomXboxButton.cs" />
     <Compile Include="../Scarlett/Services/InterfaceScale.cs" Link="Services/InterfaceScale.cs" />
     <Compile Include="../Scarlett/Services/BannerFit.cs" Link="Services/BannerFit.cs" />
     <Compile Include="../Scarlett/Services/HomeFramedArt.cs" Link="Services/HomeFramedArt.cs" />

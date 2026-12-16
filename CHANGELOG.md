@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Living-room PC: "Open Quick access instead of Game Bar" now takes the controller's Xbox button.** On a PC, the
+  Xbox button is what opens Game Bar, but the switch only acted on a handheld's own buttons, so the Xbox button kept
+  opening Game Bar with the switch on. Now, with the switch on, a tap of the Xbox button opens Quick access (Home's
+  menu over Home, as on a handheld), and Windows' "open Game Bar with the controller" shortcut is off while Scarlett
+  runs, and comes back when the switch is turned off. If Settings → In game → Menu button is set to the Xbox button,
+  that comes first: the button keeps opening the in-game menu, and a line under the switch says so. Not tried on a
+  PC, and not in Windows' Xbox mode, where Windows was seen opening its overlay on an Xbox Ally's button with that
+  shortcut off. Reported by Muted-Green-2880 (Reddit) with an 8BitDo Ultimate 2.
+
 ## 0.2.8 (2026-12-15)
 
 - **Legion Go 2: a limit the firmware's own range doesn't reach is held at the nearest it allows, and Lenovo's mode no
