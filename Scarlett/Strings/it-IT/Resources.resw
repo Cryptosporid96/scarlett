@@ -7449,6 +7449,45 @@ Menu · M    View · V</value>
     <value>Impossibile raggiungere SteamGridDB, quindi i suoi artwork non sono mostrati. Cerca di nuovo per riprovare.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="Discord" xml:space="preserve">
+    <value>Discord</value>
+  </data>
+  <data name="DiscordMute" xml:space="preserve">
+    <value>Muto su Discord</value>
+  </data>
+  <data name="DiscordDeafen" xml:space="preserve">
+    <value>Silenzia audio Discord</value>
+  </data>
+  <data name="DiscordOverlay" xml:space="preserve">
+    <value>Overlay di Discord</value>
+  </data>
+  <data name="DiscordMuteOrUnmute" xml:space="preserve">
+    <value>Muto o attiva</value>
+  </data>
+  <data name="DiscordDeafenOrUndeafen" xml:space="preserve">
+    <value>Silenzia o riattiva</value>
+  </data>
+  <data name="DiscordShowOrHide" xml:space="preserve">
+    <value>Mostra o nascondi</value>
+  </data>
+  <data name="DiscordStateNotShown" xml:space="preserve">
+    <value>Lo stato non è visibile</value>
+  </data>
+  <data name="DiscordOpening" xml:space="preserve">
+    <value>Apertura di Discord…</value>
+  </data>
+  <data name="DiscordDidNotStart" xml:space="preserve">
+    <value>Discord non si è aperto</value>
+  </data>
+  <data name="DiscordNotRunning" xml:space="preserve">
+    <value>Discord non è aperto. Aprilo prima con il riquadro Discord.</value>
+  </data>
+  <data name="DiscordKeys" xml:space="preserve">
+    <value>Tasti di Discord</value>
+  </data>
+  <data name="DiscordKeysDescription" xml:space="preserve">
+    <value>I riquadri muto, silenzia audio e overlay di Discord nell'accesso rapido premono i tasti delle scorciatoie di Discord. Impostale una volta in Discord: Impostazioni → Scorciatoie da tastiera, aggiungi Attiva/disattiva muto su {0}, Attiva/disattiva silenzia audio su {1} e Attiva/disattiva overlay su {2}. Per impostare un tasto senza tastiera, scegli Registra scorciatoia in Discord, apri l'accesso rapido e premi il riquadro corrispondente: Scarlett preme il suo tasto perché Discord lo registri. Scarlett non può vedere se sei in muto o con l'audio silenziato. A apre Discord.</value>
+  </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>Non disponibile: il limite di frame rate di Scarlett è quello di AMD Software, e questo driver grafico non lo ha. L’impostazione di frame rate del gioco funziona comunque.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>

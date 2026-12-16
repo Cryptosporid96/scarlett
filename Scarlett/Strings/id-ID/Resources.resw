@@ -9523,6 +9523,45 @@
     <value>Tidak dapat menghubungi SteamGridDB, jadi karya seninya tidak ditampilkan. Cari lagi untuk mencoba ulang.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="Discord" xml:space="preserve">
+    <value>Discord</value>
+  </data>
+  <data name="DiscordMute" xml:space="preserve">
+    <value>Bisukan Discord</value>
+  </data>
+  <data name="DiscordDeafen" xml:space="preserve">
+    <value>Tulikan Discord</value>
+  </data>
+  <data name="DiscordOverlay" xml:space="preserve">
+    <value>Overlay Discord</value>
+  </data>
+  <data name="DiscordMuteOrUnmute" xml:space="preserve">
+    <value>Bisukan atau aktifkan</value>
+  </data>
+  <data name="DiscordDeafenOrUndeafen" xml:space="preserve">
+    <value>Tulikan atau tidak</value>
+  </data>
+  <data name="DiscordShowOrHide" xml:space="preserve">
+    <value>Tampilkan atau sembunyikan</value>
+  </data>
+  <data name="DiscordStateNotShown" xml:space="preserve">
+    <value>Statusnya tidak terlihat</value>
+  </data>
+  <data name="DiscordOpening" xml:space="preserve">
+    <value>Membuka Discord…</value>
+  </data>
+  <data name="DiscordDidNotStart" xml:space="preserve">
+    <value>Discord tidak terbuka</value>
+  </data>
+  <data name="DiscordNotRunning" xml:space="preserve">
+    <value>Discord tidak berjalan. Buka dulu dengan petak Discord.</value>
+  </data>
+  <data name="DiscordKeys" xml:space="preserve">
+    <value>Tombol Discord</value>
+  </data>
+  <data name="DiscordKeysDescription" xml:space="preserve">
+    <value>Petak bisukan, tulikan, dan overlay Discord di akses cepat menekan tombol untuk pintasan Discord. Atur sekali di Discord: Pengaturan → Pintasan Keyboard, tambahkan Toggle Mute di {0}, Toggle Deafen di {1}, dan Toggle Overlay di {2}. Untuk mengatur tombol tanpa keyboard, pilih Rekam Pintasan di Discord, buka akses cepat, lalu tekan petak yang sesuai: Scarlett menekan tombolnya agar direkam Discord. Scarlett tidak bisa melihat apakah kamu sedang dibisukan atau ditulikan. A membuka Discord.</value>
+  </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>Tidak tersedia: batas frame rate Scarlett adalah milik AMD Software, dan driver grafis ini tidak memilikinya. Pengaturan frame rate milik game tetap berfungsi.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>

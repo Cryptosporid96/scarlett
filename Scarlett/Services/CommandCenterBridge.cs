@@ -1046,9 +1046,9 @@ namespace Scarlett.Services
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFOEX info);
         }
 
-        // ── Keys (Game Bar capture shortcuts) ───────────────────────────
+        // ── Keys (Game Bar capture shortcuts, Discord's keybinds: DiscordClient.Press) ──
 
-        private static class Keys
+        internal static class Keys
         {
             public const ushort Win = 0x5B, Alt = 0x12, PrintScreen = 0x2C;
 

@@ -2191,7 +2191,8 @@ namespace Scarlett.Surfaces
         /// What the device and the state say about the quick tiles (GameMenuViewModel.TilesFor). The graphics driver is only
         /// asked where its tiles can show: a living-room PC may have any graphics card. Windows' game captures likewise
         /// (two registry reads): only where the Record tile can show (GameMenuViewModel.ReadsCapture), so not for the
-        /// full menu's Game tab, the card over Home, or a board the tile isn't on.
+        /// full menu's Game tab, the card over Home, or a board the tile isn't on. Discord's install the same way, for its
+        /// tiles (GameMenuViewModel.ReadsDiscord).
         /// </summary>
         private GameMenuDevice MenuTileDevice(JsonObject? st)
         {
@@ -2199,7 +2200,7 @@ namespace Scarlett.Surfaces
             return StateTileDevice(new GameMenuDevice(PowerService.Supported, DeviceProfile.IsLivingRoom, Brightness: true,
                 amd?.Rsr.Supported == true, amd?.Fsr4.Supported == true, amd?.FrameGen.Supported == true,
                 FanMode: Services.Devices.Handheld.Current.Thermal?.Available == true, Lossless: LosslessScaling.Installed,
-                Capture: _model.ReadsCapture && GameCapture.Available), st);
+                Capture: _model.ReadsCapture && GameCapture.Available, Discord: _model.ReadsDiscord && DiscordClient.Installed), st);
         }
 
         /// <summary>

@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quick access: Discord tiles.** While Discord is installed, four tiles can be added to the Command Center board,
+  under their own Discord heading. Discord brings Discord's window up beside the game (starting it, or bringing it
+  out of the tray). Discord mute, Discord deafen and Discord overlay close Quick access and press the keys you set
+  once for Discord's Toggle Mute, Toggle Deafen and Toggle Overlay keybinds: F18, F19 and F20 (Settings → In game →
+  Discord keys says how, including how to set them without a keyboard). Scarlett can't see whether Discord has you
+  muted or deafened, so these tiles say what they do rather than show a state. Scarlett doesn't sign in to Discord or
+  read anything of it. Suggested by JuJoAr and riiivvaaas on Discord.
 - **The in-game menu says why there is no frame rate limit, instead of leaving it out.** Scarlett's frame rate limit
   is AMD Software's own, kept with Scarlett's performance controls. On a PC without AMD graphics, or where Scarlett
   doesn't control performance (a living-room PC, a handheld it doesn't know yet), the row was simply missing. Now the
