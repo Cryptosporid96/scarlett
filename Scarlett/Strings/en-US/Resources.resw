@@ -9906,6 +9906,30 @@
     <value>A Steam game</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
+  <data name="OwnFrameLimiter" xml:space="preserve">
+    <value>Scarlett’s frame limiter (experimental)</value>
+    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter, marked as experimental like GyroAimingExperimental</comment>
+  </data>
+  <data name="OwnFrameLimiterDescription" xml:space="preserve">
+    <value>Works inside the game, so it limits games in any window mode (DirectX 10, 11 and 12 for now). Games with anti-cheat are left alone, but a game whose anti-cheat Scarlett doesn’t recognise could refuse to start, kick you or ban your account. Turn it off if a game misbehaves.</value>
+    <comment>PerformanceSettingsRows.cs — under Scarlett's own frame limiter switch: what it does and the anti-cheat risk, in plain words</comment>
+  </data>
+  <data name="OwnFrameLimiterNotInBuild" xml:space="preserve">
+    <value>Not included in this build of Scarlett.</value>
+    <comment>PerformanceSettingsRows.cs — the frame limiter switch is unavailable: this build was made without its library</comment>
+  </data>
+  <data name="FrameLimitCantAntiCheat" xml:space="preserve">
+    <value>Can’t limit this game: anti-cheat</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs — second line of the Frame rate limit tile: Scarlett's limiter stays out of this game because of its anti-cheat</comment>
+  </data>
+  <data name="FrameLimitCant" xml:space="preserve">
+    <value>Can’t limit this game</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs — second line of the Frame rate limit tile: Scarlett's limiter can't work in this game (32-bit, administrator, unsupported graphics, blocked, another limiter)</comment>
+  </data>
+  <data name="FrameLimitSmartAppControl" xml:space="preserve">
+    <value>Can’t limit games: Smart App Control is on</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs, PerformanceSettingsRows.cs — Windows' Smart App Control blocks Scarlett's limiter in every game</comment>
+  </data>
   <data name="Discord" xml:space="preserve">
     <value>Discord</value>
     <comment>Quick access's Command Center board: the heading of the Discord tiles in the edit panel (brand name)</comment>
