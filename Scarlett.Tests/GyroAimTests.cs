@@ -347,6 +347,39 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheRawReportsStickIsMeasuredTheSameWay()
+        {
+            Assert.Equal(0, GyroAim.RawStickMagnitude(0, 0));
+            Assert.Equal(1, GyroAim.RawStickMagnitude(-1, 0));
+            Assert.Equal(1, GyroAim.RawStickMagnitude(1, 1));                 // capped
+            Assert.Equal(0.5, GyroAim.RawStickMagnitude(0.3, -0.4), 6);
+            Assert.Equal(0, GyroAim.RawStickMagnitude(double.NaN, 0));
+        }
+
+        [Fact]
+        public void PauseGyroReadsTheControllerEvenWhenAlwaysOn()
+        {
+            // With the game in front the stick is only in the raw reports (XInput reads nothing on the Ally and the Go),
+            // so Pause needs them decoded even with no hold button; Use both needs nothing.
+            Assert.True(GyroAim.NeedsController(Settings(g => { g.HoldButton = GamepadInputId.Nothing; g.WithStick = GyroStickMode.Pause; })));
+            Assert.False(GyroAim.NeedsController(Settings(g => { g.HoldButton = GamepadInputId.Nothing; g.WithStick = GyroStickMode.Both; })));
+            Assert.True(GyroAim.NeedsController(Settings(g => g.WithStick = GyroStickMode.Both))); // LT
+        }
+
+        [Fact]
+        public void TheStickFromTheRawReportsPausesGyroWhileXInputReadsNothing()
+        {
+            var stick = new StickPrecedence();
+            double xinput = GyroAim.StickMagnitude(0, 0);                       // a game in front: XInput reads a centred stick
+            double Pushed(double rx, double ry) => Math.Max(xinput, GyroAim.RawStickMagnitude(rx, ry));
+            Assert.Equal(1, stick.Strength(Pushed(0, 0), 10.0, GyroStickMode.Pause));
+            Assert.Equal(0, stick.Strength(Pushed(0.6, 0), 10.01, GyroStickMode.Pause)); // the stick turns the view: gyro stops
+            Assert.Equal(0, stick.Strength(Pushed(0, 0), 10.02, GyroStickMode.Pause));   // let go: a moment before it comes back
+            Assert.Equal(1, stick.Strength(Pushed(0, 0), 10.5, GyroStickMode.Pause));
+            Assert.Equal(1, stick.Pauses);
+        }
+
+        [Fact]
         public void PushingTheStickPausesGyroAtOnce()
         {
             var stick = new StickPrecedence();
