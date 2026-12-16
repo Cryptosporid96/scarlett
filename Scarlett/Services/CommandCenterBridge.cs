@@ -556,7 +556,7 @@ namespace Scarlett.Services
             switch (name)
             {
                 case "gamebar": Keys.Send(Keys.Win, 0x47 /* G */); break;
-                case "taskview": Keys.Send(Keys.Win, 0x09 /* Tab */); break;
+                case "taskview": DesktopControlsService.TaskViewSent(); Keys.Send(Keys.Win, 0x09 /* Tab */); break;
                 case "screenshot": Keys.Send(Keys.Win, Keys.Alt, Keys.PrintScreen); break;
                 case "record": Keys.Send(Keys.Win, Keys.Alt, 0x47 /* G */); break;
                 // Game Bar's start / stop recording, for the window in front (Quick access's Record tile). "record" above

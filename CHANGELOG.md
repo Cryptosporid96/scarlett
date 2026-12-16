@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The controller works in Task View in Xbox mode.** Task View opened in Xbox mode is a full-screen Windows window
+  that the controller can't move around, and desktop controls took it for a game and stayed off, so only touch worked
+  there. When Scarlett opens Task View (with a hold shortcut, or the View button with desktop controls on), desktop
+  controls now stay on over it: the right stick moves the pointer, A clicks and B (Escape) closes it. Quick settings
+  and Windows' other Xbox mode screens come up in the same window and keep Windows' own controller navigation, as does
+  Task View opened some other way. Task View on the desktop keeps Windows' own controller navigation as before. Read
+  from a Legion Go 2; not tried on a device yet.
+
 - **Themes: Home's carousel can line its tiles up at the top.** A layout can set `"tileAlign": "top"` on the Home
   carousel so tiles hang from the top edge and the focused tile grows downward; `"bottom"` (the default) keeps
   today's look. The theme checker knows the option. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
