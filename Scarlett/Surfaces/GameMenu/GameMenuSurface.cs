@@ -4685,14 +4685,29 @@ namespace Scarlett.Surfaces
             JsonObject? St() => _menuState;
             string OnOff(bool on) => L10n.Get(on ? "On" : "Off");
             var noteColor = narrow ? Palette.TextTertiary : MenuMuted;
+            // The frame rate limit where Scarlett can't offer it (FrameLimitAvailability): a dimmed row saying so, with why
+            // as its description (shown when it's lit) and, in the sidebar, which has no descriptions, as a note under it.
+            // Before the menu's state is read, the driver is asked as the AMD card asks it.
+            void FrameLimitUnavailable(StackPanel body, bool performanceControl)
+            {
+                var st = St();
+                bool driver = st != null ? MenuFrameLimitSupported(st) : AmdGraphics.Shown().FrameLimit.Supported;
+                if (FrameLimitAvailability.ReasonKey(FrameLimitAvailability.Why(driver, performanceControl)) is not { } key) return;
+                string why = L10n.Get(key);
+                Row(body, RowKind.Dropdown, L10n.Get("FrameRateLimit"), _ => L10n.Get("NotAvailable"), null, null, why, enabled: _ => false);
+                if (narrow) Note(body, why, noteColor);
+            }
+
             // The frame rate limit: with Game preset on it is the game's own, otherwise the default (FrameLimit). Where
             // Scarlett controls performance it is in the card of the power limits, because it follows the game the same
-            // way; on a PC without power control, in the screen's card with the preset's switch. Hidden where the graphics
-            // driver doesn't have one. Full screen it is a dropdown; in a sidebar Left / Right step it.
+            // way; on a PC without power control, in the screen's card with the preset's switch. Where the graphics driver
+            // doesn't have one, a dimmed row says so (FrameLimitUnavailable). Full screen it is a dropdown; in a sidebar
+            // Left / Right step it.
             void FrameLimitRow(StackPanel body)
             {
                 var st0 = St();
-                if (st0 == null || MenuFrameLimitSupported(st0))
+                if (st0 != null && !MenuFrameLimitSupported(st0)) FrameLimitUnavailable(body, performanceControl: true);
+                else
                     Row(body, RowKind.Dropdown, L10n.Get("FrameRateLimit"), st => MenuFrameLimitLabel(MenuFrameLimit(st)), narrow ? null : MenuPickFrameLimit, !narrow ? null : dir =>
                     {
                         var st = St(); if (st == null || !MenuFrameLimitSupported(st)) return;

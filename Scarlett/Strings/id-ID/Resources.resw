@@ -6419,7 +6419,7 @@
   </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>Menentukan nilai untuk mode Senyap, Performa, dan Turbo: watt bawaan ASUS untuk ROG Ally ini, seperti di Armoury Crate. Ubah level di bawah untuk menyesuaikan watt-nya. Setiap game yang memakai suatu level akan mengikutinya; batas Manual tetap seperti semula.</value>
-    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (diubah)</value>
@@ -9526,5 +9526,21 @@
   <data name="GamePresetPcDescription0" xml:space="preserve">
     <value>Aktif: {0} memakai resolusi dan refresh rate miliknya sendiri, serta batas frame rate sendiri jika driver grafis Anda memilikinya. Perubahan yang Anda buat di sini disimpan ke sana. Mati: game memakai pengaturan normal Anda, dan preset-nya tetap disimpan.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab, Screen card on a PC without power control: under the Game preset switch; {0} is the game's name</comment>
+  </data>
+  <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
+    <value>Tidak tersedia: batas frame rate Scarlett adalah milik AMD Software, dan driver grafis ini tidak memilikinya. Pengaturan frame rate milik game tetap berfungsi.</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>
+  </data>
+  <data name="FrameLimitNeedsPerformanceControl" xml:space="preserve">
+    <value>Tidak tersedia: Scarlett menyimpan batas frame rate bersama kontrol performanya, yang ada di model ROG Ally dan Legion Go. Pengaturan frame rate milik game tetap berfungsi.</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available where Scarlett has no power control (living-room PC, unknown handheld)</comment>
+  </data>
+  <data name="FrameTimeGraph" xml:space="preserve">
+    <value>Waktu frame</value>
+    <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="FrameTimeGraphDescription" xml:space="preserve">
+    <value>Waktu frame game selama dua detik terakhir, sebagai garis: lonjakan berarti tersendat. Hanya di Ringkas dan Lengkap.</value>
+    <comment>OverlaySettingsRows.cs</comment>
   </data>
 </root>
