@@ -2880,7 +2880,7 @@ Menu · M    View · V</value>
     <value>Modalità ventola</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>  <data name="FanModeDescription" xml:space="preserve">
-    <value>Automatico segue il limite di potenza. Silenzioso, Prestazioni o Turbo mantengono le ventole su quel profilo con qualsiasi limite.</value>
+    <value>Automatico segue il limite di potenza. Silenzioso, Bilanciato o Turbo mantengono le ventole su quel profilo con qualsiasi limite.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>  <data name="FanModeAutomatic" xml:space="preserve">
     <value>Automatico</value>
@@ -5934,7 +5934,7 @@ Menu · M    View · V</value>
     <comment>GameMenuSurface.cs — short label of FanFullSpeed in the in-game menu segments</comment>
   </data>
   <data name="LegionFanModeDescription" xml:space="preserve">
-    <value>Sperimentale. Automatico lascia la ventola al firmware di Lenovo. Silenzioso, Bilanciato e Prestazioni sono curve della ventola; Velocità massima tiene la ventola al massimo. Non ancora provato da Scarlett su una Legion Go.</value>
+    <value>Sperimentale. Automatico lascia la ventola al firmware di Lenovo. Silenzioso, Bilanciato e Turbo sono curve della ventola; Velocità massima tiene la ventola al massimo. Non ancora provato da Scarlett su una Legion Go.</value>
     <comment>LegionThermal.cs — Fan mode row detail on a Legion Go S</comment>
   </data>
   <data name="LegionFanModeFullSpeedOnlyDescription" xml:space="preserve">

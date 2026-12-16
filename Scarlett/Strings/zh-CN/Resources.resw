@@ -3448,7 +3448,7 @@ X / Y · X / Y
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve">
-    <value>自动：风扇跟随功耗上限。静音、性能或增强：无论功耗上限多少，风扇都保持该模式。</value>
+    <value>自动：风扇跟随功耗上限。静音、均衡或增强：无论功耗上限多少，风扇都保持该模式。</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FanModeAutomatic" xml:space="preserve">
@@ -7736,7 +7736,7 @@ X / Y · X / Y
     <comment>GameMenuSurface.cs — short label of FanFullSpeed in the in-game menu segments</comment>
   </data>
   <data name="LegionFanModeDescription" xml:space="preserve">
-    <value>实验性功能。「自动」将风扇交给联想固件控制。「安静」「均衡」和「性能」是风扇曲线；「全速」让风扇保持最高转速。Scarlett 尚未在 Legion Go 上测试过。</value>
+    <value>实验性功能。「自动」将风扇交给联想固件控制。「静音」「均衡」和「增强」是风扇曲线；「全速」让风扇保持最高转速。Scarlett 尚未在 Legion Go 上测试过。</value>
     <comment>LegionThermal.cs — Fan mode row detail on a Legion Go S</comment>
   </data>
   <data name="LegionFanModeFullSpeedOnlyDescription" xml:space="preserve">
