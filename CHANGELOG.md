@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **ROG Ally back buttons set to a controller button.** Scarlett now puts the Ally's controller in its gamepad
+  mode before it writes the button mapping, and writes every button again after that, the way G-Helper, Handheld
+  Daemon and the Linux driver do. Before, a controller left in another mode could take Scarlett's mapping into that
+  mode: back buttons set to a keyboard key worked, but set to A or B they did nothing. The mode is set again after a
+  wake or when the controller comes back. Not tried on an Ally yet. Reported by King26 on Discord.
+
 - **Fixed: Scarlett stuck at 30 FPS after a game preset with a lower refresh rate.** When a game's preset put the
   screen at a lower refresh rate (30 Hz, say) and the game was then frozen or closed, Scarlett's own screens could stay
   at that frame rate with the normal refresh rate back, and choppy until Scarlett restarted. Now, after a preset has
