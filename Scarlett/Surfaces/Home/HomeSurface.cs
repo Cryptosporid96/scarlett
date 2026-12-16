@@ -1770,7 +1770,7 @@ namespace Scarlett.Surfaces
                     _ = LoadArtAsync(g, ArtKind.Landscape, 240, source =>
                         thumb.Background = new ImageBrush { ImageSource = source, Stretch = Stretch.UniformToFill });
                 }
-                string sub = state == GameRunState.Running ? "● Running" : "Suspended " + AgoShort(entry?.At ?? DateTime.Now);
+                string sub = state == GameRunState.Running ? "● " + L10n.Get("Running") : SuspendedAgo(entry?.At ?? DateTime.Now);
                 var card = new Border
                 {
                     // Panel cards use the row's look: rounded like its tiles, the same white ring when selected.
@@ -1939,10 +1939,14 @@ namespace Scarlett.Surfaces
             }
         }
 
-        private static string AgoShort(DateTime at)
+        /// <summary>"Suspended 2 h 05 ago" under a Quick Resume card, in the language in use.</summary>
+        private static string SuspendedAgo(DateTime at)
         {
             var t = DateTime.Now - at;
-            return t.TotalMinutes < 1 ? "just now" : t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes:00} ago" : $"{(int)t.TotalMinutes} min ago";
+            if (t.TotalMinutes < 1) return L10n.Get("Suspended") + " " + L10n.Get("JustNow");
+            return L10n.Format("Suspended0Ago", t.TotalHours >= 1
+                ? L10n.Format("DurationHoursMinutes", (int)t.TotalHours, t.Minutes)
+                : L10n.Format("DurationMinutes", (int)t.TotalMinutes));
         }
 
         /// <summary>A new accent or highlight: the running game's card edge is a see-through copy of the accent, so it's
