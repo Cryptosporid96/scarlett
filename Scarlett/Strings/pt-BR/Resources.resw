@@ -9219,8 +9219,8 @@ Menu · M    Exibir · V</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
   <data name="OwnFrameLimiter" xml:space="preserve">
-    <value>Limitador de FPS do Scarlett (experimental)</value>
-    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter, marked as experimental like GyroAimingExperimental</comment>
+    <value>Limitador de FPS do Scarlett</value>
+    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter (on by default)</comment>
   </data>
   <data name="OwnFrameLimiterDescription" xml:space="preserve">
     <value>Funciona dentro do jogo, então limita jogos em qualquer modo de janela (por enquanto DirectX 10, 11 e 12). Jogos com anti-cheat não são tocados, mas um jogo cujo anti-cheat o Scarlett não reconheça pode se recusar a abrir, expulsar você ou banir sua conta. Desative se algum jogo se comportar mal.</value>

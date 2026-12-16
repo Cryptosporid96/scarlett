@@ -9907,8 +9907,8 @@
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
   <data name="OwnFrameLimiter" xml:space="preserve">
-    <value>Scarlett’s frame limiter (experimental)</value>
-    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter, marked as experimental like GyroAimingExperimental</comment>
+    <value>Scarlett’s frame limiter</value>
+    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter (on by default)</comment>
   </data>
   <data name="OwnFrameLimiterDescription" xml:space="preserve">
     <value>Works inside the game, so it limits games in any window mode (DirectX 10, 11 and 12 for now). Games with anti-cheat are left alone, but a game whose anti-cheat Scarlett doesn’t recognise could refuse to start, kick you or ban your account. Turn it off if a game misbehaves.</value>

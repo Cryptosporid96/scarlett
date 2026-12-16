@@ -5,13 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-- **Scarlett's own frame limiter (experimental, off until you turn it on).** The Frame rate limit setting only set
-  AMD's driver limit, which acts in exclusive full screen and nowhere else, so most games ran past it ("Not limiting
-  this game"). With **Settings → Performance → Scarlett's frame limiter** on, Scarlett limits the game itself: a small
-  library of Scarlett's own is loaded into the game in front and holds each frame until its time, in any window mode,
-  for 64-bit games that draw with DirectX 10, 11 or 12. Nothing to install. The limit is the one you already choose
-  (Command Center tile, in-game menu, per game); AMD's limit is switched off while Scarlett's is at work in a game and
-  comes back when it isn't. Dynamic power never sets it.
+- **Scarlett's own frame limiter, on by default.** The Frame rate limit setting only set AMD's driver limit, which
+  acts in exclusive full screen and nowhere else, so most games ran past it ("Not limiting this game"). Now Scarlett
+  limits the game itself: a small library of Scarlett's own is loaded into the game in front and holds each frame
+  until its time, in any window mode, for 64-bit games that draw with DirectX 10, 11 or 12. Nothing to install. It is
+  on unless you turn off **Settings → Performance → Scarlett's frame limiter**, and does nothing until a frame rate
+  limit is on. The limit is the one you already choose (Command Center tile, in-game menu, per game); AMD's limit is
+  switched off while Scarlett's is at work in a game and comes back when it isn't. Dynamic power never sets it.
   **Games with anti-cheat are left alone:** Scarlett looks for EasyAntiCheat, BattlEye, Vanguard, Ricochet, EA
   anticheat, nProtect GameGuard, XIGNCODE3, Anti-Cheat Expert, HoYoverse's protection, PunkBuster and a list of
   protected online games before it touches anything, and when in doubt it doesn't. Those games say **"Can't limit this
@@ -21,7 +21,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Not in this version: 32-bit games, DirectX 9, Vulkan and OpenGL (they keep the driver's limit and say "Can't limit
   this game", as do games that run as administrator, games whose folder Scarlett can't read to check it, and games
   that already have RivaTuner's or Special K's limiter in them), and PCs with Windows' Smart App Control on, where
-  the library can't be loaded ("Can't limit games: Smart App Control is on"). Not tried on a device by us.
+  the library can't be loaded ("Can't limit games: Smart App Control is on"). Tried on a Legion Go 2.
   Quick Resume now goes by the same list of anti-cheat files, so it also leaves alone games with EA anticheat,
   GameGuard, XIGNCODE3, Anti-Cheat Expert, HoYoverse's protection or PunkBuster in their folder, where it only
   looked for EasyAntiCheat and BattlEye folders before.

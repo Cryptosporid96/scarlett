@@ -3424,8 +3424,8 @@
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
   <data name="OwnFrameLimiter" xml:space="preserve">
-    <value>Limitador de FPS de Scarlett (experimental)</value>
-    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter, marked as experimental like GyroAimingExperimental</comment>
+    <value>Limitador de FPS de Scarlett</value>
+    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter (on by default)</comment>
   </data>
   <data name="OwnFrameLimiterDescription" xml:space="preserve">
     <value>Actúa dentro del juego, así que limita los juegos en cualquier modo de ventana (por ahora DirectX 10, 11 y 12). Los juegos con antitrampas no se tocan, pero un juego cuyo antitrampas Scarlett no reconozca podría negarse a iniciarse, expulsarte o banear tu cuenta. Desactívalo si un juego se comporta de forma extraña.</value>
