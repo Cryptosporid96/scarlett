@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Change artwork says when SteamGridDB isn't part of the results.** SteamGridDB's covers, banners, logos and icons
+  are in the artwork picker and its search only with your own SteamGridDB API key (Settings → Accounts → API keys);
+  Scarlett doesn't ship one. Without a key, the picker only said so when it found nothing at all, so with LaunchBox
+  turned on the results looked like everything there is. Now a line under "Search by game name" says when SteamGridDB
+  wasn't searched for want of a key, when it turned your key down, or when it couldn't be reached. Not tried on a
+  device. Reported by ofirlik (Discord).
 - **Original ROG Ally: Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W, not the Ally X's.** Every Ally
   took Scarlett's one set of levels, 13 / 17 / 25 W, which are the Ally X's, so on an original Ally (Z1 or Z1
   Extreme) Silent ran at 13 W and Performance at 17 W, above what Armoury Crate gives them. Now the original Ally has
