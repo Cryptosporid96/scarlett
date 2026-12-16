@@ -119,6 +119,7 @@ namespace Scarlett.Surfaces
             FitShortPage();
             _model.ShowPerformance(Array.Empty<(string, Action)>());
             _performanceFrom = null;
+            _performanceInView = null;
         }
 
         /// <summary>A tile as the Command Center draws its tiles, smaller: the icon and name at the top, the value large, a line under it.</summary>
@@ -192,6 +193,7 @@ namespace Scarlett.Surfaces
                 : _performance.Saved ? L10n.Format("GamePagePresetOff0", g.Name) : L10n.Format("GamePageNoPreset0", g.Name);
 
             _performanceRow!.Children.Clear();
+            _performanceInView = null; // the tiles were put in again: the picked one is brought into view once more
             foreach (var (id, text) in values)
             {
                 if (!_performanceTiles.TryGetValue(id, out var view))
@@ -345,12 +347,21 @@ namespace Scarlett.Surfaces
                 }
         }
 
-        /// <summary>The ring on the tile picked while the cursor is on the strip.</summary>
+        /// <summary>
+        /// The tile last brought into view while the cursor is on the strip (null: it isn't, or the strip was drawn again
+        /// since): the page's focus is updated on every press and refresh, and an animated bring-into-view each time cost
+        /// a layout pass for nothing while the tile stayed the same.
+        /// </summary>
+        private string? _performanceInView;
+
+        /// <summary>The ring on the tile picked while the cursor is on the strip, and that tile brought into view when it changed.</summary>
         private void UpdatePerformanceFocus()
         {
             string? picked = _model.Zone == GamePageZone.Performance ? _model.PerformanceTile : null;
             foreach (var (id, view) in _performanceTiles)
                 view.Frame.BorderBrush = id == picked ? RingBrush : NoRing;
+            if (picked == _performanceInView) return;
+            _performanceInView = picked;
             if (picked != null && _performanceTiles.TryGetValue(picked, out var focused))
                 focused.Frame.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true });
         }
