@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **ROG Ally back buttons set to a controller button.** Scarlett now puts the Ally's controller in its gamepad
+  mode before it writes the button mapping, and writes every button again after that, the way G-Helper, Handheld
+  Daemon and the Linux driver do. Before, a controller left in another mode could take Scarlett's mapping into that
+  mode: back buttons set to a keyboard key worked, but set to A or B they did nothing. The mode is set again after a
+  wake or when the controller comes back. Not tried on an Ally yet. Reported by King26 on Discord.
+
 - **Themes: Home's carousel can line its tiles up at the top.** A layout can set `"tileAlign": "top"` on the Home
   carousel so tiles hang from the top edge and the focused tile grows downward; `"bottom"` (the default) keeps
   today's look. The theme checker knows the option. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
