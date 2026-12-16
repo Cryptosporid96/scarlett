@@ -641,7 +641,8 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Dynamic's target for the game on a source, as <see cref="DynamicTargetOf"/> works it out, for what is drawn on
-        /// every move (Home's hero line and button, the game page's strip): the normal refresh rate is the one kept while a
+        /// every move or press (Home's hero line and button, the game page's strip, every preset summary, the editor's
+        /// power rows and Settings' side pane): the normal refresh rate is the one kept while a
         /// preset is in force, else the one last read for summaries (<see cref="SeenForSummary"/>), so neither the display
         /// nor a driver is asked. <paramref name="inForce"/>: the target put in force (<see cref="PowerInForce"/>: the
         /// normal one while the preset is off); otherwise the preset's, on or off, as the editor shows it.
@@ -667,7 +668,9 @@ namespace Scarlett.Services
         /// <summary>
         /// Dynamic's target for the game on a source as it would apply, and the highest that can be chosen: the saved one
         /// (or where one never chosen starts) inside what the preset's own frame rate limit and refresh rate allow
-        /// (DynamicTarget.Effective), the normal ones where the preset follows them.
+        /// (DynamicTarget.Effective), the normal ones where the preset follows them. Asks Windows for the saved display
+        /// mode when the preset follows the normal refresh rate: for deciding a change (the editor's ←/→ on a Dynamic
+        /// row), not for drawing one (<see cref="DynamicTargetSeen"/>).
         /// </summary>
         public static (int Fps, int Highest) DynamicTargetOf(Game g, PowerSource s)
         {

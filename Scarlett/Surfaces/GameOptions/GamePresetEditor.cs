@@ -252,8 +252,10 @@ namespace Scarlett.Surfaces
                 case PresetRow.Battery:
                 case PresetRow.Plugged:
                 {
+                    // Dynamic's target as shown everywhere else (DynamicTargetSeen): the exact one asks Windows for the saved
+                    // display mode, and the rows are drawn again on every press. ←/→ steps from the exact one (Step).
                     var source = SourceOf(row);
-                    return GamePresetText.PowerValue(GamePresets.PowerOf(Game, source), GamePresets.DynamicTargetOf(Game, source).Fps);
+                    return GamePresetText.PowerValue(GamePresets.PowerOf(Game, source), GamePresets.DynamicTargetSeen(Game, source));
                 }
                 case PresetRow.FrameLimit:
                     return GamePresets.FrameLimitOf(Game) is int fps
