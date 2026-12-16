@@ -9323,9 +9323,9 @@
     <value>Tak ada frame dari game · tetap {0} W</value>
     <comment>GameMenuSurface.cs: under Dynamic or Battery life on the Power tile when no frame can be read from the running game, so the limit stands still; {0} is the watts held</comment>
   </data>
-  <data name="PowerWayCantReach0Fps1W" xml:space="preserve">
-    <value>Tak bisa capai {0} fps · tetap {1} W</value>
-    <comment>GameMenuSurface.cs: under Dynamic on the Power tile when more watts don't bring the game to the frame rate target, so the limit is held at the lowest that gives what the game can do; {0} is the target, {1} the watts held</comment>
+  <data name="PowerWayCantReach0FpsGives1Holding2W" xml:space="preserve">
+    <value>Tak bisa capai {0} fps di sini · game memberi sekitar {1} · tetap {2} W</value>
+    <comment>GameMenuSurface.cs: under Dynamic on the Power tile when more watts don't bring the game to the frame rate target, so the limit is held at the lowest that gives what the game can do; {0} is the target, {1} the frame rate the game gives (a ten-second average), {2} the watts held</comment>
   </data>
   <data name="PowerWayNeedsFrameCounter" xml:space="preserve">
     <value>Dinamis perlu penyiapan penghitung frame satu kali: Pengaturan → Overlay → Siapkan penghitung frame</value>

@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Dynamic power: "Can't reach" stays put and says what the game gives.** When more watts don't bring a game to
+  Dynamic's frame rate target, the Power tile now reads "Can't reach 45 fps here · the game gives about 30 · holding
+  12 W", with the frame rate and watts live. It comes on once Dynamic has found the target out of reach for ten
+  seconds, as before, and now stays until a ten-second average reaches the target, or the target, the game or the
+  power source changes. Before, it came and went with each of Dynamic's retries and each swing of the scene: 43
+  times in an hour in Schedule I on a Legion Go 2, where the game gives about 30 fps at any limit from 10 to 31 W.
 - **Steam games can start with an account of their own.** With two or more Steam accounts saved on the PC, a Steam
   game's Options has a Steam account row: Any account (as before), or one of the accounts Steam remembers. Pressing
   Play then closes Steam, sets it to sign in to that account the way account switchers do (Steam's AutoLoginUser and
