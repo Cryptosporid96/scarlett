@@ -13,7 +13,7 @@ namespace Scarlett.Tests
     public sealed class LegionGyroStickTests
     {
         /// <summary>The right gyro's settings as the Go 2 shipped them.</summary>
-        private static readonly byte[] Shipped = { 0x01, 0x01, 0x32, 0x32, 0x05, 0xFF, 0x00, 0xFF, 0x01, 0x01, 0x2D };
+        private static readonly byte[] Shipped = { 0x01, 0x01, 0x01, 0x32, 0x32, 0x05, 0xFF, 0x00, 0xFF, 0x01, 0x01, 0x2D };
 
         private static string Hex(byte[] bytes, int count) => Convert.ToHexString(bytes, 0, count);
 
@@ -39,8 +39,8 @@ namespace Scarlett.Tests
         public void TheSettingsGoAfterTheHeader()
         {
             var bytes = LegionGyroReports.SetSettings(Shipped).Bytes;
-            Assert.Equal("05000E0304" + Convert.ToHexString(Shipped), Hex(bytes, 16));
-            Assert.All(bytes[16..], b => Assert.Equal(0, b));
+            Assert.Equal("05000E0304" + Convert.ToHexString(Shipped), Hex(bytes, 17));
+            Assert.All(bytes[17..], b => Assert.Equal(0, b));
         }
 
         [Fact]
@@ -79,11 +79,11 @@ namespace Scarlett.Tests
         public void OnlyActivationSensitivityAndInversionChange()
         {
             var settings = LegionGyroReports.SettingsFor(Shipped, new GyroStickWanted(GamepadInputId.LT, 150, InvertHorizontal: true));
-            Assert.Equal("0102" + "4B4B" + "05FF00FF" + "02" + "012D", Convert.ToHexString(settings));
+            Assert.Equal("01" + "01" + "02" + "4B4B" + "05FF00FF" + "02" + "012D", Convert.ToHexString(settings));
             var always = LegionGyroReports.SettingsFor(Shipped, new GyroStickWanted(GamepadInputId.Nothing, 100, InvertHorizontal: false));
             Assert.Equal(Convert.ToHexString(Shipped), Convert.ToHexString(always));
             // The read itself is left as it was.
-            Assert.Equal("01013232", Hex(Shipped, 4));
+            Assert.Equal("0101013232", Hex(Shipped, 5));
         }
 
         [Fact]
@@ -95,7 +95,9 @@ namespace Scarlett.Tests
             Assert.Equal(LegionGyroReports.SettingsLength, LegionGyroReports.SettingsOf(padded).Length);
             Assert.False(LegionGyroReports.LooksLikeSettings(null));
             Assert.False(LegionGyroReports.LooksLikeSettings(new byte[59])); // the all-zero read the left controller once gave
-            Assert.False(LegionGyroReports.LooksLikeSettings(Shipped[..10]));
+            Assert.False(LegionGyroReports.LooksLikeSettings(Shipped[..11]));
+            // Read as the 11 bytes first taken for it (the leading 01 dropped), the check must refuse it, as it did on the Go 2.
+            Assert.False(LegionGyroReports.LooksLikeSettings(Shipped[1..]));
         }
 
         [Fact]

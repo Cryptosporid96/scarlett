@@ -15,11 +15,11 @@ namespace Scarlett.Services.Devices
     /// Right Stick"). Setting 1 was taken and read back 1.</item>
     /// <item>Sub 0x05, the activation buttons: <c>01</c> none, <c>02 17</c> with Left Trigger (0x17, the remap
     /// command's code for LT). Setting <c>01</c> was taken and read back <c>01</c>.</item>
-    /// <item>Sub 0x03, 11 bytes of settings, <c>01 01 32 32 05 FF 00 FF 01 01 2D</c> as shipped: byte 1 inverts left and
-    /// right (1 no, 2 yes; seen both ways), byte 8 is how the buttons activate (1 always, 2 while held; seen both ways).
-    /// Bytes 2 and 3 (0x32, 50) are taken to be the sensitivity left/right and up/down, 0–100 as Legion Space's slider:
-    /// <b>unverified</b>, Legion Space's sensitivity changes never reached the controller during the capture. The rest
-    /// is written back as read.</item>
+    /// <item>Sub 0x03, 12 bytes of settings, <c>01 01 01 32 32 05 FF 00 FF 01 01 2D</c> as shipped (read again by
+    /// Scarlett on the Go 2, dev .71): byte 2 inverts left and right (1 no, 2 yes; seen both ways), byte 9 is how the
+    /// buttons activate (1 always, 2 while held; seen both ways). Bytes 3 and 4 (0x32, 50) are taken to be the
+    /// sensitivity left/right and up/down, 0–100 as Legion Space's slider: <b>unverified</b>, Legion Space's sensitivity
+    /// changes never reached the controller during the capture. The rest is written back as read.</item>
     /// </list>
     /// Protocol facts only, from the device's own replies.
     /// </summary>
@@ -32,8 +32,8 @@ namespace Scarlett.Services.Devices
         /// <summary>Sub 0x02's values.</summary>
         public const byte OutputNothing = 1, OutputRightStick = 3;
         /// <summary>Sub 0x03's length, and its bytes Scarlett changes.</summary>
-        public const int SettingsLength = 11, InvertXAt = 1, SensitivityXAt = 2, SensitivityYAt = 3, ActivationAt = 8;
-        /// <summary>Byte 8's values: always, or while an activation button is held.</summary>
+        public const int SettingsLength = 12, InvertXAt = 2, SensitivityXAt = 3, SensitivityYAt = 4, ActivationAt = 9;
+        /// <summary>Byte 9's values: always, or while an activation button is held.</summary>
         public const byte ActivateAlways = 1, ActivateWhileHeld = 2;
         /// <summary>The firmware's booleans here: 1 no, 2 yes.</summary>
         public const byte No = 1, Yes = 2;
@@ -99,7 +99,7 @@ namespace Scarlett.Services.Devices
             && data[ActivationAt] is >= ActivateAlways and <= 3
             && data[SensitivityXAt] <= 100 && data[SensitivityYAt] <= 100;
 
-        /// <summary>The first 11 bytes of a read (the settings), for keeping and writing back.</summary>
+        /// <summary>The first 12 bytes of a read (the settings), for keeping and writing back.</summary>
         public static byte[] SettingsOf(byte[] data) => data.AsSpan(0, SettingsLength).ToArray();
 
         /// <summary>The gyro as found, for LegionControllerSettings.GyroStickOriginal: "output|activation|settings" in hex.</summary>
