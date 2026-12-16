@@ -185,6 +185,7 @@
     <Compile Include="../Scarlett/Services/Library/LaunchBoxMetadataIndex.cs" Link="Library/LaunchBoxMetadataIndex.cs" />
     <Compile Include="../Scarlett/Services/Library/GogGalaxy.cs" Link="Library/GogGalaxy.cs" />
     <Compile Include="../Scarlett/Services/Library/GogInstalls.cs" Link="Library/GogInstalls.cs" />
+    <Compile Include="../Scarlett/Services/Library/SteamAccounts.cs" Link="Library/SteamAccounts.cs" />
     <Compile Include="../Scarlett/Surfaces/Store/StoreViewModel.cs" Link="Surfaces/StoreViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Store/StoreReload.cs" Link="Surfaces/StoreReload.cs" />
     <Compile Include="../Scarlett/Surfaces/GamePass/GamePassViewModel.cs" Link="Surfaces/GamePassViewModel.cs" />

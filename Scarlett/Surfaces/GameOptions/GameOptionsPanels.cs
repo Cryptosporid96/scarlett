@@ -176,6 +176,14 @@ namespace Scarlett.Surfaces
                 Value = () => GameLaunchOptions.Get(g) ?? L10n.Get("UseDefault"),
                 Invoke = () => EditLaunchOptions(g),
             });
+            AddGameAction("steamAccount", 450, SteamAccountSwitch.Applies, g => new PadRow
+            {
+                Label = L10n.Get("SteamAccount"),
+                Detail = L10n.Get("SteamAccountGameDescription"),
+                Glyph = "\uE77B",
+                Value = () => SteamAccountName(g),
+                Invoke = () => OpenSteamAccount(g),
+            });
             AddGameAction("rename", 500, null, g => new PadRow
             {
                 Label = L10n.Get("Rename"),

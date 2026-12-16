@@ -9818,4 +9818,88 @@
     <value>Couldn’t reach SteamGridDB, so its artwork isn’t shown. Search again to retry.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="SteamAccountGameDescription" xml:space="preserve">
+    <value>Steam signs in to this account before the game starts</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamAccountAny" xml:space="preserve">
+    <value>Any account</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamAccountAnyDescription" xml:space="preserve">
+    <value>Starts with whichever account Steam is signed in to</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamAccountNotRemembered" xml:space="preserve">
+    <value>Not saved with Remember me. Sign in to it once in Steam with Remember me ticked to use it here.</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamAccountForgottenShort" xml:space="preserve">
+    <value>No longer on this PC</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamSignsInAs" xml:space="preserve">
+    <value>Steam signs in as</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="SteamAccountSettingsDescription" xml:space="preserve">
+    <value>The account Steam is signed in to. Picking another closes Steam and opens it again signed in to it. Games can each have their own under Options → Steam account.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="SteamAccountSomeNotRemembered" xml:space="preserve">
+    <value>Accounts not saved with Remember me aren’t listed</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="SigningInToSteamAs0" xml:space="preserve">
+    <value>Signing in to Steam as {0}…</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamSignedInAs0" xml:space="preserve">
+    <value>Steam is signed in as {0}</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="Close0AndSwitchSteamTo1" xml:space="preserve">
+    <value>Close {0} and switch Steam to {1}? {0} closes right away: anything not saved in it is lost.</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="CloseAndSwitch" xml:space="preserve">
+    <value>Close and switch</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="Close0FirstToSwitchSteam" xml:space="preserve">
+    <value>Close {0} first: Steam can’t switch accounts while it’s running</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="CouldntSwitchSteam0" xml:space="preserve">
+    <value>Couldn’t switch the Steam account: {0}</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="SteamAccountGone0" xml:space="preserve">
+    <value>Steam no longer remembers the account picked for {0}. Pick another under its Options → Steam account.</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamAccountForgotten0" xml:space="preserve">
+    <value>Steam no longer remembers {0}</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamAccountNeedsRememberMe0" xml:space="preserve">
+    <value>{0} isn’t saved with Remember me. Sign in to it once in Steam with Remember me ticked.</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamDidntSignInAs0" xml:space="preserve">
+    <value>Steam didn’t sign in as {0}. Its saved sign-in may have expired: open Steam and sign in with Remember me ticked.</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamDidntClose" xml:space="preserve">
+    <value>Steam didn’t close, so its account wasn’t switched</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamNotFound" xml:space="preserve">
+    <value>Steam isn’t installed</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="ASteamGame" xml:space="preserve">
+    <value>A Steam game</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
 </root>
