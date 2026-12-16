@@ -126,6 +126,9 @@ namespace Scarlett.Layout
         /// <summary>A tabStrip draws the tabs as blades along the screen's edges (<c>style: blades</c>) rather than icons in a row. False for every other node.</summary>
         public bool Blades { get; init; }
 
+        /// <summary>Home's row grows its tiles downward when the carousel says <c>tileAlign: top</c>.</summary>
+        public bool TileAlignTop { get; init; }
+
         /// <summary>A tabStrip's <c>order</c>: the built-in tabs' IDs in the order the frame shows them, or null to keep Scarlett's. Null for every other node.</summary>
         public IReadOnlyList<string>? TabOrder { get; init; }
 
@@ -330,6 +333,7 @@ namespace Scarlett.Layout
                     When = node.When is { } when ? new PlanWhen(when.Feed, when.Field, when.Is, when.Not) : null,
                     Moves = node.Moves,
                     Field = node.Text("field"),
+                    TileAlignTop = node.Text("tileAlign") == LayoutCatalog.TileAlignTop,
                     TakesCursor = !inTemplate && _surface != null && LayoutValidator.TakesCursor(node, _surface),
                 };
                 if (spec != null)

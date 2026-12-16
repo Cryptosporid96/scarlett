@@ -459,6 +459,8 @@ namespace Scarlett.Layout
                 context.Error(node.Path + ".tile", $"\"{tile}\" is drawn by Scarlett's own control, so a carousel can't draw its tiles with it. Define a template of your own in theme.json's \"templates\".");
             if (node.Properties.ContainsKey("focusScale"))
                 context.Error(node.Path + ".focusScale", "Only Home's own row grows its picked tile for now. Leave \"focusScale\" out, or show the pick with the template's \"focused\" state.");
+            if (node.Properties.ContainsKey("tileAlign"))
+                context.Error(node.Path + ".tileAlign", "Only Home's own row can set \"tileAlign\".");
             if (drawable)
             {
                 CheckTemplateFields(node, "tile", tile, items!, context);
