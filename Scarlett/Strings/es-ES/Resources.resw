@@ -3135,9 +3135,9 @@
     <value>Sin fotogramas del juego · se mantiene en {0} W</value>
     <comment>GameMenuSurface.cs: under Dynamic or Battery life on the Power tile when no frame can be read from the running game, so the limit stands still; {0} is the watts held</comment>
   </data>
-  <data name="PowerWayCantReach0Fps1W" xml:space="preserve">
-    <value>No llega a {0} fps · se mantiene en {1} W</value>
-    <comment>GameMenuSurface.cs: under Dynamic on the Power tile when more watts don't bring the game to the frame rate target, so the limit is held at the lowest that gives what the game can do; {0} is the target, {1} the watts held</comment>
+  <data name="PowerWayCantReach0FpsGives1Holding2W" xml:space="preserve">
+    <value>No llega a {0} fps aquí · el juego da unos {1} · se mantiene en {2} W</value>
+    <comment>GameMenuSurface.cs: under Dynamic on the Power tile when more watts don't bring the game to the frame rate target, so the limit is held at the lowest that gives what the game can do; {0} is the target, {1} the frame rate the game gives (a ten-second average), {2} the watts held</comment>
   </data>
   <data name="PowerWayNeedsFrameCounter" xml:space="preserve">
     <value>Dinámico necesita configurar una vez el contador de fotogramas: Ajustes → Superposición → Configurar el contador de fotogramas</value>
