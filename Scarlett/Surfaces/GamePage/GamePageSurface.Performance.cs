@@ -44,6 +44,11 @@ namespace Scarlett.Surfaces
         private TextBlock? _performanceTag, _performanceLine;
         private Border? _performanceTagPill;
         private StackPanel? _performanceRow;
+        /// <summary>
+        /// Counts GamePresets.Changed: a press on the strip that changed the preset (which raises it, drawing the strip
+        /// again) doesn't draw it a second time.
+        /// </summary>
+        private int _presetChanges;
 
         private StackPanel GpPerformance => _ui.GpPerformance;
 
@@ -99,7 +104,11 @@ namespace Scarlett.Surfaces
 
             if (!_placesPerformance) return;
             // A preset changed anywhere (≡ Options, Command Center, Settings), or the settings a summary reads came in.
-            Action changed = () => { if (_model.IsOpen) RefreshPerformance(); };
+            Action changed = () =>
+            {
+                _presetChanges++;
+                if (_model.IsOpen) RefreshPerformance();
+            };
             _host.Lifetime.On(() => GamePresets.Changed += changed, () => GamePresets.Changed -= changed, "GamePresets.Changed (game page)");
         }
 
@@ -355,6 +364,7 @@ namespace Scarlett.Surfaces
             if (_performance.Game is not Game g || GamePerformanceStrip.RowOf(id, _performance) is not PresetRow row) return;
             if (id == GamePerformanceStrip.Preset && _performance.MakesOne)
             {
+                int changes = _presetChanges;
                 var change = GamePresets.SetOnFromHome(g, true);
                 if (change.Error != null)
                 {
@@ -362,7 +372,7 @@ namespace Scarlett.Surfaces
                     return;
                 }
                 if (change.TurnedOn) _host.ShowToast(L10n.Format("GamePresetOnFor0", g.Name));
-                RefreshPerformance();
+                if (_presetChanges == changes) RefreshPerformance(); // GamePresets.Changed drew it already
             }
             GamePresetRequested?.Invoke(g, row);
         }
@@ -374,6 +384,7 @@ namespace Scarlett.Surfaces
         private void CyclePerformanceWay(string id)
         {
             if (_performance.Game is not Game g || GamePerformanceStrip.RowOf(id, _performance) is not PresetRow row) return;
+            int changes = _presetChanges;
             if (GamePresetEditor.CycleWay(g, row) is not { } change) return;
             if (change.Error != null)
             {
@@ -381,7 +392,7 @@ namespace Scarlett.Surfaces
                 return;
             }
             if (change.TurnedOn) _host.ShowToast(L10n.Format("GamePresetOnFor0", g.Name));
-            RefreshPerformance();
+            if (_presetChanges == changes) RefreshPerformance(); // GamePresets.Changed drew it already
         }
 
         /// <summary>X on the strip: the picked tile's way, when it has one. False: X does nothing here.</summary>
