@@ -726,7 +726,7 @@ namespace Scarlett.Surfaces
     /// <param name="Fsr4">The graphics driver has FSR 4.1 upscaling.</param>
     /// <param name="FrameGen">The graphics driver has frame generation (AFMF).</param>
     /// <param name="FrameLimit">The graphics driver has a frame rate limit (or Command Center hasn't reported yet).</param>
-    /// <param name="GamePreset">A library game is in front that can have its own settings (Game preset): Scarlett controls performance.</param>
+    /// <param name="GamePreset">A library game is in front that can have its own settings (Game preset): presets are in force here (GamePresets.InForceHere).</param>
     /// <param name="DesktopControls">There is an app or game in front that desktop controls can be turned on or off for.</param>
     /// <param name="CpuBoost">Command Center reports CPU boost (or hasn't reported yet).</param>
     /// <param name="FanMode">The device's fans can be set (Handheld.Thermal).</param>
@@ -864,9 +864,9 @@ namespace Scarlett.Surfaces
             Tile(GameMenuViewModel.RsrTile, TileCategory.Graphics, 400, c => c.Device.Rsr && !c.Device.LivingRoom),
             Tile(GameMenuViewModel.Fsr4Tile, TileCategory.Graphics, 500, c => c.Device.Fsr4 && !c.Device.LivingRoom),
             Tile(GameMenuViewModel.FrameGenTile, TileCategory.Graphics, 600, c => c.Device.FrameGen && !c.Device.LivingRoom),
-            // The card's Command Center tab only. The frame rate limit is one of the full menu's Performance rows, there
-            // only where Scarlett controls the power.
-            Tile(GameMenuViewModel.FrameLimitTile, TileCategory.Performance, 700, c => c.Card && c.Device.Power && c.Device.FrameLimit),
+            // The card's Command Center tab only. The frame rate limit is one of the full menu's Performance rows, wherever
+            // the driver has one (on a PC without power control too: it follows Game preset there as well).
+            Tile(GameMenuViewModel.FrameLimitTile, TileCategory.Performance, 700, c => c.Card && c.Device.FrameLimit),
             // The player's own Lossless Scaling, beside a library game only (it acts on the game in front).
             Tile(GameMenuViewModel.LosslessTile, TileCategory.Graphics, 800, c => c.Beside && c.Device.Lossless && c.Device.LibraryGame, size: TileSize.Wide),
             // Desktop controls are about what is in front: not over Home.
@@ -924,9 +924,10 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The Game preset switch at the top of the card's Command Center tab, above the board and not one of its tiles:
-        /// beside a library game (Quick access, not over Home), where Scarlett controls the device's performance.
+        /// beside a library game (Quick access, not over Home), where presets are in force (<see cref="GameMenuDevice.GamePreset"/>:
+        /// Scarlett controls performance, or the PC has no power control and a preset holds its display and frame rate limit).
         /// </summary>
-        public static bool ShowsPresetSwitch(GameMenuTileContext context) => context.Beside && context.Device.Power && context.Device.GamePreset;
+        public static bool ShowsPresetSwitch(GameMenuTileContext context) => context.Beside && context.Device.GamePreset;
     }
 
     /// <summary>

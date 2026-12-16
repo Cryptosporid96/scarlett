@@ -9130,4 +9130,8 @@ Menu · M    Exibir · V</value>
     <value>Não foi possível acessar o SteamGridDB, então as artes dele não aparecem. Pesquise de novo para tentar outra vez.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="GamePresetPcDescription0" xml:space="preserve">
+    <value>Ligado: {0} mantém a própria resolução e taxa de atualização, e o próprio limite de FPS se o seu driver gráfico tiver um. As mudanças feitas aqui são salvas nele. Desligado: usa as suas configurações normais, e o preset é mantido.</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab, Screen card on a PC without power control: under the Game preset switch; {0} is the game's name</comment>
+  </data>
 </root>

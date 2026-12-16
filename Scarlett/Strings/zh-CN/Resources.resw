@@ -9549,4 +9549,8 @@ X / Y · X / Y
     <value>无法连接 SteamGridDB，所以没有显示它的图片。再搜索一次即可重试。</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="GamePresetPcDescription0" xml:space="preserve">
+    <value>开启：{0} 使用自己的分辨率和刷新率；如果显卡驱动支持，也使用自己的帧率上限。在此处所做的更改会保存到其中。关闭：使用你的常规设置，其预设会保留。</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab, Screen card on a PC without power control: under the Game preset switch; {0} is the game's name</comment>
+  </data>
 </root>

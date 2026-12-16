@@ -9818,4 +9818,8 @@
     <value>Couldn’t reach SteamGridDB, so its artwork isn’t shown. Search again to retry.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="GamePresetPcDescription0" xml:space="preserve">
+    <value>On: {0} keeps its own resolution and refresh rate, and its own frame rate limit where your graphics driver has one. Changes you make here are saved to them. Off: it uses your normal settings, and its preset is kept.</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab, Screen card on a PC without power control: under the Game preset switch; {0} is the game's name</comment>
+  </data>
 </root>
