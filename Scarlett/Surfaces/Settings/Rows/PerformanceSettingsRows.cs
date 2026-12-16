@@ -15,11 +15,13 @@ using System.Text.Json.Nodes;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Settings → Performance: who controls performance and the apps kept running beside it, the power defaults, video
-    /// memory, the AMD driver's graphics options (where the driver offers any), and Lossless Scaling. Its rows follow the
-    /// control apps that start or stop while Settings is open.
+    /// Settings → Performance: who controls performance and the apps kept running beside it, the normal settings (power
+    /// per source with its way, the frame rate limit, power levels, CPU boost, fan mode, charge limit), the games with a
+    /// preset (PerformanceSettingsRows.Presets), video memory, the AMD driver's graphics options (where the driver offers
+    /// any), and Lossless Scaling. Its rows follow the control apps that start or stop while Settings is open, and the
+    /// presets changed meanwhile.
     /// </summary>
-    internal sealed class PerformanceSettingsRows : SettingsRowsBase
+    internal sealed partial class PerformanceSettingsRows : SettingsRowsBase
     {
         /// <summary>The control apps the Performance control rows were built with (choices and keep rows, by id), to tell when they changed.</summary>
         private string? _controlChoicesShown;
@@ -27,7 +29,14 @@ namespace Scarlett.Surfaces
         /// <summary>The control switch: the Performance control row starts it, and its rows wait while one runs.</summary>
         private readonly ControlSwitchFlow _controlSwitch;
 
-        public PerformanceSettingsRows(SettingsRowsContext context, ControlSwitchFlow controlSwitch) : base(context) => _controlSwitch = controlSwitch;
+        /// <summary>≡ Options' panels: the Game preset editor and its pickers, which the Game presets rows open.</summary>
+        private readonly GameOptionsPanels _gameOptions;
+
+        public PerformanceSettingsRows(SettingsRowsContext context, ControlSwitchFlow controlSwitch, GameOptionsPanels gameOptions) : base(context)
+        {
+            _controlSwitch = controlSwitch;
+            _gameOptions = gameOptions;
+        }
 
         public override void Register()
         {
@@ -35,6 +44,7 @@ namespace Scarlett.Surfaces
                 () => new(L10n.Get("Performance"), "\uE945", PerformanceSummary));
             AddRows("performance.control", SettingsViewModel.PerformanceId, 0, PerformanceControlRows);
             AddRows("performance.power", SettingsViewModel.PerformanceId, 100, PerformancePowerRows);
+            AddRows("performance.presets", SettingsViewModel.PerformanceId, 150, GamePresetRows);
             AddRows("performance.videoMemory", SettingsViewModel.PerformanceId, 200, VideoMemoryRows);
             AddRows("performance.graphics", SettingsViewModel.PerformanceId, 300, GraphicsSettingsRows);
             AddRows("performance.frameLimiter", SettingsViewModel.PerformanceId, 350, FrameLimiterRows);
@@ -43,15 +53,23 @@ namespace Scarlett.Surfaces
             Host.Lifetime.Defer(SettingsClosed, "PowerService.ControlStatusChanged");
         }
 
-        /// <summary>Settings opened: control apps that start or stop while it is open show in the Performance control row.</summary>
+        /// <summary>
+        /// Settings opened: control apps that start or stop while it is open show in the Performance control row, and
+        /// presets changed while it is open (in their editor, or by a game starting) in the Game presets rows.
+        /// </summary>
         public void SettingsOpened()
         {
             PowerService.ControlStatusChanged -= OnControlStatusChanged;
             PowerService.ControlStatusChanged += OnControlStatusChanged;
+            WatchPresets(true);
         }
 
-        /// <summary>Settings closed: control apps starting or stopping no longer concern its rows.</summary>
-        public void SettingsClosed() => PowerService.ControlStatusChanged -= OnControlStatusChanged;
+        /// <summary>Settings closed: control apps starting or stopping, and presets changing, no longer concern its rows.</summary>
+        public void SettingsClosed()
+        {
+            PowerService.ControlStatusChanged -= OnControlStatusChanged;
+            WatchPresets(false);
+        }
 
         /// <summary>
         /// While Settings is open: a control app started or stopped. Its rows follow without moving the focus: the values
@@ -71,17 +89,24 @@ namespace Scarlett.Surfaces
         /// <summary>Performance control and, under it, the apps kept running beside it (performance.control).</summary>
         private PadRow[] PerformanceControlRows() => ShowDeviceControl() ? [PerformanceControlRow(), .. KeepAppRows()] : [];
 
-        /// <summary>The power defaults, where Scarlett can set power (performance.power).</summary>
+        /// <summary>
+        /// The normal settings, for Home and games without a preset (performance.power): under Scarlett's control each
+        /// power source's way and its value as a game preset's editor shows them, and the frame rate limit where the
+        /// driver has one; under Armoury Crate the modes, as the View-button System panel shows them. Then the power
+        /// levels, CPU boost, fan mode and charge limit. On a PC without power control, the frame rate limit alone.
+        /// </summary>
         private PadRow[] PerformancePowerRows()
         {
-            if (!PowerService.Supported) return [];
+            var frameLimit = NormalFrameLimitRow();
+            if (!PowerService.Supported) return frameLimit is { } only ? [PadRow.Section(L10n.Get("NormalSettingsSection")), only] : [];
+            bool ways = PowerService.ScarlettControl;
             var rows = new List<PadRow>
             {
-                PadRow.Section(L10n.Get("Power")),
-                // The same rows as the View-button System panel: watts under Scarlett's control, modes under Armoury Crate.
-                DefaultPowerRow(PowerSource.Battery, stepper: true),
-                DefaultPowerRow(PowerSource.Plugged, stepper: true),
+                PadRow.Section(L10n.Get(ways ? "NormalSettingsSection" : "Power")),
+                ways ? NormalPowerRow(PowerSource.Battery) : DefaultPowerRow(PowerSource.Battery, stepper: true),
+                ways ? NormalPowerRow(PowerSource.Plugged) : DefaultPowerRow(PowerSource.Plugged, stepper: true),
             };
+            if (frameLimit != null) rows.Add(frameLimit);
             if (Services.Devices.Handheld.Current.PowerLevels is { } levels) rows.AddRange(PowerLevelRows(levels));
             rows.Add(CpuBoostRow());
             if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal) rows.Add(FanModeRow(thermal));

@@ -642,6 +642,27 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
+        /// A game preset copied to another game (GamePresets.CopyFrom): the copy's profiles take the power levels, Manual
+        /// marks and last manual limits <paramref name="from"/>'s have, for both power sources. Saved by the caller.
+        /// </summary>
+        internal static void CopyProfile(Game from, Game to)
+        {
+            var d = SettingsStore.Data;
+            foreach (var s in new[] { PowerSource.Battery, PowerSource.Plugged })
+            {
+                string source = ProfileKey(from.Key, s), target = ProfileKey(to.Key, s);
+                if (d.PowerLevelOf is { } levels)
+                {
+                    if (levels.TryGetValue(source, out var level)) levels[target] = level;
+                    else levels.Remove(target);
+                }
+                if (d.ManualPower.Contains(source)) { if (!d.ManualPower.Contains(target)) d.ManualPower.Add(target); }
+                else d.ManualPower.Remove(target);
+                if (d.LastManualWatts.TryGetValue(source, out var last)) d.LastManualWatts[target] = last;
+            }
+        }
+
+        /// <summary>
         /// The power level the limit in force stands for: the one its profile was set to, else the one at its watts. Null
         /// for Manual, Windows (0), or a device without levels of its own (the backend then just writes the watts).
         /// </summary>
@@ -727,9 +748,10 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// The game's own limit for a power source, kept in its Game preset (-1: the default there). A limit for a game whose
-        /// preset is off turns it on. The frame rate limit that applies now may be another after that.
+        /// preset is off turns it on. The frame rate limit that applies now may be another after that. Without
+        /// <paramref name="apply"/> it is only saved (a preset edited from Home while its game isn't in force).
         /// </summary>
-        public static void SetGameWatts(Game g, PowerSource s, int watts)
+        public static void SetGameWatts(Game g, PowerSource s, int watts, bool apply = true)
         {
             // The player's own change, held back in a theme preview (docs/theme-packages.md, section 4); what Scarlett
             // applies by itself (Reapply) goes on.
@@ -746,6 +768,7 @@ namespace Scarlett.Services.Power
             }
             // A limit chosen by hand puts the profile back to Manual at that limit (a new preset copied the default's way).
             DynamicPowerControl.ToManual(g, s);
+            if (!apply) return;
             Reapply();
             FrameLimit.Apply();
         }
@@ -759,6 +782,7 @@ namespace Scarlett.Services.Power
             SettingsStore.Save();
             // A limit chosen by hand puts the profile back to Manual at that limit.
             DynamicPowerControl.ToManual(null, s);
+            GamePresets.NormalPowerChanged(); // presets whose power follows the normal settings follow it to Manual
             Reapply();
         }
 

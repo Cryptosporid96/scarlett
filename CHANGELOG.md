@@ -5,6 +5,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Game presets from Home.** A game's preset can now be seen and changed without starting the game. The game page
+  has a Performance strip under its buttons: the preset's power on battery and plugged in, frame rate limit, display,
+  graphics, and fan and CPU boost, each opening the Game preset editor at its row (X on a power tile switches its way).
+  The same editor is the Game preset row in a game's ≡ Options. The first change to a game without a preset turns its
+  preset on, with a notice. While a game's preset is on, Home's hero shows a third button with the preset's power. A
+  preset can hold Battery life with a play time: the end time is set when the game starts. Settings → Performance
+  now shows the normal settings (each power source's way: Manual, Dynamic or Battery life, the Dynamic target, and the
+  frame rate limit) and lists every game's preset, with edit, on/off (off keeps it) and copy to another game. Each
+  preset row can follow the normal setting (Y, Use normal). The controller map stays out of presets. Not tried on a
+  device.
+
 - **Battery life holds its limit on a Legion Go 2, and the total draw follows the game.** Windows reads the whole
   device's draw from the battery, and a Go 2's battery updates that reading only every 30 to 60 seconds, while the
   APU's reading follows each limit change at once. Battery life worked out the rest of the device (screen, memory,

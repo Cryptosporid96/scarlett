@@ -14,7 +14,7 @@ using System.Linq;
 
 namespace Scarlett.Surfaces
 {
-    // What ≡ Options' rows open for the game itself: uninstalling, its name, hiding it, its power limits and launch options.
+    // What ≡ Options' rows open for the game itself: uninstalling, its name, hiding it and launch options.
     internal sealed partial class GameOptionsPanels
     {
         /// <summary>The game being uninstalled now, if any.</summary>
@@ -119,50 +119,6 @@ namespace Scarlett.Surfaces
             _gamePage.Renamed(copies);
             var after = copies[0].Name;
             _host.ShowToast(after == before ? L10n.Get("NameUnchanged") : GameNames.IsRenamed(copies[0]) ? L10n.Format("RenamedTo0", after) : L10n.Format("BackTo0", after));
-        }
-
-        /// <summary>A game's power limits: one for battery, one for plugged in. Left/right changes, A resets to default.</summary>
-        private void OpenGamePower(Game g)
-        {
-            PadRow Row(PowerSource source) => new()
-            {
-                Label = source == PowerSource.Battery ? L10n.Get("OnBattery") : L10n.Get("PluggedIn"),
-                Detail = PowerService.Source == source ? L10n.Get("AppliesRightNow") : null,
-                Glyph = source == PowerSource.Battery ? "\uE859" : "\uE83E",
-                Value = () => PowerService.GameWatts(g, source) is int w && w >= 0
-                    ? PowerService.Describe(w)
-                    : L10n.Format("Default0", PowerService.Describe(PowerService.DefaultWatts(source))),
-                Adjust = dir => { PowerService.SetGameWatts(g, source, PowerService.StepGame(PowerService.GameWatts(g, source), dir)); _homeSurface.UpdateHeroMeta(); },
-                Invoke = () => { PowerService.SetGameWatts(g, source, -1); _homeSurface.UpdateHeroMeta(); },
-            };
-            if (!PowerService.ScarlettControl)
-            {
-                // Armoury Crate ignores outside changes, so per-game limits only work with Scarlett's own control.
-                var ac = new PadPanel(PanelSide.Right, L10n.Get("Performance"), g.Name, 440);
-                ac.List.SetRows(new[]
-                {
-                    new PadRow { Label = PowerService.Oem(L10n.Get("ArmouryCrateIsControllingPerformance")), Enabled = false,
-                        Detail = PowerService.Oem(L10n.Get("ArmouryCrateIsControllingPerformanceDescription")) },
-                    new PadRow { Label = L10n.Get("UseScarlettPerformanceControl"), Glyph = "\uE945",
-                        Detail = PowerService.Oem(L10n.Get("UseScarlettPerformanceControlDescription")),
-                        Invoke = () => { _host.ClosePanel(); _controlSwitch.TogglePowerControl(); } },
-                    new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.DeviceDrawEstimate is { } w ? $"{PowerService.DrawNumber(w.Watts, w.Estimated)} W" : L10n.Get("DashPluggedIn") },
-                }, 1);
-                ac.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
-                _host.OpenPanel(ac);
-                return;
-            }
-            var p = new PadPanel(PanelSide.Right, L10n.Get("PowerLimits"), g.Name, 440);
-            p.List.SetRows(new[]
-            {
-                Row(PowerSource.Battery),
-                Row(PowerSource.Plugged),
-                PadRow.Section(L10n.Get("HowItWorks")),
-                new PadRow { Label = PowerService.Oem(L10n.Get("ScarlettSetsTheseExactLimitsWhile")), Enabled = false },
-                new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.DeviceDrawText() ?? L10n.Get("DashPluggedIn") },
-            }, PowerService.Source == PowerSource.Battery ? 0 : 1);
-            p.SetHints(("←", "→"), ("A", L10n.Get("UseDefault")), ("B", L10n.Get("Back")));
-            _host.OpenPanel(p);
         }
 
         /// <summary>The account a Steam game starts with, as ≡ Options shows it: its name, or "Any account".</summary>

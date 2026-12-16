@@ -223,15 +223,19 @@ namespace Scarlett.Services
                 {
                     if (!PowerService.Supported) break;
                     var src = (string?)c["src"] == "plugged" ? PowerSource.Plugged : PowerSource.Battery;
-                    if (DynamicPowerControl.SetWay(ProfileGame(c), src, PowerWays.Parse((string?)c["way"])) is string why)
+                    var profile = ProfileGame(c);
+                    if (DynamicPowerControl.SetWay(profile, src, PowerWays.Parse((string?)c["way"])) is string why)
                         _lastError = PowerService.Oem(L10n.Get(why));
+                    else PowerChosen(profile, src);
                     break;
                 }
                 case "dynFps": // Dynamic's frame rate target for a profile ("scope", "src" as for "way")
                 {
                     if (!PowerService.Supported) break;
                     var src = (string?)c["src"] == "plugged" ? PowerSource.Plugged : PowerSource.Battery;
-                    DynamicPowerControl.SetFpsTarget(ProfileGame(c), src, (int?)c["fps"] ?? 0);
+                    var profile = ProfileGame(c);
+                    DynamicPowerControl.SetFpsTarget(profile, src, (int?)c["fps"] ?? 0);
+                    PowerChosen(profile, src);
                     break;
                 }
                 case "batteryLeft": // Battery life: how many minutes from now the battery should last
@@ -366,6 +370,16 @@ namespace Scarlett.Services
         /// </summary>
         private static Game? ProfileGame(JsonObject c) =>
             (string?)c["scope"] == "game" && PowerService.ForegroundGame is Game g && GamePresets.IsOn(g) ? g : null;
+
+        /// <summary>
+        /// A way or Dynamic target was just chosen for a profile: the game's own (its preset's power there no longer
+        /// follows the normal settings), or the normal one (presets that follow it take it: GamePresets).
+        /// </summary>
+        private static void PowerChosen(Game? game, PowerSource source)
+        {
+            if (game != null) GamePresets.OwnPower(game, source);
+            else GamePresets.NormalPowerChanged();
+        }
 
         /// <summary>What the player is told after the frame counter's setup (null when it waits for a sign-out: the caller says that its own way).</summary>
         internal static string? FpsSetupMessage(FpsSetupResult result) => result switch
@@ -601,6 +615,13 @@ namespace Scarlett.Services
 
         /// <summary>The main display's refresh rate now (Hz, 0 when it can't be read): one display call.</summary>
         internal static int CurrentRefreshHz() => Display.CurrentHz();
+
+        /// <summary>
+        /// Every mode the display a game preset's mode is written to lists (SetDisplayMode's: the built-in screen, on a
+        /// living-room PC the display Scarlett is on), at least 800 wide: width, height, refresh rate. Empty when it can't
+        /// be read. Any thread.
+        /// </summary>
+        internal static List<(int W, int H, int Hz)> DisplayModes() => Display.Modes();
 
         /// <summary>
         /// Change the display mode, as the "display" command does (0 keeps a value): the built-in screen's, or on a
@@ -957,6 +978,20 @@ namespace Scarlett.Services
                 var rates = all.Where(m => m.dmPelsWidth == dm.dmPelsWidth && m.dmPelsHeight == dm.dmPelsHeight)
                                .Select(m => m.dmDisplayFrequency).Distinct().OrderByDescending(r => r).ToList();
                 return (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency, modes, rates);
+            }
+
+            public static List<(int W, int H, int Hz)> Modes()
+            {
+                string? device = DeviceName(IntPtr.Zero);
+                var modes = new List<(int W, int H, int Hz)>();
+                for (int i = 0; ; i++)
+                {
+                    var m = NewMode();
+                    if (!EnumDisplaySettings(device, i, ref m)) break;
+                    if (m.dmBitsPerPel == 32 && m.dmPelsWidth >= 800 && m.dmPelsHeight > 0 && m.dmDisplayFrequency > 0)
+                        modes.Add((m.dmPelsWidth, m.dmPelsHeight, m.dmDisplayFrequency));
+                }
+                return modes.Distinct().ToList();
             }
 
             public static int CurrentHz()
