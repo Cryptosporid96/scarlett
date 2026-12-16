@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Gyro aiming on the Legion Go 2 can move the right stick.** Gyro aiming has a new Gyro output choice on the Go 2:
+  Use gyro as right stick (the default) or Use gyro as mouse. With the right stick, the right controller itself adds
+  its motion to the right stick while the hold button is held (or always), so the game sees one controller and gyro
+  and stick add up instead of taking turns. Scarlett turns it on only while the game is in front and off on Home, in
+  the menu, for sleep and when it closes, and puts back what the controller had before. The stick moves only while the
+  device turns and is back at the centre when it is held still. When, Sensitivity and Invert left and right apply.
+  Other devices keep the mouse. Not tried in a game yet.
+
 - **Game presets from Home.** A game's preset can now be seen and changed without starting the game. The game page
   has a Performance strip under its buttons: the preset's power on battery and plugged in, frame rate limit, display,
   graphics, and fan and CPU boost, each opening the Game preset editor at its row (X on a power tile switches its way).

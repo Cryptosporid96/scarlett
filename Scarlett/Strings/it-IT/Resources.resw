@@ -5389,7 +5389,27 @@ Menu · M    View · V</value>
   </data>  <data name="GyroAlways" xml:space="preserve">
     <value>Sempre nel gioco</value>
     <comment>Controller panel — Gyro aiming, When: motion always moves the view while the game is in front</comment>
-  </data>  <data name="GyroWithStick" xml:space="preserve">
+  </data>  <data name="GyroAimingSwitchDetailStick" xml:space="preserve">
+    <value>Funziona in qualsiasi gioco che supporta il controller.</value>
+    <comment>Controller panel — Gyro aiming switch, with gyro as right stick: where it works</comment>
+  </data>
+  <data name="GyroAimingDescriptionStick" xml:space="preserve">
+    <value>Mira muovendo il dispositivo. Il controller aggiunge il movimento allo stick destro.</value>
+    <comment>Controller panel — Gyro aiming page description, with gyro as right stick</comment>
+  </data>
+  <data name="GyroOutput" xml:space="preserve">
+    <value>Uscita del giroscopio</value>
+    <comment>Controller panel — Gyro aiming: what gyro moves in the game (the two choices below)</comment>
+  </data>
+  <data name="GyroAsRightStick" xml:space="preserve">
+    <value>Usa il giroscopio come stick destro</value>
+    <comment>Controller panel — Gyro aiming: the controller adds gyro to the right stick (default where the controller can)</comment>
+  </data>
+  <data name="GyroAsMouse" xml:space="preserve">
+    <value>Usa il giroscopio come mouse</value>
+    <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
+  </data>
+  <data name="GyroWithStick" xml:space="preserve">
     <value>Mentre si muove lo stick destro</value>
     <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
   </data>  <data name="GyroWithStickDetail" xml:space="preserve">

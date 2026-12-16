@@ -1524,6 +1524,26 @@
   <data name="GyroWhen" xml:space="preserve"><value>Cuándo</value></data>
   <data name="GyroWhenDetail" xml:space="preserve"><value>Mantener un botón deja la vista quieta el resto del tiempo. LT es apuntar en la mayoría de los shooters. En algunos portátiles, como la ROG Ally, pulsar el otro gatillo mientras mantienes uno detiene el giroscopio.</value></data>
   <data name="GyroAlways" xml:space="preserve"><value>Siempre en juego</value></data>
+  <data name="GyroAimingSwitchDetailStick" xml:space="preserve">
+    <value>Funciona en cualquier juego compatible con mando.</value>
+    <comment>Controller panel — Gyro aiming switch, with gyro as right stick: where it works</comment>
+  </data>
+  <data name="GyroAimingDescriptionStick" xml:space="preserve">
+    <value>Apunta moviendo el dispositivo. El mando suma el movimiento al stick derecho.</value>
+    <comment>Controller panel — Gyro aiming page description, with gyro as right stick</comment>
+  </data>
+  <data name="GyroOutput" xml:space="preserve">
+    <value>Salida del giroscopio</value>
+    <comment>Controller panel — Gyro aiming: what gyro moves in the game (the two choices below)</comment>
+  </data>
+  <data name="GyroAsRightStick" xml:space="preserve">
+    <value>Usar giroscopio como stick derecho</value>
+    <comment>Controller panel — Gyro aiming: the controller adds gyro to the right stick (default where the controller can)</comment>
+  </data>
+  <data name="GyroAsMouse" xml:space="preserve">
+    <value>Usar giroscopio como ratón</value>
+    <comment>Controller panel — Gyro aiming: gyro becomes mouse movement</comment>
+  </data>
   <data name="GyroWithStick" xml:space="preserve"><value>Mientras se mueve el stick derecho</value></data>
   <data name="GyroWithStickDetail" xml:space="preserve"><value>Muchos juegos cambian entre controles de mando y de ratón en cada movimiento, así que usar ambos a la vez hace saltar la vista. Pausar deja que el stick tome el control y devuelve el giroscopio un momento después de soltarlo.</value></data>
   <data name="GyroStickPause" xml:space="preserve"><value>Pausar giroscopio</value></data>
