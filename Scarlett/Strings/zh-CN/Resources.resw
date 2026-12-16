@@ -8040,6 +8040,10 @@ X / Y · X / Y
     <value>实验性功能。静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。每个档位都严格保持其瓦数，不会超出，在联想的自定义模式下运行并使用你的风扇模式。在下方更改某个档位即可设置其瓦数。电源键显示为紫色。</value>
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names</comment>
   </data>
+  <data name="AllyPowerLevelsDescription" xml:space="preserve">
+    <value>静音、性能和增强所用的设置：华硕为这台 ROG Ally 设定的瓦数，与 Armoury Crate 相同。在下方更改某个档位即可设置其瓦数。设为某个档位的游戏都会跟随它；手动限制保持不变。</value>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+  </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0}（已更改）</value>
     <comment>PerformanceSettingsRows.cs — the Power levels value while a level is set apart from its preset; {0} Lenovo or ASUS</comment>

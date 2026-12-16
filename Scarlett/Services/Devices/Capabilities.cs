@@ -58,6 +58,11 @@ namespace Scarlett.Services.Devices
         void Reset();
         /// <summary>The resource key of a quiet line under a level's row: what it runs as on this device now, or null.</summary>
         string? LevelNoteKey(string level);
+        /// <summary>
+        /// The level chosen stays in force over Home while games are frozen, in place of the idle limit (a Legion Go's power
+        /// button takes its colour from it). False: Home with frozen games runs at the idle limit, as on a device without levels.
+        /// </summary>
+        bool HoldsOverHome => false;
     }
 
     /// <summary>A limit the battery stops charging at, kinder to it on a device that is mostly plugged in.</summary>

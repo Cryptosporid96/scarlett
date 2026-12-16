@@ -6417,6 +6417,10 @@
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
     <value>Eksperimental. Menentukan nilai untuk mode Senyap, Performa, dan Turbo. Lenovo: watt dari mode Quiet, Balanced, dan Performance bawaan Lenovo. ASUS: 13, 17, dan 25 W, seperti pada ROG Ally. Setiap level bertahan tepat di batas watt-nya tanpa lonjakan di atasnya, menggunakan mode Custom Lenovo dengan profil kipas pilihan Anda. Ubah level di bawah untuk menyesuaikan watt-nya. Lampu tombol daya akan menyala ungu saat aktif.</value>
   </data>
+  <data name="AllyPowerLevelsDescription" xml:space="preserve">
+    <value>Menentukan nilai untuk mode Senyap, Performa, dan Turbo: watt bawaan ASUS untuk ROG Ally ini, seperti di Armoury Crate. Ubah level di bawah untuk menyesuaikan watt-nya. Setiap game yang memakai suatu level akan mengikutinya; batas Manual tetap seperti semula.</value>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+  </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (diubah)</value>
   </data>

@@ -11,6 +11,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   turned on the results looked like everything there is. Now a line under "Search by game name" says when SteamGridDB
   wasn't searched for want of a key, when it turned your key down, or when it couldn't be reached. Not tried on a
   device. Reported by ofirlik (Discord).
+- **Original ROG Ally: Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W, not the Ally X's.** Every Ally
+  took Scarlett's one set of levels, 13 / 17 / 25 W, which are the Ally X's, so on an original Ally (Z1 or Z1
+  Extreme) Silent ran at 13 W and Performance at 17 W, above what Armoury Crate gives them. Now the original Ally has
+  its own levels: Silent 10 W, Performance 15 W, Turbo 25 W, in the in-game menu, Command Center and its widget, and
+  Armoury Crate's plan is chosen by the same values. Settings → Performance → Power levels shows them, and each can be
+  set to other watts there. Defaults and games that were on Silent, Performance or Turbo move to the new values on the
+  first start; limits set in Manual, and any other watts, stay as they were. The other Allys keep 13 / 17 / 25 W. Not
+  tried on an original Ally. Reported by Naoya (Discord).
 - **Quick Resume: "Suspend when switching games" also suspends when you resume a game from its page or Library, and
   says so when it can't.** Resuming a suspended game from Home suspended the game running behind Scarlett first, but
   resuming it from the game's page (Library, search, Play on the page) didn't, so the other game kept running. Now
