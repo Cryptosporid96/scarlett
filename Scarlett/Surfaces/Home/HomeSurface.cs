@@ -626,7 +626,7 @@ namespace Scarlett.Surfaces
                 var root = new Canvas { Children = { plain, artHost } };
                 var tile = AddTile(root, game, Effects.HomeRowGlow > 0);
                 tile.Plain = plain;
-                _ = RevealTileNameAsync(tile, name);
+                _ = RevealTileNameAsync(DispatcherQueue, tile, name);
                 var picture = tile.Art = new HomeTileArt(artHost, Shape.RadiusMedium);
                 if (tile.Glow is CardGlow glow && tile.GlowHost is Canvas glowHost) RowMotion.DrawGlow(tile.Part, glow, glowHost);
                 bool restingCovers = _homeTheme.RestingArt != ArtKind.Landscape;
@@ -736,10 +736,13 @@ namespace Scarlett.Surfaces
         /// well within that, so the name doesn't flash up before it each time Home is built (Discord report by Callum);
         /// art still to be downloaded, or none, leaves the name showing.
         /// </summary>
-        private static async Task RevealTileNameAsync(HomeTile tile, TextBlock name)
+        private static async Task RevealTileNameAsync(DispatcherQueue ui, HomeTile tile, TextBlock name)
         {
-            await Task.Delay(TileNameWaitMs);
-            if (!tile.Closed && tile.Plain != null) name.Opacity = 1;
+            await Task.Delay(TileNameWaitMs).ConfigureAwait(false);
+            ui.TryEnqueue(() =>
+            {
+                if (!tile.Closed && tile.Plain != null) name.Opacity = 1;
+            });
         }
 
         /// <summary>The tile's art is in and hides the name on the placeholder: the placeholder's colour stays behind the art.</summary>
@@ -792,6 +795,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private async Task LoadSquareLayersAsync(Game g, HomeTile tile, ContainerVisual group, Windows.UI.Color? fitBackground, bool showLogo)
         {
+            var ui = DispatcherQueue; // captured on the UI thread, before any await
             bool fit = fitBackground != null;
             try
             {
@@ -802,18 +806,23 @@ namespace Scarlett.Surfaces
                 if (!tile.Closed) tile.Glow?.SetArt(background);
                 var placeholder = Palette.ArtPlaceholder;
                 bool whole = fit && g.Source != GameSource.Xbox;
-                // The background and its logo are decoded apart: the group stays hidden until both are in, so the art
+                // The background and its logo are decoded apart: the host stays hidden until both are in, so the art
                 // doesn't show without its logo first. A logo that can't be read doesn't hold the background back for long.
                 bool withLogo = square == null && logo != null, backgroundIn = false, shown = false;
                 int waiting = withLogo ? 2 : 1;
-                // Queued, as the layers are (AddLayer), so it's done on the UI thread before either is added.
-                if (withLogo) DispatcherQueue.TryEnqueue(() => group.Opacity = 0);
+                // Hide the XAML host, not the compositor group: writing a ContainerVisual's Opacity from a delayed
+                // callback crashes the compositor when Home is rebuilt (Quick Resume). UIElement.Opacity is marshalled.
+                if (withLogo) ui.TryEnqueue(() => { if (!tile.Closed) picture.Host.Opacity = 0; });
                 void Show()
                 {
                     if (shown || tile.Closed) return;
                     shown = true;
-                    group.Opacity = 1;
-                    Covered(tile, placeholder);
+                    ui.TryEnqueue(() =>
+                    {
+                        if (tile.Closed || tile.Art != picture) return;
+                        picture.Host.Opacity = 1;
+                        Covered(tile, placeholder);
+                    });
                 }
                 void In() { if (--waiting <= 0) Show(); }
                 AddLayer(tile, g, background, square == null ? 640 : fit ? 480 : 320, art => picture.AddArt(group, art, cover: !whole, centred: true), () =>
@@ -823,13 +832,13 @@ namespace Scarlett.Surfaces
                     In();
                 });
                 if (!withLogo) return;
-                DispatcherQueue.TryEnqueue(() =>
+                ui.TryEnqueue(() =>
                 {
                     // Darken the background a little so the logo reads on bright art.
                     if (!tile.Closed) picture.AddShade(group, Palette.ShadeAt(0x30), Palette.ShadeAt(0x80));
                 });
                 AddLayer(tile, g, logo!, 320, art => picture.AddArt(group, art, cover: false, centred: true, inset: 14), In);
-                _ = Task.Delay(1500).ContinueWith(_ => DispatcherQueue.TryEnqueue(() => { if (backgroundIn) Show(); }), TaskScheduler.Default);
+                _ = Task.Delay(1500).ContinueWith(_ => ui.TryEnqueue(() => { if (backgroundIn) Show(); }), TaskScheduler.Default);
             }
             catch (Exception ex) { DebugLogger.Log($"[Shell] square art failed for {g.Key}: {ex.Message}"); }
         }
@@ -1274,8 +1283,6 @@ namespace Scarlett.Surfaces
                 var tile = _tiles[i];
                 tile.Compact = TileSize(tile, focused: false);
                 tile.Expanded = TileSize(tile, focused: true);
-                if (tile.Badge != null)
-                    tile.Badge.MaxWidth = Math.Max(0, tile.Compact.Width - RunBadgeInset * 2);
                 if (tile.Glow != null)
                 {
                     tile.Glow.Element.Width = tile.Expanded.Width;
@@ -1299,10 +1306,7 @@ namespace Scarlett.Surfaces
         {
             var bounds = new Rect(0, 0, width, height);
             _rowLabelsClip.Rect = bounds;
-            // The row is the last child of the default bottom stack; upward bleed would paint over the
-            // Jump Back In label or Quick Resume strip immediately above it.
-            double bleed = Effects.HomeRowGlow > 0 ? CardGlow.BottomBleed : RingPad;
-            RowClip.Rect = new Rect(0, 0, width, height + bleed);
+            RowClip.Rect = new Rect(0, 0, width, height + (Effects.HomeRowGlow > 0 ? CardGlow.BottomBleed : 0));
         }
 
         private HomeRowMotion RowMotion => _rowMotion ??= new HomeRowMotion(RowCanvas);
