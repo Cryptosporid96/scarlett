@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The controller works in Task View in Xbox mode.** Task View opened in Xbox mode (with a Legion button hold, for
+  example) is a full-screen Windows window that the controller can't move around, and desktop controls took it for a
+  game and stayed off, so only touch worked there. Desktop controls now stay on over it: the right stick moves the
+  pointer, A clicks and B (Escape) closes it. Task View on the desktop keeps Windows' own controller navigation as
+  before. Read from a Legion Go 2; not tried on a device yet.
+
 - **Game preset on PCs: a game keeps its own resolution, refresh rate and frame rate limit.** Game preset was only
   offered where Scarlett controls performance (ROG Ally and Legion Go models). Now it is offered on a living-room PC
   or a handheld Scarlett doesn't know too, holding only what that PC has: the display mode and, with an AMD

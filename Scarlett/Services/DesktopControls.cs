@@ -91,6 +91,19 @@ namespace Scarlett.Services
         };
 
         /// <summary>
+        /// Task View as Xbox mode shows it (the Xbox full screen experience): a full-screen window of ShellHost with this
+        /// class and no title, not the switcher class above. Unlike the desktop's Task View, Windows doesn't drive it with
+        /// the controller at all (nothing moved there even with Scarlett closed), and the full-screen rule took it for a
+        /// game, so the controller did nothing. Desktop controls stay fully on over it: the pointer, A to click, B as set.
+        /// Read on a Legion Go 2 with Task View open; other ShellHost windows (Quick settings, Start's CoreWindow) have
+        /// classes of their own.
+        /// </summary>
+        public const string XboxTaskViewClass = "ShellUXFrameWindowClass";
+
+        /// <summary>The program that draws <see cref="XboxTaskViewClass"/>.</summary>
+        public const string ShellHost = "shellhost.exe";
+
+        /// <summary>
         /// Controller-first programs by file name, for the same reason: the Xbox app, Playnite's full-screen mode, Kodi
         /// and Moonlight. Steam's Big Picture is steamwebhelper.exe shown full screen (the ordinary Steam window is the
         /// same program, which stays a desktop app); see <see cref="ControllerNative"/>.
@@ -177,6 +190,7 @@ namespace Scarlett.Services
             if (Contains(settings.OffApps, app)) return Off($"turned off in {app}");
             if (Contains(settings.OnApps, app)) return new(true, $"turned on in {app}", app, countsAsGame, true);
             if (PointerOnlySurface(app, facts)) return new(true, $"{app}: pointer only, Windows drives the rest", app, countsAsGame, true, PointerOnly: true);
+            if (XboxTaskView(app, facts)) return new(true, "Task View in Xbox mode", app, countsAsGame, true);
             if (ControllerNative(app, facts)) return Off($"{app} takes the controller itself");
             if (LikelyGame(app, facts)) return Off($"{app} is full screen, probably a game");
             return new(true, app, app, countsAsGame, true);
@@ -195,7 +209,11 @@ namespace Scarlett.Services
 
         /// <summary>The last two rules of <see cref="Decide"/>: the app takes the controller itself, or looks like an unknown game.</summary>
         public static bool RulesKeepOff(string app, DesktopFacts facts) =>
-            !PointerOnlySurface(app, facts) && (ControllerNative(app, facts) || LikelyGame(app, facts));
+            !PointerOnlySurface(app, facts) && !XboxTaskView(app, facts) && (ControllerNative(app, facts) || LikelyGame(app, facts));
+
+        /// <summary>Task View in Xbox mode (<see cref="XboxTaskViewClass"/>), where desktop controls stay on.</summary>
+        public static bool XboxTaskView(string app, DesktopFacts facts) =>
+            app == ShellHost && facts.WindowClass == XboxTaskViewClass;
 
         /// <summary>One of Windows' surfaces that keep only the pointer (<see cref="PointerOnlyPrograms"/>).</summary>
         public static bool PointerOnlySurface(string app, DesktopFacts facts) =>
