@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Fixed: Scarlett stuck at 30 FPS after a game preset with a lower refresh rate.** When a game's preset put the
+  screen at a lower refresh rate (30 Hz, say) and the game was then frozen or closed, Scarlett's own screens could stay
+  at that frame rate with the normal refresh rate back, and choppy until Scarlett restarted. Now, after a preset has
+  changed the refresh rate under a game, Scarlett minimises and restores its own window once when you're back, which
+  you may see as one blink. Games whose preset doesn't change the refresh rate are not affected. Found on the Legion
+  Go 2; the fix is not yet tried on a device.
+
 - **Gyro aiming on the Legion Go 2 can move the right stick.** Gyro aiming has a new Gyro output choice on the Go 2:
   Use gyro as right stick (the default) or Use gyro as mouse. With the right stick, the right controller itself adds
   its motion to the right stick while the hold button is held (or always), so the game sees one controller and gyro
