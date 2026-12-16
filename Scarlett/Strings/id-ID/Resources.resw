@@ -6419,7 +6419,7 @@
   </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>Menentukan nilai untuk mode Senyap, Performa, dan Turbo: watt bawaan ASUS untuk ROG Ally ini, seperti di Armoury Crate. Ubah level di bawah untuk menyesuaikan watt-nya. Setiap game yang memakai suatu level akan mengikutinya; batas Manual tetap seperti semula.</value>
-    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (diubah)</value>
