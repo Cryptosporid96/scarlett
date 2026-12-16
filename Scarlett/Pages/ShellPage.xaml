@@ -154,6 +154,20 @@
                                 <TextBlock x:Uid="ShellPageOptions" FontWeight="{x:Bind t:TypeRamp.SemiBold}" FontSize="{x:Bind t:TypeRamp.BodyLarge}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>
+                        <!-- The game's preset while it is on: the power now, over "Game preset on" (Surfaces/Home/HomeSurface.Preset.cs).
+                             As tall as Play and Options, so the framed card (Blades) leaves the same room under the buttons. -->
+                        <Border x:Name="PresetButton" Height="46" Padding="16,0,18,0" CornerRadius="{x:Bind t:Shape.CornerMedium}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThickness}" BorderBrush="Transparent" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <FontIcon Glyph="&#xEC4A;" FontSize="{x:Bind t:TypeRamp.Subtitle}" VerticalAlignment="Center"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="PresetButtonText" FontWeight="{x:Bind t:TypeRamp.SemiBold}" FontSize="{x:Bind t:TypeRamp.Body}" MaxWidth="220" TextTrimming="CharacterEllipsis" MaxLines="1"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <Ellipse Width="6" Height="6" Fill="{x:Bind t:Palette.AccentBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Uid="ShellPagePresetButtonOn" FontSize="{x:Bind t:TypeRamp.Caption}" Foreground="{StaticResource Muted}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                     <!-- home.hero.stats: time played and achievements, beside the buttons so they never make the hero taller -->
                     <StackPanel x:Name="HeroStats" Orientation="Horizontal" Spacing="8" Visibility="Collapsed"/>
@@ -461,6 +475,9 @@
                 </Border>
                 <TextBlock x:Name="GpHint" FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{StaticResource Muted}" Visibility="Collapsed" TextWrapping="WrapWholeWords"/>
             </Grid>
+
+            <!-- Performance: the game's preset as tiles (Surfaces/GamePage/GamePageSurface.Performance.cs fills it) -->
+            <StackPanel x:Name="GpPerformance" Spacing="6" Visibility="Collapsed"/>
 
             <!-- About -->
             <StackPanel x:Name="GpAbout" Spacing="8">

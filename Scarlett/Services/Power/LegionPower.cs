@@ -156,6 +156,9 @@ namespace Scarlett.Services.Power
         /// limit is asked for until its own read-back, whatever became of the write. True through the older helper, which
         /// gives no read-back to go by.
         /// </summary>
+        /// <summary>The Go 2's write is in force about 0.9 s after the call and its frame rate moves over about 2 s more.</summary>
+        public double FrameResponseSeconds => DynamicPower.DefaultResponseSeconds;
+
         public bool LimitConfirmed => _preview || !LegionLink.Ready || (_last is { } wanted && wanted == _readBack);
 
         // The limit a read-back last showed in the firmware, while it was still the one wanted (Write); null: none, or

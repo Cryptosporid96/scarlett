@@ -69,6 +69,13 @@ namespace Scarlett.Services.Power
         bool LimitConfirmed => true;
 
         /// <summary>
+        /// How long after Dynamic asks for a limit the frame rate shows it (DynamicPower.ResponseSeconds): readings
+        /// before then still show the old limit. 1.25 s where a write takes a few milliseconds (a second of frames
+        /// after it, and the half-second sample).
+        /// </summary>
+        double FrameResponseSeconds => 1.25;
+
+        /// <summary>
         /// The write of the limit last handed to <see cref="Apply(int, PowerSource, bool, int)"/>: done once it is written
         /// or given up on, and already done when none is under way. Scarlett waits on it for a moment as it closes
         /// (<see cref="PowerService.WaitForWrite"/>), so a limit asked for on the way out isn't lost to the exit.

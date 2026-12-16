@@ -75,7 +75,17 @@ namespace Scarlett.Tests
             (PreviewGate.SignIn, "Scarlett/Surfaces/Accounts/SignInPanels.Steam.cs", "internal void OpenSteamSignIn()"),
             (PreviewGate.SignIn, "Scarlett/Surfaces/Accounts/SignInPanels.cs", "internal async void OpenEpicSignIn(Action? after)"),
 
-            (PreviewGate.Power, "Scarlett/Services/Power/PowerService.cs", "public static void SetGameWatts(Game g, PowerSource s, int watts)"),
+            (PreviewGate.Power, "Scarlett/Services/Power/PowerService.cs", "public static void SetGameWatts(Game g, PowerSource s, int watts, bool apply = true)"),
+            // A game's preset edited from Home (≡ Options → Game preset).
+            (PreviewGate.Power, "Scarlett/Services/GamePresets.cs", "public static PresetChange SetPowerWay(Game g, PowerSource s, PowerWay way)"),
+            (PreviewGate.Power, "Scarlett/Services/GamePresets.cs", "public static PresetChange SetPowerWatts(Game g, PowerSource s, int watts)"),
+            (PreviewGate.Power, "Scarlett/Services/GamePresets.cs", "public static PresetChange SetDynamicTarget(Game g, PowerSource s, int fps)"),
+            (PreviewGate.Power, "Scarlett/Services/GamePresets.cs", "public static PresetChange SetPlayTime(Game g, int minutes)"),
+            (PreviewGate.Performance, "Scarlett/Services/GamePresets.cs", "public static PresetChange SetFrameLimitFromHome(Game g, int fps)"),
+            (PreviewGate.SaveSetting, "Scarlett/Services/GamePresets.cs", "public static PresetChange SetOnFromHome(Game g, bool on)"),
+            (PreviewGate.SaveSetting, "Scarlett/Services/GamePresets.cs", "private static PresetChange Edit(Game g, string what, Action<GamePreset> change, Reach reach)"),
+            (PreviewGate.SaveSetting, "Scarlett/Services/GamePresets.cs", "public static void Reset(Game g)"),
+            (PreviewGate.SaveSetting, "Scarlett/Services/GamePresets.cs", "public static PresetChange CopyFrom(Game g, Game from)"),
             (PreviewGate.Power, "Scarlett/Services/Power/PowerService.cs", "public static void SetDefaultWatts(PowerSource s, int watts)"),
             (PreviewGate.Power, "Scarlett/Services/CommandCenterBridge.cs", "private static void Execute(JsonObject c)"),
             (PreviewGate.Power, "Scarlett/Surfaces/GameMenu/GameMenuSurface.cs", "private void Press(string id, object? argument)"),
