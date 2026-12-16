@@ -2,6 +2,7 @@ using Scarlett.Models;
 using Scarlett.Services.Devices;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Services.FrameLimiter;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -385,19 +386,12 @@ namespace Scarlett.Services
         public static string? Blocker(Game g)
         {
             if (SettingsStore.Data.NoSuspend.Contains(g.Key)) return L10n.Get("YouTurnedQuickResumeOffForThisGame");
-            var dir = g.InstallDir;
-            if (dir != null && Directory.Exists(dir))
+            // The anti-cheat file rule Scarlett's frame limiter uses too, so the two never disagree about a game's files.
+            // Only something found refuses here: a folder that can't be read (or isn't known) still freezes, as before.
+            if (AntiCheatCheck.ScanFolder(g.InstallDir) is { Outcome: FolderOutcome.Found } scan)
             {
-                try
-                {
-                    foreach (var d in Directory.EnumerateDirectories(dir, "*", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 2, IgnoreInaccessible = true }))
-                    {
-                        var n = Path.GetFileName(d);
-                        if (n.Contains("EasyAntiCheat", StringComparison.OrdinalIgnoreCase) || n.Contains("BattlEye", StringComparison.OrdinalIgnoreCase))
-                            return L10n.Get("ItUsesAntiCheatFrozenGameAsTampering");
-                    }
-                }
-                catch { }
+                DebugLogger.Log($"[QuickResume] {g.Name} not frozen: {scan.Name} ({scan.Match}) in its folder");
+                return L10n.Get("ItUsesAntiCheatFrozenGameAsTampering");
             }
             return null;
         }

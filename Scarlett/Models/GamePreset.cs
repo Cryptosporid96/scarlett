@@ -24,6 +24,20 @@ namespace Scarlett.Models
         public int DynamicFpsBattery { get; set; }
         /// <summary>Dynamic's frame rate target plugged in (FPS); 0 = never chosen.</summary>
         public int DynamicFpsPlugged { get; set; }
+        /// <summary>
+        /// On battery the power follows the normal settings ("Use normal" in the editor): the way, Dynamic's target and the
+        /// limit. Services.GamePresets copies the normal way and target into <see cref="WayBattery"/> and
+        /// <see cref="DynamicFpsBattery"/> while this is set (the limit is -1), so whatever reads those fields reads the
+        /// normal ones. Missing in older settings: false.
+        /// </summary>
+        public bool NormalPowerBattery { get; set; }
+        /// <summary>The same plugged in (<see cref="NormalPowerBattery"/>).</summary>
+        public bool NormalPowerPlugged { get; set; }
+        /// <summary>
+        /// Battery life's play time (minutes; 0 = none chosen): when the game is started with Battery life as its way on
+        /// battery, the device's end time becomes the start plus this (GamePresetRules.PlayTimeAtLaunch).
+        /// </summary>
+        public int PlayMinutes { get; set; }
         /// <summary>The screen, the graphics driver's features, CPU boost and the fan mode. Never null.</summary>
         public PresetValues Values { get; set; } = new();
     }

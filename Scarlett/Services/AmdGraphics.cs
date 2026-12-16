@@ -69,6 +69,16 @@ namespace Scarlett.Services
             finally { System.Threading.Monitor.Exit(Gate); }
         }
 
+        /// <summary>
+        /// The last state read (by <see cref="Read"/> or <see cref="Shown"/>, on any thread), however old, without asking
+        /// the driver or waiting on it; with nothing read yet this run, every feature unsupported. For what is drawn again
+        /// on every press and must never wait on ADLX (the game page's Performance strip, the Game preset editor as it
+        /// opens): the background read of the summaries (GamePresets.SeenForSummary, again every 10 s while they are
+        /// drawn) keeps it fresh and says when its first read is in (GamePresets.Changed). Not for deciding a change:
+        /// that reads with <see cref="Read"/>.
+        /// </summary>
+        public static Snapshot LastShown => _shown ?? Unknown;
+
         public static string? SetRsr(bool? on, int? sharpness) => Change(() => Rsr(on, sharpness).Supported, "RSR");
         public static string? SetFsr4(bool on) => Change(() => Fsr4(on).Supported, "FSR 4.1");
         public static string? SetFrameGen(bool on) => Change(() => FrameGen(on).Supported, "frame generation");

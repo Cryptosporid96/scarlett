@@ -428,12 +428,14 @@ search, or goes Home).
         { "type": "part", "name": "gamepage.back", "align": "topLeft", "margin": [56, 26, 0, 0] },
         { "type": "part", "name": "gamepage.title", "align": "topLeft", "margin": [72, 100, 0, 0], "width": 680 },
         { "type": "part", "name": "gamepage.buttons", "id": "buttons", "align": "topLeft", "margin": [72, 352, 0, 0],
-          "down": ["media", "about"] },
+          "down": ["performance", "media", "about"] },
         { "type": "part", "name": "gamepage.download", "align": "topLeft", "margin": [72, 340, 0, 0], "width": 580 },
         { "type": "part", "name": "gamepage.launch", "align": "bottomLeft", "margin": [72, 0, 72, 76], "width": 660 },
-        { "type": "grid", "alignY": "bottom", "margin": [72, 0, 56, 56], "columns": [460, "*"], "columnSpacing": 40, "children": [
-          { "type": "part", "name": "gamepage.description", "id": "about", "up": ["media", "buttons"] },
-          { "type": "part", "name": "gamepage.media", "id": "media", "column": 1, "alignY": "bottom", "up": "buttons", "down": "about" } ] },
+        { "type": "stack", "alignY": "bottom", "margin": [72, 0, 56, 56], "spacing": 14, "children": [
+          { "type": "part", "name": "gamepage.performance", "id": "performance", "up": "buttons", "down": ["media", "about"] },
+          { "type": "grid", "columns": [460, "*"], "columnSpacing": 40, "children": [
+            { "type": "part", "name": "gamepage.description", "id": "about", "up": ["media", "performance", "buttons"] },
+            { "type": "part", "name": "gamepage.media", "id": "media", "column": 1, "alignY": "bottom", "up": ["performance", "buttons"], "down": "about" } ] } ] },
         { "type": "hints", "align": "bottomRight", "margin": [0, 0, 56, 16] }
       ]
     }
@@ -446,7 +448,8 @@ This is the package's `layouts/game-page.json`, with exactly the numbers ShellPa
 (`LaunchSurface`) work on the same element. Back to front: the art with its two scrims (one part, `GpArtLayer`, as the
 shell's backdrop is: the art's own code and sizing are untouched), Back, the title block (the chips, the logo or the
 name, the status line: one part with its own spacing), the buttons, the download in their place, the loading screen's
-place, the description and the media in the old `GpDetails` grid (a layout grid now), and the page's hint bar. The
+place, at the bottom the Performance strip (`gamepage.performance`, added later: the game's preset as small tiles) over
+the description and the media in the old `GpDetails` grid (a layout grid now), and the page's hint bar. The
 buttons are one part whatever registers on `gamepage.action`; while the copy downloads its Pause and Cancel live in
 `gamepage.download`, and the cursor is still on the buttons' region, as it was. The page's code shows and hides each
 part as before; where it hid `GpDetails` for the loading screen it now hides the description and the media themselves,
@@ -464,9 +467,16 @@ held by the tests:
 | The media | the buttons | the description |
 | The description | the media, or the buttons without media | nothing (it scrolls) |
 
+The Performance strip came after: its row counts as showing only while it has tiles (a game of the library that isn't
+an app, where game presets are in force, while it neither downloads nor launches), and then it is the row under the
+buttons: Down from the buttons, Up from the media (or the description without media) reach it, and Down from it goes on
+to the media or the description. Without it the rows move as in the table. It is optional in the page's check
+(`GamePageLayout.OptionalParts`): a theme's own game page that doesn't place it still passes, and the page has no strip.
+
 Inside a row nothing changed: Left and Right along the buttons and the media, Up and Down scrolling the description, B
 closing the page, ≡, X and Y as before. No move names Back or B: closing is the page's. The parts that take the cursor
-carry what their buttons run (`gamepage.buttons` the page's buttons and their stepping, `gamepage.media` the media's).
+carry what their buttons run (`gamepage.buttons` the page's buttons and their stepping, `gamepage.performance` the
+strip's stepping and A, `gamepage.media` the media's).
 
 The media viewer (`layouts/media-viewer.json`) is a `layer` that is `MediaViewer`: its stage (`mediaviewer.stage`, the
 picture and the trailer's host, one region `stage` carrying the stepping through the media) filling it, and its hint
@@ -706,12 +716,12 @@ actions but no parts: they take tokens only.
 | Surface | Parts and smart primitives |
 | --- | --- |
 | Shell | `shell.backdrop` (Home's backdrop with the hero's art, the plain backdrop, the ambient wash), `shell.content` (where the showing tab goes: the tabs' views), `shell.profile` (the avatar and the name), `tabStrip` (LB, the tabs' icons and RB, one piece), `shell.downloads`, `statusArea` (the battery), `clock`, `shell.settings`, `shell.power`, `hints` (the footer's). `shell.overlays` and `shell.toast` are named but come with steps of their own: no layout places them yet |
-| Home | `home.quickResume.dock`, `home.hero.source`, `home.hero.title` (logo or name), `home.hero.meta`, `home.hero.friends`, `home.hero.buttons` (Play and Options), `home.hero.stats`, `home.quickResume.strip`, `home.jumpLabel`, `carousel` on `home.games`, `home.empty` |
+| Home | `home.quickResume.dock`, `home.hero.source`, `home.hero.title` (logo or name), `home.hero.meta`, `home.hero.friends`, `home.hero.buttons` (Play, Options, and Game preset while the game's preset is on), `home.hero.stats`, `home.quickResume.strip`, `home.jumpLabel`, `carousel` on `home.games`, `home.empty` |
 | Library | `rail` on `library.sections`, `searchBar`, `library.sort`, `library.count`, `coverGrid` on `library.tiles`, `library.downloads` |
 | Game Pass | `gamepass.title`, `gamepass.count`, `gamepass.allGames`, `searchBar`, `shelves`, `gamepass.results` (the search results in the shelves' place: a part, not a `coverGrid`, see "Scarlett Default's Game Pass"), `gamepass.loading` |
 | Store | `store.title`, `store.status`, `searchBar`, `shelves` (the XAML's rail was never shown, so it isn't a piece: see "Scarlett Default's Store") |
 | Friends | `friends.filters` (LT, the service chips, RT), `friends.list` (the sections and rows), `friends.spotlight` (the picked friend's game and who they are, or the message while nobody is picked; the design's `friends.empty` is this panel's own message) |
-| Game page | `gamepage.art`, `gamepage.back`, `gamepage.title` (chips, logo or name, status), `gamepage.buttons`, `gamepage.download`, `gamepage.launch` (where the loading screen goes), `gamepage.media`, `gamepage.description`, `hints` |
+| Game page | `gamepage.art`, `gamepage.back`, `gamepage.title` (chips, logo or name, status), `gamepage.buttons`, `gamepage.download`, `gamepage.launch` (where the loading screen goes), `gamepage.performance` (the Performance strip, optional), `gamepage.media`, `gamepage.description`, `hints` |
 | Media viewer | `mediaviewer.stage`, `hints` |
 | Loading screen | `launch.stage`, `launch.progress`, `launch.prompt` (a relayed prompt and its buttons), `launch.hint` |
 | Settings | `settings.rail` or `settings.hub` (each shows in its own Settings layout), `settings.page` (rows and preview) |
@@ -1140,7 +1150,7 @@ written from it in step 11 is [theme-authoring.md](theme-authoring.md). In short
 Parts are filled for every surface but `livingroom` and `tour`, which take tokens only (section 3). Of the shell's,
 the header's Downloads, Settings and Power take the cursor; of Home's, the hero's buttons and both Quick Resume parts
 do; none of the Library's do (`library.count`, `library.sort`, `library.downloads`), nor the Store's or Game Pass's.
-Elsewhere the parts that are a screen's regions take it (`friends.list`, `gamepage.buttons`, `gamepage.media`,
+Elsewhere the parts that are a screen's regions take it (`friends.list`, `gamepage.buttons`, `gamepage.performance`, `gamepage.media`,
 `gamepage.description`, `mediaviewer.stage`, `launch.prompt`, `settings.rail`, `settings.page`, `settings.hub`,
 `gamemenu.page`, `quickaccess.page`). A part the design names but no layout places yet (`shell.overlays`,
 `shell.toast`, `gamemenu.tileGrid` and the card's finer pieces) is marked `Later` in the catalog: a layout that places

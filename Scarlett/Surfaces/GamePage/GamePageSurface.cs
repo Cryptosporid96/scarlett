@@ -46,6 +46,8 @@ namespace Scarlett.Surfaces
         public required TextBlock GpDlPauseText;
         public required Border GpDlCancel;
         public required Grid GpLaunch;
+        /// <summary>The Performance strip's place (GamePageSurface.Performance.cs builds what is in it).</summary>
+        public required StackPanel GpPerformance;
         public required StackPanel GpAbout, GpMediaBlock;
         public required Border GpDescFrame;
         public required ScrollViewer GpDescScroll;
@@ -63,9 +65,10 @@ namespace Scarlett.Surfaces
     /// inline. The view for <see cref="GamePageViewModel"/>; its screenshots and trailers open in <see cref="Viewer"/>, an
     /// overlay of its own above it. Pressing Play turns the page into the loading screen, <see cref="LaunchSurface"/>'s (it
     /// hands the screen over to the game). ≡ Options, the panels and the View all grid the page may have been opened from
-    /// are the shell's. Both are reached through <see cref="IShellHost"/>.
+    /// are the shell's. Both are reached through <see cref="IShellHost"/>. The Performance strip, the game's preset as
+    /// tiles, is GamePageSurface.Performance.cs.
     /// </summary>
-    internal sealed class GamePageSurface : ISurface
+    internal sealed partial class GamePageSurface : ISurface
     {
         private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
@@ -129,9 +132,10 @@ namespace Scarlett.Surfaces
                 item => DownloadManager.Find(item) is { Active: true }, () => host.Launching, PagePrimary,
                 GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions), layout);
             Viewer = new MediaViewerSurface(host, _model, ui);
+            BuildPerformanceStrip(layout);
 
             GamePageOverlay.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
-            GamePageOverlay.SizeChanged += (_, _) => FitArt();
+            GamePageOverlay.SizeChanged += (_, _) => { FitArt(); FitShortPage(); };
             GpLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             GpBack.Tapped += GpBack_Tapped;
             GpPrimary.Tapped += GpPrimary_Tapped;
@@ -230,6 +234,13 @@ namespace Scarlett.Surfaces
             bool downloading = CurrentJob != null && !_host.Launching;
             if (_host.Launching) hints.Add(("B", L10n.Get("Cancel")));
             else if (downloading) { hints.Add(("A", GpDlPauseText.Text)); hints.Add(("X", L10n.Get("Cancel"))); hints.Add(("B", L10n.Get("Back"))); }
+            else if (_model.Zone == GamePageZone.Performance && _model.PerformanceTile is string tile)
+            {
+                hints.Add(("A", L10n.Get(tile == GamePerformanceStrip.Preset && _performance.MakesOne ? "GamePageMakeAPreset" : "Change")));
+                if (PerformanceTileHasWay) hints.Add(("X", L10n.Get("GamePresetWay")));
+                hints.Add(("≡", L10n.Get("Options")));
+                hints.Add(("B", L10n.Get("Back")));
+            }
             else
             {
                 hints.Add(("A", GpPrimaryText.Text.Split(" ·")[0]));
@@ -557,7 +568,8 @@ namespace Scarlett.Surfaces
             if (c?.Game is Game ag && !ag.IsApp && !SettingsStore.Data.HidePlayStats && PlayStats.AchievementSummary(ag) is { } earned)
                 chips.Add((L10n.Get("Achievements") + " · " + L10n.Format("AchievementsCount", earned.Unlocked, earned.Total), Palette.Callout));
             t = Lap("page:refresh:achievements", t);
-            if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp)
+            // The Performance strip shows the power below, so the chip is only for a layout without it.
+            if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp && !_placesPerformance)
                 chips.Add((PowerService.ScarlettControl
                         ? L10n.Get("Performance") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source)
                         : L10n.Get("Performance") + " · " + PowerService.OemSoftware,
@@ -653,6 +665,9 @@ namespace Scarlett.Surfaces
                 GpDlPause.Opacity = job.CanPause || job.State == DownloadState.Paused ? 1 : 0.4;
             }
 
+            RefreshPerformance();
+            t = Lap("page:refresh:performance", t);
+
             // Hints: the page covers the frame's footer, so it shows its own.
             RebuildHints();
             t = Lap("page:refresh:hints", t);
@@ -668,6 +683,15 @@ namespace Scarlett.Surfaces
             GpPrimaryGlyph.Child = PadFace.PlayStation ? PlayStationGlyphs.Face("A", 16, dark: play)! : GpPrimaryGlyphText;
         }
 
+        /// <summary>
+        /// The hint bar's hints already made, by glyph and label, for the pad faces and colours in <see cref="_hintPartsInk"/>:
+        /// a move along the Performance strip brings X's hint (a power tile) and takes it away again (the other tiles),
+        /// and between the buttons and the strip A's hint changes, so the bar is put back together from hints made
+        /// before rather than made anew each time.
+        /// </summary>
+        private readonly Dictionary<(string Glyph, string Label), StackPanel> _hintParts = new();
+        private string? _hintPartsInk;
+
         /// <summary>The page's own hint bar, drawn for the pad whose faces are showing; rebuilt as the hints
         /// change and whenever the pad's faces flip.</summary>
         private void RebuildHints()
@@ -675,16 +699,28 @@ namespace Scarlett.Surfaces
             var hints = new List<(string Glyph, string Label)>();
             AddHints(hints);
             // The same hints for the same pad faces and colours are already there.
-            var from = string.Join("\n", hints.Select(hint => hint.Glyph + "\t" + hint.Label))
-                + "\n" + PadFace.PlayStation + Palette.TextSecondary + Palette.LightAt(Theming.Opacity.Glyph);
+            string ink = PadFace.PlayStation.ToString() + Palette.TextSecondary + Palette.LightAt(Theming.Opacity.Glyph);
+            var from = string.Join("\n", hints.Select(hint => hint.Glyph + "\t" + hint.Label)) + "\n" + ink;
             if (from == _hintsFrom) return;
             _hintsFrom = from;
+            // Hints made for other faces or colours are made again; a bar that saw many labels (a download's Pause and
+            // Resume, a store's Play and Install) starts over rather than keeping them all.
+            if (ink != _hintPartsInk || _hintParts.Count > 24)
+            {
+                _hintParts.Clear();
+                _hintPartsInk = ink;
+            }
             GpHints.Children.Clear();
             foreach (var (g, l) in hints)
             {
-                var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
-                sp.Children.Add(PadPanel.Glyph(g));
-                sp.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.Label, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center });
+                // A hint is in the bar once; one already placed in this pass (the same twice) is made apart.
+                if (!_hintParts.TryGetValue((g, l), out var sp) || sp.Parent != null)
+                {
+                    sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
+                    sp.Children.Add(PadPanel.Glyph(g));
+                    sp.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.Label, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center });
+                    _hintParts.TryAdd((g, l), sp);
+                }
                 GpHints.Children.Add(sp);
             }
         }
@@ -746,7 +782,7 @@ namespace Scarlett.Surfaces
         private void AddMedia(bool video, string thumb)
         {
             var img = new Image { Stretch = Stretch.UniformToFill };
-            var inner = new Grid { Width = ThumbWidth, Height = ThumbHeight, CornerRadius = Shape.CornerSmall, Background = new SolidColorBrush(Palette.ArtPlaceholder), Children = { img } };
+            var inner = new Grid { Width = ThumbWidth * _thumbScale, Height = ThumbHeight * _thumbScale, CornerRadius = Shape.CornerSmall, Background = new SolidColorBrush(Palette.ArtPlaceholder), Children = { img } };
             if (video) inner.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.TitleLarge });
             var frame = new Border { Child = inner, BorderThickness = Shape.FocusRingThicknessLarge, CornerRadius = Shape.CornerLarge, BorderBrush = NoRing };
             int index = _mediaFrames.Count;
@@ -832,6 +868,7 @@ namespace Scarlett.Surfaces
                 _mediaFrames[i].BorderBrush = _model.Zone == GamePageZone.Media && i == _model.MediaIndex ? RingBrush : NoRing;
             if (_model.Zone == GamePageZone.Media && _model.MediaIndex < _mediaFrames.Count)
                 _mediaFrames[_model.MediaIndex].StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, HorizontalAlignmentRatio = 0.3 });
+            UpdatePerformanceFocus();
         }
 
         private void GamePageInput(PadButton b)
@@ -844,6 +881,8 @@ namespace Scarlett.Surfaces
                 case (_, PadButton.Y) when _model.Copies.Count > 1: OpenCopyPicker(); return;
                 case (_, PadButton.X) when CurrentJob is DownloadJob xj: CancelPageDownload(xj); return;
                 case (GamePageZone.Actions, PadButton.A): _model.Run(GamePageViewModel.Activate); return;
+                case (GamePageZone.Performance, PadButton.A): _model.Run(GamePageViewModel.Activate); return;
+                case (GamePageZone.Performance, PadButton.X): PerformanceWay(); return;
                 case (GamePageZone.Media, PadButton.A): Viewer.Open(); return;
                 case (GamePageZone.About, PadButton.Up) when GpDescScroll.VerticalOffset > 1:
                     GpDescScroll.ChangeView(null, Math.Max(0, GpDescScroll.VerticalOffset - 110), null); return;
@@ -856,6 +895,7 @@ namespace Scarlett.Surfaces
             }
             UiSound.Play(ElementSoundKind.Focus);
             UpdatePageFocus();
+            RebuildHints(); // the strip's hints differ from the buttons', and between its tiles
         }
 
         private void GpBack_Tapped(object sender, TappedRoutedEventArgs e) { if (_host.Launching) _host.LoadingScreenInput(PadButton.B); else Close(returnToCatalog: true); }
@@ -945,6 +985,7 @@ namespace Scarlett.Surfaces
             GpActions.Visibility = Visibility.Collapsed;
             GpDownload.Visibility = Visibility.Collapsed;
             ShowDetails(false);
+            HidePerformance();
             GpLaunch.Visibility = Visibility.Visible;
             GpStatus.Text = "";
         }

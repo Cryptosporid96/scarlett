@@ -127,7 +127,7 @@
           <tr><td><code>home.hero.title</code></td><td>The game's logo, or its name</td><td>no</td></tr>
           <tr><td><code>home.hero.meta</code></td><td>The game's state line</td><td>no</td></tr>
           <tr><td><code>home.hero.friends</code></td><td>Friends who play it</td><td>no</td></tr>
-          <tr><td><code>home.hero.buttons</code></td><td>Play (or Resume, or Return to game) and Options</td><td>yes: <code>home.open</code>, <code>home.close</code>, <code>home.suspend</code>, <code>home.library</code></td></tr>
+          <tr><td><code>home.hero.buttons</code></td><td>Play (or Resume, or Return to game), Options, and Game preset while the game's preset is on</td><td>yes: <code>home.open</code>, <code>home.close</code>, <code>home.suspend</code>, <code>home.library</code></td></tr>
           <tr><td><code>home.hero.stats</code></td><td>The time played and achievements pills</td><td>no</td></tr>
           <tr><td><code>home.quickResume.strip</code></td><td>Quick Resume's cards above the row, shown only when the setting puts them there</td><td>yes: the same actions as the panel</td></tr>
           <tr><td><code>home.jumpLabel</code></td><td>The label over the row, "Jump back in"</td><td>no</td></tr>
@@ -412,13 +412,14 @@
           <tr><td><code>gamepage.buttons</code></td><td>Play and the other buttons</td><td>yes: <code>gamepage.primary</code>, <code>.store</code>, <code>.options</code>, <code>.download.pause</code>, <code>.download.cancel</code>, <code>.activate</code>, <code>.previous</code>, <code>.next</code>, <code>.up</code>, <code>.down</code></td><td><code>buttons</code></td></tr>
           <tr><td><code>gamepage.download</code></td><td>The download, with Pause and Cancel, in the buttons' place</td><td>no</td><td></td></tr>
           <tr><td><code>gamepage.launch</code></td><td>Where the loading screen goes. The loading screen is a screen of its own, <a href="#launch"><code>launch</code></a></td><td>no</td><td></td></tr>
+          <tr><td><code>gamepage.performance</code></td><td>The Performance strip: the game's preset as small tiles. Optional: leave it out and the page has no strip</td><td>yes: <code>gamepage.activate</code>, <code>.previous</code>, <code>.next</code>, <code>.up</code>, <code>.down</code></td><td><code>performance</code></td></tr>
           <tr><td><code>gamepage.media</code></td><td>The screenshots and trailers</td><td>yes: <code>gamepage.previous</code>, <code>.next</code>, <code>.up</code>, <code>.down</code>, <code>.media.select</code>, <code>.media.previous</code>, <code>.media.next</code></td><td><code>media</code></td></tr>
           <tr><td><code>gamepage.description</code></td><td>The description</td><td>yes: <code>gamepage.up</code>, <code>gamepage.down</code></td><td><code>about</code></td></tr>
         </tbody>
       </table></div>
-      <p>Every part is placed exactly once, and so is the page's own <code>hints</code>, the button hints, which takes no properties here.</p>
+      <p>Every part is placed exactly once, but <code>gamepage.performance</code>, which you may leave out; and so is the page's own <code>hints</code>, the button hints, which takes no properties here.</p>
       <h4>Feeds</h4>
-      <p>The game page hands its layout no feeds in 0.2.6 (see <a href="#all-screens">All screens</a>). The check knows these names: <code>gamepage.title</code>, <code>gamepage.copies</code>, <code>gamepage.copy</code>, <code>gamepage.main-button</code>, <code>gamepage.actions</code>, <code>gamepage.zone</code>, <code>gamepage.action</code>, <code>gamepage.media</code>, <code>gamepage.media.selected</code>.</p>
+      <p>The game page hands its layout no feeds in 0.2.6 (see <a href="#all-screens">All screens</a>). The check knows these names: <code>gamepage.title</code>, <code>gamepage.copies</code>, <code>gamepage.copy</code>, <code>gamepage.main-button</code>, <code>gamepage.actions</code>, <code>gamepage.zone</code>, <code>gamepage.action</code>, <code>gamepage.performance</code>, <code>gamepage.performance.selected</code>, <code>gamepage.media</code>, <code>gamepage.media.selected</code>.</p>
       <h4>Actions</h4>
       <div class="scroll"><table class="keys">
         <thead><tr><th>Action</th><th>Takes</th><th>What it does</th><th>Required</th></tr></thead>
@@ -427,7 +428,7 @@
           <tr><td><code>gamepage.options</code></td><td></td><td>Open <kbd>≡</kbd> Options for the game</td><td>yes</td></tr>
           <tr><td><code>gamepage.store</code></td><td></td><td>Choose another copy</td><td>yes</td></tr>
           <tr><td><code>gamepage.download.pause</code>, <code>gamepage.download.cancel</code></td><td></td><td>Pause or cancel its download</td><td>yes</td></tr>
-          <tr><td><code>gamepage.activate</code></td><td></td><td>Press the button the cursor is on</td><td>yes</td></tr>
+          <tr><td><code>gamepage.activate</code></td><td></td><td>Press the button or the strip's tile the cursor is on</td><td>yes</td></tr>
           <tr><td><code>gamepage.previous</code>, <code>gamepage.next</code>, <code>gamepage.up</code>, <code>gamepage.down</code></td><td></td><td>Move the cursor</td><td>yes</td></tr>
           <tr><td><code>gamepage.copy.select</code>, <code>gamepage.media.select</code></td><td>a place</td><td>Pick a copy, or a screenshot or trailer</td><td>no</td></tr>
           <tr><td><code>gamepage.media.previous</code>, <code>gamepage.media.next</code></td><td></td><td>Step through the screenshots and trailers</td><td>yes</td></tr>
@@ -438,10 +439,10 @@
       <p>A <code>when</code> on a node is refused when the page is drawn, since the page hands its layout no feeds. A <code>when</code> on a move's target isn't tested here: the target counts as if it held.</p>
       <h4>Region ids and own needs</h4>
       <ul>
-        <li>Every part and <code>hints</code> placed exactly once.</li>
-        <li><code>gamepage.buttons</code> with the id <code>buttons</code>, <code>gamepage.media</code> <code>media</code>, <code>gamepage.description</code> <code>about</code>.</li>
+        <li>Every part and <code>hints</code> placed exactly once; <code>gamepage.performance</code> at most once.</li>
+        <li><code>gamepage.buttons</code> with the id <code>buttons</code>, <code>gamepage.performance</code> <code>performance</code>, <code>gamepage.media</code> <code>media</code>, <code>gamepage.description</code> <code>about</code>.</li>
         <li><code>"focus": { "start": "buttons" }</code>: the page opens on its buttons.</li>
-        <li>Up and Down between the rows follow your named moves. A move goes to the first of its targets that is showing; the media row counts as hidden for a game without any. Nothing goes on to the frame: the page covers it.</li>
+        <li>Up and Down between the rows follow your named moves. A move goes to the first of its targets that is showing; the media row counts as hidden for a game without any, and the Performance strip's row while it has no tiles (a store game, an app, a download or the loading screen, or where game presets aren't in force). Scarlett Default goes from the buttons down to <code>performance</code>, then <code>media</code>, then <code>about</code>. Nothing goes on to the frame: the page covers it.</li>
       </ul>
       <p>Worked example: Scarlett Default's <a href="https://github.com/Eltarras/scarlett/blob/main/Scarlett/Themes/scarlett.default/layouts/game-page.json">game-page.json</a>.</p>
 

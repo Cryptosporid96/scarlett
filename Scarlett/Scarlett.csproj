@@ -85,6 +85,15 @@
     <Content Include="Assets\VirtualDisplay\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- Scarlett's frame limiter library (native, MIT like the rest; MinHook inside it is BSD 2-Clause, see
+       THIRD-PARTY-NOTICES.md). Built from ..\ScarlettLimiter before the app (build.yml and scripts\package.ps1 do);
+       always its Release build. A build made without it has no limiter and says so (Services\FrameLimiter\LimiterFiles.cs). -->
+  <ItemGroup Condition="Exists('..\ScarlettLimiter\bin\x64\Release\ScarlettLimiter64.dll')">
+    <Content Include="..\ScarlettLimiter\bin\x64\Release\ScarlettLimiter64.dll" Link="Assets\Limiter\ScarlettLimiter64.dll" CopyToOutputDirectory="PreserveNewest" />
+    <!-- MinHook's licence asks that its text travel with the binary. -->
+    <Content Include="..\ScarlettLimiter\third_party\minhook\LICENSE.txt" Link="Assets\Limiter\MinHook-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- The PlayStation button faces the prompts draw while a PlayStation pad is connected
        (Services\PadFace.cs): glyphs cropped out of "PS5 Button Icons and Controls" by Zacksly,
        CC BY 3.0 — see THIRD-PARTY-NOTICES.md. -->
