@@ -201,8 +201,8 @@ namespace Scarlett.Tests
         [Fact]
         public void CommandCenterLeavesOutWhatDoesNotApply()
         {
-            // No power control: no frame rate limit (the Performance tab's rows are in its power card).
-            Assert.Equal(new[] { "vol", "ov", "desk", "hz", "res", "ovpos", "winset", "keyboard" }, GameMenuViewModel.TilesFor(
+            // No power control (a PC): no power tiles, but the frame rate limit stays where the driver has one.
+            Assert.Equal(new[] { "vol", "ov", "fps", "desk", "hz", "res", "ovpos", "winset", "keyboard" }, GameMenuViewModel.TilesFor(
                 new GameMenuDevice(Power: false, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: false, FrameGen: false,
                     FrameLimit: true, GamePreset: true, DesktopControls: true, CpuBoost: true, FanMode: true), GameMenuViewModel.QuickContext));
             // No game in front, no frame rate limit in the driver, nothing for desktop controls.
@@ -220,11 +220,13 @@ namespace Scarlett.Tests
             var all = new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "hz", "res", "sharp", "draw", "charge", "ovpos", "winset" };
             Assert.Equal(all, model.PickTiles(device, GameMenuViewModel.OverHomeContext));
             Assert.Equal(all, (IReadOnlyList<string>)model.Read(GameMenuViewModel.TilesFeed)!);
-            // No frame rate limit in the driver: no fps tile; no power control: none either (it is a power row).
+            // No frame rate limit in the driver: no fps tile. Without power control it stays where the driver has one.
             Assert.Equal(new[] { "power", "vol", "ov", "hz", "res", "draw", "charge", "ovpos", "winset" }, GameMenuViewModel.TilesFor(
                 new GameMenuDevice(Power: true, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: false, FrameGen: false), GameMenuViewModel.OverHomeContext));
-            Assert.Equal(new[] { "vol", "ov", "hz", "res", "ovpos", "winset" }, GameMenuViewModel.TilesFor(
+            Assert.Equal(new[] { "vol", "ov", "fps", "hz", "res", "ovpos", "winset" }, GameMenuViewModel.TilesFor(
                 new GameMenuDevice(Power: false, LivingRoom: true, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true, FrameLimit: true), GameMenuViewModel.OverHomeContext));
+            Assert.Equal(new[] { "vol", "ov", "hz", "res", "ovpos", "winset" }, GameMenuViewModel.TilesFor(
+                new GameMenuDevice(Power: false, LivingRoom: true, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true), GameMenuViewModel.OverHomeContext));
         }
 
         [Fact]

@@ -5,6 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Game preset on PCs: a game keeps its own resolution, refresh rate and frame rate limit.** Game preset was only
+  offered where Scarlett controls performance (ROG Ally and Legion Go models). Now it is offered on a living-room PC
+  or a handheld Scarlett doesn't know too, holding only what that PC has: the display mode and, with an AMD
+  graphics driver that has one, the frame rate limit. There are no power rows there. Turn it on from Quick access
+  (above the tiles) or the in-game menu's Performance tab (in the Screen card), and the game gets its settings each
+  time it runs, with your normal ones back when it closes. On a living-room PC, a display mode you keep after the
+  menu's confirm prompt is saved into the preset, and the preset writes it to the display Scarlett is on. The frame
+  rate limit tile is now offered wherever the driver has a limit. Not tried on a PC. Suggested by Muted-Green-2880
+  (Reddit).
+
 - **Steam games can start with an account of their own.** With two or more Steam accounts saved on the PC, a Steam
   game's Options has a Steam account row: Any account (as before), or one of the accounts Steam remembers. Pressing
   Play then closes Steam, sets it to sign in to that account the way account switchers do (Steam's AutoLoginUser and
