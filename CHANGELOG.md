@@ -5,6 +5,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Battery life holds its limit on a Legion Go 2, and the total draw follows the game.** Windows reads the whole
+  device's draw from the battery, and a Go 2's battery updates that reading only every 30 to 60 seconds, while the
+  APU's reading follows each limit change at once. Battery life worked out the rest of the device (screen, memory,
+  fan) as battery minus APU twice a second, so after the limit dropped the old battery figure made the rest look
+  bigger, which dropped the limit again: on a Go 2 the ceiling ran between 5 and 15 W within four minutes with a fixed
+  time to last. Battery life now learns the rest of the device only when the battery's reading changes, against what
+  the APU drew over the time that reading stands for, a third of the way each time; a jump seen in two readings in a
+  row (a brighter screen) is taken at once. The total draw in the overlay, Quick access and the in-game menu is now
+  the APU's reading plus that learned rest, marked "≈" (for example "≈14.2 W"), so it moves as quickly as the APU
+  figure; until the rest has been learned, and without an APU reading, it is the battery's own reading as before. The
+  log keeps the battery's reading and says once how often it changes on the device. Tried only in replays of a Go
+  2-like battery and of one that updates every second (as an Ally's may), not on a device yet.
+
 - **Game preset on PCs: a game keeps its own resolution, refresh rate and frame rate limit.** Game preset was only
   offered where Scarlett controls performance (ROG Ally and Legion Go models). Now it is offered on a living-room PC
   or a handheld Scarlett doesn't know too, holding only what that PC has: the display mode and, with an AMD

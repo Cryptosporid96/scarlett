@@ -2237,11 +2237,14 @@ namespace Scarlett.Surfaces
             : CommandCenterBoard.Shown(_model.Board, device, _menuTileContext).Select(t => t.Id).ToList();
 
         /// <summary>
-        /// "Now drawing 14.2 W" under the power rows' description, while there is a reading (PowerService.SystemDrawWatts,
-        /// on battery), as the state read off the UI thread has it.
+        /// "Now drawing 14.2 W" under the power rows' description, while there is a reading (on battery), as the state read
+        /// off the UI thread has it: "≈14.2" where the total is an estimate (APU + rest of the device, DeviceDraw).
         /// </summary>
-        private string? MenuDrawLine() =>
-            Num(Obj(_menuState, "m"), "draw") is double draw ? L10n.Format("NowDrawing0", $"{draw:0.0}") : null;
+        private string? MenuDrawLine() => MenuDraw(Obj(_menuState, "m")) is string draw ? L10n.Format("NowDrawing0", draw) : null;
+
+        /// <summary>The whole device's draw in the state's metrics: "14.2", "≈14.2" for an estimate; null without a reading.</summary>
+        private static string? MenuDraw(JsonObject? m) =>
+            Num(m, "draw") is double draw ? PowerService.DrawNumber(draw, Bool(m, "drawEst") == true) : null;
 
         // ── Power mode on LT / RT ───────────────────────────────────────
 
@@ -4777,7 +4780,7 @@ namespace Scarlett.Surfaces
                                     L10n.Get("OutsideGamesAndForGamesWithoutLimit"), extra: MenuDrawLine,
                                     fraction: narrow ? null : _ => Share(PowerService.DefaultWatts(source)));
                             FrameLimitRow(body);
-                            Row(body, RowKind.Readout, L10n.Get("PowerDrawNow"), _ => PowerService.DrawText(PowerService.SystemDrawWatts) ?? "—", null, null,
+                            Row(body, RowKind.Readout, L10n.Get("PowerDrawNow"), _ => PowerService.DeviceDrawText() ?? "—", null, null,
                                 L10n.Get("PowerDrawNowDescription"));
                         }
                         else
@@ -4812,7 +4815,7 @@ namespace Scarlett.Surfaces
                             FrameLimitRow(body);
                             // What the device draws now, while there is a reading (full screen; over a game the card has tiles on this tab instead).
                             if (!narrow)
-                                Readout(body, L10n.Get("PowerDrawNow"), st => PowerService.DrawText(Num(Obj(st, "m"), "draw")), hideEmpty: true);
+                                Readout(body, L10n.Get("PowerDrawNow"), st => PowerService.DrawText(Num(Obj(st, "m"), "draw"), Bool(Obj(st, "m"), "drawEst") == true), hideEmpty: true);
                         }
                         if (narrow) DeviceRows(body);
                     });
