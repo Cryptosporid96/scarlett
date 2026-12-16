@@ -2076,8 +2076,7 @@ namespace Scarlett.Surfaces
                     _host.OpenGame(g);
                     break;
                 case GameRunState.Suspended:
-                    _feed.SuspendRunningOtherThan(g);
-                    await _host.ResumeSuspendedAsync(g);
+                    await _host.ResumeSuspendedAsync(g); // suspends the game running behind Home first, when Settings say so
                     break;
                 default:
                     _host.OpenGame(g);

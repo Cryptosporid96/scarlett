@@ -36,6 +36,7 @@
     <Compile Include="../Scarlett/Services/Library/AppIconCorrections.cs" Link="Library/AppIconCorrections.cs" />
     <Compile Include="../Scarlett/Models/Game.cs" Link="Models/Game.cs" />
     <Compile Include="../Scarlett/Models/SuspendedGame.cs" Link="Models/SuspendedGame.cs" />
+    <Compile Include="../Scarlett/Services/QuickResumeSwitch.cs" Link="Services/QuickResumeSwitch.cs" />
     <Compile Include="../Scarlett/Models/StoreItem.cs" Link="Models/StoreItem.cs" />
     <Compile Include="../Scarlett/Services/Library/FrontPicks.cs" Link="Library/FrontPicks.cs" />
     <Compile Include="../Scarlett/Controls/FrontNavigation.cs" Link="Controls/FrontNavigation.cs" />

@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quick Resume: "Suspend when switching games" also suspends when you resume a game from its page or Library, and
+  says so when it can't.** Resuming a suspended game from Home suspended the game running behind Scarlett first, but
+  resuming it from the game's page (Library, search, Play on the page) didn't, so the other game kept running. Now
+  every way of waking a game goes through the same step. And when the running game can't be suspended (it uses
+  anti-cheat, or Windows refused), the switch still goes on but a notification says why; before, that was only
+  written in the log. Not tried on a device. Reported by Muted-Green-2880 (Reddit).
 - **Living-room PC: "Open Quick access instead of Game Bar" now takes the controller's Xbox button.** On a PC, the
   Xbox button is what opens Game Bar, but the switch only acted on a handheld's own buttons, so the Xbox button kept
   opening Game Bar with the switch on. Now, with the switch on, a tap of the Xbox button opens Quick access (Home's

@@ -69,8 +69,7 @@ namespace Scarlett.Surfaces
                 _ = QuickResume.ResumeAsync(key, ResumeTransitionTime);
                 return;
             }
-            _homeFeed.SuspendRunningOtherThan(next);
-            _ = _host.ResumeSuspendedAsync(next);
+            _ = _host.ResumeSuspendedAsync(next); // suspends a game running behind Home first, when Settings say so
         }
 
         /// <summary>Suspend after Back to Scarlett: the game goes into Quick Resume and Home shows it, as Suspend from the menu does.</summary>
