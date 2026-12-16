@@ -395,6 +395,12 @@ namespace Scarlett.Services
         private static string? Num(JsonObject m, string key, string format, string unit) =>
             m[key] is JsonValue v && v.TryGetValue<double>(out var d) ? d.ToString(format) + unit : null;
 
+        /// <summary>The whole device's draw: "14.2 W", "≈14.2 W" where it is an estimate (APU + rest of the device, DeviceDraw).</summary>
+        private static string? DrawShown(JsonObject m, string unit) =>
+            m["draw"] is JsonValue v && v.TryGetValue<double>(out var d)
+                ? Power.PowerService.DrawNumber(d, m["drawEst"] is JsonValue e && e.TryGetValue<bool>(out var est) && est) + unit
+                : null;
+
         private static string Battery(JsonObject m)
         {
             if (m["bat"] is not JsonValue b || !b.TryGetValue<int>(out var bat)) return "—";
@@ -477,7 +483,7 @@ namespace Scarlett.Services
                     case "frozen": if (x.Frozen > 0) list.Add(("FROZEN", x.Frozen.ToString(), Slate)); break;
                     case "gpu": list.Add(("GPU", Load("gpu", "gpuT"), Pink)); break;
                     case "apu": list.Add(("APU", Num(m, "apu", "0.0", " W") ?? "—", look.Callout)); break;
-                    case "draw": list.Add(("TOTAL", Num(m, "draw", "0.0", " W") ?? "—", Orange)); break;
+                    case "draw": list.Add(("TOTAL", DrawShown(m, " W") ?? "—", Orange)); break;
                     case "ram": list.Add(("RAM", Num(m, "ram", "0.0", " GB") ?? "—", Purple)); break;
                     case "bat": list.Add(("BAT", Battery(m), look.Accent)); break;
                     case "fan": list.Add(("FAN", Num(m, "fan", "0", "") ?? "—", Slate)); break;
@@ -528,7 +534,7 @@ namespace Scarlett.Services
                     {
                         // Only FPS chosen and nothing to count yet: show power, APU / total.
                         parts.Add((Num(m, "apu", "0.0", "") ?? "—", value, look.Callout, 0));
-                        parts.Add((" / " + (Num(m, "draw", "0.0", " W") ?? "—"), value, look.Text, 0));
+                        parts.Add((" / " + (DrawShown(m, " W") ?? "—"), value, look.Text, 0));
                     }
                     var placed = new List<(string T, Font F, Color C, float Dy, float X)>();
                     float x = pad;
@@ -621,7 +627,7 @@ namespace Scarlett.Services
                         (p != null, L10n.Get("OverlayLimit"), p is { Applied: > 0 } ? p.Applied + " W" : "—"),
                         (status != null, "", status ?? ""),
                         (estimate != null, L10n.Get("OverlayBatteryEstimate"), estimate ?? ""),
-                        (Has("apu"), "APU", Num(m, "apu", "0.0", " W") ?? "—"), (Has("draw"), L10n.Get("TotalDraw"), Num(m, "draw", "0.0", " W") ?? "—"), (Has("bat"), L10n.Get("BatteryLevel"), Battery(m)));
+                        (Has("apu"), "APU", Num(m, "apu", "0.0", " W") ?? "—"), (Has("draw"), L10n.Get("TotalDraw"), DrawShown(m, " W") ?? "—"), (Has("bat"), L10n.Get("BatteryLevel"), Battery(m)));
                     string? rpm = Num(m, "fan", "0", " RPM");
                     Group("SYSTEM", Purple, (Has("ram"), "RAM", (Num(m, "ram", "0.0", "") ?? "—") + " / " + (Num(m, "ramTotal", "0", " GB") ?? "—")),
                         (Has("vram"), "VRAM", VramText(extra, total: true) ?? "—"),

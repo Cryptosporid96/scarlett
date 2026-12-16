@@ -9,12 +9,14 @@
         { "type": "part", "name": "gamepage.back", "align": "topLeft", "margin": [56, 26, 0, 0] },
         { "type": "part", "name": "gamepage.title", "align": "topLeft", "margin": [72, 100, 0, 0], "width": 680 },
         { "type": "part", "name": "gamepage.buttons", "id": "buttons", "align": "topLeft", "margin": [72, 352, 0, 0],
-          "down": ["media", "about"] },
+          "down": ["performance", "media", "about"] },
         { "type": "part", "name": "gamepage.download", "align": "topLeft", "margin": [72, 340, 0, 0], "width": 580 },
         { "type": "part", "name": "gamepage.launch", "align": "bottomLeft", "margin": [72, 0, 72, 76], "width": 660 },
-        { "type": "grid", "alignY": "bottom", "margin": [72, 0, 56, 56], "columns": [460, "*"], "columnSpacing": 40, "children": [
-          { "type": "part", "name": "gamepage.description", "id": "about", "up": ["media", "buttons"] },
-          { "type": "part", "name": "gamepage.media", "id": "media", "column": 1, "alignY": "bottom", "up": "buttons", "down": "about" } ] },
+        { "type": "stack", "alignY": "bottom", "margin": [72, 0, 56, 56], "spacing": 14, "children": [
+          { "type": "part", "name": "gamepage.performance", "id": "performance", "up": "buttons", "down": ["media", "about"] },
+          { "type": "grid", "columns": [460, "*"], "columnSpacing": 40, "children": [
+            { "type": "part", "name": "gamepage.description", "id": "about", "up": ["media", "performance", "buttons"] },
+            { "type": "part", "name": "gamepage.media", "id": "media", "column": 1, "alignY": "bottom", "up": ["performance", "buttons"], "down": "about" } ] } ] },
         { "type": "hints", "align": "bottomRight", "margin": [0, 0, 56, 16] }
       ]
     }

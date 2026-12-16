@@ -108,6 +108,7 @@ an ID, an owner (`scarlett` or a plugin ID), an order hint and a visibility pred
 | `library.collection` | The Library rail's game lists (Installed, All games, Emulated, Apps, Hidden); the store filter stays a filter inside them | v1 | `library.read` |
 | `game.action` | Options menu (≡) | v1 | `library.read`, plus `game.launch` if it launches |
 | `gamepage.action` | The game page's buttons after the main one: the store picker, ≡ Options, Pause and Cancel | Later, once the layout renderer can draw a plugin's button | `library.read` |
+| `gamepage.performance.tile` | The game page's Performance strip: Game preset, the power on battery and plugged in, the frame rate limit, the display, graphics, fan and CPU | Later, once the layout renderer can draw a plugin's tile | `library.read` |
 | `settings.category` / `settings.rows` | Every Settings category | v1, a plugin's own settings page | none |
 | `gamemenu.tile` | In-game menu entries (More, Game Bar, Task View, …) | v1.1 | `ingame.menu` |
 | `hud.metric` | FPS, power, temperature and other HUD lines | v1.1 | `ingame.hud` |

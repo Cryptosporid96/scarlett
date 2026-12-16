@@ -75,7 +75,7 @@ namespace Scarlett.Tests
             var model = new Harness().Model;
             Assert.Equal(
                 new[] { "gamepage.action", "gamepage.actions", "gamepage.copies", "gamepage.copy", "gamepage.main-button", "gamepage.media",
-                    "gamepage.media.selected", "gamepage.title", "gamepage.zone" },
+                    "gamepage.media.selected", "gamepage.performance", "gamepage.performance.selected", "gamepage.title", "gamepage.zone" },
                 model.FeedIds.OrderBy(id => id, StringComparer.Ordinal));
             Assert.Equal(
                 new[] { "gamepage.activate", "gamepage.copy.select", "gamepage.down", "gamepage.download.cancel", "gamepage.download.pause",
@@ -84,6 +84,7 @@ namespace Scarlett.Tests
                 model.ActionIds.OrderBy(id => id, StringComparer.Ordinal));
             Assert.Equal("gamepage.about", GamePageViewModel.AboutFocusId);
             Assert.Equal("gamepage.media:", GamePageViewModel.MediaFocusPrefix);
+            Assert.Equal("gamepage.performance:", GamePageViewModel.PerformanceFocusPrefix);
         }
 
         [Fact]
@@ -394,6 +395,88 @@ namespace Scarlett.Tests
             Assert.Equal(1, h.Model.MediaIndex);
             Assert.Equal(GamePageZone.Actions, h.Model.Zone);
             Assert.Equal(0, h.Model.Column);
+        }
+
+        /// <summary>The strip's tiles as the view hands them over, each noting its ID when A presses it.</summary>
+        private static (string Id, Action Press)[] Tiles(Harness h, params string[] ids) =>
+            ids.Select(id => (id, (Action)(() => h.Pressed.Add("tile:" + id)))).ToArray();
+
+        [Fact]
+        public void ThePerformanceStripLiesBetweenTheButtonsAndTheMedia()
+        {
+            var h = new Harness();
+            h.Model.Open(Entry("Hades", new[] { Game("Hades") }), WithMedia("Hades", 2), null);
+            h.Model.BuildMedia();
+            h.Model.ShowPerformance(Tiles(h, "preset", "battery", "plugged"));
+            Assert.Equal(new[] { "preset", "battery", "plugged" }, h.Model.Performance);
+
+            // Down from the buttons reaches the strip, ←/→ walk it, Down goes on to the media, Up comes back.
+            Assert.True(h.Model.Run(GamePageViewModel.Down));
+            Assert.Equal(GamePageZone.Performance, h.Model.Zone);
+            Assert.Equal("gamepage.performance:preset", h.Model.FocusId);
+            Assert.False(h.Model.Run(GamePageViewModel.Previous));
+            Assert.True(h.Model.Run(GamePageViewModel.Next));
+            Assert.True(h.Model.Run(GamePageViewModel.Next));
+            Assert.False(h.Model.Run(GamePageViewModel.Next));
+            Assert.Equal("plugged", h.Model.PerformanceTile);
+            Assert.Equal(2, h.Model.Read(GamePageViewModel.PerformanceSelectedFeed));
+            Assert.True(h.Model.Run(GamePageViewModel.Activate));
+            Assert.Equal(new[] { "tile:plugged" }, h.Pressed);
+            Assert.True(h.Model.Run(GamePageViewModel.Down));
+            Assert.Equal(GamePageZone.Media, h.Model.Zone);
+            Assert.True(h.Model.Run(GamePageViewModel.Up));
+            Assert.Equal(GamePageZone.Performance, h.Model.Zone);
+            Assert.Equal("plugged", h.Model.PerformanceTile);
+            Assert.True(h.Model.Run(GamePageViewModel.Up));
+            Assert.Equal(GamePageZone.Actions, h.Model.Zone);
+
+            // Without media, Down from the strip goes to the description, and Up from there to the strip.
+            h.Model.BuildMedia(empty: true);
+            Assert.True(h.Model.Run(GamePageViewModel.Down));
+            Assert.True(h.Model.Run(GamePageViewModel.Down));
+            Assert.Equal(GamePageZone.About, h.Model.Zone);
+            Assert.True(h.Model.Run(GamePageViewModel.Up));
+            Assert.Equal(GamePageZone.Performance, h.Model.Zone);
+        }
+
+        [Fact]
+        public void TheStripKeepsItsTileAndGoesAwayWithTheCursorOnIt()
+        {
+            var h = new Harness();
+            h.Model.Open(Entry("Hades", new[] { Game("Hades") }), null, null);
+            h.Model.ShowPerformance(Tiles(h, "preset", "battery", "plugged", "display"));
+            h.Model.Run(GamePageViewModel.Down);
+            h.Model.Run(GamePageViewModel.Next);
+            h.Model.Run(GamePageViewModel.Next);
+            Assert.Equal("plugged", h.Model.PerformanceTile);
+
+            // The same tile after the list changed around it (a tile before it went): still picked.
+            h.Model.ShowPerformance(Tiles(h, "preset", "plugged", "display"));
+            Assert.Equal("plugged", h.Model.PerformanceTile);
+            Assert.Equal(1, h.Model.PerformanceIndex);
+            // The tile gone: the pick stays in range.
+            h.Model.ShowPerformance(Tiles(h, "preset"));
+            Assert.Equal("preset", h.Model.PerformanceTile);
+            // No strip (a download in the buttons' place, the loading screen): the cursor goes back to the buttons, and
+            // Down from them skips the row.
+            h.Model.ShowPerformance(Array.Empty<(string, Action)>());
+            Assert.Equal(GamePageZone.Actions, h.Model.Zone);
+            Assert.Null(h.Model.PerformanceTile);
+            h.Model.Run(GamePageViewModel.Activate);
+            Assert.Equal(new[] { GamePageViewModel.Primary }, h.Pressed);
+            Assert.True(h.Model.Run(GamePageViewModel.Down));
+            Assert.Equal(GamePageZone.About, h.Model.Zone);
+        }
+
+        [Fact]
+        public void TheStripsChangesAreAnnouncedOnce()
+        {
+            var h = new Harness();
+            h.Model.Open(Entry("Hades", new[] { Game("Hades") }), null, null);
+            Assert.Equal(new[] { GamePageViewModel.PerformanceFeed }, Announced(h.Model, () => h.Model.ShowPerformance(Tiles(h, "preset", "battery"))));
+            Assert.Empty(Announced(h.Model, () => h.Model.ShowPerformance(Tiles(h, "preset", "battery"))));
+            Assert.Equal(new[] { GamePageViewModel.ZoneFeed }, Announced(h.Model, () => h.Model.Run(GamePageViewModel.Down)));
+            Assert.Equal(new[] { GamePageViewModel.PerformanceSelectedFeed }, Announced(h.Model, () => h.Model.Run(GamePageViewModel.Next)));
         }
 
         [Fact]
