@@ -1283,6 +1283,8 @@ namespace Scarlett.Surfaces
                 var tile = _tiles[i];
                 tile.Compact = TileSize(tile, focused: false);
                 tile.Expanded = TileSize(tile, focused: true);
+                if (tile.Badge != null)
+                    tile.Badge.MaxWidth = Math.Max(0, tile.Compact.Width - RunBadgeInset * 2);
                 if (tile.Glow != null)
                 {
                     tile.Glow.Element.Width = tile.Expanded.Width;
@@ -1306,7 +1308,10 @@ namespace Scarlett.Surfaces
         {
             var bounds = new Rect(0, 0, width, height);
             _rowLabelsClip.Rect = bounds;
-            RowClip.Rect = new Rect(0, 0, width, height + (Effects.HomeRowGlow > 0 ? CardGlow.BottomBleed : 0));
+            // The row is the last child of the default bottom stack; upward bleed would paint over the
+            // Jump Back In label or Quick Resume strip immediately above it.
+            double bleed = Effects.HomeRowGlow > 0 ? CardGlow.BottomBleed : RingPad;
+            RowClip.Rect = new Rect(0, 0, width, height + bleed);
         }
 
         private HomeRowMotion RowMotion => _rowMotion ??= new HomeRowMotion(RowCanvas);

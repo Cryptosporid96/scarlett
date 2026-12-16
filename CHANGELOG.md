@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quick Resume no longer sends Scarlett into a crash loop on resume.** Coming back to Scarlett rebuilds Home, and
+  each tile's art fades in a moment after it is made. That reveal could still be pending from the Home before and
+  changed the art's visibility away from Scarlett's own window thread, which crashed the compositor: Scarlett closed,
+  started again, rebuilt Home and crashed again. The reveal now runs on Scarlett's window thread and shows and hides
+  the tile itself, never the compositor's layer under it. Found by bisecting and fixed by
+  [MontAle](https://github.com/MontAle) ([#326](https://github.com/Eltarras/scarlett/pull/326)).
+
 - **ROG Ally back buttons set to a controller button.** Scarlett now puts the Ally's controller in its gamepad
   mode before it writes the button mapping, and writes every button again after that, the way G-Helper, Handheld
   Daemon and the Linux driver do. Before, a controller left in another mode could take Scarlett's mapping into that
