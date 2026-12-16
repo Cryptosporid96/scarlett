@@ -5,6 +5,22 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Scarlett's own frame limiter (experimental, off until you turn it on).** The Frame rate limit setting only set
+  AMD's driver limit, which acts in exclusive full screen and nowhere else, so most games ran past it ("Not limiting
+  this game"). With **Settings → Performance → Scarlett's frame limiter** on, Scarlett limits the game itself: a small
+  library of Scarlett's own is loaded into the game in front and holds each frame until its time, in any window mode,
+  for 64-bit games that draw with DirectX 10, 11 or 12. Nothing to install. The limit is the one you already choose
+  (Command Center tile, in-game menu, per game); AMD's limit is switched off while Scarlett's is at work in a game and
+  comes back when it isn't. Dynamic power never sets it.
+  **Games with anti-cheat are left alone:** Scarlett looks for EasyAntiCheat, BattlEye, Vanguard, Ricochet, EA
+  anticheat, nProtect GameGuard, XIGNCODE3, Anti-Cheat Expert, HoYoverse's protection, PunkBuster and a list of
+  protected online games before it touches anything, and when in doubt it doesn't. Those games say **"Can't limit this
+  game: anti-cheat"** under the tile and keep the driver's limit. There is no way to override it. **The risk that
+  remains:** a game whose anti-cheat Scarlett doesn't recognise could refuse to start, kick you or ban your account,
+  as with any tool that works inside a game (RivaTuner, Special K). Turn the switch off if a game misbehaves.
+  Not in this version: 32-bit games, DirectX 9, Vulkan and OpenGL (they keep the driver's limit and say "Can't limit
+  this game"), and PCs with Windows' Smart App Control on, where the library can't be loaded ("Can't limit games:
+  Smart App Control is on"). Not tried on a device by us.
 - **ROG Xbox Ally X20: the Action button works.** Armoury Crate's Action button (the right-hand button, Scarlett's
   Library button) sends codes of its own on the X20, which Scarlett didn't know, so pressing or holding it did nothing.
   Now its press does what the Library button's press is set to (opening the Library until changed), and its hold what
