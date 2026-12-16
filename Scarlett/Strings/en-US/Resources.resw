@@ -9974,9 +9974,17 @@
     <value>Show or hide</value>
     <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
   </data>
-  <data name="DiscordStateNotShown" xml:space="preserve">
-    <value>Can't see if it's on</value>
-    <comment>Note under the Discord mute/deafen tiles: Scarlett can't read Discord's state</comment>
+  <data name="DiscordKeyNote" xml:space="preserve">
+    <value>Uses {0} in Discord</value>
+    <comment>Note under the Discord mute, deafen and overlay tiles: the key the tile presses, to set in Discord. {0} is a key, e.g. F18</comment>
+  </data>
+  <data name="DiscordKeyFirstPress" xml:space="preserve">
+    <value>{0} presses {1}. Discord reacts only once {1} is set as that keybind in Discord: Settings → In game → Discord keys says how. Press the tile again to use it.</value>
+    <comment>GameMenuSurface.DiscordTiles.cs — toast on the first press of a Discord key tile. {0} is the tile's name (Discord mute), {1} a key (F18)</comment>
+  </data>
+  <data name="DiscordKeysRefused" xml:space="preserve">
+    <value>This game runs as administrator, so Windows doesn't let Scarlett press Discord's keys over it.</value>
+    <comment>GameMenuSurface.DiscordTiles.cs — toast when the game under Quick access runs as administrator, so the Discord key can't be pressed</comment>
   </data>
   <data name="DiscordOpening" xml:space="preserve">
     <value>Opening Discord…</value>

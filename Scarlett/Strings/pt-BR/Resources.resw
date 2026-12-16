@@ -9279,8 +9279,14 @@ Menu · M    Exibir · V</value>
   <data name="DiscordShowOrHide" xml:space="preserve">
     <value>Mostrar ou ocultar</value>
   </data>
-  <data name="DiscordStateNotShown" xml:space="preserve">
-    <value>Não dá para ver o estado</value>
+  <data name="DiscordKeyNote" xml:space="preserve">
+    <value>Usa {0} no Discord</value>
+  </data>
+  <data name="DiscordKeyFirstPress" xml:space="preserve">
+    <value>{0} pressiona {1}. O Discord só reage depois que {1} estiver definida para esse atalho no Discord: Configurações → No jogo → Teclas do Discord explica como. Pressione o bloco de novo para usá-lo.</value>
+  </data>
+  <data name="DiscordKeysRefused" xml:space="preserve">
+    <value>Este jogo está sendo executado como administrador, então o Windows não deixa o Scarlett pressionar as teclas do Discord sobre ele.</value>
   </data>
   <data name="DiscordOpening" xml:space="preserve">
     <value>Abrindo o Discord…</value>

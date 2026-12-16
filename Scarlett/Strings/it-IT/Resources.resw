@@ -7598,8 +7598,14 @@ Menu · M    View · V</value>
   <data name="DiscordShowOrHide" xml:space="preserve">
     <value>Mostra o nascondi</value>
   </data>
-  <data name="DiscordStateNotShown" xml:space="preserve">
-    <value>Lo stato non è visibile</value>
+  <data name="DiscordKeyNote" xml:space="preserve">
+    <value>Usa {0} in Discord</value>
+  </data>
+  <data name="DiscordKeyFirstPress" xml:space="preserve">
+    <value>{0} preme {1}. Discord reagisce solo quando {1} è impostato per quella scorciatoia in Discord: Impostazioni → Nel gioco → Tasti di Discord spiega come. Premi di nuovo il riquadro per usarlo.</value>
+  </data>
+  <data name="DiscordKeysRefused" xml:space="preserve">
+    <value>Questo gioco è in esecuzione come amministratore, quindi Windows non lascia che Scarlett prema i tasti di Discord sopra di esso.</value>
   </data>
   <data name="DiscordOpening" xml:space="preserve">
     <value>Apertura di Discord…</value>

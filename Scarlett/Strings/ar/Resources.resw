@@ -9931,10 +9931,6 @@ X / Y · X / Y
     <value>إظهار أو إخفاء</value>
     <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
   </data>
-  <data name="DiscordStateNotShown" xml:space="preserve">
-    <value>لا يمكن معرفة حالته</value>
-    <comment>Note under the Discord mute/deafen tiles: Scarlett can't read Discord's state</comment>
-  </data>
   <data name="DiscordOpening" xml:space="preserve">
     <value>جارٍ فتح Discord…</value>
     <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>

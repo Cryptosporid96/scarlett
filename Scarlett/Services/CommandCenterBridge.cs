@@ -1130,6 +1130,21 @@ namespace Scarlett.Services
                 SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
             }
 
+            /// <summary>
+            /// Press and let go of <paramref name="vk"/> as a keyboard's own key does, carrying its scan code as well
+            /// (Send leaves it 0). False when Windows took neither (SendInput's count; a press into a program running as
+            /// administrator is dropped without this saying so).
+            /// </summary>
+            public static bool SendWithScanCode(ushort vk, ushort scan)
+            {
+                var inputs = new[]
+                {
+                    new INPUT { type = 1, U = new InputUnion { ki = new KEYBDINPUT { wVk = vk, wScan = scan } } },
+                    new INPUT { type = 1, U = new InputUnion { ki = new KEYBDINPUT { wVk = vk, wScan = scan, dwFlags = 0x0002 } } },
+                };
+                return SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>()) == inputs.Length;
+            }
+
             private static INPUT Key(ushort vk, bool up) => new()
             {
                 type = 1,

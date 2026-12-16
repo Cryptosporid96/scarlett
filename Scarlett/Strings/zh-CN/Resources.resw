@@ -9698,8 +9698,14 @@ X / Y · X / Y
   <data name="DiscordShowOrHide" xml:space="preserve">
     <value>显示或隐藏</value>
   </data>
-  <data name="DiscordStateNotShown" xml:space="preserve">
-    <value>无法查看当前状态</value>
+  <data name="DiscordKeyNote" xml:space="preserve">
+    <value>在 Discord 中使用 {0}</value>
+  </data>
+  <data name="DiscordKeyFirstPress" xml:space="preserve">
+    <value>{0}会按下 {1}。只有在 Discord 中将 {1} 设为该快捷键后，Discord 才会响应：设置 → 游戏内 → Discord 按键 中有说明。再按一次磁贴即可使用。</value>
+  </data>
+  <data name="DiscordKeysRefused" xml:space="preserve">
+    <value>此游戏以管理员身份运行，因此 Windows 不允许 Scarlett 在其上按下 Discord 的按键。</value>
   </data>
   <data name="DiscordOpening" xml:space="preserve">
     <value>正在打开 Discord…</value>

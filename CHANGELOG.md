@@ -161,8 +161,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   out of the tray). Discord mute, Discord deafen and Discord overlay close Quick access and press the keys you set
   once for Discord's Toggle Mute, Toggle Deafen and Toggle Overlay keybinds: F18, F19 and F20 (Settings → In game →
   Discord keys says how, including how to set them without a keyboard). Scarlett can't see whether Discord has you
-  muted or deafened, so these tiles say what they do rather than show a state. Scarlett doesn't sign in to Discord or
-  read anything of it. Suggested by JuJoAr and riiivvaaas on Discord.
+  muted or deafened, or whether the keys are set, so each tile names the key it presses, and the first press of one
+  says which key to set in Discord instead of pressing it. Over a game running as administrator, which Windows doesn't
+  let Scarlett press keys into, the tile says so instead of doing nothing. Scarlett doesn't sign in to Discord or read
+  anything of it. Suggested by JuJoAr and riiivvaaas on Discord; the tiles doing nothing until their keys are set was
+  reported by King26 on Discord.
 - **The in-game menu says why there is no frame rate limit, instead of leaving it out.** Scarlett's frame rate limit
   is AMD Software's own, kept with Scarlett's performance controls. On a PC without AMD graphics, or where Scarlett
   doesn't control performance (a living-room PC, a handheld it doesn't know yet), the row was simply missing. Now the

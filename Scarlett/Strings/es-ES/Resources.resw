@@ -3484,8 +3484,14 @@
   <data name="DiscordShowOrHide" xml:space="preserve">
     <value>Mostrar u ocultar</value>
   </data>
-  <data name="DiscordStateNotShown" xml:space="preserve">
-    <value>No se ve si está activo</value>
+  <data name="DiscordKeyNote" xml:space="preserve">
+    <value>Usa {0} en Discord</value>
+  </data>
+  <data name="DiscordKeyFirstPress" xml:space="preserve">
+    <value>{0} pulsa {1}. Discord solo reacciona cuando {1} está asignada a ese atajo en Discord: Ajustes → En juego → Teclas de Discord explica cómo. Vuelve a pulsar el mosaico para usarlo.</value>
+  </data>
+  <data name="DiscordKeysRefused" xml:space="preserve">
+    <value>Este juego se ejecuta como administrador, así que Windows no deja que Scarlett pulse las teclas de Discord sobre él.</value>
   </data>
   <data name="DiscordOpening" xml:space="preserve">
     <value>Abriendo Discord…</value>
