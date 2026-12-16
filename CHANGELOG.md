@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Scarlett speaks Arabic (text only, for now).** Every launcher string has a Modern Standard Arabic translation;
+  pick العربية in Settings → System → Language. The layout still runs left to right, and the Command Center widget
+  and the installer stay in English. The translation was made with AI and is being reviewed by a native speaker
+  ([docs/translation-review/ar.md](docs/translation-review/ar.md)). Suggested by King26 on Discord, who offered to
+  review it.
+
 - **Themes: Home's carousel can line its tiles up at the top.** A layout can set `"tileAlign": "top"` on the Home
   carousel so tiles hang from the top edge and the focused tile grows downward; `"bottom"` (the default) keeps
   today's look. The theme checker knows the option. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
