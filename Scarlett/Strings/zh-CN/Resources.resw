@@ -9549,6 +9549,14 @@ X / Y · X / Y
     <value>无法连接 SteamGridDB，所以没有显示它的图片。再搜索一次即可重试。</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
+    <value>不可用：Scarlett 的帧率限制使用的是 AMD Software 的帧率限制，而此显卡驱动没有该功能。游戏自带的帧率设置仍然有效。</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>
+  </data>
+  <data name="FrameLimitNeedsPerformanceControl" xml:space="preserve">
+    <value>不可用：Scarlett 通过其性能控制来管理帧率限制，仅在 ROG Ally 和 Legion Go 机型上提供。游戏自带的帧率设置仍然有效。</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available where Scarlett has no power control (living-room PC, unknown handheld)</comment>
+  </data>
   <data name="FrameTimeGraph" xml:space="preserve">
     <value>帧时间</value>
     <comment>OverlaySettingsRows.cs</comment>

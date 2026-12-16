@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The in-game menu says why there is no frame rate limit, instead of leaving it out.** Scarlett's frame rate limit
+  is AMD Software's own, kept with Scarlett's performance controls. On a PC without AMD graphics, or where Scarlett
+  doesn't control performance (a living-room PC, a handheld it doesn't know yet), the row was simply missing. Now the
+  Performance tab shows it dimmed as Not available, with the reason (in the sidebar, under it). A game's own frame
+  rate setting still works there. Not tried on a PC. Suggested by Muted-Green-2880 (Reddit).
 - **Overlay: a frame time graph.** A new overlay item, Frame time, draws the game's frame times of the last two
   seconds as a small line under the Compact style's values and under the Full style's frame rate, with the graph's top
   ("17 ms") at its corner, so a stutter shows as a spike that an average frame rate hides. Choose it like the other

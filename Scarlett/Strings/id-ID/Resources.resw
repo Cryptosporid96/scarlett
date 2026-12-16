@@ -9523,6 +9523,14 @@
     <value>Tidak dapat menghubungi SteamGridDB, jadi karya seninya tidak ditampilkan. Cari lagi untuk mencoba ulang.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
+    <value>Tidak tersedia: batas frame rate Scarlett adalah milik AMD Software, dan driver grafis ini tidak memilikinya. Pengaturan frame rate milik game tetap berfungsi.</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>
+  </data>
+  <data name="FrameLimitNeedsPerformanceControl" xml:space="preserve">
+    <value>Tidak tersedia: Scarlett menyimpan batas frame rate bersama kontrol performanya, yang ada di model ROG Ally dan Legion Go. Pengaturan frame rate milik game tetap berfungsi.</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available where Scarlett has no power control (living-room PC, unknown handheld)</comment>
+  </data>
   <data name="FrameTimeGraph" xml:space="preserve">
     <value>Waktu frame</value>
     <comment>OverlaySettingsRows.cs</comment>
