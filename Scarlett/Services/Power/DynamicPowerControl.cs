@@ -69,13 +69,9 @@ namespace Scarlett.Services.Power
         // The frame rate after the last limit change, for the log (UI thread), and when that change was made.
         private static readonly MoveTrace Trace = new();
         private static DateTime _tracedAt;
-        // Since when the rule has said the target can't be reached (its clock; NaN: it doesn't).
-        private static double _reachSince = double.NaN;
-        /// <summary>
-        /// "Can't reach" is shown and logged after the rule has said so for this long (s): a heavy moment that passes in a
-        /// few seconds is not a game that can't reach its target.
-        /// </summary>
-        private const double ReachSeconds = 10;
+        // "Can't reach": on once the rule has said so for a while, off only when a ten-second average reaches the target
+        // or the target or profile changes (ReachNotice). UI thread.
+        private static readonly ReachNotice Reach = new();
 
         // Any thread.
         private static int _sampling;
@@ -434,7 +430,7 @@ namespace Scarlett.Services.Power
             _game = null;
             _shown = null;
             _reachSaid = false;
-            _reachSince = double.NaN;
+            Reach.Clear();
             Trace.Drop();
             Moves.Reset();
         }
@@ -578,12 +574,12 @@ namespace Scarlett.Services.Power
                     ? $"[Power] {PowerWays.Id(Run.Way)}: running, but none of the game's known processes presents frames: holding {next} W"
                     : $"[Power] {PowerWays.Id(Run.Way)}: the game presents frames again");
             // More watts don't bring the game to the target: Dynamic holds the lowest limit that gives what it can do.
-            // Said on the tile and in the log only once it has stood for a few seconds: a dip of the scene that watts
-            // don't fix is over before then.
-            int? reach = frames && !batteryLife ? Run.Rule.Reachable : null;
-            if (reach == null) _reachSince = double.NaN;
-            else if (double.IsNaN(_reachSince)) _reachSince = r.Seconds;
-            if (reach != null && r.Seconds - _reachSince < ReachSeconds) reach = null;
+            // Said on the tile and in the log once the rule has said so for a few seconds (a dip of the scene that watts
+            // don't fix is over before then), and kept through the rule's retries and the scene's swings until a
+            // ten-second average reaches the target: the rate named is that average.
+            int? reach = null;
+            if (frames && !batteryLife) reach = Reach.Sample(r.Seconds, profile, target, Run.Rule.Reachable, r.Fps);
+            else Reach.Clear();
             Show(profile, Run.Way, Run.State, r.Fps is double now ? (int?)(int)Math.Round(now) : null, frames && Run.Quiet, reach);
             bool moved = next != Run.Chosen;
             if (moved || (batteryLife && Run.Ceiling != ceilingBefore))
@@ -601,8 +597,8 @@ namespace Scarlett.Services.Power
             {
                 _reachSaid = reach != null;
                 DebugLogger.Log(reach is int most
-                    ? $"[Power] dynamic: can't reach {target} fps, the game gives {most} fps whatever the limit: holding {next} W"
-                    : $"[Power] dynamic: {target} fps is within reach again");
+                    ? $"[Power] dynamic: can't reach {target} fps, the game gives about {most} fps whatever the limit: holding {next} W"
+                    : $"[Power] dynamic: \"can't reach\" is off: a ten-second average reaches {target} fps, or the target or the profile changed");
             }
             // A limit that follows the game moves in bursts; one that moves all the time, minute after minute, hunts.
             if (Moves.Sample(r.Seconds, moved) is { } minute)
