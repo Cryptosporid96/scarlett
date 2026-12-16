@@ -23,15 +23,7 @@ namespace Scarlett.Services.Devices
         internal AllyPowerLevels(AllyModel model) => _model = model;
 
         private int[] Own => new[] { _model.SilentWatts, _model.PerformanceWatts, _model.TurboWatts };
-        /// <summary>
-        /// Whether the levels can be set apart (Settings → Performance → Power levels): on the Experimental channel only
-        /// (<see cref="ExperimentalFeature.AllyPowerLevels"/>). On Stable each level is the model's own watts and the watts
-        /// set here are kept, unread, in ScarlettSettingsData.PowerLevelWatts.
-        /// </summary>
-        internal static bool Editable => ExperimentalFeatures.IsOn(ExperimentalFeature.AllyPowerLevels);
-
-        private static IReadOnlyDictionary<string, int> SavedWatts =>
-            Editable ? SettingsStore.Data.PowerLevelWatts ?? new Dictionary<string, int>() : new Dictionary<string, int>();
+        private static IReadOnlyDictionary<string, int> SavedWatts => SettingsStore.Data.PowerLevelWatts ?? new Dictionary<string, int>();
         private int[] All() => PowerLevelRules.Watts(Own, SavedWatts, _model.MinWatts, _model.MaxWatts);
 
         public string[] Presets => OnlyPreset;
@@ -56,7 +48,7 @@ namespace Scarlett.Services.Devices
 
         public void SetWatts(string level, int watts)
         {
-            if (!Editable || Watts(level) is not int now) return;
+            if (Watts(level) is not int now) return;
             var (low, high) = Range(level);
             watts = Math.Clamp(watts, low, high);
             if (watts == now) return;
@@ -68,7 +60,7 @@ namespace Scarlett.Services.Devices
 
         public void Reset()
         {
-            if (!Editable || SavedWatts.Count == 0) return;
+            if (SavedWatts.Count == 0) return;
             SettingsStore.Data.PowerLevelWatts = new();
             SettingsStore.Save();
             DebugLogger.Log($"[Power] power levels back to ASUS's for the {_model.Name}: {Describe()}");

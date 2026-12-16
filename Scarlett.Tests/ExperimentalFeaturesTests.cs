@@ -26,9 +26,8 @@ namespace Scarlett.Tests
             // The features held back from Stable in 0.2.8. A feature graduates by leaving this list (and the enum).
             Assert.Equal(new[]
             {
-                ExperimentalFeature.GyroRightStick, ExperimentalFeature.SteamAccountPerGame, ExperimentalFeature.DiscordTiles,
-                ExperimentalFeature.FrameTimeOverlay, ExperimentalFeature.AllyPowerLevels, ExperimentalFeature.X20ActionButton,
-                ExperimentalFeature.PcXboxButtonQuickAccess, ExperimentalFeature.PcGamePreset,
+                ExperimentalFeature.SteamAccountPerGame, ExperimentalFeature.DiscordTiles, ExperimentalFeature.FrameTimeOverlay,
+                ExperimentalFeature.X20ActionButton, ExperimentalFeature.PcXboxButtonQuickAccess,
             }, ExperimentalFeatures.All);
         }
 

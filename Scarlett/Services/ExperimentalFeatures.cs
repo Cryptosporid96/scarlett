@@ -20,25 +20,16 @@ namespace Scarlett.Services
     /// </summary>
     public enum ExperimentalFeature
     {
-        /// <summary>Legion Go 2: gyro aiming can move the right stick (Settings → Controller → Gyro output); on Stable the gyro stays a mouse.</summary>
-        GyroRightStick,
         /// <summary>A Steam game's own Steam account (its Options, the switch at Play) and Settings → Library → Steam signs in as.</summary>
         SteamAccountPerGame,
         /// <summary>Quick access's Discord tiles and Settings → In game → Discord keys.</summary>
         DiscordTiles,
         /// <summary>The overlay's Frame time graph item.</summary>
         FrameTimeOverlay,
-        /// <summary>
-        /// Editable Silent / Performance / Turbo on every Ally (Settings → Performance → Power levels). On Stable each Ally
-        /// uses its model's own watts, the original Ally's 10 / 15 / 25 W included, and the watts set here are kept.
-        /// </summary>
-        AllyPowerLevels,
         /// <summary>The ROG Xbox Ally X20's Action button acting as the Library button.</summary>
         X20ActionButton,
         /// <summary>Living-room PC: the controller's Xbox button opens Quick access when it replaces Game Bar.</summary>
         PcXboxButtonQuickAccess,
-        /// <summary>Game preset where Scarlett has no power control (living-room PC, an unknown handheld).</summary>
-        PcGamePreset,
     }
 
     internal static partial class ExperimentalFeatures

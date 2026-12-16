@@ -82,10 +82,7 @@ namespace Scarlett.Surfaces
                 DefaultPowerRow(PowerSource.Battery, stepper: true),
                 DefaultPowerRow(PowerSource.Plugged, stepper: true),
             };
-            // An Ally's levels can only be set apart on the Experimental channel (AllyPowerLevels.Editable).
-            if (Services.Devices.Handheld.Current.PowerLevels is { } levels
-                && (levels is not Services.Devices.AllyPowerLevels || Services.Devices.AllyPowerLevels.Editable))
-                rows.AddRange(PowerLevelRows(levels));
+            if (Services.Devices.Handheld.Current.PowerLevels is { } levels) rows.AddRange(PowerLevelRows(levels));
             rows.Add(CpuBoostRow());
             if (Services.Devices.Handheld.Current.Thermal is { Available: true } thermal) rows.Add(FanModeRow(thermal));
             if (Services.Devices.Handheld.Current.ChargeLimit is { } charge) rows.Add(ChargeLimitRow(charge));

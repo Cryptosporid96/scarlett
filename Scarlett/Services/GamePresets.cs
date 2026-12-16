@@ -36,12 +36,9 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Presets are put in force on this device (GamePresetRules.InForceHere): where Scarlett has performance control,
-        /// while it has it; on a PC without, always, with only the display mode and the frame rate limit in them. A PC's
-        /// presets are on the Experimental channel only (ExperimentalFeature.PcGamePreset): on Stable nothing is offered or
-        /// put in force there, and the presets saved for its games are kept.
+        /// while it has it; on a PC without, always, with only the display mode and the frame rate limit in them.
         /// </summary>
-        public static bool InForceHere => GamePresetRules.InForceHere(PowerService.Supported, PowerService.ScarlettControl)
-            && (PowerService.Supported || ExperimentalFeatures.IsOn(ExperimentalFeature.PcGamePreset));
+        public static bool InForceHere => GamePresetRules.InForceHere(PowerService.Supported, PowerService.ScarlettControl);
 
         private static DispatcherQueue? _ui;
         // What PowerService.Start passed on a safe start, for the start once the hold is lifted (StartHeld).

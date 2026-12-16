@@ -2218,9 +2218,7 @@ namespace Scarlett.Surfaces
         private GameMenuDevice StateTileDevice(GameMenuDevice device, JsonObject? st) => device with
         {
             Brightness = BrightnessTile(st),
-            // On a PC without power control the tile comes with Game preset on PCs, on the Experimental channel only.
-            FrameLimit = (st == null || MenuFrameLimitSupported(st))
-                && (PowerService.Supported || ExperimentalFeatures.IsOn(ExperimentalFeature.PcGamePreset)),
+            FrameLimit = st == null || MenuFrameLimitSupported(st),
             GamePreset = st == null ? _menuGame != null && GamePresets.InForceHere : Obj(st, "game") != null && Bool(st, "presets") != false,
             DesktopControls = st == null ? DesktopControlsService.LastApp != null : Obj(st, "desk") != null,
             CpuBoost = st == null || Bool(Obj(st, "sys"), "boost") != null,
@@ -4825,9 +4823,7 @@ namespace Scarlett.Surfaces
                 // The screen and the graphics driver's upscaling and frame generation (a Display tab of their own before).
                 // On a PC without power control there is no power card: Game preset's switch leads the screen's card, over
                 // the display mode and the frame rate limit it keeps there (GamePresets.InForceHere).
-                // Experimental channel only (ExperimentalFeature.PcGamePreset): on Stable the card says why the limit
-                // isn't there, as Scarlett has no performance control on this PC.
-                bool pcPreset = !PowerService.Supported && GamePresets.InForceHere;
+                bool pcPreset = !PowerService.Supported;
                 AddCard(L10n.Get("Screen"), body =>
                 {
                     if (pcPreset && !_menuHome && (St() is not { } stp || Obj(stp, "game") != null))
@@ -4848,7 +4844,6 @@ namespace Scarlett.Surfaces
                         Row(body, RowKind.Slider, L10n.Get("Brightness"), st => MenuBrightness(st) is double b ? $"{b:0}%" : "—", null, MenuStepBrightness,
                             enabled: st => MenuBrightness(st) != null, fraction: st => MenuBrightness(st) / 100);
                     if (pcPreset) FrameLimitRow(body);
-                    else if (!PowerService.Supported) FrameLimitUnavailable(body, performanceControl: false);
                 });
                 // A living-room PC may have any graphics card.
                 if (!DeviceProfile.IsLivingRoom)

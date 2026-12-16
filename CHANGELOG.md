@@ -105,8 +105,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   took Scarlett's one set of levels, 13 / 17 / 25 W, which are the Ally X's, so on an original Ally (Z1 or Z1
   Extreme) Silent ran at 13 W and Performance at 17 W, above what Armoury Crate gives them. Now the original Ally has
   its own levels: Silent 10 W, Performance 15 W, Turbo 25 W, in the in-game menu, Command Center and its widget, and
-  Armoury Crate's plan is chosen by the same values. On the Experimental channel, Settings → Performance → Power levels
-  shows them, and each can be set to other watts there. Defaults and games that were on Silent, Performance or Turbo move to the new values on the
+  Armoury Crate's plan is chosen by the same values. Settings → Performance → Power levels shows them, and each can be
+  set to other watts there. Defaults and games that were on Silent, Performance or Turbo move to the new values on the
   first start; limits set in Manual, and any other watts, stay as they were. The other Allys keep 13 / 17 / 25 W. Not
   tried on an original Ally. Reported by Naoya (Discord).
 - **Quick Resume: "Suspend when switching games" also suspends when you resume a game from its page or Library, and
@@ -115,10 +115,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   every way of waking a game goes through the same step. And when the running game can't be suspended (it uses
   anti-cheat, or Windows refused), the switch still goes on but a notification says why; before, that was only
   written in the log. Not tried on a device. Reported by Muted-Green-2880 (Reddit).
-
-### Experimental channel
-
-Only on with Settings → Updates and about → Update channel set to Experimental.
 
 - **Game preset on PCs: a game keeps its own resolution, refresh rate and frame rate limit.** Game preset was only
   offered where Scarlett controls performance (ROG Ally and Legion Go models). Now it is offered on a living-room PC
@@ -129,6 +125,17 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   menu's confirm prompt is saved into the preset, and the preset writes it to the display Scarlett is on. The frame
   rate limit tile is now offered wherever the driver has a limit. Not tried on a PC. Suggested by Muted-Green-2880
   (Reddit).
+- **Every ROG Ally: Silent, Performance and Turbo can be set in Settings.** Settings → Performance → Power levels,
+  which the original Ally got for ASUS's 10 / 15 / 25 W, is now on the Ally X, the Xbox Ally X, the X20 and the Xbox
+  Ally too. Each starts from its model's watts as before: 13 / 17 / 25 W, Turbo 20 W on the Xbox Ally (its maximum).
+  Change a level there and the in-game menu, Command Center and its widget, and every default or game set to that
+  level follow it; limits set in Manual stay as they are. Nothing changes on the first start: the levels keep the
+  watts they had. Not tried on a device.
+
+### Experimental channel
+
+Only on with Settings → Updates and about → Update channel set to Experimental.
+
 - **Steam games can start with an account of their own.** With two or more Steam accounts saved on the PC, a Steam
   game's Options has a Steam account row: Any account (as before), or one of the accounts Steam remembers. Pressing
   Play then closes Steam, sets it to sign in to that account the way account switchers do (Steam's AutoLoginUser and
@@ -150,12 +157,6 @@ Only on with Settings → Updates and about → Update channel set to Experiment
   items in Settings → Overlay (Compact and Full only; it's off until chosen). It is drawn at the overlay's own four
   updates a second, from the frames the frame counter already reads. Not tried on a device. Requested by
   Muted-Green-2880 (Reddit).
-- **Every ROG Ally: Silent, Performance and Turbo can be set in Settings.** Settings → Performance → Power levels,
-  which the original Ally got for ASUS's 10 / 15 / 25 W, is now on the Ally X, the Xbox Ally X, the X20 and the Xbox
-  Ally too. Each starts from its model's watts as before: 13 / 17 / 25 W, Turbo 20 W on the Xbox Ally (its maximum).
-  Change a level there and the in-game menu, Command Center and its widget, and every default or game set to that
-  level follow it; limits set in Manual stay as they are. Nothing changes on the first start: the levels keep the
-  watts they had. Not tried on a device.
 - **ROG Xbox Ally X20: the Action button works.** Armoury Crate's Action button (the right-hand button, Scarlett's
   Library button) sends codes of its own on the X20, which Scarlett didn't know, so pressing or holding it did nothing.
   Now its press does what the Library button's press is set to (opening the Library until changed), and its hold what
