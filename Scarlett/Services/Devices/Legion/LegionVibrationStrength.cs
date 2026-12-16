@@ -28,7 +28,7 @@ namespace Scarlett.Services.Devices
         /// <summary>This handheld's name (IHandheld.Name), the marker that the user set a strength here.</summary>
         private static string Device => Handheld.Current.Name;
 
-        public string? NoteKey => "LegionControllerExperimentalNote";
+        public string? NoteKey => LegionModel.CurrentIsExperimental ? "LegionControllerExperimentalNote" : null;
 
         private bool SetHere => SettingsStore.Data.LegionController?.VibrationSetOn == Device;
 

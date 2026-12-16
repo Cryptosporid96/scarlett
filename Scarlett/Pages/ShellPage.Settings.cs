@@ -14,6 +14,7 @@ using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Scarlett.Pages
 {
@@ -177,10 +178,25 @@ namespace Scarlett.Pages
                 case nameof(ScarlettSettingsData.AutoUpdate):
                     if (SettingsStore.Data.AutoUpdate) _ = AnnounceUpdateAsync();
                     break;
+                // Stable or Experimental: the update check asks again on the new channel's releases, and what the
+                // experimental features add (in-game menu rows, Quick access tiles, Home's lists) is laid out again.
+                case nameof(ScarlettSettingsData.UpdateChannel):
+                    _ = UpdateChannelChangedAsync();
+                    RefreshGameMenuPerformance();
+                    Rebuild();
+                    break;
                 case nameof(ScarlettSettingsData.DeviceProfile):
                     _controlSwitchFlow.ScheduleLivingRoomPowerHandBack();
                     break;
             }
+        }
+
+        /// <summary>After a change of update channel: GitHub is asked again at once, and the update dot and Settings follow.</summary>
+        private async Task UpdateChannelChangedAsync()
+        {
+            await UpdateCheck.ChannelChangedAsync();
+            UpdateUpdateDot();
+            ActiveSettings?.Refresh();
         }
 
         void ISettingsHost.RefreshGameMenuPerformance() => RefreshGameMenuPerformance();

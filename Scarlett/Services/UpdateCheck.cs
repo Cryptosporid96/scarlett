@@ -15,10 +15,11 @@ namespace Scarlett.Services
     /// <summary>
     /// Checks GitHub for a newer Scarlett release and hands a verified installer to Windows.
     /// </summary>
-    public static class UpdateCheck
+    public static partial class UpdateCheck
     {
-        private const string Repository = "Eltarras/scarlett";
         public const string ReleasesPage = "https://github.com/" + Repository + "/releases/latest";
+        /// <summary>Every release, pre-releases (experimental builds) included: What's new on the Experimental channel.</summary>
+        public const string AllReleasesPage = "https://github.com/" + Repository + "/releases";
         /// <summary>The Scarlett Discord server's invite (Settings → Updates and about → Scarlett on Discord).</summary>
         public const string DiscordInvite = "https://discord.gg/aXgXAAMtWu";
 
@@ -27,11 +28,7 @@ namespace Scarlett.Services
         private static readonly SemaphoreSlim OneAtATime = new(1, 1);
         private static DateTime _lastCheck = DateTime.MinValue;
 
-        public enum State { NotChecked, UpToDate, Available, MissingInstaller, Failed }
-
         public static State Status { get; private set; } = State.NotChecked;
-
-        internal sealed record Release(Version Version, Uri InstallerUrl, byte[] Sha256, long Size);
 
         internal static Release? AvailableRelease { get; private set; }
 
@@ -41,6 +38,16 @@ namespace Scarlett.Services
             {
                 var v = Windows.ApplicationModel.Package.Current.Id.Version;
                 return new Version(v.Major, v.Minor, v.Build);
+            }
+        }
+
+        /// <summary>The installed package's whole version, X.Y.Z.N: N is 0 on a stable release, the build number on an experimental one.</summary>
+        internal static Version InstalledBuild
+        {
+            get
+            {
+                var v = Windows.ApplicationModel.Package.Current.Id.Version;
+                return new Version(v.Major, v.Minor, v.Build, v.Revision);
             }
         }
 
@@ -64,7 +71,8 @@ namespace Scarlett.Services
                 _lastCheck = DateTime.UtcNow;
                 AvailableRelease = null;
 
-                using var response = await Http.GetAsync($"https://api.github.com/repos/{Repository}/releases/latest");
+                var channel = ExperimentalFeatures.Channel;
+                using var response = await Http.GetAsync(ReleasesUrl(channel));
                 if (!response.IsSuccessStatusCode)
                 {
                     DebugLogger.Log($"[Update] GitHub answered {(int)response.StatusCode}");
@@ -72,8 +80,8 @@ namespace Scarlett.Services
                 }
 
                 using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-                (Status, AvailableRelease) = ReadRelease(json.RootElement, Installed, RuntimeInformation.ProcessArchitecture);
-                DebugLogger.Log($"[Update] installed {Installed}, GitHub tag {json.RootElement.GetProperty("tag_name")}: {Status}");
+                (Status, AvailableRelease) = ReadAnswer(json.RootElement, InstalledBuild, RuntimeInformation.ProcessArchitecture);
+                DebugLogger.Log($"[Update] {channel} channel, installed {InstalledBuild}, GitHub tag {NewestTag(json.RootElement)}: {Status}");
                 return Status;
             }
             catch (Exception ex)
@@ -84,53 +92,32 @@ namespace Scarlett.Services
             finally { OneAtATime.Release(); }
         }
 
+        /// <summary>
+        /// The installer to repair with: the channel's newest release, or this build's own when that is older (an
+        /// experimental build kept after switching back to Stable).
+        /// </summary>
         internal static async Task<Release?> RepairReleaseAsync()
         {
-            using var response = await Http.GetAsync($"https://api.github.com/repos/{Repository}/releases/latest");
-            response.EnsureSuccessStatusCode();
-            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            return ReadRelease(json.RootElement, Installed, RuntimeInformation.ProcessArchitecture, allowCurrent: true).Item2;
-        }
-
-        internal static (State, Release?) ReadRelease(JsonElement release, Version installed, Architecture architecture, bool allowCurrent = false)
-        {
-            string? tag = release.GetProperty("tag_name").GetString();
-            if (tag is null || !tag.StartsWith('v') || !Version.TryParse(tag.AsSpan(1), out var version)
-                || version.Build < 0 || version.Revision >= 0 || tag != $"v{version}")
-                return (State.Failed, null);
-
-            if (version < installed || (version == installed && !allowCurrent)) return (State.UpToDate, null);
-
-            string? platform = architecture switch
+            var installed = InstalledBuild;
+            using (var response = await Http.GetAsync(ReleasesUrl(ExperimentalFeatures.Channel)))
             {
-                Architecture.X64 => "x64",
-                Architecture.Arm64 => "arm64",
-                _ => null,
-            };
-            if (platform is null) return (State.MissingInstaller, null);
-
-            string filename = $"ScarlettSetup-{version}-{platform}.exe";
-            foreach (var asset in release.GetProperty("assets").EnumerateArray())
-            {
-                if (asset.GetProperty("name").GetString() != filename || asset.GetProperty("state").GetString() != "uploaded")
-                    continue;
-
-                if (!asset.TryGetProperty("digest", out var digestValue) || digestValue.GetString() is not { } digest
-                    || !digest.StartsWith("sha256:", StringComparison.Ordinal) || digest.Length != 71)
-                    break;
-
-                if (!digest.Skip(7).All(Uri.IsHexDigit))
-                    break;
-
-                long size = asset.GetProperty("size").GetInt64();
-                if (size <= 0) break;
-
-                var url = new Uri($"https://github.com/{Repository}/releases/download/{tag}/{filename}");
-                return (State.Available, new Release(version, url, Convert.FromHexString(digest.AsSpan(7)), size));
+                response.EnsureSuccessStatusCode();
+                using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                if (ReadAnswer(json.RootElement, installed, RuntimeInformation.ProcessArchitecture, allowCurrent: true).Item2 is { } release)
+                    return release;
             }
-
-            return (State.MissingInstaller, null);
+            if (installed.Revision <= 0) return null;
+            using var own = await Http.GetAsync($"https://api.github.com/repos/{Repository}/releases/tags/v{installed}");
+            if (!own.IsSuccessStatusCode) return null;
+            using var ownJson = JsonDocument.Parse(await own.Content.ReadAsStringAsync());
+            return ReadRelease(ownJson.RootElement, installed, RuntimeInformation.ProcessArchitecture, allowCurrent: true).Item2;
         }
+
+        /// <summary>
+        /// After a change of update channel: forget the last answer and ask again, so Settings and the update dot follow
+        /// the new channel's releases.
+        /// </summary>
+        internal static Task<State> ChannelChangedAsync() => CheckAsync(force: true);
 
         private static Task _cleanUp = Task.CompletedTask;
 

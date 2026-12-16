@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Scarlett.Tests
 {
-    public class ExperimentalHandheldTests
+    public class LegionHandheldTests
     {
         [Theory]
         [InlineData("  lenovo ", "LENOVO", "83E1", "legion-go")]
@@ -13,13 +13,13 @@ namespace Scarlett.Tests
         [InlineData("LENOVO", "LENOVO", "83Q3", "legion-go-s")]
         public void RecognizesSupportedHardware(string maker, string boardMaker, string product, string id)
         {
-            Assert.Equal(id, ExperimentalHandheld.Match(maker, boardMaker, product)?.Id);
+            Assert.Equal(id, LegionHandheld.Match(maker, boardMaker, product)?.Id);
         }
 
         [Fact]
         public void ListsEveryModelToPickFrom()
         {
-            Assert.Equal(new[] { "legion-go", "legion-go-2", "legion-go-s" }, ExperimentalHandheld.All.Select(model => model.Id));
+            Assert.Equal(new[] { "legion-go", "legion-go-2", "legion-go-s" }, LegionHandheld.All.Select(model => model.Id));
         }
 
         [Theory]
@@ -31,7 +31,7 @@ namespace Scarlett.Tests
         [InlineData("ONE-NETBOOK", "ONE-NETBOOK", "ONEXPLAYER X1 mini")]
         public void LeavesUnknownHardwareOnTheGenericPath(string maker, string boardMaker, string product)
         {
-            Assert.Null(ExperimentalHandheld.Match(maker, boardMaker, product));
+            Assert.Null(LegionHandheld.Match(maker, boardMaker, product));
         }
     }
 }

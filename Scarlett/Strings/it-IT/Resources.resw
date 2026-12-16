@@ -6474,10 +6474,6 @@ Menu · M    View · V</value>
   
   
   
-  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
-    <value>Il controllo di Scarlett è pronto sulla Legion Go 2: gestisce l’alimentazione e usa i tasti Legion L, Legion R e i tasti posteriori. È ancora indicato come sperimentale mentre più persone lo provano, quindi Legion Space resta al comando a meno che tu non scelga il controllo di Scarlett.</value>
-  
-    <comment>OnboardingPage.xaml.cs — setup's Device page on a Legion Go 2</comment></data>
   <data name="SetupLaunchBoxDetail" xml:space="preserve">
     <value>Descrizioni, screenshot e immagini per i giochi emulati dal database dei giochi di LaunchBox. Scarica qualche centinaio di MB una sola volta, al termine della configurazione.</value>
   

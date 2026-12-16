@@ -8157,9 +8157,6 @@ Menu · M    Exibir · V</value>
   <data name="SetupXboxAccountDetail" xml:space="preserve">
     <value>Veja seus amigos e suas conquistas do Xbox. Este login não é aprovado pela Microsoft, então pode parar de funcionar.</value>
   </data>
-  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
-    <value>O controle do Scarlett está pronto no Legion Go 2: ele gerencia a energia e usa os botões Legion L, Legion R e os traseiros. Ainda está marcado como experimental enquanto mais pessoas o testam, então o Legion Space continua no comando a menos que você escolha o controle do Scarlett.</value>
-  </data>
   <data name="SetupLaunchBoxTitle" xml:space="preserve">
     <value>Detalhes do LaunchBox</value>
   </data>

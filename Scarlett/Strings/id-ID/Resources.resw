@@ -8086,9 +8086,6 @@
   <data name="SetupXboxAccountDetail" xml:space="preserve">
     <value>Lihat teman dan pencapaian Xbox Anda. Metode masuk ini tidak disetujui secara resmi oleh Microsoft sehingga dapat berhenti berfungsi.</value>
   </data>
-  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
-    <value>Kontrol Scarlett sudah siap di Legion Go 2: mengelola daya serta menggunakan tombol Legion L, Legion R, dan tombol belakang. Fitur ini masih ditandai eksperimental selagi lebih banyak orang mencobanya, sehingga Legion Space tetap mengambil alih kecuali Anda memilih kontrol Scarlett.</value>
-  </data>
   <data name="SetupLaunchBoxTitle" xml:space="preserve">
     <value>Detail dari LaunchBox</value>
   </data>
