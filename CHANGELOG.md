@@ -11,6 +11,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   items in Settings → Overlay (Compact and Full only; it's off until chosen). It is drawn at the overlay's own four
   updates a second, from the frames the frame counter already reads. Not tried on a device. Requested by
   Muted-Green-2880 (Reddit).
+- **Every ROG Ally: Silent, Performance and Turbo can be set in Settings.** Settings → Performance → Power levels,
+  which the original Ally got for ASUS's 10 / 15 / 25 W, is now on the Ally X, the Xbox Ally X, the X20 and the Xbox
+  Ally too. Each starts from its model's watts as before: 13 / 17 / 25 W, Turbo 20 W on the Xbox Ally (its maximum).
+  Change a level there and the in-game menu, Command Center and its widget, and every default or game set to that
+  level follow it; limits set in Manual stay as they are. Nothing changes on the first start: the levels keep the
+  watts they had. Not tried on a device.
 - **ROG Xbox Ally X20: the Action button works.** Armoury Crate's Action button (the right-hand button, Scarlett's
   Library button) sends codes of its own on the X20, which Scarlett didn't know, so pressing or holding it did nothing.
   Now its press does what the Library button's press is set to (opening the Library until changed), and its hold what
