@@ -7192,6 +7192,14 @@ X / Y · X / Y
     <value>设为打开 Game Bar 或 Command Center 小组件的按钮将改为打开 Quick access，即游戏上方的 Scarlett 侧边栏。按钮设置本身不会改变：关闭此选项即可恢复。在触摸屏上，从左边缘向内滑动也会打开 Quick access。</value>
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar: what the switch does</comment>
   </data>
+  <data name="QuickAccessReplacesGameBarLivingRoomDescription" xml:space="preserve">
+    <value>控制器的 Xbox 按钮将打开 Quick access（游戏上方的 Scarlett 侧边栏），而不是 Game Bar。Scarlett 运行时，Windows 在该按钮上的 Game Bar 快捷方式会关闭；关闭此选项后即恢复。</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar on a living-room PC: what the switch does there (the controller’s Xbox button opens Quick access)</comment>
+  </data>
+  <data name="QuickAccessXboxButtonIsMenuButton" xml:space="preserve">
+    <value>Xbox 按钮是你的菜单按钮，因此会打开游戏内菜单。将“菜单键”设为“视图 + 菜单”，即可让它打开 Quick access。</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a living-room PC whose Menu button is the Xbox button; Menu button and View + Menu are the MenuButton and MenuButtonViewAndMenu strings</comment>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
     <value>{0}：在设置好将其对 Windows 隐藏的控制器驱动之前，仍由 Windows 处理并打开 Game Bar。</value>
     <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide</comment>

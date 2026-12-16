@@ -7164,6 +7164,14 @@ Menu · M    Exibir · V</value>
     <value>Botões definidos para abrir a Game Bar ou o widget Command Center abrem o Acesso rápido, a barra lateral do Scarlett sobre o jogo. Suas configurações de botões não mudam: desative para voltar. Em uma tela sensível ao toque, deslizar a partir da borda esquerda também abre o Acesso rápido.</value>
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBarExperimental: what the switch does</comment>
   </data>
+  <data name="QuickAccessReplacesGameBarLivingRoomDescription" xml:space="preserve">
+    <value>O botão Xbox do controle abre o Acesso rápido em vez da Game Bar, a barra lateral do Scarlett sobre o jogo. O atalho da Game Bar do Windows nesse botão fica desligado enquanto o Scarlett está aberto e volta quando você desativa esta opção.</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar on a living-room PC: what the switch does there (the controller’s Xbox button opens Quick access)</comment>
+  </data>
+  <data name="QuickAccessXboxButtonIsMenuButton" xml:space="preserve">
+    <value>O botão Xbox é o seu botão de menu, então ele abre o menu do jogo. Defina Botão de menu como Exibir + Menu para que ele abra o Acesso rápido.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a living-room PC whose Menu button is the Xbox button; Menu button and View + Menu are the MenuButton and MenuButtonViewAndMenu strings</comment>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
     <value>{0}: continua com o Windows e abre a Game Bar até que o driver de controle que o esconde do Windows seja configurado.</value>
     <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBarExperimental on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide</comment>
