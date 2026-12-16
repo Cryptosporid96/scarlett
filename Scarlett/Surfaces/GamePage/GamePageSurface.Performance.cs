@@ -16,8 +16,9 @@ namespace Scarlett.Surfaces
     // the Command Center tiles' look (an icon and a name, the value large, a line under it). Which tiles show is
     // GamePerformanceStrip's, the cursor along them GamePageViewModel's; this draws them, fills in their values and
     // does what A and X do on them. A opens the Game preset editor (≡ Options' panels: GamePresetRequested) at the
-    // tile's row; X on a power tile switches its way in place. Values are read without waiting on a driver
-    // (GamePresets.SeenForSummary, DynamicTargetSeen), so drawing the strip again on every change costs nothing.
+    // tile's row; X on a power tile switches its way in place. Values are read without asking a driver or the display
+    // (GamePresets.SeenForSummary, DynamicTargetSeen, AmdGraphics.LastShown), so drawing the strip again on every change
+    // costs nothing.
     internal sealed partial class GamePageSurface
     {
         /// <summary>A tile of the strip, as drawn: its frame, icon, name, value and the line under the value.</summary>
@@ -43,6 +44,11 @@ namespace Scarlett.Surfaces
         private TextBlock? _performanceTag, _performanceLine;
         private Border? _performanceTagPill;
         private StackPanel? _performanceRow;
+        /// <summary>
+        /// Counts GamePresets.Changed: a press on the strip that changed the preset (which raises it, drawing the strip
+        /// again) doesn't draw it a second time.
+        /// </summary>
+        private int _presetChanges;
 
         private StackPanel GpPerformance => _ui.GpPerformance;
 
@@ -98,7 +104,11 @@ namespace Scarlett.Surfaces
 
             if (!_placesPerformance) return;
             // A preset changed anywhere (≡ Options, Command Center, Settings), or the settings a summary reads came in.
-            Action changed = () => { if (_model.IsOpen) RefreshPerformance(); };
+            Action changed = () =>
+            {
+                _presetChanges++;
+                if (_model.IsOpen) RefreshPerformance();
+            };
             _host.Lifetime.On(() => GamePresets.Changed += changed, () => GamePresets.Changed -= changed, "GamePresets.Changed (game page)");
         }
 
@@ -109,6 +119,7 @@ namespace Scarlett.Surfaces
             FitShortPage();
             _model.ShowPerformance(Array.Empty<(string, Action)>());
             _performanceFrom = null;
+            _performanceInView = null;
         }
 
         /// <summary>A tile as the Command Center draws its tiles, smaller: the icon and name at the top, the value large, a line under it.</summary>
@@ -142,7 +153,11 @@ namespace Scarlett.Surfaces
             if (!_placesPerformance || !_model.IsOpen || _host.Launching || CurrentJob != null) return GamePerformanceState.None;
             if (CurrentCopy?.Game is not Game g || g.IsApp) return GamePerformanceState.None;
             var choices = GamePresets.SeenForSummary()?.Choices;
-            bool frameLimit = !DeviceProfile.IsLivingRoom && AmdGraphics.Shown().FrameLimit.Supported;
+            // The driver's frame rate limit as last read, never read here: this runs on every refresh of the strip (the
+            // page opening, its details loading, every preset change, each step in the editor), and a stale read of ADLX
+            // costs a frame or more at a low power limit. Until the summaries' first read is in, the tile is absent; that
+            // read raises GamePresets.Changed, which draws the strip again with it.
+            bool frameLimit = !DeviceProfile.IsLivingRoom && AmdGraphics.LastShown.FrameLimit.Supported;
             return new GamePerformanceState(g, GamePresets.InForceHere, GamePresets.IsOn(g), GamePresets.Saved(g) != null,
                 GamePresetEditor.PowerRows, frameLimit, choices?.Modes != null, choices?.Rsr == true, choices?.Fsr4 == true,
                 choices?.FrameGen == true, choices?.CpuBoost == true, choices?.FanModes != null);
@@ -178,6 +193,7 @@ namespace Scarlett.Surfaces
                 : _performance.Saved ? L10n.Format("GamePagePresetOff0", g.Name) : L10n.Format("GamePageNoPreset0", g.Name);
 
             _performanceRow!.Children.Clear();
+            _performanceInView = null; // the tiles were put in again: the picked one is brought into view once more
             foreach (var (id, text) in values)
             {
                 if (!_performanceTiles.TryGetValue(id, out var view))
@@ -331,12 +347,21 @@ namespace Scarlett.Surfaces
                 }
         }
 
-        /// <summary>The ring on the tile picked while the cursor is on the strip.</summary>
+        /// <summary>
+        /// The tile last brought into view while the cursor is on the strip (null: it isn't, or the strip was drawn again
+        /// since): the page's focus is updated on every press and refresh, and an animated bring-into-view each time cost
+        /// a layout pass for nothing while the tile stayed the same.
+        /// </summary>
+        private string? _performanceInView;
+
+        /// <summary>The ring on the tile picked while the cursor is on the strip, and that tile brought into view when it changed.</summary>
         private void UpdatePerformanceFocus()
         {
             string? picked = _model.Zone == GamePageZone.Performance ? _model.PerformanceTile : null;
             foreach (var (id, view) in _performanceTiles)
                 view.Frame.BorderBrush = id == picked ? RingBrush : NoRing;
+            if (picked == _performanceInView) return;
+            _performanceInView = picked;
             if (picked != null && _performanceTiles.TryGetValue(picked, out var focused))
                 focused.Frame.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true });
         }
@@ -350,6 +375,7 @@ namespace Scarlett.Surfaces
             if (_performance.Game is not Game g || GamePerformanceStrip.RowOf(id, _performance) is not PresetRow row) return;
             if (id == GamePerformanceStrip.Preset && _performance.MakesOne)
             {
+                int changes = _presetChanges;
                 var change = GamePresets.SetOnFromHome(g, true);
                 if (change.Error != null)
                 {
@@ -357,7 +383,7 @@ namespace Scarlett.Surfaces
                     return;
                 }
                 if (change.TurnedOn) _host.ShowToast(L10n.Format("GamePresetOnFor0", g.Name));
-                RefreshPerformance();
+                if (_presetChanges == changes) RefreshPerformance(); // GamePresets.Changed drew it already
             }
             GamePresetRequested?.Invoke(g, row);
         }
@@ -369,6 +395,7 @@ namespace Scarlett.Surfaces
         private void CyclePerformanceWay(string id)
         {
             if (_performance.Game is not Game g || GamePerformanceStrip.RowOf(id, _performance) is not PresetRow row) return;
+            int changes = _presetChanges;
             if (GamePresetEditor.CycleWay(g, row) is not { } change) return;
             if (change.Error != null)
             {
@@ -376,7 +403,7 @@ namespace Scarlett.Surfaces
                 return;
             }
             if (change.TurnedOn) _host.ShowToast(L10n.Format("GamePresetOnFor0", g.Name));
-            RefreshPerformance();
+            if (_presetChanges == changes) RefreshPerformance(); // GamePresets.Changed drew it already
         }
 
         /// <summary>X on the strip: the picked tile's way, when it has one. False: X does nothing here.</summary>

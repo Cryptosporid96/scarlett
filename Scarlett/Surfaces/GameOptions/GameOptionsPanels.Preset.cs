@@ -36,6 +36,10 @@ namespace Scarlett.Surfaces
             var rows = new List<PresetRow?>();
             string shape = "";
             string? hintsFor = null;
+            // GamePresets.Changed drew the rows again since the last press was done (Refresh). A change made here raises
+            // it as it is saved, before the press is done: Done then leaves the rows, and the screens behind (which follow
+            // Changed themselves), as they are, rather than drawing them all a second time on every ←/→.
+            bool refreshed = false;
 
             string Shape() => string.Join(",", editor.Rows().Select(x => x.Row?.ToString() ?? x.Section));
             PresetRow? Current() => p.List.Index >= 0 && p.List.Index < rows.Count ? rows[p.List.Index] : null;
@@ -78,9 +82,15 @@ namespace Scarlett.Surfaces
             }
 
             // What a change did: an error as a toast; the preset turned on by it, said (the first change to a game makes
-            // its preset, a copy of the normal settings); then the rows as they are now.
+            // its preset, a copy of the normal settings); then the rows as they are now. A change that raised
+            // GamePresets.Changed has had them drawn already, and Home's hero, the game page's strip and Settings with
+            // them (each follows Changed): only a change that turned the preset on, or read the device again, or didn't
+            // raise it is drawn here and told to the screens behind (GamePresetEdited). They are all told once more as the
+            // editor closes.
             void Done(GamePresets.PresetChange? change, bool read = false)
             {
+                bool drawn = refreshed;
+                refreshed = false;
                 if (change is not { } c) return;
                 if (c.Error != null)
                 {
@@ -89,6 +99,7 @@ namespace Scarlett.Surfaces
                 }
                 if (c.TurnedOn) _host.ShowToast(L10n.Format("GamePresetOnFor0", g.Name));
                 if (read || c.TurnedOn) editor.Read();
+                else if (drawn) return;
                 Refresh();
                 Edited(g);
             }
@@ -180,11 +191,20 @@ namespace Scarlett.Surfaces
             };
             p.List.Updated += Hints;
             // A change made elsewhere meanwhile (a switch of preset finished, Command Center): the values as they are now.
-            Action changed = Refresh;
+            Action changed = () =>
+            {
+                refreshed = true;
+                Refresh();
+            };
             GamePresets.Changed += changed;
+            // The editor opened from what was last read and reads the device again on a pool thread: what that read
+            // brought, when it differs (a row may come or go: Refresh builds them again then, the cursor staying put).
+            Action reread = Refresh;
+            editor.Updated += reread;
             p.Closed += () =>
             {
                 GamePresets.Changed -= changed;
+                editor.Updated -= reread;
                 under?.List.RefreshValues();
                 Edited(g);
             };

@@ -25,11 +25,20 @@ namespace Scarlett.Surfaces
             PresetButton.Visibility == Visibility.Visible ? 3 : OptionsButton.Visibility == Visibility.Visible ? 2 : 1;
 
         /// <summary>
+        /// Set while a move along Home's row brings the hero up to date (OnHomeFocusChanged), which updates the footer
+        /// itself right after: the button coming or going then leaves the footer to it rather than drawing it twice.
+        /// </summary>
+        private bool _footerFollows;
+
+        /// <summary>
         /// The button shown or hidden for the hero's game (HomeViewModel.ShowsPresetButton), with the power that applies
         /// now on the power source in use. A cursor on it when it goes moves back to Options. While it shows, the
         /// achievements pill steps aside, so the buttons and the time played still fit the hero's width.
+        /// <paramref name="statsFollow"/>: the hero's stats are placed right after for the same game (UpdateHeroMeta:
+        /// ShowHeroStats reads the button's visibility for the pill), so the pill is left to them; called before them, so
+        /// they see the button as it is for that game and not the one before.
         /// </summary>
-        private void UpdatePresetButton()
+        private void UpdatePresetButton(bool statsFollow = false)
         {
             var g = HeroGame;
             bool show = HomeViewModel.ShowsPresetButton(g, g != null && GamePresets.IsOn(g), GamePresets.InForceHere);
@@ -43,13 +52,13 @@ namespace Scarlett.Surfaces
             if (PresetButton.Visibility == visibility) return;
             PresetButton.Visibility = visibility;
             if (!show && HeroPlace == 2) _host.MoveCursor(_regions.Buttons, 1);
-            if (_achPill != null && _playedPill != null)
+            if (!statsFollow && _achPill != null && _playedPill != null)
             {
                 if (show) _achPill.Visibility = Visibility.Collapsed;
                 HeroStats.Visibility = _playedPill.Visibility == Visibility.Visible || _achPill.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
             }
             RefreshFocus();
-            _host.UpdateFooter();
+            if (!_footerFollows) _host.UpdateFooter();
         }
 
         /// <summary>

@@ -51,11 +51,14 @@ namespace Scarlett.Services
             ? Watts(power.Watts)
             : WayName(power.Way) + " " + PowerValue(power, fps);
 
-        /// <summary>The game's power on a source on one line (its preset's, or the normal settings' with none).</summary>
+        /// <summary>
+        /// The game's power on a source on one line (its preset's, or the normal settings' with none). Dynamic's target
+        /// as last seen (GamePresets.DynamicTargetSeen), as every line drawn is: it asks neither the display nor a driver.
+        /// </summary>
         public static string Power(Game g, PowerSource source)
         {
             var power = GamePresets.PowerOf(g, source);
-            return Power(power, power.Way == PowerWay.Dynamic ? GamePresets.DynamicTargetOf(g, source).Fps : 0);
+            return Power(power, power.Way == PowerWay.Dynamic ? GamePresets.DynamicTargetSeen(g, source) : 0);
         }
 
         /// <summary>
@@ -80,7 +83,7 @@ namespace Scarlett.Services
         /// The game's preset on one line: the power on battery, plugged in where it differs, then what it holds that differs
         /// from the normal settings ("Dynamic 45 fps · 25 W plugged in · 144 Hz · FSR 4.1 on"). "Same as your normal
         /// settings" when nothing does. For its saved preset, on or off; for a game without one, the normal power. Never
-        /// waits on a driver (GamePresets.SeenForSummary).
+        /// waits on a driver or the display (GamePresets.SeenForSummary, DynamicTargetSeen).
         /// </summary>
         public static string Summary(Game g)
         {
@@ -99,9 +102,12 @@ namespace Scarlett.Services
             {
                 string? text = part.Kind switch
                 {
+                    // Dynamic's target as last seen (DynamicTargetSeen): the exact one (DynamicTargetOf) asks Windows for
+                    // the saved display mode, and a summary is drawn on every refresh of Settings → Performance's list,
+                    // ≡ Options' row and Home's preset button.
                     SummaryKind.Power => part.Plugged
-                        ? Power(part.Power, GamePresets.DynamicTargetOf(g, PowerSource.Plugged).Fps) + " " + L10n.Get("PluggedInLower")
-                        : Power(part.Power, GamePresets.DynamicTargetOf(g, PowerSource.Battery).Fps),
+                        ? Power(part.Power, GamePresets.DynamicTargetSeen(g, PowerSource.Plugged)) + " " + L10n.Get("PluggedInLower")
+                        : Power(part.Power, GamePresets.DynamicTargetSeen(g, PowerSource.Battery)),
                     SummaryKind.FrameLimit => part.Number > 0 ? L10n.Format("GamePresetFrameLimit0", part.Number) : L10n.Get("GamePresetNoFrameLimit"),
                     SummaryKind.Resolution => $"{part.Number}×{part.Second}",
                     SummaryKind.RefreshRate => $"{part.Number} Hz",

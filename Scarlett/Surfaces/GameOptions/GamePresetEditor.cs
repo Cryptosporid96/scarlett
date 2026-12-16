@@ -1,9 +1,11 @@
+using Microsoft.UI.Dispatching;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
 {
@@ -13,8 +15,11 @@ namespace Scarlett.Surfaces
     /// is read live from the game's preset (GamePresets.View): its saved one, on or off, or for a game with none what
     /// turning it on would make, a copy of the normal settings. A change is saved into the preset (turning it on first:
     /// <see cref="GamePresets.PresetChange.TurnedOn"/>), and reaches the device only while that preset is in force.
-    /// What the device can be set to (display modes, driver features, fan modes) and the normal settings are read when
-    /// the editor opens and again on <see cref="Read"/>.
+    /// What the device can be set to (display modes, driver features, fan modes) and the normal settings are taken from
+    /// what was last read when the editor opens and again on <see cref="Read"/>, and read again on a pool thread: the
+    /// read asks the display for its modes and the graphics driver for its features, tens of milliseconds on a handheld
+    /// at a low power limit, which a press on the UI thread must not wait for. <see cref="Updated"/> says when that read
+    /// brought something different. Only the very first editor of a run, with nothing read yet, reads on the UI thread.
     /// </summary>
     internal sealed class GamePresetEditor
     {
@@ -23,20 +28,122 @@ namespace Scarlett.Surfaces
         private PresetValues _normal = new();
         private AmdGraphics.Snapshot? _amd;
         private GamePreset? _unsaved; // what the editor shows for a game with no preset, read once per Read
+        /// <summary>The read the values were taken from (GamePresets.LastSeen's Normal: one object per read), null: none.</summary>
+        private PresetValues? _seenFrom;
+        /// <summary>Read again on a pool thread after taking what was last read (the editor's panel); false: what was last read only (Settings' side pane).</summary>
+        private readonly bool _readAgain;
+        /// <summary>The UI thread, where a read made on a pool thread is taken in.</summary>
+        private readonly DispatcherQueue? _ui;
+        /// <summary>Counts the reads started: one that ends after a newer one started is dropped.</summary>
+        private int _reads;
 
-        public GamePresetEditor(Game game)
+        /// <summary>
+        /// The device read again on a pool thread brought values different from those shown (a display mode, a driver
+        /// feature, the normal settings): the rows follow. On the UI thread.
+        /// </summary>
+        public event Action? Updated;
+
+        /// <param name="readAgain">
+        /// Read the device again on a pool thread as it opens (the editor's panel). False for a view that only shows what
+        /// was last read (Settings → Performance's side pane, made as the cursor moves along the games): it never reads
+        /// the device and follows newer reads with <see cref="FollowSeen"/>; before the first read it has what every
+        /// device has (the power rows), and fills in on the next FollowSeen after it.
+        /// </param>
+        public GamePresetEditor(Game game, bool readAgain = true)
         {
             Game = game;
+            _readAgain = readAgain;
+            _ui = DispatcherQueue.GetForCurrentThread();
             Read();
         }
 
-        /// <summary>Reads again what the device can be set to and the normal settings (the editor opened, or a preset was switched).</summary>
+        /// <summary>
+        /// What the device can be set to and the normal settings, taken again (the editor opened, or a preset was
+        /// switched): what was last read, at once, then read again in the background when the editor reads
+        /// (<see cref="Updated"/> if it differs). With nothing read yet this run, the editor's panel reads on the spot so
+        /// it opens with every row, as before; Settings' side pane shows the power rows until the first read is in.
+        /// </summary>
         public void Read()
         {
-            (_normal, _choices) = GamePresets.ReadNow();
-            _amd = DeviceProfile.IsLivingRoom ? null : AmdGraphics.Shown();
             _unsaved = null;
+            if (GamePresets.LastSeen() is { } seen) Take(seen.Normal, seen.Choices, Amd());
+            else if (_readAgain)
+            {
+                var read = GamePresets.ReadNow();
+                Take(read.Normal, read.Choices, Amd());
+                return; // just read: nothing newer to read in the background
+            }
+            if (_readAgain) ReadInBackground();
         }
+
+        /// <summary>
+        /// Settings' side pane: the values of a newer read than the one taken (the summaries read every 10 s while they
+        /// are drawn, and an editor's panel reads as it opens), without reading anything. True when they were taken.
+        /// </summary>
+        public bool FollowSeen()
+        {
+            if (GamePresets.LastSeen() is not { } seen || ReferenceEquals(seen.Normal, _seenFrom)) return false;
+            _unsaved = null;
+            Take(seen.Normal, seen.Choices, Amd());
+            return true;
+        }
+
+        /// <summary>The graphics driver's features as last read (AmdGraphics.LastShown: never a read here); none on a living-room PC.</summary>
+        private static AmdGraphics.Snapshot? Amd() => DeviceProfile.IsLivingRoom ? null : AmdGraphics.LastShown;
+
+        /// <summary>The values a read gave, as the rows show them (the normal settings copied: the read's own are shared).</summary>
+        private void Take(PresetValues normal, PresetChoices choices, AmdGraphics.Snapshot? amd)
+        {
+            _seenFrom = normal;
+            _normal = normal.Copy();
+            _choices = choices;
+            _amd = amd;
+        }
+
+        /// <summary>
+        /// GamePresets.ReadNow on a pool thread (it also refreshes what the summaries and AmdGraphics.LastShown show), taken
+        /// in on the UI thread when it is still the newest read and differs from what the rows show; then <see cref="Updated"/>.
+        /// </summary>
+        private void ReadInBackground()
+        {
+            if (_ui == null) return;
+            int read = ++_reads;
+            Task.Run(() =>
+            {
+                (PresetValues Normal, PresetChoices Choices) now;
+                AmdGraphics.Snapshot? amd;
+                try
+                {
+                    now = GamePresets.ReadNow();
+                    amd = Amd(); // just read by ReadNow (AmdGraphics.Shown), unless a change held the driver
+                }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[GamePreset] editor: reading the device failed: {ex.Message}");
+                    return;
+                }
+                _ui.TryEnqueue(() =>
+                {
+                    if (read != _reads) return;
+                    bool same = SameValues(now.Normal, _normal) && SameChoices(now.Choices, _choices) && Equals(amd, _amd);
+                    _seenFrom = now.Normal;
+                    if (same) return;
+                    _unsaved = null;
+                    Take(now.Normal, now.Choices, amd);
+                    Updated?.Invoke();
+                });
+            });
+        }
+
+        private static bool SameValues(PresetValues a, PresetValues b) =>
+            a.Width == b.Width && a.Height == b.Height && a.RefreshRate == b.RefreshRate && a.Rsr == b.Rsr && a.RsrSharpness == b.RsrSharpness
+            && a.Fsr4 == b.Fsr4 && a.FrameGen == b.FrameGen && a.CpuBoost == b.CpuBoost && a.FanMode == b.FanMode;
+
+        private static bool SameChoices(PresetChoices a, PresetChoices b) =>
+            a.Rsr == b.Rsr && a.Fsr4 == b.Fsr4 && a.FrameGen == b.FrameGen && a.CpuBoost == b.CpuBoost
+            && SameList(a.Modes, b.Modes) && SameList(a.FanModes, b.FanModes);
+
+        private static bool SameList<T>(IReadOnlyList<T>? a, IReadOnlyList<T>? b) => a == null ? b == null : b != null && a.SequenceEqual(b);
 
         /// <summary>The game's preset is on.</summary>
         public bool On => GamePresets.IsOn(Game);
@@ -94,7 +201,7 @@ namespace Scarlett.Surfaces
                 if (_choices.FanModes != null) yield return (PresetRow.FanMode, null);
             }
             yield return (null, "GamePresetSection");
-            if (GamePresets.GamesWithPresets(Game).Count > 0) yield return (PresetRow.CopyFrom, null);
+            if (GamePresets.AnyPresetBesides(Game)) yield return (PresetRow.CopyFrom, null);
             if (Saved) yield return (PresetRow.CopyTo, null);
             if (Saved) yield return (PresetRow.Reset, null);
         }
@@ -145,8 +252,10 @@ namespace Scarlett.Surfaces
                 case PresetRow.Battery:
                 case PresetRow.Plugged:
                 {
+                    // Dynamic's target as shown everywhere else (DynamicTargetSeen): the exact one asks Windows for the saved
+                    // display mode, and the rows are drawn again on every press. ←/→ steps from the exact one (Step).
                     var source = SourceOf(row);
-                    return GamePresetText.PowerValue(GamePresets.PowerOf(Game, source), GamePresets.DynamicTargetOf(Game, source).Fps);
+                    return GamePresetText.PowerValue(GamePresets.PowerOf(Game, source), GamePresets.DynamicTargetSeen(Game, source));
                 }
                 case PresetRow.FrameLimit:
                     return GamePresets.FrameLimitOf(Game) is int fps

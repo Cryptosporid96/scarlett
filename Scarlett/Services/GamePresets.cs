@@ -517,7 +517,10 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The normal settings now (<see cref="NormalValues"/>) and what this device can be set to (PresetChoices), in one
-        /// read of the device, as the menus show it: for the editor as it opens. Any thread.
+        /// read of the device, as the menus show it: for the editor, on a pool thread once it has opened from what was
+        /// last read (<see cref="LastSeen"/>), and for the summaries' read. It asks the display for its modes and the
+        /// graphics driver for its features, which can take tens of milliseconds on a handheld at a low power limit: on
+        /// the UI thread only when nothing was ever read. Any thread.
         /// </summary>
         public static (PresetValues Normal, PresetChoices Choices) ReadNow()
         {
@@ -558,6 +561,19 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// The normal settings and what this device can be set to as last read (<see cref="ReadNow"/>, here or for the
+        /// summaries), however old: null before the first read. Starts no read and never waits, unlike
+        /// <see cref="SeenForSummary"/>: for the Game preset editor, which opens from it and reads again in the background
+        /// itself. Each read makes a new Normal, so the same Normal object is the same read; it is shared, not to be
+        /// changed (copy it). Any thread.
+        /// </summary>
+        public static (PresetValues Normal, PresetChoices Choices)? LastSeen()
+        {
+            var seen = Volatile.Read(ref _seen);
+            return seen == null ? null : (seen.Normal, seen.Choices);
+        }
+
+        /// <summary>
         /// What can be set here, from what the device has (<paramref name="live"/>: a value that can't be read there isn't
         /// held), the display modes it lists and the fan modes it has. Any thread.
         /// </summary>
@@ -579,6 +595,18 @@ namespace Scarlett.Services
         /// <summary>A preset's values as they would apply here: what the device can't be set to now is the normal one (GamePresetEdits.Usable).</summary>
         public static PresetValues Usable(GamePreset preset, PresetChoices choices, PresetValues normal) =>
             GamePresetEdits.Usable(preset.Values ?? new PresetValues(), choices, normal);
+
+        /// <summary>
+        /// A game of the library other than <paramref name="g"/> has a saved preset (on or off): whether
+        /// <see cref="GamesWithPresets"/> would list any, without listing and sorting them. The editor asks it for its
+        /// "Copy another game's preset" row on every press.
+        /// </summary>
+        public static bool AnyPresetBesides(Game g)
+        {
+            var presets = SettingsStore.Data.GamePresets;
+            if (presets.Count == 0 || (presets.Count == 1 && presets.ContainsKey(g.Key))) return false;
+            return LibraryService.Games.Any(x => x.Key != g.Key && presets.ContainsKey(x.Key));
+        }
 
         /// <summary>The games of the library with a saved preset (on or off), by name; <paramref name="except"/> left out.</summary>
         public static List<Game> GamesWithPresets(Game? except = null)
@@ -625,7 +653,8 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Dynamic's target for the game on a source, as <see cref="DynamicTargetOf"/> works it out, for what is drawn on
-        /// every move (Home's hero line and button, the game page's strip): the normal refresh rate is the one kept while a
+        /// every move or press (Home's hero line and button, the game page's strip, every preset summary, the editor's
+        /// power rows and Settings' side pane): the normal refresh rate is the one kept while a
         /// preset is in force, else the one last read for summaries (<see cref="SeenForSummary"/>), so neither the display
         /// nor a driver is asked. <paramref name="inForce"/>: the target put in force (<see cref="PowerInForce"/>: the
         /// normal one while the preset is off); otherwise the preset's, on or off, as the editor shows it.
@@ -651,7 +680,9 @@ namespace Scarlett.Services
         /// <summary>
         /// Dynamic's target for the game on a source as it would apply, and the highest that can be chosen: the saved one
         /// (or where one never chosen starts) inside what the preset's own frame rate limit and refresh rate allow
-        /// (DynamicTarget.Effective), the normal ones where the preset follows them.
+        /// (DynamicTarget.Effective), the normal ones where the preset follows them. Asks Windows for the saved display
+        /// mode when the preset follows the normal refresh rate: for deciding a change (the editor's ←/→ on a Dynamic
+        /// row), not for drawing one (<see cref="DynamicTargetSeen"/>).
         /// </summary>
         public static (int Fps, int Highest) DynamicTargetOf(Game g, PowerSource s)
         {
