@@ -223,15 +223,19 @@ namespace Scarlett.Services
                 {
                     if (!PowerService.Supported) break;
                     var src = (string?)c["src"] == "plugged" ? PowerSource.Plugged : PowerSource.Battery;
-                    if (DynamicPowerControl.SetWay(ProfileGame(c), src, PowerWays.Parse((string?)c["way"])) is string why)
+                    var profile = ProfileGame(c);
+                    if (DynamicPowerControl.SetWay(profile, src, PowerWays.Parse((string?)c["way"])) is string why)
                         _lastError = PowerService.Oem(L10n.Get(why));
+                    else PowerChosen(profile, src);
                     break;
                 }
                 case "dynFps": // Dynamic's frame rate target for a profile ("scope", "src" as for "way")
                 {
                     if (!PowerService.Supported) break;
                     var src = (string?)c["src"] == "plugged" ? PowerSource.Plugged : PowerSource.Battery;
-                    DynamicPowerControl.SetFpsTarget(ProfileGame(c), src, (int?)c["fps"] ?? 0);
+                    var profile = ProfileGame(c);
+                    DynamicPowerControl.SetFpsTarget(profile, src, (int?)c["fps"] ?? 0);
+                    PowerChosen(profile, src);
                     break;
                 }
                 case "batteryLeft": // Battery life: how many minutes from now the battery should last
@@ -366,6 +370,16 @@ namespace Scarlett.Services
         /// </summary>
         private static Game? ProfileGame(JsonObject c) =>
             (string?)c["scope"] == "game" && PowerService.ForegroundGame is Game g && GamePresets.IsOn(g) ? g : null;
+
+        /// <summary>
+        /// A way or Dynamic target was just chosen for a profile: the game's own (its preset's power there no longer
+        /// follows the normal settings), or the normal one (presets that follow it take it: GamePresets).
+        /// </summary>
+        private static void PowerChosen(Game? game, PowerSource source)
+        {
+            if (game != null) GamePresets.OwnPower(game, source);
+            else GamePresets.NormalPowerChanged();
+        }
 
         /// <summary>What the player is told after the frame counter's setup (null when it waits for a sign-out: the caller says that its own way).</summary>
         internal static string? FpsSetupMessage(FpsSetupResult result) => result switch
@@ -603,6 +617,13 @@ namespace Scarlett.Services
         internal static int CurrentRefreshHz() => Display.CurrentHz();
 
         /// <summary>
+        /// Every mode the display a game preset's mode is written to lists (SetDisplayMode's: the built-in screen, on a
+        /// living-room PC the display Scarlett is on), at least 800 wide: width, height, refresh rate. Empty when it can't
+        /// be read. Any thread.
+        /// </summary>
+        internal static List<(int W, int H, int Hz)> DisplayModes() => Display.Modes();
+
+        /// <summary>
         /// Change the display mode, as the "display" command does (0 keeps a value): the built-in screen's, or on a
         /// living-room PC the display Scarlett is on (only for a game preset's mode, one the player confirmed there).
         /// Returns an error, or null.
@@ -793,15 +814,22 @@ namespace Scarlett.Services
                         var read = Read();
                         _last = read.ToJsonString();
                         _lastAt = DateTime.UtcNow;
-                        _lastDraw = new Draw(_lastAt, (double?)read["draw"], (double?)read["apu"]);
+                        _lastDraw = new Draw(_lastAt, _readDraw, (double?)read["apu"], read["drawEst"] != null ? (double?)read["draw"] : null);
                     }
                     return (JsonObject)JsonNode.Parse(_last)!;
                 }
             }
 
-            /// <summary>What the whole device and the APU drew at a reading, and when.</summary>
-            internal sealed record Draw(DateTime At, double? Device, double? Apu);
+            /// <summary>
+            /// What the whole device and the APU drew at a reading, and when. Device is the battery's own reading (Battery
+            /// life learns the rest of the device from it); Estimate the total shown instead, where there is one (DeviceDraw).
+            /// </summary>
+            internal sealed record Draw(DateTime At, double? Device, double? Apu, double? Estimate = null);
             private static volatile Draw? _lastDraw;
+            /// <summary>The total the overlay and the menus show (under <see cref="Gate"/>).</summary>
+            private static readonly DeviceDraw ShownDraw = new();
+            /// <summary>The battery's reading at the last <see cref="Read"/>, as read (under <see cref="Gate"/>).</summary>
+            private static double? _readDraw;
 
             /// <summary>
             /// The draw figures of the last readings taken (null: none yet), without reading anything or waiting for a
@@ -820,8 +848,16 @@ namespace Scarlett.Services
                 var o = new JsonObject();
                 o["cpu"] = CpuPercent();
                 o["gpu"] = GpuPercent();
-                o["apu"] = ApuWatts();
-                o["draw"] = PowerService.SystemDrawWatts is double d ? Math.Round(d, 1) : null;
+                double? apu = ApuWatts();
+                o["apu"] = apu;
+                _readDraw = PowerService.SystemDrawWatts is double d ? Math.Round(d, 1) : null;
+                // The total shown: APU now + the rest of the device where that has been learned (drawEst), else the battery's reading.
+                if (ShownDraw.Take(DateTime.UtcNow, _readDraw, apu) is { } shown)
+                {
+                    o["draw"] = Math.Round(shown.Watts, 1);
+                    if (shown.Estimated) o["drawEst"] = true;
+                }
+                else o["draw"] = null;
                 var mem = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
                 if (GlobalMemoryStatusEx(ref mem))
                 {
@@ -942,6 +978,20 @@ namespace Scarlett.Services
                 var rates = all.Where(m => m.dmPelsWidth == dm.dmPelsWidth && m.dmPelsHeight == dm.dmPelsHeight)
                                .Select(m => m.dmDisplayFrequency).Distinct().OrderByDescending(r => r).ToList();
                 return (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency, modes, rates);
+            }
+
+            public static List<(int W, int H, int Hz)> Modes()
+            {
+                string? device = DeviceName(IntPtr.Zero);
+                var modes = new List<(int W, int H, int Hz)>();
+                for (int i = 0; ; i++)
+                {
+                    var m = NewMode();
+                    if (!EnumDisplaySettings(device, i, ref m)) break;
+                    if (m.dmBitsPerPel == 32 && m.dmPelsWidth >= 800 && m.dmPelsHeight > 0 && m.dmDisplayFrequency > 0)
+                        modes.Add((m.dmPelsWidth, m.dmPelsHeight, m.dmDisplayFrequency));
+                }
+                return modes.Distinct().ToList();
             }
 
             public static int CurrentHz()
@@ -1078,6 +1128,21 @@ namespace Scarlett.Services
                 foreach (var k in keys) inputs.Add(Key(k, false));
                 foreach (var k in keys.Reverse()) inputs.Add(Key(k, true));
                 SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
+            }
+
+            /// <summary>
+            /// Press and let go of <paramref name="vk"/> as a keyboard's own key does, carrying its scan code as well
+            /// (Send leaves it 0). False when Windows took neither (SendInput's count; a press into a program running as
+            /// administrator is dropped without this saying so).
+            /// </summary>
+            public static bool SendWithScanCode(ushort vk, ushort scan)
+            {
+                var inputs = new[]
+                {
+                    new INPUT { type = 1, U = new InputUnion { ki = new KEYBDINPUT { wVk = vk, wScan = scan } } },
+                    new INPUT { type = 1, U = new InputUnion { ki = new KEYBDINPUT { wVk = vk, wScan = scan, dwFlags = 0x0002 } } },
+                };
+                return SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>()) == inputs.Length;
             }
 
             private static INPUT Key(ushort vk, bool up) => new()

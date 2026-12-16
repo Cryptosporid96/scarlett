@@ -26,8 +26,19 @@ namespace Scarlett.Services.Library
         /// <summary>Steam's processes that hold its files while it runs (its client service is left alone).</summary>
         private static readonly string[] SteamProcesses = { "steam", "steamwebhelper", "GameOverlayUI" };
 
+        /// <summary>
+        /// The Steam that starts: the folder of the steam.exe Steam registered (SteamExe), which is the one this switch starts
+        /// and whose loginusers.vdf it signs in from. Where two installs are known, SteamPath can name the other one.
+        /// </summary>
+        private static string? SteamRoot()
+        {
+            if (GameSources.SteamPath() is not string path) return null;
+            var dir = Path.GetDirectoryName(SteamInstaller.SteamExe(path));
+            return dir != null && File.Exists(Path.Combine(dir, "config", "loginusers.vdf")) ? dir : path;
+        }
+
         private static string? LoginUsersPath() =>
-            GameSources.SteamPath() is string steam ? Path.Combine(steam, "config", "loginusers.vdf") : null;
+            SteamRoot() is string steam ? Path.Combine(steam, "config", "loginusers.vdf") : null;
 
         /// <summary>The accounts Steam remembers on this PC; none when Steam or its file isn't there.</summary>
         public static IReadOnlyList<SteamAccount> Accounts()
@@ -70,8 +81,10 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>
-        /// The account Steam must switch to before <paramref name="g"/> starts; null when it starts as it is (no account
-        /// chosen, or Steam is on it already). Throws, with the reason to show, when the chosen account can't be used.
+        /// The account Steam must be signed in to before <paramref name="g"/> starts; null when it starts as it is (no
+        /// account chosen, or Steam is running and signed in to it now). Steam closed, or at its sign-in, isn't taken for
+        /// signed in, whatever it is set to sign in to: the switch starts it and checks. Throws, with the reason to show,
+        /// when the chosen account can't be used.
         /// </summary>
         public static SteamAccount? SwitchFor(Game g)
         {
@@ -79,7 +92,7 @@ namespace Scarlett.Services.Library
             var accounts = Accounts();
             var account = accounts.FirstOrDefault(a => a.SteamId == chosen)
                 ?? throw new InvalidOperationException(L10n.Format("SteamAccountGone0", g.Name));
-            if (Current(accounts)?.SteamId == account.SteamId) return null;
+            if (!SteamAccounts.NeedsSwitch(SteamRunning(), Registry.ActiveUser, account)) return null;
             if (!account.Remembered) throw new InvalidOperationException(L10n.Format("SteamAccountNeedsRememberMe0", account.Shown));
             return account;
         }
@@ -136,53 +149,130 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// Signs Steam in to <paramref name="account"/>: closes Steam (asking it first, then ending it), makes the account
-        /// the one Steam signs in to, starts Steam quietly and waits until it is signed in. Throws with the reason to show
-        /// when Steam wouldn't close, or didn't sign in to the account (its saved sign-in expired: Steam then shows its own
-        /// sign-in window).
+        /// the one Steam signs in to, starts Steam quietly and waits until it is signed in to that account. Returns only
+        /// then: every other ending throws with the reason to show, so nothing is started on the wrong account. Steam at
+        /// its sign-in (the account's saved sign-in is gone) or signed in to another account throws
+        /// <see cref="SteamSignInNeededException"/>: the caller shows Steam's window (<see cref="ShowSteam"/>) once its own
+        /// screen is out of the way.
         /// </summary>
         public static async Task SwitchAsync(SteamAccount account, CancellationToken ct = default)
         {
             await Switching.WaitAsync(ct);
             try
             {
-                if (SteamRunning() && SteamAccounts.SignedInAs(Registry, account)) return;
-                string steam = GameSources.SteamPath() ?? throw new InvalidOperationException(L10n.Get("SteamNotFound"));
-                DebugLogger.Log($"[SteamAccount] switching Steam to account {account.AccountId}");
-                await CloseSteamAsync(steam, ct);
+                if (!SteamAccounts.NeedsSwitch(SteamRunning(), Registry.ActiveUser, account)) return;
+                string steam = SteamRoot() ?? throw new InvalidOperationException(L10n.Get("SteamNotFound"));
+                if (GameSources.SteamPath() is string path && !string.Equals(Path.GetFullPath(path).TrimEnd('\\'), Path.GetFullPath(steam).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+                    DebugLogger.Log($"[SteamAccount] SteamPath {path} isn't the folder of SteamExe; switching the one that starts: {steam}");
+                DebugLogger.Log($"[SteamAccount] switching Steam to account {account.AccountId} (Steam running: {SteamRunning()}, active user {Registry.ActiveUser})");
 
-                // Steam writes loginusers.vdf as it exits: read it again only now, so that write isn't undone.
-                var file = Path.Combine(steam, "config", "loginusers.vdf");
-                var before = ReadShared(file);
-                var after = SteamAccounts.SignInAs(before, account.SteamId)
-                    ?? throw new InvalidOperationException(L10n.Format("SteamAccountForgotten0", account.Shown));
-                WriteReplacing(file, before, after);
-                SteamAccounts.PointRegistryAt(Registry, account);
+                for (int attempt = 1; ; attempt++)
+                {
+                    await CloseSteamAsync(steam, ct);
+                    PointSteamAt(steam, account);
+                    await Task.Delay(500, ct);
+                    if (!SteamRunning()) break;
+                    // Something started Steam again before the changes were in: it read the old ones. Close it and write again.
+                    DebugLogger.Log($"[SteamAccount] Steam started again while switching (attempt {attempt})");
+                    if (attempt == 2) throw new InvalidOperationException(L10n.Get("SteamStartedDuringSwitch"));
+                }
 
                 SteamInstaller.StartSteamSilently(steam);
-                var until = DateTime.UtcNow.AddSeconds(60);
-                while (!SteamAccounts.SignedInAs(Registry, account))
+                var watch = new SteamSignInWatch(account.AccountId);
+                var since = Stopwatch.StartNew();
+                while (true)
                 {
-                    if (DateTime.UtcNow > until)
-                    {
-                        DebugLogger.Log($"[SteamAccount] Steam didn't sign in to account {account.AccountId} within 60 s (active user {Registry.ActiveUser})");
-                        throw new InvalidOperationException(L10n.Format("SteamDidntSignInAs0", account.Shown));
-                    }
                     await Task.Delay(500, ct);
+                    uint active = Registry.ActiveUser;
+                    switch (watch.Next(since.Elapsed, SteamRunning(), active))
+                    {
+                        case SteamSignInOutcome.SignedIn:
+                            DebugLogger.Log($"[SteamAccount] Steam is signed in to account {account.AccountId} after {since.Elapsed.TotalSeconds:0} s");
+                            return;
+                        case SteamSignInOutcome.NeedsSignIn:
+                            DebugLogger.Log($"[SteamAccount] Steam is up but not signed in after {since.Elapsed.TotalSeconds:0} s: its sign-in for account {account.AccountId} is needed");
+                            throw new SteamSignInNeededException(L10n.Format("SteamNeedsSignIn0", account.Shown));
+                        case SteamSignInOutcome.OtherAccount:
+                            var other = Accounts().FirstOrDefault(a => a.AccountId == watch.OtherUser)?.Shown ?? L10n.Get("AnotherAccount");
+                            DebugLogger.Log($"[SteamAccount] Steam signed in to account {watch.OtherUser}, not {account.AccountId}");
+                            throw new SteamSignInNeededException(L10n.Format("SteamSignedInAsOther01", other, account.Shown));
+                        case SteamSignInOutcome.DidNotStart:
+                            DebugLogger.Log($"[SteamAccount] Steam didn't come up after {since.Elapsed.TotalSeconds:0} s");
+                            throw new InvalidOperationException(L10n.Get("SteamDidntStart"));
+                    }
                 }
-                DebugLogger.Log($"[SteamAccount] Steam is signed in to account {account.AccountId}");
             }
             finally { Switching.Release(); }
         }
 
+        /// <summary>
+        /// Steam, closed, is set to sign in to <paramref name="account"/>: its loginusers.vdf (read again now, since Steam
+        /// writes it as it exits), the registry, and ActiveUser cleared so a value left from before isn't taken for signed in.
+        /// </summary>
+        private static void PointSteamAt(string steam, SteamAccount account)
+        {
+            var file = Path.Combine(steam, "config", "loginusers.vdf");
+            var before = ReadShared(file);
+            var after = SteamAccounts.SignInAs(before, account.SteamId)
+                ?? throw new InvalidOperationException(L10n.Format("SteamAccountForgotten0", account.Shown));
+            WriteReplacing(file, before, after);
+            SteamAccounts.PointRegistryAt(Registry, account);
+            Registry.ForgetActiveUser();
+        }
+
+        /// <summary>
+        /// Brings Steam's window (its sign-in, after <see cref="SteamSignInNeededException"/>) to the front over Scarlett,
+        /// opening it when Steam shows none. Called once the loading screen or panel that asked has stepped aside.
+        /// </summary>
+        public static async void ShowSteam()
+        {
+            try
+            {
+                await Task.Delay(400);
+                var window = await Task.Run(SteamWindow);
+                if (window == IntPtr.Zero && SteamRoot() is string steam)
+                {
+                    // steam.exe run again while Steam is up shows its window: the sign-in, when it is waiting at one.
+                    Process.Start(new ProcessStartInfo(SteamInstaller.SteamExe(steam)) { UseShellExecute = false, WorkingDirectory = steam })?.Dispose();
+                    for (int i = 0; i < 20 && window == IntPtr.Zero; i++)
+                    {
+                        await Task.Delay(500);
+                        window = await Task.Run(SteamWindow);
+                    }
+                }
+                if (window != IntPtr.Zero) LaunchMonitor.BringToFront(window);
+                DebugLogger.Log(window != IntPtr.Zero ? "[SteamAccount] brought Steam's window to the front" : "[SteamAccount] Steam showed no window to bring forward");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[SteamAccount] couldn't show Steam: {ex.Message}"); }
+        }
+
+        /// <summary>Steam's biggest visible top-level window (its sign-in or its main window); zero when none.</summary>
+        private static IntPtr SteamWindow()
+        {
+            var pids = new HashSet<int>();
+            foreach (var name in new[] { "steam", "steamwebhelper" })
+                foreach (var p in Process.GetProcessesByName(name))
+                    using (p) pids.Add(p.Id);
+            return pids.Count == 0 ? IntPtr.Zero : GameSession.MainWindow(pids);
+        }
+
+        /// <summary>
+        /// Steam and its helpers gone: its own shutdown first, then, after 30 s, ended as account switchers do (a dialog of
+        /// its own open, say). Its web helpers get a little longer, since they may still be writing. Throws when Steam
+        /// stays.
+        /// </summary>
         private static async Task CloseSteamAsync(string steam, CancellationToken ct)
         {
-            if (!SteamRunning()) return;
-            Process.Start(new ProcessStartInfo(SteamInstaller.SteamExe(steam), "-shutdown") { UseShellExecute = false, CreateNoWindow = true })?.Dispose();
-            for (int i = 0; i < 60 && SteamRunning(); i++) await Task.Delay(500, ct);
+            if (!AnySteamProcess()) return;
             if (SteamRunning())
             {
-                // Steam didn't answer its own shutdown (a dialog of its own open, say): end it, as account switchers do.
-                DebugLogger.Log("[SteamAccount] Steam didn't shut down within 30 s; ending it");
+                Process.Start(new ProcessStartInfo(SteamInstaller.SteamExe(steam), "-shutdown") { UseShellExecute = false, CreateNoWindow = true })?.Dispose();
+                for (int i = 0; i < 60 && SteamRunning(); i++) await Task.Delay(500, ct);
+            }
+            for (int i = 0; i < 20 && AnySteamProcess(); i++) await Task.Delay(500, ct);
+            if (AnySteamProcess())
+            {
+                DebugLogger.Log($"[SteamAccount] Steam didn't shut down (steam.exe running: {SteamRunning()}); ending it");
                 foreach (var name in SteamProcesses)
                     foreach (var p in Process.GetProcessesByName(name))
                         using (p) { try { p.Kill(entireProcessTree: true); } catch (Exception ex) { DebugLogger.Log($"[SteamAccount] couldn't end {name}: {ex.Message}"); } }
@@ -190,6 +280,17 @@ namespace Scarlett.Services.Library
                 if (SteamRunning()) throw new InvalidOperationException(L10n.Get("SteamDidntClose"));
             }
             await Task.Delay(1000, ct); // its last files written
+        }
+
+        private static bool AnySteamProcess()
+        {
+            foreach (var name in SteamProcesses)
+            {
+                var found = Process.GetProcessesByName(name);
+                foreach (var p in found) p.Dispose();
+                if (found.Length > 0) return true;
+            }
+            return false;
         }
 
         private static bool SteamRunning()
@@ -215,4 +316,10 @@ namespace Scarlett.Services.Library
             File.Replace(temporary, file, file + ".scarlett.bak");
         }
     }
+
+    /// <summary>
+    /// Steam didn't sign in to the chosen account on its own: it waits at its sign-in, or took another account. Nothing was
+    /// started; the message says what to do, and Steam's window is shown (<see cref="SteamAccountSwitch.ShowSteam"/>).
+    /// </summary>
+    internal sealed class SteamSignInNeededException(string message) : InvalidOperationException(message);
 }

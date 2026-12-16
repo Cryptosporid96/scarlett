@@ -91,6 +91,7 @@
     <Compile Include="../Scarlett/Services/Power/PowerWay.cs" Link="Power/PowerWay.cs" />
     <Compile Include="../Scarlett/Services/Power/DynamicPower.cs" Link="Power/DynamicPower.cs" />
     <Compile Include="../Scarlett/Services/Power/BatteryLifePlan.cs" Link="Power/BatteryLifePlan.cs" />
+    <Compile Include="../Scarlett/Services/Power/DeviceDraw.cs" Link="Power/DeviceDraw.cs" />
     <Compile Include="../Scarlett/Services/Power/WayRun.cs" Link="Power/WayRun.cs" />
     <Compile Include="../Scarlett/Services/Power/ReachNotice.cs" Link="Power/ReachNotice.cs" />
     <Compile Include="../Scarlett/Services/SecondarySilence.cs" Link="Services/SecondarySilence.cs" />
@@ -125,7 +126,9 @@
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionPowerButton.cs" Link="Devices/Legion/LegionPowerButton.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyPowerButton.cs" Link="Devices/Ally/AllyPowerButton.cs" />
     <Compile Include="../Scarlett/Services/Devices/Ally/AllyControllerReturnRules.cs" Link="Devices/Ally/AllyControllerReturnRules.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Ally/AllyChipWrites.cs" Link="Devices/Ally/AllyChipWrites.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionControllerReports.cs" Link="Devices/Legion/LegionControllerReports.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Legion/LegionGyroReports.cs" Link="Devices/Legion/LegionGyroReports.cs" />
     <Compile Include="../Scarlett/Services/Power/LegionScripts.cs" Link="Power/LegionScripts.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionHelperProtocol.cs" Link="Devices/LegionHelperProtocol.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionPowerLevelRules.cs" Link="Devices/LegionPowerLevelRules.cs" />
@@ -207,11 +210,15 @@
     <Compile Include="../Scarlett/Surfaces/Home/HomeViewModel.cs" Link="Surfaces/HomeViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Home/HomeShelves.cs" Link="Surfaces/HomeShelves.cs" />
     <Compile Include="../Scarlett/Surfaces/GamePage/GamePageViewModel.cs" Link="Surfaces/GamePageViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/GamePage/GamePerformanceStrip.cs" Link="Surfaces/GamePerformanceStrip.cs" />
     <Compile Include="../Scarlett/Surfaces/LivingRoom/LivingRoomViewModel.cs" Link="Surfaces/LivingRoomViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/GameMenu/GameMenuViewModel.cs" Link="Surfaces/GameMenuViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/GameMenu/CommandCenterBoard.cs" Link="Surfaces/CommandCenterBoard.cs" />
     <Compile Include="../Scarlett/Models/GamePreset.cs" Link="Models/GamePreset.cs" />
     <Compile Include="../Scarlett/Services/GamePresetRules.cs" Link="Services/GamePresetRules.cs" />
+    <Compile Include="../Scarlett/Services/GamePresetEdits.cs" Link="Services/GamePresetEdits.cs" />
+    <Compile Include="../Scarlett/Surfaces/Settings/Rows/PerformanceSettingsPlan.cs" Link="Surfaces/PerformanceSettingsPlan.cs" />
+    <Compile Include="../Scarlett/Services/RefreshPaceRules.cs" Link="Services/RefreshPaceRules.cs" />
     <Compile Include="../Scarlett/Surfaces/Settings/SettingsViewModel.cs" Link="Surfaces/SettingsViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Settings/EnhancedSleepGuideViewModel.cs" Link="Surfaces/EnhancedSleepGuideViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/SurfaceStack.cs" Link="Surfaces/SurfaceStack.cs" />

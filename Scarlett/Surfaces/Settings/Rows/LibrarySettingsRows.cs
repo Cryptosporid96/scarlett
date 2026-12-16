@@ -139,6 +139,7 @@ namespace Scarlett.Surfaces
             {
                 DebugLogger.Log($"[SteamAccount] switch from Settings failed: {ex.Message}");
                 Host.ShowToast(ex is InvalidOperationException ? ex.Message : L10n.Format("CouldntSwitchSteam0", ex.Message), NoticeKind.Error);
+                if (ex is SteamSignInNeededException) SteamAccountSwitch.ShowSteam();
             }
             finally
             {

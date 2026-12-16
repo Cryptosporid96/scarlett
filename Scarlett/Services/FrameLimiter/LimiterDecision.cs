@@ -100,6 +100,13 @@ namespace Scarlett.Services.FrameLimiter
     /// </summary>
     internal static class LimiterDecision
     {
+        /// <summary>
+        /// The switch's default: on. Settings saved without it (new installs, and every install before the limiter) read
+        /// as on; a value the player saved is kept. On does nothing until a frame limit is on for the game in front
+        /// (<see cref="LimiterReason.LimitOff"/>), and every check below still stands.
+        /// </summary>
+        public const bool OnByDefault = true;
+
         public static LimiterChoice Decide(LimiterFacts f)
         {
             if (!f.SwitchOn) return new(LimiterAction.Nothing, LimiterReason.SwitchOff);

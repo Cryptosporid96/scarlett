@@ -159,18 +159,22 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void RestOfDeviceStartsAtTheFirstPairAndSmoothsTheNext()
+        public void RestOfDeviceStartsAtTheFirstPairAndTakesTheFirstChange()
         {
             var rest = new RestOfDevice();
             rest.Add(Start, 20, 12);
             Assert.Equal(8.0, rest.Watts);
-            // 2 s later (one time constant) a pair 2 W higher: 63 % of the way there.
+            Assert.False(rest.Learned);
+            // The APU moves while the battery's reading stays: nothing is learned from that.
+            rest.Add(Start.AddSeconds(1), 20, 9);
+            Assert.Equal(8.0, rest.Watts);
+            // The reading changes 2 s in: the figure is the new reading less the APU's mean since the first pair (9, 12).
             rest.Add(Start.AddSeconds(2), 22, 12);
-            Assert.Equal(8 + 2 * (1 - Math.Exp(-1)), rest.Watts, 6);
+            Assert.Equal(11.5, rest.Watts, 6);
+            Assert.True(rest.Learned);
             // The same reading given twice (the shared metrics are up to 0.8 s old) changes nothing.
-            double before = rest.Watts;
             rest.Add(Start.AddSeconds(2), 30, 12);
-            Assert.Equal(before, rest.Watts);
+            Assert.Equal(11.5, rest.Watts, 6);
         }
 
         [Fact]
@@ -186,75 +190,85 @@ namespace Scarlett.Tests
             Assert.Equal(BatteryLifePlan.DefaultRestWatts, rest.Watts);
         }
 
-        [Fact]
-        public void RestOfDeviceFollowsAStepWithinSeconds()
+        /// <summary>Pairs every 0.5 s from <paramref name="from"/> to <paramref name="to"/> s (both in), as Battery life's samples take them.</summary>
+        private static void Feed(RestOfDevice rest, double from, double to, double device, double apu)
         {
-            var rest = new RestOfDevice();
-            for (double t = -10; t <= 0; t += 0.5) rest.Add(Start.AddSeconds(t), 14, 10);
-            Assert.Equal(4.0, rest.Watts, 6);
-            // The screen brightened: 4 W more. Two thirds of it shows after 2 s, nearly all after 5 s.
-            for (double t = 0.5; t <= 5; t += 0.5) rest.Add(Start.AddSeconds(t), 18, 10);
-            Assert.InRange(rest.Watts, 7.6, 8.0);
-            var early = new RestOfDevice();
-            early.Add(Start, 14, 10);
-            for (double t = 0.5; t <= 2; t += 0.5) early.Add(Start.AddSeconds(t), 18, 10);
-            Assert.InRange(early.Watts, 6.4, 6.7);
+            for (double t = from; t <= to; t += 0.5) rest.Add(Start.AddSeconds(t), device, apu);
         }
 
         [Fact]
-        public void OneOddReadingMovesItLittle()
+        public void RestOfDeviceDoesNotRunAwayWhenTheLimitDropsBetweenSlowBatteryUpdates()
         {
+            // A Go 2's battery reading changes every 30 s or so. The rest of the device draws 5 W throughout.
             var rest = new RestOfDevice();
-            for (double t = 0; t <= 5; t += 0.5) rest.Add(Start.AddSeconds(t), 14, 10);
-            // 3 W out for one sample: under 0.7 W in the figure, and under 0.25 W again 2.5 s later.
-            rest.Add(Start.AddSeconds(5.5), 17, 10);
-            Assert.InRange(rest.Watts, 4.0, 4.7);
-            for (double t = 6; t <= 8; t += 0.5) rest.Add(Start.AddSeconds(t), 14, 10);
-            Assert.InRange(rest.Watts, 4.0, 4.25);
-        }
-
-        [Fact]
-        public void AfterALimitMoveThePairsWaitForTheBatterysReading()
-        {
-            var rest = new RestOfDevice();
-            for (double t = 0; t <= 5; t += 0.5) rest.Add(Start.AddSeconds(t), 20, 14);
-            Assert.Equal(6.0, rest.Watts, 6);
-            // The limit drops 4 W at 5 s. The APU reads 10 W at once; the battery's reading stays at 20 until 7.5 s.
-            rest.LimitMoved(Start.AddSeconds(5));
-            for (double t = 5.5; t <= 7; t += 0.5)
+            Feed(rest, 0, 29.5, 19.0, 14);
+            Feed(rest, 30, 40, 19.1, 14);
+            Assert.Equal(5.1, rest.Watts, 6);
+            // The limit drops from 14 to 8 W at 40 s: the APU follows at once, the battery's reading stays at 19.1 W until
+            // 60 s. Read as a pair, that would be 11.1 W for the rest of the device (and a lower ceiling, and a lower limit).
+            rest.LimitMoved(Start.AddSeconds(40));
+            for (double t = 40.5; t < 60; t += 0.5)
             {
-                rest.Add(Start.AddSeconds(t), 20, 10);
-                // Not 10 W: the limit's own move is not the rest of the device.
-                Assert.Equal(6.0, rest.Watts, 6);
+                rest.Add(Start.AddSeconds(t), 19.1, 8);
+                Assert.Equal(5.1, rest.Watts, 6);
             }
-            rest.Add(Start.AddSeconds(7.5), 16, 10);
-            Assert.Equal(6.0, rest.Watts, 6);
+            // The reading follows: 13.1 W. Against the APU's 30 s (a third at 14 W) that is 3.1 W, against its last 2 s
+            // 5.1 W; which one suits this battery is not known yet, so their mean, 4.1 W, and a third of the way to it.
+            rest.Add(Start.AddSeconds(60), 13.1, 8);
+            Assert.Equal(5.1 - 1.0 / 3, rest.Watts, 6);
+            Feed(rest, 60.5, 89.5, 13.1, 8);
+            Assert.Equal(5.1 - 1.0 / 3, rest.Watts, 6);
+            // The next change is all at 8 W: back towards 5.
+            Feed(rest, 90, 95, 13.0, 8);
+            Assert.InRange(rest.Watts, 4.8, 4.9);
         }
 
         [Fact]
-        public void ABatteryReadingThatStaysTheSameCountsAgainAfterTheLongestLag()
+        public void ABrightnessStepIsFollowedWithinTwoChangesOfTheBatterysReading()
         {
             var rest = new RestOfDevice();
-            for (double t = 0; t <= 5; t += 0.5) rest.Add(Start.AddSeconds(t), 20, 14);
-            // The limit moved by so little that the battery's reading reads the same: its pairs count again after 4 s.
-            rest.LimitMoved(Start.AddSeconds(5));
-            for (double t = 5.5; t < 9; t += 0.5) rest.Add(Start.AddSeconds(t), 20, 13);
-            Assert.Equal(6.0, rest.Watts, 6);
-            rest.Add(Start.AddSeconds(9), 20, 13);
-            Assert.InRange(rest.Watts, 6.1, 7.0);
+            // 5 W for the rest of the device, the reading changing every 30 s (15.0 / 15.1 W over a 10 W APU).
+            Feed(rest, 0, 29.5, 15.0, 10);
+            for (int k = 1; k <= 5; k++) Feed(rest, 30 * k, 30 * k + 29.5, k % 2 == 1 ? 15.1 : 15.0, 10);
+            double before = rest.Watts;
+            Assert.InRange(before, 5.0, 5.1);
+            // The screen brightens: 2 W more. The first change lets in 1.5 W of it, a third of that...
+            Feed(rest, 180, 209.5, 17.0, 10);
+            Assert.Equal(before + 0.5, rest.Watts, 6);
+            // ...and the second, agreeing with it, takes the step at once.
+            Feed(rest, 210, 215, 17.1, 10);
+            Assert.Equal(7.05, rest.Watts, 6);
         }
 
         [Fact]
-        public void AChangedBatteryReadingStillWaitsOutTheShortestLag()
+        public void OneOddReadingMovesItByAtMostAThirdOfAStep()
         {
             var rest = new RestOfDevice();
-            for (double t = 0; t <= 5; t += 0.5) rest.Add(Start.AddSeconds(t), 20, 14);
-            rest.LimitMoved(Start.AddSeconds(5));
-            // A reading that changed half a second after the move may have been taken before the chip followed.
-            rest.Add(Start.AddSeconds(5.5), 19, 10);
-            Assert.Equal(6.0, rest.Watts, 6);
-            rest.Add(Start.AddSeconds(6), 16, 10);
-            Assert.Equal(6.0, rest.Watts, 6);
+            Feed(rest, 0, 29.5, 14.0, 10);
+            for (int k = 1; k <= 3; k++) Feed(rest, 30 * k, 30 * k + 29.5, k % 2 == 1 ? 14.1 : 14.0, 10);
+            double before = rest.Watts;
+            // One reading 3 W out: half a watt in the figure.
+            Feed(rest, 120, 149.5, 17.1, 10);
+            double odd = rest.Watts;
+            Assert.Equal(before + RestOfDevice.Share * RestOfDevice.StepWatts, odd, 6);
+            // The next one doesn't agree: not a step, and the figure goes back.
+            Feed(rest, 150, 179.5, 14.0, 10);
+            Assert.True(rest.Watts < odd);
+            Feed(rest, 180, 185, 14.1, 10);
+            Assert.InRange(rest.Watts, 4.0, 4.35);
+        }
+
+        [Fact]
+        public void AChangeSoonAfterAnotherCountsForLess()
+        {
+            var rest = new RestOfDevice();
+            Feed(rest, 0, 29.5, 15.0, 10);
+            for (int k = 1; k <= 3; k++) Feed(rest, 30 * k, 30 * k + 29.5, k % 2 == 1 ? 15.1 : 15.0, 10);
+            Feed(rest, 120, 120.5, 15.0, 10);
+            double before = rest.Watts;
+            // Changes come every 30 s; one a second after the last stands for a thirtieth of that.
+            rest.Add(Start.AddSeconds(121), 18.0, 10);
+            Assert.InRange(rest.Watts - before, 0.01, 0.02);
         }
 
         [Fact]

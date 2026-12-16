@@ -22,6 +22,64 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   they are experimental on it. The original Legion Go and the Legion Go S stay experimental. Settings that have
   "(experimental)" in their own name, such as Hibernate, Gyro aiming and Aim assist, keep it for now.
 
+- **Scarlett speaks Arabic (text only, for now).** Every launcher string has a Modern Standard Arabic translation;
+  pick العربية in Settings → System → Language. The layout still runs left to right, and the Command Center widget
+  and the installer stay in English. The translation was made with AI and is being reviewed by a native speaker
+  ([docs/translation-review/ar.md](docs/translation-review/ar.md)). Suggested by King26 on Discord, who offered to
+  review it.
+
+- **Fan presets are Silent, Balanced and Turbo on every device.** The ROG Ally's middle fan profile is now called
+  Balanced (it was Performance), and the Legion Go S's fan curves are Silent, Balanced and Turbo (they were Quiet,
+  Balanced and Performance). Only the names changed: what each one does, and a choice already saved in Settings or a
+  game's preset, stay the same. The Legion helper also learned to send a fan table the way the Legion Go 2's
+  firmware takes it (padded to 64 bytes); the Go 2 still offers Automatic and Full speed until its fan curves are
+  worked out.
+
+- **ROG Ally back buttons set to a controller button.** Scarlett now puts the Ally's controller in its gamepad
+  mode before it writes the button mapping, and writes every button again after that, the way G-Helper, Handheld
+  Daemon and the Linux driver do. Before, a controller left in another mode could take Scarlett's mapping into that
+  mode: back buttons set to a keyboard key worked, but set to A or B they did nothing. The mode is set again after a
+  wake or when the controller comes back. Not tried on an Ally yet. Reported by King26 on Discord.
+
+- **Fixed: Scarlett stuck at 30 FPS after a game preset with a lower refresh rate.** When a game's preset put the
+  screen at a lower refresh rate (30 Hz, say) and the game was then frozen or closed, Scarlett's own screens could stay
+  at that frame rate with the normal refresh rate back, and choppy until Scarlett restarted. Now, after a preset has
+  changed the refresh rate under a game, Scarlett minimises and restores its own window once when you're back, which
+  you may see as one blink. Games whose preset doesn't change the refresh rate are not affected. Found on the Legion
+  Go 2; the fix is not yet tried on a device.
+
+- **Gyro aiming on the Legion Go 2 can move the right stick.** Gyro aiming has a new Gyro output choice on the Go 2:
+  Use gyro as right stick (the default) or Use gyro as mouse. With the right stick, the right controller itself adds
+  its motion to the right stick while the hold button is held (or always), so the game sees one controller and gyro
+  and stick add up instead of taking turns. Scarlett turns it on only while the game is in front and off on Home, in
+  the menu, for sleep and when it closes, and puts back what the controller had before. The stick moves only while the
+  device turns and is back at the centre when it is held still. When, Sensitivity and Invert left and right apply.
+  Other devices keep the mouse. Not tried in a game yet.
+
+- **Game presets from Home.** A game's preset can now be seen and changed without starting the game. The game page
+  has a Performance strip under its buttons: the preset's power on battery and plugged in, frame rate limit, display,
+  graphics, and fan and CPU boost, each opening the Game preset editor at its row (X on a power tile switches its way).
+  The same editor is the Game preset row in a game's ≡ Options. The first change to a game without a preset turns its
+  preset on, with a notice. While a game's preset is on, Home's hero shows a third button with the preset's power. A
+  preset can hold Battery life with a play time: the end time is set when the game starts. Settings → Performance
+  now shows the normal settings (each power source's way: Manual, Dynamic or Battery life, the Dynamic target, and the
+  frame rate limit) and lists every game's preset, with edit, on/off (off keeps it) and copy to another game. Each
+  preset row can follow the normal setting (Y, Use normal). The controller map stays out of presets. Not tried on a
+  device.
+
+- **Battery life holds its limit on a Legion Go 2, and the total draw follows the game.** Windows reads the whole
+  device's draw from the battery, and a Go 2's battery updates that reading only every 30 to 60 seconds, while the
+  APU's reading follows each limit change at once. Battery life worked out the rest of the device (screen, memory,
+  fan) as battery minus APU twice a second, so after the limit dropped the old battery figure made the rest look
+  bigger, which dropped the limit again: on a Go 2 the ceiling ran between 5 and 15 W within four minutes with a fixed
+  time to last. Battery life now learns the rest of the device only when the battery's reading changes, against what
+  the APU drew over the time that reading stands for, a third of the way each time; a jump seen in two readings in a
+  row (a brighter screen) is taken at once. The total draw in the overlay, Quick access and the in-game menu is now
+  the APU's reading plus that learned rest, marked "≈" (for example "≈14.2 W"), so it moves as quickly as the APU
+  figure; until the rest has been learned, and without an APU reading, it is the battery's own reading as before. The
+  log keeps the battery's reading and says once how often it changes on the device. Tried only in replays of a Go
+  2-like battery and of one that updates every second (as an Ally's may), not on a device yet.
+
 - **Full overlay: the new power and frame readings.** The Full overlay now shows what the last updates added. A
   Game group: whether the game's Game preset is on, the frame rate limit in force, and "Not limiting this game" when
   the game presents over it. Under Power: Dynamic's frame rate target or Battery life's time left, the power limit in
@@ -66,6 +124,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   for 64-bit games that draw with DirectX 10, 11 or 12. Nothing to install. The limit is the one you already choose
   (Command Center tile, in-game menu, per game); AMD's limit is switched off while Scarlett's is at work in a game and
   comes back when it isn't. Dynamic power never sets it.
+
+
+- **Scarlett's own frame limiter, on by default.** The Frame rate limit setting only set AMD's driver limit, which
+  acts in exclusive full screen and nowhere else, so most games ran past it ("Not limiting this game"). Now Scarlett
+  limits the game itself: a small library of Scarlett's own is loaded into the game in front and holds each frame
+  until its time, in any window mode, for 64-bit games that draw with DirectX 10, 11 or 12. Nothing to install. It is
+  on unless you turn off **Settings → Performance → Scarlett's frame limiter**, and does nothing until a frame rate
+  limit is on. The limit is the one you already choose (Command Center tile, in-game menu, per game); AMD's limit is
+  switched off while Scarlett's is at work in a game and comes back when it isn't. Dynamic power never sets it.
   **Games with anti-cheat are left alone:** Scarlett looks for EasyAntiCheat, BattlEye, Vanguard, Ricochet, EA
   anticheat, nProtect GameGuard, XIGNCODE3, Anti-Cheat Expert, HoYoverse's protection, PunkBuster and a list of
   protected online games before it touches anything, and when in doubt it doesn't. Those games say **"Can't limit this
@@ -75,7 +142,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Not in this version: 32-bit games, DirectX 9, Vulkan and OpenGL (they keep the driver's limit and say "Can't limit
   this game", as do games that run as administrator, games whose folder Scarlett can't read to check it, and games
   that already have RivaTuner's or Special K's limiter in them), and PCs with Windows' Smart App Control on, where
-  the library can't be loaded ("Can't limit games: Smart App Control is on"). Not tried on a device by us.
+  the library can't be loaded ("Can't limit games: Smart App Control is on"). Tried on a Legion Go 2.
   Quick Resume now goes by the same list of anti-cheat files, so it also leaves alone games with EA anticheat,
   GameGuard, XIGNCODE3, Anti-Cheat Expert, HoYoverse's protection or PunkBuster in their folder, where it only
   looked for EasyAntiCheat and BattlEye folders before.
@@ -90,6 +157,39 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   carousel so tiles hang from the top edge and the focused tile grows downward; `"bottom"` (the default) keeps
   today's look. The theme checker knows the option. Contributed by [trubus155-bit](https://github.com/trubus155-bit)
   in [#283](https://github.com/Eltarras/scarlett/pull/283).
+
+
+- **Game preset on PCs: a game keeps its own resolution, refresh rate and frame rate limit.** Game preset was only
+  offered where Scarlett controls performance (ROG Ally and Legion Go models). Now it is offered on a living-room PC
+  or a handheld Scarlett doesn't know too, holding only what that PC has: the display mode and, with an AMD
+  graphics driver that has one, the frame rate limit. There are no power rows there. Turn it on from Quick access
+  (above the tiles) or the in-game menu's Performance tab (in the Screen card), and the game gets its settings each
+  time it runs, with your normal ones back when it closes. On a living-room PC, a display mode you keep after the
+  menu's confirm prompt is saved into the preset, and the preset writes it to the display Scarlett is on. The frame
+  rate limit tile is now offered wherever the driver has a limit. Not tried on a PC. Suggested by Muted-Green-2880
+  (Reddit).
+
+- **Steam games can start with an account of their own.** With two or more Steam accounts saved on the PC, a Steam
+  game's Options has a Steam account row: Any account (as before), or one of the accounts Steam remembers. Pressing
+  Play then closes Steam, sets it to sign in to that account the way account switchers do (Steam's AutoLoginUser and
+  the account's entry in loginusers.vdf), starts Steam quietly and starts the game once Steam is signed in. If
+  another Steam game is running or in Quick Resume, Scarlett asks before closing it. Settings → Library → Steam has a
+  Steam signs in as row to switch by hand. No password is asked for or kept: only accounts saved in Steam with
+  Remember me can be used, and the others say so. A game is only started once Steam is confirmed signed in to its
+  account: when Steam waits at its sign-in (the account's saved sign-in has expired) or signs in to another account,
+  nothing starts, a message says what to do, and Steam's sign-in window is brought up over Scarlett instead of staying
+  hidden behind the loading screen. Not tried with two real accounts yet. Requested by Danndares on Discord; the
+  stalled switch and the game opening on the wrong account were reported by King26 on Discord.
+- **Quick access: Discord tiles.** While Discord is installed, four tiles can be added to the Command Center board,
+  under their own Discord heading. Discord brings Discord's window up beside the game (starting it, or bringing it
+  out of the tray). Discord mute, Discord deafen and Discord overlay close Quick access and press the keys you set
+  once for Discord's Toggle Mute, Toggle Deafen and Toggle Overlay keybinds: F18, F19 and F20 (Settings → In game →
+  Discord keys says how, including how to set them without a keyboard). Scarlett can't see whether Discord has you
+  muted or deafened, or whether the keys are set, so each tile names the key it presses, and the first press of one
+  says which key to set in Discord instead of pressing it. Over a game running as administrator, which Windows doesn't
+  let Scarlett press keys into, the tile says so instead of doing nothing. Scarlett doesn't sign in to Discord or read
+  anything of it. Suggested by JuJoAr and riiivvaaas on Discord; the tiles doing nothing until their keys are set was
+  reported by King26 on Discord.
 - **The in-game menu says why there is no frame rate limit, instead of leaving it out.** Scarlett's frame rate limit
   is AMD Software's own, kept with Scarlett's performance controls. On a PC without AMD graphics, or where Scarlett
   doesn't control performance (a living-room PC, a handheld it doesn't know yet), the row was simply missing. Now the

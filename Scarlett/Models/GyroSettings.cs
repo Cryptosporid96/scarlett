@@ -22,6 +22,18 @@ namespace Scarlett.Models
         Both,
     }
 
+    /// <summary>What gyro aiming moves in the game.</summary>
+    public enum GyroTarget
+    {
+        /// <summary>
+        /// The right stick, by the controller itself, where the controller can (the Legion Go 2): the game sees one
+        /// controller, so gyro and stick add up. Mouse elsewhere.
+        /// </summary>
+        RightStick,
+        /// <summary>The mouse, sent by Scarlett (every device with a gyroscope Windows exposes).</summary>
+        Mouse,
+    }
+
     /// <summary>
     /// Gyro aiming for a map (saved in <see cref="ScarlettSettingsData.DefaultGyro"/> and, for a game with its own,
     /// <see cref="ScarlettSettingsData.GameGyro"/>): while a game is in front, device motion turns into mouse movement
@@ -44,6 +56,11 @@ namespace Scarlett.Models
         public GyroTurnAxis TurnAxis { get; set; } = GyroTurnAxis.Yaw;
         /// <summary>While the right stick moves: pause gyro (the default, also for settings saved before this existed) or keep both.</summary>
         public GyroStickMode WithStick { get; set; } = GyroStickMode.Pause;
+        /// <summary>
+        /// Right stick (the default, also for settings saved before this existed) where the controller does it, else mouse.
+        /// With right stick, only When, Sensitivity and Invert left and right apply: the controller does the rest.
+        /// </summary>
+        public GyroTarget Target { get; set; } = GyroTarget.RightStick;
 
         public GyroSettings Copy() => (GyroSettings)MemberwiseClone();
     }

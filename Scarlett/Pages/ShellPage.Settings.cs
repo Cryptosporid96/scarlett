@@ -103,7 +103,7 @@ namespace Scarlett.Pages
             new QuickResumeSettingsRows(context).Register();
             _sleepSettings = new SleepSettingsRows(context);
             _sleepSettings.Register();
-            _performanceSettings = new PerformanceSettingsRows(context, _controlSwitchFlow);
+            _performanceSettings = new PerformanceSettingsRows(context, _controlSwitchFlow, _gameOptions);
             _performanceSettings.Register();
             new OverlaySettingsRows(context).Register();
             new LibrarySettingsRows(context).Register();

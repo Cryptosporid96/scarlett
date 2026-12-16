@@ -137,6 +137,7 @@ namespace Scarlett
 
             ForegroundMonitor.Start(DispatcherQueue);
             ForegroundMonitor.Changed += UpdateLauncherForeground;
+            GamePresets.Changed += OnPresetSwitched;
             Activated += (_, _) => UpdateLauncherForeground();
             AppWindow.Changed += OnAppWindowChanged;
             _menuShortcut = DispatcherQueue.CreateTimer();
@@ -205,6 +206,7 @@ namespace Scarlett
             CommandCenterBridge.QuickMenuRequested += () => DispatcherQueue.TryEnqueue(() => RunQuickMenuAction("bridge action"));
             // Before the listener: the controller's first report is what reads (and, once chosen, sends) the touchpad.
             Handheld.Current.ControllerConfig?.Touchpad?.Start();
+            Handheld.Current.ControllerConfig?.GyroStick?.Start();
             // The power button light is read once the firmware can be asked, and set again only where the user switched it.
             Handheld.Current.PowerLight?.Start();
             // The back buttons the controller sends as controller buttons follow the same map context as their presses.
@@ -352,6 +354,8 @@ namespace Scarlett
 
         private void UpdateLauncherForeground()
         {
+            // Minimised and restored for its frame pace (MainWindow.FramePace): the shell stays in front meanwhile.
+            if (_paceResetting) return;
             bool inFront = GameSession.IsForeground(_hwnd);
             _launcherInFront = inFront;
             WatchWhileBehind(inFront);
@@ -367,6 +371,7 @@ namespace Scarlett
                     CheckFullScreenSoon("Scarlett came to the front", FrontCheckDelay);
             }
             catch (Exception ex) { DebugLogger.Log($"[Display] full-screen check on coming to the front failed: {ex.Message}"); }
+            if (inFront) ResetFramePaceSoon();
         }
 
         private void OnSettingsChanged() => DispatcherQueue.TryEnqueue(() =>
@@ -875,6 +880,8 @@ namespace Scarlett
             UpdateXboxButton(); // stops watching it, and gives it back to Windows just below
             _fullScreenCheck?.Stop();
             AppWindow.Changed -= OnAppWindowChanged;
+            GamePresets.Changed -= OnPresetSwitched;
+            _paceLook?.Stop();
             RemoveWindowSubclass(_hwnd, _frameWatch, UIntPtr.Zero);
             _keyboardShortcuts.Dispose();
             BackgroundGamepad.SetShortcutActive(false);

@@ -1,4 +1,5 @@
 using Scarlett.Services.Library;
+using System;
 using System.Linq;
 using Xunit;
 
@@ -41,6 +42,7 @@ namespace Scarlett.Tests
             public string? AutoLoginUser { get; set; }
             public int RememberPassword { get; set; }
             public uint ActiveUser { get; set; }
+            public void ForgetActiveUser() => ActiveUser = 0;
         }
 
         [Fact]
@@ -155,6 +157,96 @@ namespace Scarlett.Tests
             Assert.Equal(Bob, SteamAccounts.Current(accounts, 0, "someone_else")!.SteamId);
             // Steam signed in to an account the file doesn't list: none of these.
             Assert.Null(SteamAccounts.Current(accounts, 42, "bob_alt"));
+        }
+
+        // King26's report: a switch that stalled left Steam at its sign-in with AutoLoginUser already on the chosen
+        // account, and the next Play took that for "already on it" and started the game on whatever account Steam got.
+
+        [Fact]
+        public void Only_a_running_steam_signed_in_to_the_account_needs_no_switch()
+        {
+            var bob = SteamAccounts.Parse(LoginUsers)[1];
+            Assert.False(SteamAccounts.NeedsSwitch(true, bob.AccountId, bob));
+            // Steam at its sign-in (signed in to nothing), whatever AutoLoginUser names.
+            Assert.True(SteamAccounts.NeedsSwitch(true, 0, bob));
+            // Steam closed: it is started and checked, not trusted to sign in by itself.
+            Assert.True(SteamAccounts.NeedsSwitch(false, 0, bob));
+            Assert.True(SteamAccounts.NeedsSwitch(false, bob.AccountId, bob)); // a value left by a Steam that was ended
+            Assert.True(SteamAccounts.NeedsSwitch(true, 12345, bob));
+        }
+
+        [Fact]
+        public void Forgetting_the_active_user_clears_a_value_left_behind()
+        {
+            var registry = new FakeRegistry { ActiveUser = 7 };
+            registry.ForgetActiveUser();
+            Assert.Equal(0u, registry.ActiveUser);
+        }
+
+        private static TimeSpan S(double seconds) => TimeSpan.FromSeconds(seconds);
+
+        [Fact]
+        public void The_watch_ends_signed_in_as_soon_as_steam_has_the_account()
+        {
+            var watch = new SteamSignInWatch(42);
+            Assert.Equal(SteamSignInOutcome.Waiting, watch.Next(S(1), false, 0));
+            Assert.Equal(SteamSignInOutcome.Waiting, watch.Next(S(3), true, 0));
+            Assert.Equal(SteamSignInOutcome.SignedIn, watch.Next(S(8), true, 42));
+        }
+
+        [Fact]
+        public void Steam_up_but_signed_in_to_nothing_needs_its_sign_in()
+        {
+            var watch = new SteamSignInWatch(42);
+            Assert.Equal(SteamSignInOutcome.Waiting, watch.Next(S(2), true, 0));
+            Assert.Equal(SteamSignInOutcome.Waiting, watch.Next(S(2) + SteamSignInWatch.SignInLimit - S(1), true, 0));
+            Assert.Equal(SteamSignInOutcome.NeedsSignIn, watch.Next(S(2) + SteamSignInWatch.SignInLimit, true, 0));
+        }
+
+        [Fact]
+        public void Steam_on_another_account_stops_the_switch_after_a_moment()
+        {
+            var watch = new SteamSignInWatch(42);
+            Assert.Equal(SteamSignInOutcome.Waiting, watch.Next(S(5), true, 7));
+            Assert.Equal(SteamSignInOutcome.Waiting, watch.Next(S(5) + SteamSignInWatch.OtherLimit - S(1), true, 7));
+            Assert.Equal(SteamSignInOutcome.OtherAccount, watch.Next(S(5) + SteamSignInWatch.OtherLimit, true, 7));
+            Assert.Equal(7u, watch.OtherUser);
+        }
+
+        [Fact]
+        public void A_brief_other_account_that_turns_into_the_right_one_is_fine()
+        {
+            var watch = new SteamSignInWatch(42);
+            Assert.Equal(SteamSignInOutcome.Waiting, watch.Next(S(5), true, 7));
+            Assert.Equal(SteamSignInOutcome.SignedIn, watch.Next(S(7), true, 42));
+        }
+
+        [Fact]
+        public void Steam_that_never_starts_is_reported()
+        {
+            var watch = new SteamSignInWatch(42);
+            Assert.Equal(SteamSignInOutcome.Waiting, watch.Next(SteamSignInWatch.StartLimit - S(1), false, 0));
+            Assert.Equal(SteamSignInOutcome.DidNotStart, watch.Next(SteamSignInWatch.StartLimit, false, 0));
+        }
+
+        [Fact]
+        public void Steam_restarting_itself_to_update_is_waited_for()
+        {
+            var watch = new SteamSignInWatch(42);
+            Assert.Equal(SteamSignInOutcome.Waiting, watch.Next(S(3), true, 0));
+            // Gone past the start limit, after it was up: an update restart, not a failure to start.
+            Assert.Equal(SteamSignInOutcome.Waiting, watch.Next(SteamSignInWatch.StartLimit + S(5), false, 0));
+            // Back up: the sign-in clock starts again from here.
+            Assert.Equal(SteamSignInOutcome.Waiting, watch.Next(S(40), true, 0));
+            Assert.Equal(SteamSignInOutcome.SignedIn, watch.Next(S(60), true, 42));
+        }
+
+        [Fact]
+        public void The_watch_gives_up_at_its_total_limit()
+        {
+            var watch = new SteamSignInWatch(42);
+            Assert.Equal(SteamSignInOutcome.Waiting, watch.Next(S(1), true, 0));
+            Assert.Equal(SteamSignInOutcome.DidNotStart, watch.Next(SteamSignInWatch.TotalLimit, false, 0));
         }
 
         private static string Block(string text, string id)

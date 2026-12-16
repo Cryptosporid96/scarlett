@@ -193,6 +193,7 @@ namespace Scarlett.Services
             if (!AnyEnabled())
             {
                 _maintenance.Stop();
+                Stick?.Want(null, "gyro aiming is off");
                 Stop("gyro aiming is off");
                 return;
             }
@@ -202,6 +203,22 @@ namespace Scarlett.Services
             var game = menu ? null : GameInFront(pid);
             var settings = game != null ? GyroAim.Normalized(GyroOf(game)) : null;
             string? holder = settings is { Enabled: true } ? ControllerHolder : null;
+            // Gyro as right stick is the controller's own: no sensor of Windows, no mouse. Asked for while the game is in
+            // front, and turned off at every other moment (the controller keeps it until told).
+            var stick = Stick;
+            if (settings != null && game != null && GyroAim.UsesStick(settings, stick != null))
+            {
+                bool on = GyroAim.ShouldUseStick(settings, controllerCan: true, menu, SleepCoordinator.Active, holder);
+                string why = on ? $"{game.Name} in front" : menu ? "menu open" : holder != null ? $"{holder} has the controller"
+                    : SleepCoordinator.Active ? "sleep" : "gyro aiming is off for the game";
+                stick!.Want(on ? GyroAim.StickWanted(settings) : null, why);
+                Quiet();
+                Announce(on ? $"on for {game.Name} as the right stick, by the controller ({(GyroAim.NeedsButtons(settings) ? "while holding " + settings.HoldButton : "always")}, {settings.Sensitivity}%)"
+                    : Off(why));
+                return;
+            }
+            stick?.Want(null, menu ? "menu open" : "no game with gyro as right stick in front");
+
             // The sensor is looked for only once gyro aiming is on for the game in front.
             bool present = settings is { Enabled: true } && SensorPresent;
             if (!GyroAim.ShouldListen(settings, present, menu, SleepCoordinator.Active, holder) || game == null || settings == null)
@@ -235,11 +252,20 @@ namespace Scarlett.Services
 
         private void Stop(string why)
         {
+            Quiet();
+            Announce(Off(why));
+        }
+
+        /// <summary>No mouse movement: the sensor and the controller left alone.</summary>
+        private void Quiet()
+        {
             _active = null;
             BackgroundGamepad.SetGyroActive(false);
             Listen(false);
-            Announce(Off(why));
         }
+
+        /// <summary>The controller's own gyro to right stick, where the device has it.</summary>
+        private static Devices.IGyroStick? Stick => Devices.Handheld.Current.ControllerConfig?.GyroStick;
 
         private static string Off(string why) => $"off ({why})";
 
@@ -652,6 +678,8 @@ namespace Scarlett.Services
             _active = null;
             BackgroundGamepad.SetGyroActive(false);
             Listen(false);
+            // The controller keeps gyro on the stick until told: off before Scarlett goes (and at the next start if not).
+            try { Stick?.OffNow("Scarlett is closing"); } catch (Exception ex) { DebugLogger.Log($"[Gyro] right stick not turned off: {ex.Message}"); }
             if (_instance == this) _instance = null;
         }
 

@@ -97,6 +97,30 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void FanTableBytesCanBePaddedForTheGo2()
+        {
+            var plain = LegionFanTable.Bytes(GoSFloor);
+            var padded = LegionFanTable.Bytes(GoSFloor, LegionFanTable.PaddedLength);
+            Assert.Equal(64, padded.Length);
+            Assert.Equal(plain, padded[..52]);
+            Assert.All(padded[52..], b => Assert.Equal(0, b));
+            Assert.Throws<ArgumentOutOfRangeException>(() => LegionFanTable.Bytes(GoSFloor, 65));
+        }
+
+        [Fact]
+        public void FanPresetsAreSilentBalancedTurboOnEveryDevice()
+        {
+            // Labels only: the saved ids stay as they were, so settings and game presets keep their choice.
+            string[] Keys((string Id, string Mode, string Key)[] choices) =>
+                Array.ConvertAll(Array.FindAll(choices, c => c.Id is not ("auto" or LegionFanChoices.FullSpeed)), c => c.Key);
+            Assert.Equal(new[] { "Silent", "FanBalanced", "Turbo" }, Keys(LegionFanChoices.For(true)));
+            Assert.Equal(new[] { "Silent", "FanBalanced", "Turbo" }, Keys(Scarlett.Services.Power.FanProfiles.Choices));
+            Assert.Equal(new[] { "auto", "legion-quiet", "legion-balanced", "legion-performance", "legion-full" },
+                Array.ConvertAll(LegionFanChoices.For(true), c => c.Id));
+            Assert.Equal(new[] { "auto", "silent", "performance", "turbo" }, Array.ConvertAll(Scarlett.Services.Power.FanProfiles.Choices, c => c.Id));
+        }
+
+        [Fact]
         public void OnlyTheGoSHasAFanCurveScale()
         {
             foreach (var model in LegionModel.Models)
