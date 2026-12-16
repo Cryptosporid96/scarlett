@@ -214,7 +214,7 @@ namespace Scarlett.Services.Library
 
         private static async Task<Dictionary<string, List<StoreGame>>> SteamFeaturedAsync()
         {
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/featuredcategories?cc={Country}&l=english"));
+            using var doc = await Http.GetJsonAsync($"https://store.steampowered.com/api/featuredcategories?cc={Country}&l=english");
             var result = new Dictionary<string, List<StoreGame>>();
             foreach (var key in new[] { "top_sellers", "specials", "new_releases" })
             {

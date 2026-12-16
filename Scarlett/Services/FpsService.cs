@@ -441,6 +441,21 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// What a process presents through, as the frame counter saw it over the last two seconds; NotCounted when the
+        /// counter isn't reading. For Scarlett's frame limiter, which reads it only at a decision, never on a timer.
+        /// </summary>
+        internal static FrameLimiter.PresentApi ApiOf(int pid)
+        {
+            lock (Gate)
+            {
+                if (_trace is not { } trace || !trace.Running) return FrameLimiter.PresentApi.NotCounted;
+                long now = Stopwatch.GetTimestamp();
+                var (dxgi, d3d9, kernel) = trace.Read(t => t.SourcesOf(pid, now));
+                return FrameLimiter.LimiterDecision.ApiFrom(true, dxgi, d3d9, kernel);
+            }
+        }
+
+        /// <summary>
         /// FPS and 1% low of the game: among the processes with at least 5 frames in the last two seconds (never
         /// Windows' own presenters or Lossless Scaling), the one that owns the window in front, else the busiest. Null
         /// if nothing is presenting. The rate is from the last 60 frame times, the 1% low from all kept ones.

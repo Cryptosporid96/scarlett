@@ -216,6 +216,13 @@ namespace Scarlett.Surfaces
         public Game? Hero => HeroFromQuickResume && QuickResumeIndex < _quickResumeCards.Count ? _quickResumeCards[QuickResumeIndex] : Selected;
 
         /// <summary>
+        /// The hero's Game preset button shows, after Play and Options: only for a game (not the Full library tile, not an
+        /// app) whose preset is on, where presets are in force (Scarlett, not the maker's app, controls performance).
+        /// </summary>
+        public static bool ShowsPresetButton(Game? hero, bool presetOn, bool presetsInForce) =>
+            hero != null && !hero.IsApp && presetOn && presetsInForce;
+
+        /// <summary>
         /// Builds the row again from the games played last, Quick Resume and the plugins' shelves. The tile picked stays on
         /// its game when the game is still in the row (the same game nearest where it was, when a shelf lists it again),
         /// otherwise the first tile is picked.

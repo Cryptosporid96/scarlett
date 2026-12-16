@@ -240,9 +240,11 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Asks for <paramref name="key"/>'s settings. Returns true when the caller has to start the worker (none is
-        /// looping); it then calls <see cref="TakeNext"/> until that returns false.
+        /// looping); it then calls <see cref="TakeNext"/> until that returns false. <paramref name="again"/>: written even
+        /// when it is what the device has, or is on its way (the preset in force was edited from Home, so what is in force
+        /// isn't it any more); after a write under way, once more.
         /// </summary>
-        public bool Request(string? key, TJob job)
+        public bool Request(string? key, TJob job, bool again = false)
         {
             if (_pending && _pendingKey == key)
             {
@@ -252,7 +254,7 @@ namespace Scarlett.Services
             // What the device has once the write under way (or the last one) is finished.
             bool known = _running || _doneKnown;
             string? reached = _running ? _runningKey : _done;
-            if (known && reached == key)
+            if (!again && known && reached == key)
             {
                 // Already there, or on its way: whatever was waiting is older than this, so it goes.
                 _pending = false;

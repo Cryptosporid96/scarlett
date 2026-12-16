@@ -389,7 +389,31 @@ namespace Scarlett.Services.Devices
         ITouchpadSwitch? Touchpad { get; }
         /// <summary>Back buttons sent as controller buttons by the controller itself, where Scarlett knows its command; null otherwise.</summary>
         IBackButtonRemap? BackButtons { get; }
+        /// <summary>Gyro moved onto the right stick by the controller itself, where Scarlett knows its command; null otherwise.</summary>
+        IGyroStick? GyroStick => null;
     }
+
+    /// <summary>
+    /// The controller's own gyro to right stick: the controller adds its motion to the right stick, so a game sees one
+    /// controller whose stick also follows the gyro, with nothing for Windows or the game to tell apart (gyro aiming's
+    /// "Use gyro as right stick"). Scarlett asks for it while a game with that choice is in front and turns it off
+    /// everywhere else; it only ever turns off what it turned on itself.
+    /// </summary>
+    internal interface IGyroStick
+    {
+        /// <summary>Once, at start: turn off what an earlier run left on, and send the wish again when the controller comes back.</summary>
+        void Start();
+        /// <summary>What the controller should do now: <paramref name="wanted"/>, or off (null). Sent only on change, off the calling thread.</summary>
+        void Want(GyroStickWanted? wanted, string why);
+        /// <summary>Off now, waiting for the controller (Scarlett is closing).</summary>
+        void OffNow(string why);
+    }
+
+    /// <summary>
+    /// Gyro on the right stick as gyro aiming's settings ask for it: while <paramref name="Hold"/> is held
+    /// (<see cref="GamepadInputId.Nothing"/>: always), at a sensitivity in gyro aiming's percent, mirrored left to right or not.
+    /// </summary>
+    internal sealed record GyroStickWanted(GamepadInputId Hold, int Sensitivity, bool InvertHorizontal);
 
     /// <summary>The device's extra front buttons, as far as Scarlett handles them.</summary>
     internal interface IDeviceButtons
