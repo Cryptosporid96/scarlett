@@ -9273,4 +9273,60 @@ Menu · M    Exibir · V</value>
     <value>Os tempos de quadro do jogo nos últimos dois segundos, como uma linha: um pico é um engasgo. Só em Compacto e Completo.</value>
     <comment>OverlaySettingsRows.cs</comment>
   </data>
+  <data name="OverlayPowerLimit" xml:space="preserve">
+    <value>Limite de potência</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayPowerLimitDescription" xml:space="preserve">
+    <value>O limite em vigor e como ele é definido: a meta do Dinâmico ou o tempo da Duração da bateria, e por que ele se mantém. Mostrado enquanto o Scarlett controla o desempenho.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayLimit" xml:space="preserve">
+    <value>Limite</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayBatteryEstimate" xml:space="preserve">
+    <value>Estimativa da bateria</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayCantReach0Gives1" xml:space="preserve">
+    <value>Não chega a {0} fps · o jogo dá ~{1}</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayNoFramesLimitHeld" xml:space="preserve">
+    <value>Sem quadros do jogo · limite mantido</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayCantLast0W" xml:space="preserve">
+    <value>Não dura tanto · mantendo {0} W</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayClockSpeed" xml:space="preserve">
+    <value>Frequência</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayClock" xml:space="preserve">
+    <value>Frequência</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayClockSpeedDescription" xml:space="preserve">
+    <value>Adiciona a frequência da CPU ao lado de CPU.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayVideoMemoryDescription" xml:space="preserve">
+    <value>Memória de vídeo em uso; Completo mostra também a que a placa tem.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayFrameLimitDescription" xml:space="preserve">
+    <value>O limite de FPS em vigor e, em Completo, se ele age sobre o jogo.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayFrozenGames" xml:space="preserve">
+    <value>Jogos congelados</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
+  <data name="OverlayFrozenGamesDescription" xml:space="preserve">
+    <value>Quantos jogos o Quick Resume mantém congelados. Mostrado só quando há algum.</value>
+    <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
+  </data>
 </root>

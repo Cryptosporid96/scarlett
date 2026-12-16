@@ -342,6 +342,11 @@ namespace Scarlett.Models
         public Dictionary<string, List<string>> OverlayStyleItems { get; set; } = new();
         /// <summary>Set once "fps" has been added to an older OverlayItems list.</summary>
         public bool OverlayFpsAdded { get; set; }
+        /// <summary>
+        /// Set once the items added after 0.2.8 (frame rate limit, Game preset, clock speed, power limit, video memory,
+        /// frozen games) have been put in the Full style's saved list (OverlayService.Start). Missing in older settings: false.
+        /// </summary>
+        public bool OverlayFullItemsAdded { get; set; }
         /// <summary>The frame counter's one-time admin setup has run (it applies after the next sign-in).</summary>
         public bool FpsSetupDone { get; set; }
         /// <summary>The Command Center button opens Scarlett's full-screen menu while a game is running.</summary>

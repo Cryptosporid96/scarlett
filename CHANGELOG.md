@@ -5,6 +5,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Full overlay: the new power and frame readings.** The Full overlay now shows what the last updates added. A
+  Game group: whether the game's Game preset is on, the frame rate limit in force, and "Not limiting this game" when
+  the game presents over it. Under Power: Dynamic's frame rate target or Battery life's time left, the power limit in
+  force as it moves, the line the in-game menu's Power tile has under it ("Can't reach 45 fps · the game gives ~30",
+  no frames from the game, can't last that long), and under Battery life Windows' battery estimate beside it. The
+  CPU's clock speed under CPU, video memory in use (of what the graphics has), the fan mode beside its speed, and how
+  many games Quick Resume holds frozen. Rows that don't apply are left out (the power rows show only while Scarlett
+  controls performance). Each is its own item under Settings → Overlay → What each style shows, so Row and Compact
+  can show them too (as CAP, PRESET, TDP, VRAM and FROZEN); an existing Full list gets them once. The GPU's clock
+  speed, Scarlett's own frame limiter and fan curves come later. Not tried on a device.
+
 - **Game preset on PCs: a game keeps its own resolution, refresh rate and frame rate limit.** Game preset was only
   offered where Scarlett controls performance (ROG Ally and Legion Go models). Now it is offered on a living-room PC
   or a handheld Scarlett doesn't know too, holding only what that PC has: the display mode and, with an AMD
