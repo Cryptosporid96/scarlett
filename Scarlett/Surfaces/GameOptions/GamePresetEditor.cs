@@ -201,7 +201,7 @@ namespace Scarlett.Surfaces
                 if (_choices.FanModes != null) yield return (PresetRow.FanMode, null);
             }
             yield return (null, "GamePresetSection");
-            if (GamePresets.GamesWithPresets(Game).Count > 0) yield return (PresetRow.CopyFrom, null);
+            if (GamePresets.AnyPresetBesides(Game)) yield return (PresetRow.CopyFrom, null);
             if (Saved) yield return (PresetRow.CopyTo, null);
             if (Saved) yield return (PresetRow.Reset, null);
         }

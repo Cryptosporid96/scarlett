@@ -596,6 +596,18 @@ namespace Scarlett.Services
         public static PresetValues Usable(GamePreset preset, PresetChoices choices, PresetValues normal) =>
             GamePresetEdits.Usable(preset.Values ?? new PresetValues(), choices, normal);
 
+        /// <summary>
+        /// A game of the library other than <paramref name="g"/> has a saved preset (on or off): whether
+        /// <see cref="GamesWithPresets"/> would list any, without listing and sorting them. The editor asks it for its
+        /// "Copy another game's preset" row on every press.
+        /// </summary>
+        public static bool AnyPresetBesides(Game g)
+        {
+            var presets = SettingsStore.Data.GamePresets;
+            if (presets.Count == 0 || (presets.Count == 1 && presets.ContainsKey(g.Key))) return false;
+            return LibraryService.Games.Any(x => x.Key != g.Key && presets.ContainsKey(x.Key));
+        }
+
         /// <summary>The games of the library with a saved preset (on or off), by name; <paramref name="except"/> left out.</summary>
         public static List<Game> GamesWithPresets(Game? except = null)
         {
