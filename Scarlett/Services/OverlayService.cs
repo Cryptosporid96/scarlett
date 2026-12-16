@@ -434,13 +434,13 @@ namespace Scarlett.Services
             x.VramGb is not double used ? null
             : total && x.VramTotalGb is double all ? $"{used:0.0} / {all:0.#} GB" : $"{used:0.0} GB";
 
-        /// <summary>The limit in force with the way's target, on one line for Row and Compact: "13 W → 45 fps", "13 W → 3 h 05".</summary>
+        /// <summary>The limit in force with the way's target, on one line for Row and Compact: "13 W → 45 FPS", "13 W → 3 h 05".</summary>
         private static string? PowerShort(OverlayExtras.PowerLine? p)
         {
             if (p == null) return null;
             string watts = p.Applied > 0 ? p.Applied + " W" : "—";
             // The arrow: a target, not a reading.
-            if (p.Target is int fps) return watts + " → " + L10n.Format("PowerWayFps0", fps);
+            if (p.Target is int fps) return watts + " → " + fps + " FPS";
             if (p.Left is int left) return watts + " → " + HoursText(left);
             return watts;
         }
@@ -587,7 +587,7 @@ namespace Scarlett.Services
                     // Headline: the frame rate, or APU watts when there's no frame rate (if chosen).
                     string? apu = fps is { } fv ? fv.Fps.ToString() : Has("apu") || Has("fps") ? Num(m, "apu", "0.0", "") ?? "—" : null;
                     string unit = fps is { } fu ? "FPS   1% low " + fu.Low + " · " + fu.FrameMs.ToString("0.0") + " ms" : "W  APU";
-                    // A row with no label is a line of its own under the one before, in the group's colour ("Can't reach 45 fps").
+                    // A row with no label is a line of its own under the one before, in the group's colour ("Can't reach 45 FPS").
                     var groups = new List<(string T, Color C, List<(string K, string V)> Rows)>();
                     void Group(string title, Color c, params (bool Show, string K, string V)[] rows)
                     {
@@ -610,7 +610,7 @@ namespace Scarlett.Services
                     // force, and the line the in-game menu's Power tile has under it.
                     var p = extra.Power;
                     string? way = p?.Way switch { Power.PowerWays.DynamicId => L10n.Get("OverlayDynamicTarget"), Power.PowerWays.BatteryId => L10n.Get("OverlayBatteryLifeTarget"), _ => null };
-                    string wayValue = p?.Target is int target ? L10n.Format("PowerWayFps0", target) : p?.Left is int left ? L10n.Format("PowerWayLeft0", HoursText(left)) : "—";
+                    string wayValue = p?.Target is int target ? target + " FPS" : p?.Left is int left ? L10n.Format("PowerWayLeft0", HoursText(left)) : "—";
                     string? status = PowerStatusText(p);
                     // Battery life against what the battery says now (Windows' estimate at the current draw).
                     string? estimate = p?.Way == Power.PowerWays.BatteryId && m["leftMin"] is JsonValue lv && lv.TryGetValue<int>(out var leftMin) ? HoursText(leftMin) : null;

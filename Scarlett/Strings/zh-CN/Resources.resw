@@ -9709,7 +9709,7 @@ X / Y · X / Y
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
   <data name="OverlayCantReach0Gives1" xml:space="preserve">
-    <value>无法达到 {0} fps · 游戏约 {1}</value>
+    <value>无法达到 {0} FPS · 游戏约 {1}</value>
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
   <data name="OverlayNoFramesLimitHeld" xml:space="preserve">

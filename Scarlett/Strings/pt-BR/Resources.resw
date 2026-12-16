@@ -9290,7 +9290,7 @@ Menu · M    Exibir · V</value>
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
   <data name="OverlayCantReach0Gives1" xml:space="preserve">
-    <value>Não chega a {0} fps · o jogo dá ~{1}</value>
+    <value>Não chega a {0} FPS · o jogo dá ~{1}</value>
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
   <data name="OverlayNoFramesLimitHeld" xml:space="preserve">

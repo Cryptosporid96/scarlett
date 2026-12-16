@@ -9683,7 +9683,7 @@
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
   <data name="OverlayCantReach0Gives1" xml:space="preserve">
-    <value>Tak mencapai {0} fps · game memberi ~{1}</value>
+    <value>Tak mencapai {0} FPS · game memberi ~{1}</value>
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
   <data name="OverlayNoFramesLimitHeld" xml:space="preserve">

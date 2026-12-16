@@ -9991,7 +9991,7 @@
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
   <data name="OverlayCantReach0Gives1" xml:space="preserve">
-    <value>Can't reach {0} fps · the game gives ~{1}</value>
+    <value>Can't reach {0} FPS · the game gives ~{1}</value>
     <comment>OverlayService.cs / OverlaySettingsRows.cs: performance overlay</comment>
   </data>
   <data name="OverlayNoFramesLimitHeld" xml:space="preserve">

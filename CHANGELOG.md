@@ -8,7 +8,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Full overlay: the new power and frame readings.** The Full overlay now shows what the last updates added. A
   Game group: whether the game's Game preset is on, the frame rate limit in force, and "Not limiting this game" when
   the game presents over it. Under Power: Dynamic's frame rate target or Battery life's time left, the power limit in
-  force as it moves, the line the in-game menu's Power tile has under it ("Can't reach 45 fps · the game gives ~30",
+  force as it moves, the line the in-game menu's Power tile has under it ("Can't reach 45 FPS · the game gives ~30",
   no frames from the game, can't last that long), and under Battery life Windows' battery estimate beside it. The
   CPU's clock speed under CPU, video memory in use (of what the graphics has), the fan mode in force (the Game preset's while it is on) beside its speed, and how
   many games Quick Resume holds frozen. Rows that don't apply are left out (the power rows show only while Scarlett
