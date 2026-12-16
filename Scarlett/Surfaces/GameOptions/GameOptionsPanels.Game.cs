@@ -165,6 +165,53 @@ namespace Scarlett.Surfaces
             _host.OpenPanel(p);
         }
 
+        /// <summary>The account a Steam game starts with, as ≡ Options shows it: its name, or "Any account".</summary>
+        private static string SteamAccountName(Game g) =>
+            SteamAccountSwitch.ChosenFor(g) is string id
+                ? SteamAccountSwitch.Accounts().FirstOrDefault(a => a.SteamId == id)?.Shown ?? L10n.Get("SteamAccountForgottenShort")
+                : L10n.Get("SteamAccountAny");
+
+        /// <summary>
+        /// The Steam account a game starts with: any (whichever Steam is signed in to), or one Steam remembers. One not
+        /// saved with Remember me can't be picked, and says why. Steam switches as the game starts (SteamAccountSwitch).
+        /// </summary>
+        private void OpenSteamAccount(Game g)
+        {
+            var options = (PadPanel)_host.TopPanel!;
+            var chosen = SteamAccountSwitch.ChosenFor(g);
+            var p = new PadPanel(PanelSide.Right, L10n.Get("SteamAccount"), g.Name, 440);
+            void Pick(string? id)
+            {
+                if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                SteamAccountSwitch.Choose(g, id);
+                p.Back?.Invoke();
+                options.List.RefreshValues();
+            }
+            const string Ticked = "\uE73E";
+            var rows = new List<PadRow>
+            {
+                new() { Label = L10n.Get("SteamAccountAny"), Detail = L10n.Get("SteamAccountAnyDescription"),
+                    Glyph = chosen == null ? Ticked : "\uE716", Invoke = () => Pick(null) },
+            };
+            var accounts = SteamAccountSwitch.Accounts();
+            foreach (var account in accounts)
+            {
+                bool usable = account.Remembered;
+                rows.Add(new PadRow
+                {
+                    Label = account.Shown,
+                    Detail = usable ? account.AccountName : L10n.Get("SteamAccountNotRemembered"),
+                    Glyph = account.SteamId == chosen ? Ticked : "\uE77B",
+                    Enabled = usable,
+                    Invoke = () => Pick(account.SteamId),
+                });
+            }
+            int selected = chosen == null ? 0 : Math.Max(0, accounts.ToList().FindIndex(a => a.SteamId == chosen) + 1);
+            p.List.SetRows(rows, selected);
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
+            _host.OpenPanel(p);
+        }
+
         private void EditLaunchOptions(Game game)
         {
             var panel = (PadPanel)_host.TopPanel!;

@@ -15,6 +15,21 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   rate limit tile is now offered wherever the driver has a limit. Not tried on a PC. Suggested by Muted-Green-2880
   (Reddit).
 
+- **Steam games can start with an account of their own.** With two or more Steam accounts saved on the PC, a Steam
+  game's Options has a Steam account row: Any account (as before), or one of the accounts Steam remembers. Pressing
+  Play then closes Steam, sets it to sign in to that account the way account switchers do (Steam's AutoLoginUser and
+  the account's entry in loginusers.vdf), starts Steam quietly and starts the game once Steam is signed in. If
+  another Steam game is running or in Quick Resume, Scarlett asks before closing it. Settings → Library → Steam has a
+  Steam signs in as row to switch by hand. No password is asked for or kept: only accounts saved in Steam with
+  Remember me can be used, and the others say so. Not tried with two real accounts yet. Requested by Danndares on
+  Discord.
+- **Quick access: Discord tiles.** While Discord is installed, four tiles can be added to the Command Center board,
+  under their own Discord heading. Discord brings Discord's window up beside the game (starting it, or bringing it
+  out of the tray). Discord mute, Discord deafen and Discord overlay close Quick access and press the keys you set
+  once for Discord's Toggle Mute, Toggle Deafen and Toggle Overlay keybinds: F18, F19 and F20 (Settings → In game →
+  Discord keys says how, including how to set them without a keyboard). Scarlett can't see whether Discord has you
+  muted or deafened, so these tiles say what they do rather than show a state. Scarlett doesn't sign in to Discord or
+  read anything of it. Suggested by JuJoAr and riiivvaaas on Discord.
 - **The in-game menu says why there is no frame rate limit, instead of leaving it out.** Scarlett's frame rate limit
   is AMD Software's own, kept with Scarlett's performance controls. On a PC without AMD graphics, or where Scarlett
   doesn't control performance (a living-room PC, a handheld it doesn't know yet), the row was simply missing. Now the

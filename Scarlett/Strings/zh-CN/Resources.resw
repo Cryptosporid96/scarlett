@@ -9553,6 +9553,129 @@ X / Y · X / Y
     <value>开启：{0} 使用自己的分辨率和刷新率；如果显卡驱动支持，也使用自己的帧率上限。在此处所做的更改会保存到其中。关闭：使用你的常规设置，其预设会保留。</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab, Screen card on a PC without power control: under the Game preset switch; {0} is the game's name</comment>
   </data>
+  <data name="SteamAccountGameDescription" xml:space="preserve">
+    <value>游戏启动前，Steam 先登录此账户</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamAccountAny" xml:space="preserve">
+    <value>任意账户</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamAccountAnyDescription" xml:space="preserve">
+    <value>使用 Steam 当前登录的账户启动</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamAccountNotRemembered" xml:space="preserve">
+    <value>未以“记住我”保存。请在 Steam 中勾选“记住我”登录一次，即可在此使用。</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamAccountForgottenShort" xml:space="preserve">
+    <value>已不在此电脑上</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamSignsInAs" xml:space="preserve">
+    <value>Steam 登录为</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="SteamAccountSettingsDescription" xml:space="preserve">
+    <value>Steam 当前登录的账户。选择其他账户会关闭 Steam 并以该账户重新打开。每个游戏都可在“选项 → Steam 账户”中单独设置。</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="SteamAccountSomeNotRemembered" xml:space="preserve">
+    <value>未以“记住我”保存的账户不会列出</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="SigningInToSteamAs0" xml:space="preserve">
+    <value>正在以 {0} 登录 Steam…</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamSignedInAs0" xml:space="preserve">
+    <value>Steam 已登录为 {0}</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="Close0AndSwitchSteamTo1" xml:space="preserve">
+    <value>关闭 {0} 并将 Steam 切换到 {1}？{0} 会立即关闭，未保存的内容将丢失。</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="CloseAndSwitch" xml:space="preserve">
+    <value>关闭并切换</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="Close0FirstToSwitchSteam" xml:space="preserve">
+    <value>请先关闭 {0}：它运行时 Steam 无法切换账户</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="CouldntSwitchSteam0" xml:space="preserve">
+    <value>无法切换 Steam 账户：{0}</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="SteamAccountGone0" xml:space="preserve">
+    <value>Steam 已不再记得为 {0} 选择的账户。请在其“选项 → Steam 账户”中另选一个。</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamAccountForgotten0" xml:space="preserve">
+    <value>Steam 已不再记得 {0}</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamAccountNeedsRememberMe0" xml:space="preserve">
+    <value>{0} 未以“记住我”保存。请在 Steam 中勾选“记住我”登录一次。</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamDidntSignInAs0" xml:space="preserve">
+    <value>Steam 未能以 {0} 登录。保存的登录可能已过期：请打开 Steam 并勾选“记住我”登录。</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamDidntClose" xml:space="preserve">
+    <value>Steam 未关闭，因此未切换账户</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamNotFound" xml:space="preserve">
+    <value>未安装 Steam</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="ASteamGame" xml:space="preserve">
+    <value>一个 Steam 游戏</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="Discord" xml:space="preserve">
+    <value>Discord</value>
+  </data>
+  <data name="DiscordMute" xml:space="preserve">
+    <value>Discord 静音</value>
+  </data>
+  <data name="DiscordDeafen" xml:space="preserve">
+    <value>Discord 闭麦闭听</value>
+  </data>
+  <data name="DiscordOverlay" xml:space="preserve">
+    <value>Discord 叠加层</value>
+  </data>
+  <data name="DiscordMuteOrUnmute" xml:space="preserve">
+    <value>静音或取消</value>
+  </data>
+  <data name="DiscordDeafenOrUndeafen" xml:space="preserve">
+    <value>闭听或取消</value>
+  </data>
+  <data name="DiscordShowOrHide" xml:space="preserve">
+    <value>显示或隐藏</value>
+  </data>
+  <data name="DiscordStateNotShown" xml:space="preserve">
+    <value>无法查看当前状态</value>
+  </data>
+  <data name="DiscordOpening" xml:space="preserve">
+    <value>正在打开 Discord…</value>
+  </data>
+  <data name="DiscordDidNotStart" xml:space="preserve">
+    <value>Discord 没有打开</value>
+  </data>
+  <data name="DiscordNotRunning" xml:space="preserve">
+    <value>Discord 未运行。请先用 Discord 磁贴打开它。</value>
+  </data>
+  <data name="DiscordKeys" xml:space="preserve">
+    <value>Discord 按键</value>
+  </data>
+  <data name="DiscordKeysDescription" xml:space="preserve">
+    <value>快速访问中的 Discord 静音、闭听和叠加层磁贴会为 Discord 的快捷键按下按键。请在 Discord 中设置一次：设置 → 快捷键，添加“切换静音”为 {0}、“切换闭听”为 {1}、“切换叠加层”为 {2}。没有键盘时，在 Discord 中选择“录制快捷键”，然后打开快速访问并按下对应的磁贴：Scarlett 会按下该按键供 Discord 录制。Scarlett 无法看到你是否已静音或闭听。按 A 打开 Discord。</value>
+  </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>不可用：Scarlett 的帧率限制使用的是 AMD Software 的帧率限制，而此显卡驱动没有该功能。游戏自带的帧率设置仍然有效。</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>

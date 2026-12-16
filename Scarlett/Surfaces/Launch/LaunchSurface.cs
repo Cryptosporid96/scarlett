@@ -121,6 +121,13 @@ namespace Scarlett.Surfaces
                 if (_homeFeed.TryReturnToRunning(g)) { _gamePage.Close(); return; }
                 DebugLogger.Log($"[Launch] {g.Name} has no window left: starting it");
             }
+            // Steam must switch to this game's own account (its Options → Steam account), and another Steam game would end
+            // with Steam: ask first, and start this one once that has closed.
+            if (SteamAccountSwitch.SwitchForOrNull(g) is { } account && SteamAccountSwitch.GameInTheWay(g) is { } inTheWay)
+            {
+                AskToCloseForAccount(g, account, inTheWay);
+                return;
+            }
             _homeFeed.SuspendRunningOtherThan(g); // another game in the background is suspended first
             var starting = _model.Note();
             _launching = true;
@@ -160,7 +167,11 @@ namespace Scarlett.Surfaces
                 await QuickResume.MakeRoomAsync();
                 if (launchId != _launchId || !_launching || !_gamePage.IsOpen) return;
                 var launchedAt = DateTime.UtcNow;
-                int? started = await LibraryService.LaunchAsync(g);
+                int? started = await LibraryService.LaunchAsync(g, step =>
+                {
+                    _model.Advance(step, _model.Progress);
+                    GpStageText.Text = _model.Stage;
+                });
                 monitor = new LaunchMonitor(g, started, launchedAt);
                 // Compare by key: the library refreshes while a game starts (last played changes), which
                 // replaces the Game objects; that must not end the loading screen.
@@ -321,6 +332,28 @@ namespace Scarlett.Surfaces
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// "Close X and switch Steam to Y?": the game that ends with Steam goes on yes (no save), then this one starts. One
+        /// Scarlett doesn't know (started outside it) can't be closed here: the player is told to close it.
+        /// </summary>
+        private void AskToCloseForAccount(Game g, SteamAccount account, (string Name, Game? Game) inTheWay)
+        {
+            if (inTheWay.Game == null)
+            {
+                _host.ShowToast(L10n.Format("Close0FirstToSwitchSteam", inTheWay.Name), NoticeKind.Error);
+                return;
+            }
+            _host.Confirm(PanelSide.Full, L10n.Format("Close0AndSwitchSteamTo1", inTheWay.Name, account.Shown), L10n.Get("CloseAndSwitch"), async () =>
+            {
+                if (!await SteamAccountSwitch.CloseAsync(inTheWay.Game))
+                {
+                    _host.ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", inTheWay.Name), NoticeKind.Error);
+                    return;
+                }
+                if (_gamePage.LaunchGame?.Key == g.Key) Launch();
+            });
         }
 
         private void KeepLoadingWindowOnTop(IntPtr hwnd)

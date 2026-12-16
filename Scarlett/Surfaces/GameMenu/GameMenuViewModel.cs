@@ -95,6 +95,15 @@ namespace Scarlett.Surfaces
         /// act on what is in front, so they aren't offered over Home.
         /// </summary>
         public const string MicrophoneTile = "mic", KeyboardTile = "keyboard", RecordTile = "record";
+        /// <summary>
+        /// The Discord tiles (docs/discord-integration.md, phase 1), offered to add while Discord is installed, under their
+        /// own heading. Discord: A brings Discord's window up, starting Discord if it isn't running or is in the tray.
+        /// Discord mute, Discord deafen and Discord overlay: A presses the key the player set in Discord for that keybind
+        /// (DiscordRules), once the card has closed; Scarlett can't see whether Discord is muted, so these tiles say so
+        /// rather than show a state. The overlay is drawn over the game in front, so its tile isn't offered over Home.
+        /// </summary>
+        public const string DiscordTile = "discord", DiscordMuteTile = "discordmute", DiscordDeafenTile = "discorddeaf",
+            DiscordOverlayTile = "discordov";
 
         private readonly Func<IEnumerable<SuspendedGame>> _suspended;
         private readonly Func<JsonObject?> _state;
@@ -496,6 +505,12 @@ namespace Scarlett.Surfaces
         /// </summary>
         public bool ReadsCapture => Quick && OnBoardOrOffered(RecordTile);
 
+        /// <summary>
+        /// Whether Discord is installed is looked at (DiscordClient.Installed, a few folder reads), for the Discord tiles:
+        /// only on the card, and only while one of them is on its board or the board is being edited.
+        /// </summary>
+        public bool ReadsDiscord => Card && (Editing || Board.Any(t => t.Id is DiscordTile or DiscordMuteTile or DiscordDeafenTile or DiscordOverlayTile));
+
         private bool OnBoardOrOffered(string id) => Editing || Board.Any(t => t.Id == id);
 
         /// <summary>Start editing the board: only on the card's Command Center tab. Nothing is picked up.</summary>
@@ -737,10 +752,11 @@ namespace Scarlett.Surfaces
     /// <param name="OtherController">Another controller is connected, and the device has built-in controls Scarlett can switch off for it.</param>
     /// <param name="Microphone">Windows has a default recording device (or Command Center hasn't reported yet).</param>
     /// <param name="Capture">Windows' own recorder can be used: its captures aren't turned off (GameCapture.Available).</param>
+    /// <param name="Discord">The player's Discord app is installed (DiscordClient.Installed).</param>
     internal sealed record GameMenuDevice(bool Power, bool LivingRoom, bool Brightness, bool Rsr, bool Fsr4, bool FrameGen,
         bool FrameLimit = false, bool GamePreset = false, bool DesktopControls = false, bool CpuBoost = false, bool FanMode = false,
         bool Lossless = false, bool LibraryGame = false, bool Wifi = false, bool Bluetooth = false, bool OtherController = false,
-        bool Microphone = false, bool Capture = false);
+        bool Microphone = false, bool Capture = false, bool Discord = false);
 
     /// <summary>
     /// Where the menu is open (<see cref="GameMenuViewModel.Context"/>), whether over a library game, whether over a
@@ -895,6 +911,12 @@ namespace Scarlett.Surfaces
             // where Windows' captures are on.
             Tile(GameMenuViewModel.KeyboardTile, TileCategory.System, 2400, c => c.Beside),
             Tile(GameMenuViewModel.RecordTile, TileCategory.System, 2500, c => c.Beside && c.Device.Capture),
+            // On the card only, when added, while Discord is installed: Discord itself and its mute and deafen keybinds
+            // wherever the card is; its overlay beside a game or app only, which it is drawn over.
+            Tile(GameMenuViewModel.DiscordTile, TileCategory.Discord, 2600, c => c.Card && c.Device.Discord),
+            Tile(GameMenuViewModel.DiscordMuteTile, TileCategory.Discord, 2700, c => c.Card && c.Device.Discord),
+            Tile(GameMenuViewModel.DiscordDeafenTile, TileCategory.Discord, 2800, c => c.Card && c.Device.Discord),
+            Tile(GameMenuViewModel.DiscordOverlayTile, TileCategory.Discord, 2900, c => c.Beside && c.Device.Discord),
         };
 
         private static GameMenuEntry<GameMenuTile, GameMenuTileContext> Tile(string id, TileCategory category, int order, Func<GameMenuTileContext, bool>? visible = null,

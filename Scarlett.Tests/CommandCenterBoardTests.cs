@@ -44,7 +44,7 @@ namespace Scarlett.Tests
             Assert.Equal(TileSize.Wide, CommandCenterBoard.Find("lossless")!.Size);
             Assert.Null(CommandCenterBoard.Find("gone"));
             // The new tiles come after the old ones, a hundred apart, and never show on the full menu's Game tab.
-            Assert.Equal(new[] { 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500 }, GameMenuEntries.Tiles.Skip(11).Select(e => e.Order));
+            Assert.Equal(new[] { 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900 }, GameMenuEntries.Tiles.Skip(11).Select(e => e.Order));
             Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf" }, GameMenuViewModel.TilesFor(Ally, GameMenuViewModel.OverGameContext));
         }
 
@@ -353,6 +353,59 @@ namespace Scarlett.Tests
             groups.Select(g => $"{g.Category}: {string.Join(" ", Ids(g.Tiles))}").ToArray();
 
         [Fact]
+        public void TheDiscordTilesAreOfferedUnderTheirOwnHeadingWhileDiscordIsInstalled()
+        {
+            var board = CommandCenterBoard.Default;
+            Assert.DoesNotContain(Ids(board), id => id.StartsWith("discord", StringComparison.Ordinal));
+            var discord = Ally with { Discord = true };
+            // Their own heading, last; each Normal when added. Beside a game or app all four, the overlay last.
+            Assert.EndsWith("Discord: discord discordmute discorddeaf discordov", string.Join(" | ", Groups(CommandCenterBoard.PanelGroups(board, discord, GameMenuViewModel.QuickContext))));
+            Assert.Equal(new[] { N("discord"), N("discordmute"), N("discorddeaf"), N("discordov") },
+                PanelTiles(board, discord, GameMenuViewModel.QuickContext).Where(t => t.Id.StartsWith("discord", StringComparison.Ordinal)));
+            // Not installed: none is offered, and one on the board doesn't show (it keeps its place for when it is).
+            Assert.DoesNotContain(Groups(CommandCenterBoard.PanelGroups(board, Ally, GameMenuViewModel.QuickContext)), g => g.StartsWith("Discord", StringComparison.Ordinal));
+            var mine = new[] { N("vol"), N("discord"), N("discordmute"), N("discorddeaf"), N("discordov") };
+            Assert.Equal(new[] { "vol" }, Ids(CommandCenterBoard.Shown(mine, Ally, GameMenuViewModel.QuickContext)));
+            Assert.Equal(new[] { "vol", "discord", "discordmute", "discorddeaf", "discordov" }, Ids(CommandCenterBoard.Shown(mine, discord, GameMenuViewModel.QuickContext)));
+            // Over Home there is no game for the overlay to be drawn over; Discord itself, mute and deafen work there too.
+            Assert.Equal(new[] { "vol", "discord", "discordmute", "discorddeaf" }, Ids(CommandCenterBoard.Shown(mine, discord, GameMenuViewModel.OverHomeContext)));
+            // A living-room PC has them like any other.
+            Assert.Equal(new[] { "vol", "discord", "discordmute", "discorddeaf", "discordov" },
+                Ids(CommandCenterBoard.Shown(mine, discord with { Power = false, LivingRoom = true }, GameMenuViewModel.QuickContext)));
+            // Never on the full menu's Game tab.
+            Assert.DoesNotContain(GameMenuViewModel.TilesFor(discord, GameMenuViewModel.OverGameContext), id => id.StartsWith("discord", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void DiscordsInstallIsOnlyLookedAtWhileOneOfItsTilesIsOnTheCardsBoardOrOffered()
+        {
+            // The board as it comes has none: nothing looks, wherever the menu is open.
+            var model = Model();
+            model.OpenQuick("steam:a", fullMenu: false);
+            Assert.False(model.ReadsDiscord);
+            model.OpenOverHome(MenuTab.Performance);
+            Assert.False(model.ReadsDiscord);
+
+            // While the board is edited the panel may offer them, and one added must show at once.
+            Assert.True(model.StartEditing());
+            Assert.True(model.ReadsDiscord);
+            model.StopEditing();
+            Assert.False(model.ReadsDiscord);
+
+            // Any of the four on the board: looked at on the card, beside a game or app and over Home; never in the full menu.
+            foreach (var id in new[] { "discord", "discordmute", "discorddeaf", "discordov" })
+            {
+                model.LoadBoard(CommandCenterBoard.Add(CommandCenterBoard.Default, id));
+                model.OpenQuick("steam:a", fullMenu: false);
+                Assert.True(model.ReadsDiscord);
+                model.OpenOverHome(MenuTab.Performance);
+                Assert.True(model.ReadsDiscord);
+                model.OpenOverGame("steam:a");
+                Assert.False(model.ReadsDiscord);
+            }
+        }
+
+        [Fact]
         public void EachTileHasItsHeading()
         {
             var expected = new Dictionary<string, TileCategory>
@@ -368,6 +421,8 @@ namespace Scarlett.Tests
                 ["record"] = TileCategory.System,
                 ["wifi"] = TileCategory.Connections, ["bt"] = TileCategory.Connections, ["plane"] = TileCategory.Connections,
                 ["winset"] = TileCategory.Connections,
+                ["discord"] = TileCategory.Discord, ["discordmute"] = TileCategory.Discord, ["discorddeaf"] = TileCategory.Discord,
+                ["discordov"] = TileCategory.Discord,
             };
             Assert.Equal(expected.Keys.OrderBy(k => k), GameMenuEntries.Tiles.Select(e => e.Id).OrderBy(k => k));
             Assert.All(GameMenuEntries.Tiles, e => Assert.Equal(expected[e.Id], e.Value.Category));

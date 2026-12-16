@@ -9527,6 +9527,129 @@
     <value>Aktif: {0} memakai resolusi dan refresh rate miliknya sendiri, serta batas frame rate sendiri jika driver grafis Anda memilikinya. Perubahan yang Anda buat di sini disimpan ke sana. Mati: game memakai pengaturan normal Anda, dan preset-nya tetap disimpan.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab, Screen card on a PC without power control: under the Game preset switch; {0} is the game's name</comment>
   </data>
+  <data name="SteamAccountGameDescription" xml:space="preserve">
+    <value>Steam masuk ke akun ini sebelum game dimulai</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamAccountAny" xml:space="preserve">
+    <value>Akun apa saja</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamAccountAnyDescription" xml:space="preserve">
+    <value>Dimulai dengan akun mana pun yang sedang masuk di Steam</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamAccountNotRemembered" xml:space="preserve">
+    <value>Tidak disimpan dengan Ingat saya. Masuk sekali di Steam dengan Ingat saya dicentang untuk memakainya di sini.</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamAccountForgottenShort" xml:space="preserve">
+    <value>Tidak ada lagi di PC ini</value>
+    <comment>GameOptionsPanels.Game.cs — game's ≡ Options → Steam account</comment>
+  </data>
+  <data name="SteamSignsInAs" xml:space="preserve">
+    <value>Steam masuk sebagai</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="SteamAccountSettingsDescription" xml:space="preserve">
+    <value>Akun yang sedang masuk di Steam. Memilih akun lain menutup Steam dan membukanya lagi dengan akun itu. Setiap game bisa punya akunnya sendiri di Opsi → Akun Steam.</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="SteamAccountSomeNotRemembered" xml:space="preserve">
+    <value>Akun yang tidak disimpan dengan Ingat saya tidak ditampilkan</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="SigningInToSteamAs0" xml:space="preserve">
+    <value>Masuk ke Steam sebagai {0}…</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamSignedInAs0" xml:space="preserve">
+    <value>Steam sudah masuk sebagai {0}</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="Close0AndSwitchSteamTo1" xml:space="preserve">
+    <value>Tutup {0} dan ganti Steam ke {1}? {0} langsung ditutup: apa pun yang belum disimpan akan hilang.</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="CloseAndSwitch" xml:space="preserve">
+    <value>Tutup dan ganti</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="Close0FirstToSwitchSteam" xml:space="preserve">
+    <value>Tutup {0} dulu: Steam tidak bisa ganti akun selama game itu berjalan</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="CouldntSwitchSteam0" xml:space="preserve">
+    <value>Tidak dapat mengganti akun Steam: {0}</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library → Steam: the account Steam signs in to</comment>
+  </data>
+  <data name="SteamAccountGone0" xml:space="preserve">
+    <value>Steam tidak lagi mengingat akun yang dipilih untuk {0}. Pilih akun lain di Opsi → Akun Steam.</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamAccountForgotten0" xml:space="preserve">
+    <value>Steam tidak lagi mengingat {0}</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamAccountNeedsRememberMe0" xml:space="preserve">
+    <value>{0} tidak disimpan dengan Ingat saya. Masuk sekali di Steam dengan Ingat saya dicentang.</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamDidntSignInAs0" xml:space="preserve">
+    <value>Steam tidak masuk sebagai {0}. Info masuk yang tersimpan mungkin sudah kedaluwarsa: buka Steam dan masuk dengan Ingat saya dicentang.</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamDidntClose" xml:space="preserve">
+    <value>Steam tidak tertutup, jadi akunnya tidak diganti</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="SteamNotFound" xml:space="preserve">
+    <value>Steam tidak terinstal</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="ASteamGame" xml:space="preserve">
+    <value>Game Steam</value>
+    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="Discord" xml:space="preserve">
+    <value>Discord</value>
+  </data>
+  <data name="DiscordMute" xml:space="preserve">
+    <value>Bisukan Discord</value>
+  </data>
+  <data name="DiscordDeafen" xml:space="preserve">
+    <value>Tulikan Discord</value>
+  </data>
+  <data name="DiscordOverlay" xml:space="preserve">
+    <value>Overlay Discord</value>
+  </data>
+  <data name="DiscordMuteOrUnmute" xml:space="preserve">
+    <value>Bisukan atau aktifkan</value>
+  </data>
+  <data name="DiscordDeafenOrUndeafen" xml:space="preserve">
+    <value>Tulikan atau tidak</value>
+  </data>
+  <data name="DiscordShowOrHide" xml:space="preserve">
+    <value>Tampilkan atau sembunyikan</value>
+  </data>
+  <data name="DiscordStateNotShown" xml:space="preserve">
+    <value>Statusnya tidak terlihat</value>
+  </data>
+  <data name="DiscordOpening" xml:space="preserve">
+    <value>Membuka Discord…</value>
+  </data>
+  <data name="DiscordDidNotStart" xml:space="preserve">
+    <value>Discord tidak terbuka</value>
+  </data>
+  <data name="DiscordNotRunning" xml:space="preserve">
+    <value>Discord tidak berjalan. Buka dulu dengan petak Discord.</value>
+  </data>
+  <data name="DiscordKeys" xml:space="preserve">
+    <value>Tombol Discord</value>
+  </data>
+  <data name="DiscordKeysDescription" xml:space="preserve">
+    <value>Petak bisukan, tulikan, dan overlay Discord di akses cepat menekan tombol untuk pintasan Discord. Atur sekali di Discord: Pengaturan → Pintasan Keyboard, tambahkan Toggle Mute di {0}, Toggle Deafen di {1}, dan Toggle Overlay di {2}. Untuk mengatur tombol tanpa keyboard, pilih Rekam Pintasan di Discord, buka akses cepat, lalu tekan petak yang sesuai: Scarlett menekan tombolnya agar direkam Discord. Scarlett tidak bisa melihat apakah kamu sedang dibisukan atau ditulikan. A membuka Discord.</value>
+  </data>
   <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
     <value>Tidak tersedia: batas frame rate Scarlett adalah milik AMD Software, dan driver grafis ini tidak memilikinya. Pengaturan frame rate milik game tetap berfungsi.</value>
     <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>

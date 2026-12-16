@@ -8,7 +8,8 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// Settings → In game: the in-game menu, whether it pauses the game, and on a living-room PC the button that opens it;
-    /// then Quick access in place of Game Bar, and the page that arranges the tabs (InGameSettingsRows.Tabs.cs).
+    /// then Quick access in place of Game Bar, the page that arranges the tabs (InGameSettingsRows.Tabs.cs), and while
+    /// Discord is installed the keys its Quick access tiles press.
     /// </summary>
     internal sealed partial class InGameSettingsRows : SettingsRowsBase
     {
@@ -66,7 +67,7 @@ namespace Scarlett.Surfaces
         {
             var d = SettingsStore.Data;
             var systemButton = ControllerMap.SystemButton;
-            return new PadRow[]
+            var rows = new List<PadRow>
             {
                 new() { Label = L10n.Get("QuickAccessReplacesGameBar"), Glyph = "\uE700",
                     Detail = L10n.Get(DeviceProfile.IsLivingRoom ? "QuickAccessReplacesGameBarLivingRoomDescription" : "QuickAccessReplacesGameBarDescription"),
@@ -83,6 +84,13 @@ namespace Scarlett.Surfaces
                     Detail = L10n.Get("ArrangeTabsDescription"),
                     Invoke = OpenTabsPage },
             };
+            // While Discord is installed: the keys its tiles press, to set in Discord once; A brings Discord up for it.
+            if (DiscordClient.Installed)
+                rows.Add(new() { Label = L10n.Get("DiscordKeys"), Glyph = "\uE8F2",
+                    Detail = L10n.Format("DiscordKeysDescription", DiscordRules.KeyName(DiscordRules.MuteKey),
+                        DiscordRules.KeyName(DiscordRules.DeafenKey), DiscordRules.KeyName(DiscordRules.OverlayKey)),
+                    Invoke = DiscordClient.Show });
+            return rows.ToArray();
         }
 
         private static string[] MenuButtonOptions() => new[] { L10n.Get("MenuButtonViewAndMenu"), L10n.Get("MenuButtonXbox") };

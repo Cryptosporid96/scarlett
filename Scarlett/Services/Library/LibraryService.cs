@@ -225,7 +225,8 @@ namespace Scarlett.Services.Library
         /// Start a game or app. Returns the process Windows started for it when there is one (a program, batch file or
         /// shortcut started directly), so the loading screen can follow what that process starts.
         /// </summary>
-        public static async Task<int?> LaunchAsync(Game game)
+        /// <param name="say">Tells the loading screen a step before the game starts (signing Steam in to the game's account).</param>
+        public static async Task<int?> LaunchAsync(Game game, Action<string>? say = null)
         {
             var options = GameLaunchOptions.Get(game);
             if (options != null && !GameLaunchOptions.Supports(game))
@@ -235,6 +236,12 @@ namespace Scarlett.Services.Library
                 // The emulator may have moved, or an update may have renamed its program: look for it again first.
                 await EmulatedLibrary.FindAgainAsync(game);
                 if (EmulatedLibrary.Problem(game) is string problem) throw new InvalidOperationException(problem);
+            }
+            // A Steam game with an account of its own (Options → Steam account): Steam is signed in to it first.
+            if (SteamAccountSwitch.SwitchFor(game) is { } account)
+            {
+                say?.Invoke(L10n.Format("SigningInToSteamAs0", account.Shown));
+                await SteamAccountSwitch.SwitchAsync(account);
             }
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _played[game.Key] = now;
