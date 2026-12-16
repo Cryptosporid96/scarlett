@@ -66,8 +66,7 @@ namespace Scarlett.Services
             if (needsSettings && Gate.Ask(now, forKey))
             {
                 var items = new HashSet<string>(chosen);
-                if (!PowerService.OnUi(() => { try { _settings = ReadSettings(forKey, items, full); } finally { Gate.Answered(); } }))
-                    Gate.Answered();
+                if (!PowerService.OnUi(() => Refresh(forKey, items, full))) Gate.Answered();
             }
             // The counters once a second (they move slowly), and at once for another set of items.
             if (now - _countersAt >= 1 || forKey != _countersFor)
@@ -85,14 +84,50 @@ namespace Scarlett.Services
             return _last = next == _last ? _last! : next;
         }
 
-        /// <summary>What the settings say for the chosen items. UI thread: the one that writes them.</summary>
-        private static FromSettings ReadSettings(string forKey, HashSet<string> chosen, bool full)
+        /// <summary>
+        /// Reads the settings for the chosen items and hands them to the overlay. UI thread: the one that writes them.
+        /// Battery life's state reads the battery (DynamicPowerControl.State asks for its energy), which is not for the UI
+        /// thread (the in-game menu and Quick access run on it over a game): that part is read on a pool thread after,
+        /// as the Command Center bridge reads it, and the record goes out once it is in.
+        /// </summary>
+        private static void Refresh(string forKey, HashSet<string> chosen, bool full)
+        {
+            try
+            {
+                var game = PowerService.ForegroundGame;
+                bool batteryLife = chosen.Contains("power") && Controlled()
+                    && DynamicPowerControl.Way(game, PowerService.Source) == PowerWay.BatteryLife;
+                var st = ReadSettings(forKey, chosen, full, game, power: !batteryLife);
+                if (!batteryLife)
+                {
+                    _settings = st;
+                    Gate.Answered();
+                    return;
+                }
+                _ = Task.Run(() =>
+                {
+                    try { _settings = st with { Power = PowerNow(game) }; }
+                    catch (Exception ex) { DebugLogger.Log($"[Overlay] Battery life state not read: {ex.Message}"); _settings = st; }
+                    finally { Gate.Answered(); }
+                });
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Overlay] settings not read: {ex.Message}");
+                Gate.Answered();
+            }
+        }
+
+        /// <summary>Scarlett controls the power limit on this device.</summary>
+        private static bool Controlled() => PowerService.Supported && PowerService.ScarlettControl;
+
+        /// <summary>What the settings say for the chosen items (the power line only with <paramref name="power"/>). UI thread.</summary>
+        private static FromSettings ReadSettings(string forKey, HashSet<string> chosen, bool full, Game? game, bool power)
         {
             bool Has(string id) => chosen.Contains(id);
-            var game = PowerService.ForegroundGame;
             int? frameLimit = Has("framelimit") ? FrameLimitNow(game) : null;
             return new FromSettings(forKey,
-                Has("power") ? PowerNow(game) : null,
+                Has("power") && power ? PowerNow(game) : null,
                 frameLimit, frameLimit > 0 && FrameLimitCheck.NotLimiting,
                 Has("preset") && game != null && GamePresets.InForceHere ? GamePresets.IsOn(game) : null,
                 // The fan's mode has a row in Full only (Row and Compact show the fan's speed alone).
@@ -110,10 +145,13 @@ namespace Scarlett.Services
             return OverlayItemRules.FrameLimitShown(AmdGraphics.FrameLimitSeen, FrameRateLimits.Target(gameLimit, SettingsStore.Data.DefaultFrameLimit));
         }
 
-        /// <summary>The power limit and its way, while Scarlett controls performance on this device; else null.</summary>
+        /// <summary>
+        /// The power limit and its way, while Scarlett controls performance on this device; else null. UI thread, except
+        /// under Battery life (a pool thread: <see cref="Refresh"/>).
+        /// </summary>
         private static PowerLine? PowerNow(Game? game)
         {
-            if (!PowerService.Supported || !PowerService.ScarlettControl) return null;
+            if (!Controlled()) return null;
             int applied = Math.Max(0, PowerService.AppliedWatts);
             // Null while the profile in use is Manual (DynamicPowerControl.State): the limit alone then.
             var dyn = DynamicPowerControl.State(game, PowerService.Source);
