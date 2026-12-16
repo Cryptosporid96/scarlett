@@ -3436,7 +3436,7 @@ Menu · M    Exibir · V</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve">
-    <value>Automático segue o limite de energia. Silencioso, Desempenho ou Turbo mantém as ventoinhas nesse perfil em qualquer limite.</value>
+    <value>Automático segue o limite de energia. Silencioso, Equilibrado ou Turbo mantém as ventoinhas nesse perfil em qualquer limite.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FanModeAutomatic" xml:space="preserve">
@@ -7705,7 +7705,7 @@ Menu · M    Exibir · V</value>
     <comment>GameMenuSurface.cs — short label of FanFullSpeed in the in-game menu segments</comment>
   </data>
   <data name="LegionFanModeDescription" xml:space="preserve">
-    <value>Experimental. Automático deixa a ventoinha com o firmware da Lenovo. Silencioso, Equilibrado e Desempenho são curvas de ventoinha; Velocidade máxima mantém a ventoinha no máximo. Ainda não testado pelo Scarlett em um Legion Go.</value>
+    <value>Experimental. Automático deixa a ventoinha com o firmware da Lenovo. Silencioso, Equilibrado e Turbo são curvas de ventoinha; Velocidade máxima mantém a ventoinha no máximo. Ainda não testado pelo Scarlett em um Legion Go.</value>
     <comment>LegionThermal.cs — Fan mode row detail on a Legion Go S</comment>
   </data>
   <data name="LegionFanModeFullSpeedOnlyDescription" xml:space="preserve">
@@ -8176,9 +8176,6 @@ Menu · M    Exibir · V</value>
   </data>
   <data name="SetupXboxAccountDetail" xml:space="preserve">
     <value>Veja seus amigos e suas conquistas do Xbox. Este login não é aprovado pela Microsoft, então pode parar de funcionar.</value>
-  </data>
-  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
-    <value>O controle do Scarlett está pronto no Legion Go 2: ele gerencia a energia e usa os botões Legion L, Legion R e os traseiros. Ainda está marcado como experimental enquanto mais pessoas o testam, então o Legion Space continua no comando a menos que você escolha o controle do Scarlett.</value>
   </data>
   <data name="SetupLaunchBoxTitle" xml:space="preserve">
     <value>Detalhes do LaunchBox</value>
@@ -9222,10 +9219,6 @@ Menu · M    Exibir · V</value>
     <value>{0} não está salva com Lembrar de mim. Entre nela uma vez no Steam com Lembrar de mim marcado.</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
-  <data name="SteamDidntSignInAs0" xml:space="preserve">
-    <value>O Steam não entrou como {0}. O login salvo pode ter expirado: abra o Steam e entre com Lembrar de mim marcado.</value>
-    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
-  </data>
   <data name="SteamDidntClose" xml:space="preserve">
     <value>O Steam não fechou, então a conta não foi trocada</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
@@ -9239,8 +9232,8 @@ Menu · M    Exibir · V</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
   <data name="OwnFrameLimiter" xml:space="preserve">
-    <value>Limitador de FPS do Scarlett (experimental)</value>
-    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter, marked as experimental like GyroAimingExperimental</comment>
+    <value>Limitador de FPS do Scarlett</value>
+    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter (on by default)</comment>
   </data>
   <data name="OwnFrameLimiterDescription" xml:space="preserve">
     <value>Funciona dentro do jogo, então limita jogos em qualquer modo de janela (por enquanto DirectX 10, 11 e 12). Jogos com anti-cheat não são tocados, mas um jogo cujo anti-cheat o Scarlett não reconheça pode se recusar a abrir, expulsar você ou banir sua conta. Desative se algum jogo se comportar mal.</value>
@@ -9283,8 +9276,14 @@ Menu · M    Exibir · V</value>
   <data name="DiscordShowOrHide" xml:space="preserve">
     <value>Mostrar ou ocultar</value>
   </data>
-  <data name="DiscordStateNotShown" xml:space="preserve">
-    <value>Não dá para ver o estado</value>
+  <data name="DiscordKeyNote" xml:space="preserve">
+    <value>Usa {0} no Discord</value>
+  </data>
+  <data name="DiscordKeyFirstPress" xml:space="preserve">
+    <value>{0} pressiona {1}. O Discord só reage depois que {1} estiver definida para esse atalho no Discord: Configurações → No jogo → Teclas do Discord explica como. Pressione o bloco de novo para usá-lo.</value>
+  </data>
+  <data name="DiscordKeysRefused" xml:space="preserve">
+    <value>Este jogo está sendo executado como administrador, então o Windows não deixa o Scarlett pressionar as teclas do Discord sobre ele.</value>
   </data>
   <data name="DiscordOpening" xml:space="preserve">
     <value>Abrindo o Discord…</value>
@@ -9316,6 +9315,26 @@ Menu · M    Exibir · V</value>
   <data name="FrameTimeGraphDescription" xml:space="preserve">
     <value>Os tempos de quadro do jogo nos últimos dois segundos, como uma linha: um pico é um engasgo. Só em Compacto e Completo.</value>
     <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="SteamNeedsSignIn0" xml:space="preserve">
+    <value>O Steam precisa que você entre de novo em {0}, então nada foi iniciado. O login do Steam está aberto: entre com Lembrar de mim marcado e tente de novo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamSignedInAsOther01" xml:space="preserve">
+    <value>O Steam entrou em {0} em vez de {1}, então nada foi iniciado. Entre em {1} no Steam com Lembrar de mim marcado e tente de novo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamDidntStart" xml:space="preserve">
+    <value>O Steam não abriu de novo depois de fechar, então nada foi iniciado. Abra o Steam e tente de novo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamStartedDuringSwitch" xml:space="preserve">
+    <value>Algo abriu o Steam de novo enquanto a conta era trocada. Tente de novo.</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="AnotherAccount" xml:space="preserve">
+    <value>outra conta</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
   </data>
   <data name="OverlayPowerLimit" xml:space="preserve">
     <value>Limite de potência</value>

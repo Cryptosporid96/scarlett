@@ -43,8 +43,8 @@ namespace Scarlett.Tests
         [Fact]
         public void ExperimentalProfilesUseTheSameModels()
         {
-            Assert.Equal("legion-go-2", ExperimentalHandheld.Match("LENOVO", "LENOVO", "83N0")?.Id);
-            Assert.Equal("legion-go", ExperimentalHandheld.Match("LENOVO", "LENOVO", "", "N3CN40WW")?.Id);
+            Assert.Equal("legion-go-2", LegionHandheld.Match("LENOVO", "LENOVO", "83N0")?.Id);
+            Assert.Equal("legion-go", LegionHandheld.Match("LENOVO", "LENOVO", "", "N3CN40WW")?.Id);
         }
 
         [Fact]

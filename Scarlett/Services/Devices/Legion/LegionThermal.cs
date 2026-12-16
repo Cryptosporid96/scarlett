@@ -25,7 +25,8 @@ namespace Scarlett.Services.Devices
         public string KeyFor(string? id) => System.Array.Find(Choices, c => c.Id == Normalize(id)).Key;
         /// <summary>Under Scarlett's control, until the helper is the current one (the rows say so).</summary>
         public string? UnsupportedReasonKey => PowerService.ScarlettControl ? LegionLink.UnavailableReasonKey : null;
-        public string DescriptionKey => Curves ? "LegionFanModeDescription" : "LegionFanModeFullSpeedOnlyDescription";
+        public string DescriptionKey => Curves ? "LegionFanModeDescription"
+            : _model.IsExperimental ? "LegionFanModeFullSpeedOnlyDescription" : "LegionFanModeFullSpeedOnlySupportedDescription";
 
         public string? Set(string? id)
         {

@@ -67,12 +67,14 @@ namespace Scarlett.Surfaces
         {
             var d = SettingsStore.Data;
             var systemButton = ControllerMap.SystemButton;
+            // A living-room PC's Xbox button only opens Quick access on the Experimental channel (MainWindow).
+            bool pcXboxButton = DeviceProfile.IsLivingRoom && ExperimentalFeatures.IsOn(ExperimentalFeature.PcXboxButtonQuickAccess);
             var rows = new List<PadRow>
             {
                 new() { Label = L10n.Get("QuickAccessReplacesGameBar"), Glyph = "\uE700",
-                    Detail = L10n.Get(DeviceProfile.IsLivingRoom ? "QuickAccessReplacesGameBarLivingRoomDescription" : "QuickAccessReplacesGameBarDescription"),
+                    Detail = L10n.Get(pcXboxButton ? "QuickAccessReplacesGameBarLivingRoomDescription" : "QuickAccessReplacesGameBarDescription"),
                     Note = () => systemButton is { Free: false } ? L10n.Format("QuickAccessSystemButtonStaysWithWindows0", L10n.Get(systemButton.NameKey))
-                        : DeviceProfile.IsLivingRoom && d.XboxButtonMenu ? L10n.Get("QuickAccessXboxButtonIsMenuButton")
+                        : pcXboxButton && d.XboxButtonMenu ? L10n.Get("QuickAccessXboxButtonIsMenuButton")
                         : null,
                     IsOn = () => d.QuickAccessReplacesGameBar,
                     Adjust = _ =>
@@ -85,7 +87,8 @@ namespace Scarlett.Surfaces
                     Invoke = OpenTabsPage },
             };
             // While Discord is installed: the keys its tiles press, to set in Discord once; A brings Discord up for it.
-            if (DiscordClient.Installed)
+            // Like the tiles, Experimental channel only (ExperimentalFeature.DiscordTiles).
+            if (ExperimentalFeatures.IsOn(ExperimentalFeature.DiscordTiles) && DiscordClient.Installed)
                 rows.Add(new() { Label = L10n.Get("DiscordKeys"), Glyph = "\uE8F2",
                     Detail = L10n.Format("DiscordKeysDescription", DiscordRules.KeyName(DiscordRules.MuteKey),
                         DiscordRules.KeyName(DiscordRules.DeafenKey), DiscordRules.KeyName(DiscordRules.OverlayKey)),

@@ -74,6 +74,12 @@ namespace Scarlett.Services
         /// <param name="actionButtonByOwnCodes">
         /// Whether the Library button reports with the X20's codes, 160 and 164 (<see cref="ActionButtonByOwnCodes"/>).
         /// </param>
+        /// <summary>
+        /// Asked at each of the X20's own codes: whether they act as the Library button now. The app ties it to the
+        /// Experimental channel (ExperimentalFeature.X20ActionButton); off, the codes do nothing, as before they were known.
+        /// </summary>
+        internal Func<bool> ActionButtonAllowed { get; init; } = () => true;
+
         internal AllyButtonGestures(bool armouryCrateCodesHoldCommandCenter = false, bool actionButtonByOwnCodes = false)
         {
             _armouryCrateCodesHoldCommandCenter = armouryCrateCodesHoldCommandCenter;
@@ -143,6 +149,8 @@ namespace Scarlett.Services
         internal Gesture? Report(byte code, long now, Func<byte, bool> hasHold)
         {
             if (code == 0) return null;
+            if (_actionButtonByOwnCodes && code is (X20ActionHold or X20ActionPress) && !ActionButtonAllowed())
+                return new(Kind.Tap, code); // a code nothing is set for: does nothing
             if (_actionButtonByOwnCodes && code == X20ActionHold)
                 return hasHold(LibraryPress) ? Hold(LibraryPress, now) : null;
             if (_actionButtonByOwnCodes && code == X20ActionPress)

@@ -87,6 +87,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private PadRow? SteamAccountRow()
         {
+            if (!ExperimentalFeatures.IsOn(ExperimentalFeature.SteamAccountPerGame)) return null;
             var all = SteamAccountSwitch.Accounts();
             if (all.Count < 2) return null;
             var usable = all.Where(a => a.Remembered).ToList();
@@ -138,6 +139,7 @@ namespace Scarlett.Surfaces
             {
                 DebugLogger.Log($"[SteamAccount] switch from Settings failed: {ex.Message}");
                 Host.ShowToast(ex is InvalidOperationException ? ex.Message : L10n.Format("CouldntSwitchSteam0", ex.Message), NoticeKind.Error);
+                if (ex is SteamSignInNeededException) SteamAccountSwitch.ShowSteam();
             }
             finally
             {

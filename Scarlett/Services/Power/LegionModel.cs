@@ -15,7 +15,7 @@ namespace Scarlett.Services.Power
     ///                       https://github.com/hhd-dev/hhd/tree/master/src/hhd/device/legion_go
     /// Nothing here has been checked on a device by Scarlett's author.
     /// </summary>
-    /// <param name="Id">Device profile id, shared with <see cref="ExperimentalHandheld"/>.</param>
+    /// <param name="Id">Device profile id, shared with <see cref="LegionHandheld"/>.</param>
     /// <param name="MaxWatts">Highest sustained limit. Where the two references disagree (Go S: 30 and 33/40), the lower one.</param>
     /// <param name="Controller">Which controller protocol carries the Legion L / Legion R buttons.</param>
     /// <param name="Presets">Lenovo's own modes, with the sustained limit each stands for on this model, lowest first. Only
@@ -35,6 +35,16 @@ namespace Scarlett.Services.Power
         /// it is taken to run at 5 W. Unverified on a device.
         /// </summary>
         internal int LowestWatts => Id == "legion-go-2" ? 5 : MinWatts;
+
+        /// <summary>
+        /// Whether Scarlett's support for this model is still experimental. The Legion Go 2 is fully supported: its power
+        /// levels, limits, fan, charge limit, Scarlett control, device buttons, Enhanced sleep and controller settings
+        /// were used on one. The original Legion Go and the Legion Go S haven't been tried on a device.
+        /// </summary>
+        internal bool IsExperimental => Id != "legion-go-2";
+
+        /// <summary>The Legion in use is one whose support is still experimental (true where no Legion was recognized).</summary>
+        internal static bool CurrentIsExperimental => Current?.IsExperimental ?? true;
 
         // Handheld Companion gives every model 8, 15 and 25 W. Handheld Daemon puts the original Go's Performance mode at
         // 20 W and the Go S's at 25 W (performance_tdp in

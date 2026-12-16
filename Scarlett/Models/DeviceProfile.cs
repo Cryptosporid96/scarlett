@@ -20,8 +20,10 @@ namespace Scarlett.Models
         internal string LocalizedDetail => DetailKey is { } key ? L10n.Get(key) : Detail;
 
         // Every model is offered, whether or not this PC is one: setup's list is where an unrecognized handheld is picked.
-        private static readonly DeviceProfile[] ExperimentalProfiles = ExperimentalHandheld.All
-            .Select(handheld => new DeviceProfile(handheld.Id, handheld.Name, "", IsExperimental: true)).ToArray();
+        // A Legion whose support is still experimental says so instead of a detail line; the Legion Go 2 has its own.
+        private static readonly DeviceProfile[] LegionProfiles = LegionHandheld.All
+            .Select(handheld => new DeviceProfile(handheld.Id, handheld.Name, handheld.IsExperimental ? "" : "OLED · Detachable controllers",
+                IsExperimental: handheld.IsExperimental, DetailKey: handheld.IsExperimental ? null : "LegionGo2Detail")).ToArray();
 
         private static readonly DeviceProfile[] AllyProfiles = AllyModel.Models.Select(model => new DeviceProfile(
             model.BoardPrefix, model.Name,
@@ -42,7 +44,7 @@ namespace Scarlett.Models
             })).ToArray();
 
         internal static readonly DeviceProfile[] All =
-            AllyProfiles.Concat(ExperimentalProfiles).Concat(new[]
+            AllyProfiles.Concat(LegionProfiles).Concat(new[]
             {
                 OtherHandheld,
                 new DeviceProfile(DesktopId, "Living-room PC", "Full-screen on a TV with a controller",
@@ -50,7 +52,7 @@ namespace Scarlett.Models
             }).ToArray();
 
         internal static DeviceProfile? Detected => Array.Find(AllyProfiles, profile => profile.Ally == AllyModel.Current)
-            ?? Array.Find(ExperimentalProfiles, profile => profile.Id == ExperimentalHandheld.Current?.Id);
+            ?? Array.Find(LegionProfiles, profile => profile.Id == LegionHandheld.Current?.Id);
         internal static DeviceProfile Get(string? id) => Array.Find(All, profile => profile.Id == id) ?? Detected ?? OtherHandheld;
         internal string DisplayName => IsExperimental ? L10n.Format("ExperimentalDeviceName", Name) : LocalizedName;
 

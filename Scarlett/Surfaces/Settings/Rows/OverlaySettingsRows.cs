@@ -66,7 +66,7 @@ namespace Scarlett.Surfaces
                 {
                     Label = label, Glyph = "", OpensPage = true,
                     Detail = L10n.Format("ChooseWhatThe0OverlayShows", label.ToLowerInvariant()),
-                    Value = () => Summary(OverlayService.ItemsFor(id)),
+                    Value = () => Summary(OverlayService.ItemsFor(id).Where(item => OverlayService.ItemOffered(id, item)).ToList()),
                     Invoke = () => OpenOverlayItemsPage(id, label),
                 });
             }

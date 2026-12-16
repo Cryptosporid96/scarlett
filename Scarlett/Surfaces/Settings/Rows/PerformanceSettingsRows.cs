@@ -414,7 +414,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Settings → Performance: Scarlett's own frame limiter, an experimental switch beside the AMD options, where the
+        /// Settings → Performance: Scarlett's own frame limiter, a switch (on by default) beside the AMD options, where the
         /// driver has a frame rate limit (the limit itself is chosen in the menu, per game or as the default). Shown as
         /// unavailable in a build made without the library. Smart App Control is only looked at once the switch is on.
         /// </summary>

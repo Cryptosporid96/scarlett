@@ -14,7 +14,7 @@ namespace ScarlettSetup
     public partial class MainWindow : Window
     {
         private static readonly string[] NavTitles = { "Welcome", "Check your PC", "Install", "Ready" };
-        private readonly string _version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+        private readonly string _version = Setup.Display(Assembly.GetExecutingAssembly().GetName().Version);
         private Setup _setup;
         private int _page;
         private bool _running;

@@ -405,7 +405,7 @@ namespace ScarlettSetup
                     throw new SetupException($"{step.Title} needs a newer version of Windows ({MinimumBuild}.{MinimumUpdate} or later; this PC has {WindowsVersionText}). Install the latest updates in Settings › Windows Update, then run setup again.", result);
                 throw new SetupException($"Couldn’t install {step.Title}.", result);
             }
-            Finish(step, before == null ? "Installed" : before == id.Version ? "Reinstalled" : $"Updated from {before.ToString(3)}");
+            Finish(step, before == null ? "Installed" : before == id.Version ? "Reinstalled" : $"Updated from {Display(before)}");
         }
 
         // ── Helpers ─────────────────────────────────────────────────────────────
@@ -433,6 +433,9 @@ namespace ScarlettSetup
             if (step != null) { step.State = StepState.Failed; step.Detail = detail; }
             Changed?.Invoke();
         }
+
+        /// <summary>"0.2.8" for a stable release (X.Y.Z.0), "0.2.8.1" for an experimental build.</summary>
+        public static string Display(Version version) => version.Revision > 0 ? version.ToString(4) : version.ToString(3);
 
         private sealed class Identity { public string Name; public Version Version; public string Architecture; }
 

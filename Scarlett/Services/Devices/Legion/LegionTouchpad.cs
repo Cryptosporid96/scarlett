@@ -27,7 +27,7 @@ namespace Scarlett.Services.Devices
 
         private static LegionControllerSettings? State => SettingsStore.Data.LegionController;
 
-        public string? NoteKey => "LegionTouchpadNote";
+        public string? NoteKey => LegionModel.CurrentIsExperimental ? "LegionTouchpadNote" : null;
 
         // Legion Space sets the controller itself while it is in control: the switch waits for Scarlett, as the Legion
         // buttons do.

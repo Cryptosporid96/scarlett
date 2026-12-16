@@ -39,7 +39,7 @@ namespace Scarlett.Services.Devices
         public string[] Presets => LegionPowerLevelRules.Presets;
         public string Preset => SavedPreset;
         public string PresetKey(string preset) => preset == LegionPowerLevelRules.Asus ? "PowerLevelsAsus" : "PowerLevelsLenovo";
-        public string DescriptionKey => "LegionPowerLevelsDescription";
+        public string DescriptionKey => _model.IsExperimental ? "LegionPowerLevelsDescription" : "LegionPowerLevelsSupportedDescription";
 
         public int? Watts(string level)
         {

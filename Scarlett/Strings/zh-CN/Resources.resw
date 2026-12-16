@@ -3448,7 +3448,7 @@ X / Y · X / Y
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FanModeDescription" xml:space="preserve">
-    <value>自动：风扇跟随功耗上限。静音、性能或增强：无论功耗上限多少，风扇都保持该模式。</value>
+    <value>自动：风扇跟随功耗上限。静音、均衡或增强：无论功耗上限多少，风扇都保持该模式。</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FanModeAutomatic" xml:space="preserve">
@@ -7736,7 +7736,7 @@ X / Y · X / Y
     <comment>GameMenuSurface.cs — short label of FanFullSpeed in the in-game menu segments</comment>
   </data>
   <data name="LegionFanModeDescription" xml:space="preserve">
-    <value>实验性功能。「自动」将风扇交给联想固件控制。「安静」「均衡」和「性能」是风扇曲线；「全速」让风扇保持最高转速。Scarlett 尚未在 Legion Go 上测试过。</value>
+    <value>实验性功能。「自动」将风扇交给联想固件控制。「静音」「均衡」和「增强」是风扇曲线；「全速」让风扇保持最高转速。Scarlett 尚未在 Legion Go 上测试过。</value>
     <comment>LegionThermal.cs — Fan mode row detail on a Legion Go S</comment>
   </data>
   <data name="LegionFanModeFullSpeedOnlyDescription" xml:space="preserve">
@@ -8271,10 +8271,6 @@ X / Y · X / Y
   <data name="SetupXboxAccountDetail" xml:space="preserve">
     <value>查看您的 Xbox 好友和成就。此登录方式未经 Microsoft 批准，因此可能会失效。</value>
     <comment>OnboardingPage.Accounts.cs — detail beside XboxFriends on setup's account list</comment>
-  </data>
-  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
-    <value>Scarlett 控制已可在 Legion Go 2 上使用：它会管理功耗，并使用 Legion L、Legion R 和背面按键。在更多人试用期间，它仍标记为实验性，因此除非您选择 Scarlett 控制，Legion Space 仍会接管。</value>
-    <comment>OnboardingPage.xaml.cs — setup's Device page on a Legion Go 2</comment>
   </data>
   <data name="SetupLaunchBoxTitle" xml:space="preserve">
     <value>来自 LaunchBox 的详细信息</value>
@@ -9641,10 +9637,6 @@ X / Y · X / Y
     <value>{0} 未以“记住我”保存。请在 Steam 中勾选“记住我”登录一次。</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
-  <data name="SteamDidntSignInAs0" xml:space="preserve">
-    <value>Steam 未能以 {0} 登录。保存的登录可能已过期：请打开 Steam 并勾选“记住我”登录。</value>
-    <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
-  </data>
   <data name="SteamDidntClose" xml:space="preserve">
     <value>Steam 未关闭，因此未切换账户</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
@@ -9658,8 +9650,8 @@ X / Y · X / Y
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
   </data>
   <data name="OwnFrameLimiter" xml:space="preserve">
-    <value>Scarlett 帧率限制器（实验性）</value>
-    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter, marked as experimental like GyroAimingExperimental</comment>
+    <value>Scarlett 帧率限制器</value>
+    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter (on by default)</comment>
   </data>
   <data name="OwnFrameLimiterDescription" xml:space="preserve">
     <value>在游戏内部工作，因此在任何窗口模式下都能限制游戏帧率（目前支持 DirectX 10、11 和 12）。带反作弊的游戏不会被改动，但如果某个游戏的反作弊未被 Scarlett 识别，它可能拒绝启动、把你踢出或封禁你的账号。游戏出现异常时请关闭此功能。</value>
@@ -9702,8 +9694,14 @@ X / Y · X / Y
   <data name="DiscordShowOrHide" xml:space="preserve">
     <value>显示或隐藏</value>
   </data>
-  <data name="DiscordStateNotShown" xml:space="preserve">
-    <value>无法查看当前状态</value>
+  <data name="DiscordKeyNote" xml:space="preserve">
+    <value>在 Discord 中使用 {0}</value>
+  </data>
+  <data name="DiscordKeyFirstPress" xml:space="preserve">
+    <value>{0}会按下 {1}。只有在 Discord 中将 {1} 设为该快捷键后，Discord 才会响应：设置 → 游戏内 → Discord 按键 中有说明。再按一次磁贴即可使用。</value>
+  </data>
+  <data name="DiscordKeysRefused" xml:space="preserve">
+    <value>此游戏以管理员身份运行，因此 Windows 不允许 Scarlett 在其上按下 Discord 的按键。</value>
   </data>
   <data name="DiscordOpening" xml:space="preserve">
     <value>正在打开 Discord…</value>
@@ -9735,6 +9733,26 @@ X / Y · X / Y
   <data name="FrameTimeGraphDescription" xml:space="preserve">
     <value>以折线显示游戏最近两秒的帧时间：尖峰即卡顿。仅限紧凑和完整样式。</value>
     <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="SteamNeedsSignIn0" xml:space="preserve">
+    <value>Steam 需要你重新登录 {0}，因此未启动任何内容。Steam 的登录窗口已打开：请勾选“记住我”登录，然后重试。</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamSignedInAsOther01" xml:space="preserve">
+    <value>Steam 登录的是 {0} 而不是 {1}，因此未启动任何内容。请在 Steam 中勾选“记住我”登录 {1}，然后重试。</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamDidntStart" xml:space="preserve">
+    <value>Steam 关闭后未能重新启动，因此未启动任何内容。请打开 Steam，然后重试。</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="SteamStartedDuringSwitch" xml:space="preserve">
+    <value>切换账户期间有程序重新启动了 Steam。请重试。</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
+  </data>
+  <data name="AnotherAccount" xml:space="preserve">
+    <value>另一个账户</value>
+    <comment>SteamAccountSwitch.cs — a Steam account switch that stopped before anything was started</comment>
   </data>
   <data name="OverlayPowerLimit" xml:space="preserve">
     <value>功耗上限</value>

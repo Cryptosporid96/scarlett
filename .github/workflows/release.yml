@@ -5,6 +5,10 @@
 #   SIGNING_PFX_BASE64    the CN=ScarlettDev code-signing certificate, exported as .pfx and base64-encoded
 #   SIGNING_PFX_PASSWORD  the password the .pfx was exported with
 # Every release must be signed with that same certificate, or Windows can't update existing installs in place.
+#
+# A tag vX.Y.Z (package X.Y.Z.0) is a stable release. A tag vX.Y.Z.N (package X.Y.Z.N, N ≥ 1) is an experimental
+# build: it is published as a GitHub pre-release, which only the Experimental update channel offers, and is never
+# marked latest. Its notes are its own "## X.Y.Z.N (date)" section of CHANGELOG.md, or "## Unreleased" without one.
 name: Release
 
 on:
@@ -54,12 +58,18 @@ jobs:
         shell: pwsh
         run: |
           [xml]$m = Get-Content Scarlett\Package.appxmanifest
-          $version = ([version]$m.Package.Identity.Version).ToString(3)
+          $package = [version]$m.Package.Identity.Version
+          $experimental = $package.Revision -ne 0
+          $version = if ($experimental) { $package.ToString(4) } else { $package.ToString(3) }
           if ("v$version" -ne $env:TAG) { throw "Tag $env:TAG doesn't match the manifest version $version." }
-          if (-not (Select-String -Path CHANGELOG.md -Pattern "^## $([regex]::Escape($version)) \(" -Quiet)) {
-            throw "CHANGELOG.md has no '## $version (date)' section."
+          $section = "^## $([regex]::Escape($version)) \("
+          if (-not (Select-String -Path CHANGELOG.md -Pattern $section -Quiet)) {
+            if (-not $experimental) { throw "CHANGELOG.md has no '## $version (date)' section." }
+            $section = '^## Unreleased'
           }
           "VERSION=$version" >> $env:GITHUB_ENV
+          "EXPERIMENTAL=$($experimental.ToString().ToLower())" >> $env:GITHUB_ENV
+          "NOTES_SECTION=$section" >> $env:GITHUB_ENV
 
       - name: Import the signing certificate
         if: env.HAS_SIGNING == 'true'
@@ -87,7 +97,7 @@ jobs:
         shell: pwsh
         run: |
           $lines = Get-Content CHANGELOG.md
-          $start = ($lines | Select-String -Pattern "^## $([regex]::Escape($env:VERSION)) \(").LineNumber
+          $start = ($lines | Select-String -Pattern $env:NOTES_SECTION | Select-Object -First 1).LineNumber
           $notes = $lines[$start..($lines.Count - 1)] | ForEach-Object -Begin { $stop = $false } -Process {
             if ($_ -match '^## ') { $stop = $true }
             if (-not $stop) { $_ }
@@ -102,13 +112,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $exe = "dist\ScarlettSetup-$env:VERSION-x64.exe"
+          # An experimental build is a pre-release, never the latest: the Stable channel only sees full releases.
+          if ($env:EXPERIMENTAL -eq 'true') {
+            $title = "Scarlett $env:VERSION (experimental)"
+            $editKind = @('--prerelease', '--latest=false')
+            $createKind = @('--prerelease', '--latest=false')
+          } else {
+            $title = "Scarlett $env:VERSION"
+            $editKind = @('--prerelease=false', '--latest')
+            $createKind = @('--latest')
+          }
           $wasDraft = gh release view $env:TAG --json isDraft --jq .isDraft 2>$null
           $existed = $LASTEXITCODE -eq 0
           if ($existed) {
             gh release upload $env:TAG $exe --clobber
-            gh release edit $env:TAG --title "Scarlett $env:VERSION" --notes-file release-notes.md --draft=false --latest
+            gh release edit $env:TAG --title $title --notes-file release-notes.md --draft=false @editKind
           } else {
-            gh release create $env:TAG $exe --title "Scarlett $env:VERSION" --notes-file release-notes.md --latest --verify-tag
+            gh release create $env:TAG $exe --title $title --notes-file release-notes.md --verify-tag @createKind
           }
           if ($LASTEXITCODE -ne 0) { throw 'Publishing the release failed.' }
 
@@ -127,3 +147,4 @@ jobs:
       release_tag: ${{ needs.release.outputs.tag }}
     secrets:
       DISCORD_RELEASE_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
+      DISCORD_PRERELEASE_WEBHOOK: ${{ secrets.DISCORD_PRERELEASE_WEBHOOK }}
