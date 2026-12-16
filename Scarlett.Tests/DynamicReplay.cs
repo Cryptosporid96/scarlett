@@ -239,12 +239,12 @@ namespace Scarlett.Tests
             return xs;
         }
 
-        internal static double[] GameLoad(ulong seed, double seconds)
+        internal static double[] GameLoad(ulong seed, double seconds, double slowSd = SlowSd)
         {
             int n = (int)Math.Round(seconds / 0.5) + 2;
             var noise = new DynamicReplayNoise(seed ^ LoadSeed);
             double[] fast = Ou(noise, n, FastTau, FastSd);
-            double[] slow = Ou(noise, n, SlowTau, SlowSd);
+            double[] slow = Ou(noise, n, SlowTau, slowSd);
             var load = new double[n];
             for (int i = 0; i < n; i++) load[i] = Math.Max(0.5, 1.0 + fast[i] + slow[i]);
             return load;
@@ -303,6 +303,73 @@ namespace Scarlett.Tests
                     return FlatAt(w, flat, knee) * load[i];
                 },
                 Gpu = (t, w, fps, free, noise) => 98.5 + noise.Between(1.5),
+                Noise = GameNoise,
+                CapNoise = 0.3,
+            };
+        }
+
+        /// <summary>
+        /// A CPU-bound game on the Legion Go 2, from Schedule I on battery (dev 0.2.8.65, 2026-12-16): flat about 32 fps
+        /// from a knee at 9.5 W (0.05 fps a watt), 3.5 fps a watt less under it (8 W gives 26.8 on the device and 26.75
+        /// here), at least 3.
+        /// </summary>
+        internal const double CpuFlat = 32, CpuKnee = 9.5;
+
+        internal static double CpuAt(int w) =>
+            w >= CpuKnee ? CpuFlat + 0.05 * (w - CpuKnee) : Math.Max(3.0, CpuFlat - 3.5 * (CpuKnee - w));
+
+        /// <summary>The GPU's excursions draw on their own noise source (seed ^ SpikeSeed), the same whatever the rule does.</summary>
+        internal const ulong SpikeSeed = 0x2545F4914F6CDD1DUL;
+
+        /// <summary>
+        /// The device's GPU excursions in the CPU-bound game, on 4 s blocks: one starts with probability 0.035 and goes
+        /// on with 1/3 (about 5.7 % of the time, mostly one block, about one run in nine three blocks or more); it
+        /// reads 40–47 %, one in ten 50–55 %, never 60. −1: none. The device: one decision in twenty at 40–47 %, alone
+        /// or two in a row and once four, 50–55 % twice.
+        /// </summary>
+        internal static double[] CpuSpikes(ulong seed, double seconds)
+        {
+            var noise = new DynamicReplayNoise(seed ^ SpikeSeed);
+            int n = (int)(seconds / 4.0) + 2;
+            var spikes = new double[n];
+            bool high = false;
+            for (int i = 0; i < n; i++)
+            {
+                double u = noise.NextDouble(), v = noise.NextDouble();
+                high = u < (high ? 1.0 / 3.0 : 0.035);
+                spikes[i] = !high ? -1.0 : v < 0.1 ? 50.0 + 50.0 * v : 40.0 + 7.0 * (v - 0.1) / 0.9;
+            }
+            return spikes;
+        }
+
+        /// <summary>
+        /// The CPU-bound game × the game plant's load with a slow term of 8 % (about 16 % one by one; the device's
+        /// readings stray 4–5 fps of 32 and the scene swings 25–40 fps), ± 0.6 fps. The GPU reads 27 ± 8 % whatever the
+        /// watts (the device's: median 26 %, 90th percentile 35 %, under 9 W as over it), with CpuSpikes over it unless
+        /// spikes is false; gpuAt(t), where not null, reads instead.
+        /// </summary>
+        internal static DynamicReplayPlant CpuPlant(ulong seed, double seconds, bool spikes = true, Func<double, double?>? gpuAt = null)
+        {
+            double[] load = GameLoad(seed, seconds, 0.08);
+            double[]? high = spikes ? CpuSpikes(seed, seconds) : null;
+            return new DynamicReplayPlant
+            {
+                Free = (t, w) =>
+                {
+                    int i = Math.Clamp((int)Math.Floor(t / 0.5), 0, load.Length - 1);
+                    return CpuAt(w) * load[i];
+                },
+                Gpu = (t, w, fps, free, noise) =>
+                {
+                    double g = 27.0 + noise.Between(8.0);
+                    if (gpuAt?.Invoke(t) is double set) return set;
+                    if (high != null)
+                    {
+                        double h = high[Math.Clamp((int)Math.Floor(t / 4.0), 0, high.Length - 1)];
+                        if (h > 0) return h;
+                    }
+                    return g;
+                },
                 Noise = GameNoise,
                 CapNoise = 0.3,
             };

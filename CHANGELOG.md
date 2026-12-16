@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Dynamic stops climbing when watts don't buy frames (experimental, like Dynamic).** In a game held back by the
+  CPU or the game itself, not the GPU, Dynamic kept raising the limit on the frame rate's swings: on a Legion Go 2 in
+  Schedule I with a 45 fps target the game gave about 32 fps from 10 W to 31 W, and the limit wandered between 8 and
+  31 W, with minutes at 25–31 W for nothing. Now, while the GPU is less than 40 % busy, one raise that buys nothing is
+  enough to stop climbing, the frame rate's swings alone don't start the climb again, and raises go two watts at a
+  time. A GPU at 60 % or more, or at 40 % or more for 20 seconds, ends that hold and gives the watts back at once. Under
+  the knee raises still go through: from 6 W the limit still climbs to where the frames stop coming. Tried in replays
+  of the Go 2's log (median limit 20 → 12 W, time at 20 W or more 49 % → 1.5 %, about 1–2 fps given up); not tried on
+  a device.
 - **Game preset on PCs: a game keeps its own resolution, refresh rate and frame rate limit.** Game preset was only
   offered where Scarlett controls performance (ROG Ally and Legion Go models). Now it is offered on a living-room PC
   or a handheld Scarlett doesn't know too, holding only what that PC has: the display mode and, with an AMD

@@ -582,6 +582,155 @@ namespace Scarlett.Tests
             Assert.True(longest > 0, "no plateau held the mean under the band: the check did not run");
         }
 
+        /// <summary>The median limit from a time to the end, on the half-second grid.</summary>
+        private static double MedianLimitAfter(DynamicReplayRun run, double a)
+        {
+            int n = (int)Math.Round((run.Seconds - a) / 0.5);
+            var limits = new List<int>(n);
+            for (int k = 0; k < n; k++) limits.Add(run.LimitAt(a + k * 0.5));
+            limits.Sort();
+            return n % 2 == 1 ? limits[n / 2] : (limits[n / 2 - 1] + limits[n / 2]) / 2.0;
+        }
+
+        [Fact]
+        public void CpuBoundGameDoesNotClimbForNothing()
+        {
+            // The Go 2 in Schedule I: about 32 fps from 9.5 W up whatever the watts, 45 out of reach, the GPU idle (27 ±
+            // 8 %, 40–55 % about one reading in eighteen), the readings straying about a sixth one by one. Main's rule
+            // climbed on swings there: raises on a lucky reading stood, two failed verdicts that agreed came seldom, and
+            // the plateau went on frame rate alone; on the device the limit spent minutes at 25–31 W for nothing. With
+            // the GPU idle one failed verdict forms the plateau, frame rate alone does not end it, raises step two
+            // watts, and trials under it are kept unless they lose what a gain would need. Seeds 1–20, from 60 s on.
+            // The port: median limits 8–17 W (median 11), at most 26 % of a run at 20 W or more (10 runs never),
+            // 2.2–8.0 changes a minute (median 6.5). Main's rule: 8–34 W (median 13; seven runs at 23 W or more), up to
+            // 100 % at 20 W or more, 5.2–9.6 changes a minute (median 7.7). With the plateau ended by any reading at
+            // 40 % or more (round 7): 8–23 W (median 16.5), up to 87 % at 20 W or more.
+            var medians = new List<double>();
+            var changes = new List<double>();
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                DynamicReplayRun run = Game(seed, _ => 45, start: 17, seconds: 600, plant: CpuPlant((ulong)seed, 600));
+                double median = MedianLimitAfter(run, 60);
+                medians.Add(median);
+                changes.Add(run.ChangesPerMinute(60, 600));
+                Assert.True(median <= 18, $"seed {seed}: median limit {median} W");
+                double high = 0;
+                for (int k = 0; k < 1080; k++)
+                    if (run.LimitAt(60 + k * 0.5) >= 20) high += 0.5;
+                Assert.True(high <= 0.3 * 540, $"seed {seed}: {high} s at 20 W or more");
+            }
+            medians.Sort();
+            changes.Sort();
+            Assert.True((medians[9] + medians[10]) / 2 <= 12, $"median limit {(medians[9] + medians[10]) / 2} W (median of the runs)");
+            Assert.True((changes[9] + changes[10]) / 2 <= 7, $"{(changes[9] + changes[10]) / 2:F2} changes a minute (median of the runs)");
+            Assert.True(changes[^1] <= 9, $"{changes[^1]:F2} changes a minute at most");
+        }
+
+        [Fact]
+        public void CpuBoundGameStillClimbsFromLowWatts()
+        {
+            // Under the knee the GPU idles too (29.5 % median on the device's raises from under 9 W, which gained 28 %):
+            // the GPU alone does not say watts buy nothing. From 6 W (20 fps here) raises gain and stand; a plateau that
+            // one noisy verdict forms under the knee is ended by its retry's gain. Seeds 1–20, 45 out of reach. The port:
+            // 9 W or more within 4.5 s (14 s for one run); mean limits after 60 s 8.8–16.7 W. Main's rule: the same
+            // first climb, 10.3–31.7 W after it.
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                DynamicReplayRun run = Game(seed, _ => 45, start: 6, seconds: 300, plant: CpuPlant((ulong)seed, 300));
+                double reached = double.NaN;
+                foreach (var (at, limit) in run.Changes)
+                {
+                    if (limit < 9) continue;
+                    reached = at;
+                    break;
+                }
+                Assert.True(reached <= 20, $"seed {seed}: 9 W first at {reached} s");
+                double mean = MeanLimitAfter(run, 60);
+                Assert.True(mean >= 8.5, $"seed {seed}: mean limit {mean:F1} W after 60 s");
+            }
+        }
+
+        /// <summary>
+        /// Calls from a to b that took the limit straight up to the plateau's limit, more than a retry's step, as the
+        /// plateau ended: the watts an idle plateau's trials took given back.
+        /// </summary>
+        private static int GivenBack(DynamicReplayRun run, double a, double b)
+        {
+            int n = 0;
+            for (int i = 1; i < run.Calls.Count; i++)
+            {
+                double t = run.Readings[i].T;
+                if (t < a || t >= b) continue;
+                int? before = run.Calls[i - 1].Plateau;
+                int limit = run.Readings[i].Limit;
+                if (before is int p && limit < p && run.Calls[i].Next == p && run.Calls[i].Plateau == null && p - limit > DynamicPower.ProbeStep) n++;
+            }
+            return n;
+        }
+
+        [Fact]
+        public void CpuBoundGameIdlePlateauHoldsThroughGpuSpikes()
+        {
+            // The CPU-bound Go 2 game with the GPU at 45 % or 55 % for a second every 15 s (more often than the
+            // device's spikes, which come about once a minute): a lone reading of 40–55 % is not the GPU busy, and no
+            // idle plateau ends on it with its watts given back. Seeds 1–20. The port: none. Ended by any reading at
+            // 40 % or more (round 7): 8 in these runs, and the plateau on for about a third as many calls.
+            int given = 0;
+            int on = 0;
+            static double? Spike(double t) => t % 15.0 < 1.0 ? (int)(t / 15) % 2 == 0 ? 45.0 : 55.0 : null;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                DynamicReplayRun run = Game(seed, _ => 45, start: 17, seconds: 600,
+                    plant: CpuPlant((ulong)seed, 600, spikes: false, gpuAt: Spike));
+                given += GivenBack(run, 0, 600);
+                foreach (var call in run.Calls)
+                    if (call.Plateau != null) on++;
+            }
+            Assert.Equal(0, given);
+            Assert.True(on >= 10000, $"a plateau on for {on} calls");
+        }
+
+        [Theory]
+        [InlineData(65.0)]
+        [InlineData(45.0)]
+        public void CpuBoundGameGpuBusyAgainEndsTheIdlePlateau(double busy)
+        {
+            // The CPU-bound Go 2 game (no spikes) with the GPU at busy from 200 s: a scene the GPU now holds back. At
+            // 60 % or more one reading ends the idle plateau, and at 40 % or more BusySeconds of them; the limit goes
+            // back to the plateau's limit at once. Seeds 1–20, 19 with a plateau at 200 s. The port: at 65 % gone by
+            // 200.5–210.5 s (the later ones end at the verdict of a move under way), the limit at the plateau's by
+            // 204.5 s in 18 runs (one run's plateau went to a retry that gained first, and it stayed under); at 45 %
+            // on until 220.5–228.5 s save one that a retry's gain ended at 204.5 s, the limit at the plateau's by
+            // 227.5 s in 17 runs.
+            double end = busy >= DynamicPower.BusyGpuPercent ? 211 : 230;
+            int withPlateau = 0, restored = 0, early = 0;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                DynamicReplayRun run = Game(seed, _ => 45, start: 17, seconds: 300,
+                    plant: CpuPlant((ulong)seed, 300, spikes: false, gpuAt: t => t >= 200 ? busy : (double?)null));
+                int last = run.Readings.FindLastIndex(r => r.T < 200);
+                if (run.Calls[last].Plateau is not int p) continue;
+                withPlateau++;
+                double? gone = null, back = null;
+                for (int i = last + 1; i < run.Calls.Count; i++)
+                {
+                    double t = run.Readings[i].T;
+                    if (gone == null && run.Calls[i].Plateau == null) gone = t;
+                    if (back == null && run.Calls[i].Next >= p) back = t;
+                }
+                Assert.True(gone != null && gone < end, $"seed {seed}: the plateau went at {gone} s");
+                if (back != null && back < end) restored++;
+                if (busy < DynamicPower.BusyGpuPercent)
+                {
+                    if (gone < 200 + DynamicPower.BusySeconds - 0.5) early++;
+                    Assert.Equal(0, GivenBack(run, 200, 200 + DynamicPower.BusySeconds - 0.5));
+                }
+            }
+            Assert.True(withPlateau >= 15, $"{withPlateau} runs with a plateau at 200 s");
+            Assert.True(restored >= withPlateau - 3, $"the plateau's limit restored in {restored} of {withPlateau} runs");
+            Assert.True(early <= 2, $"{early} plateaus ended before BusySeconds at {busy} %");
+        }
+
         /// <summary>The mean limit from a time to the end, on the half-second grid.</summary>
         private static double MeanLimitAfter(DynamicReplayRun run, double a)
         {
@@ -765,7 +914,10 @@ namespace Scarlett.Tests
             // slopes go with its mark. The port is back in the band 3.5–10.5 s after the heavy scene starts in these
             // variants, seed 67 apart: 18.5 s, its first raises in the heavy scene undone twice from 7 W (8.5 s before
             // the whole-surplus lowering step; over 200 seeds the figures did not move: 3.5–6.5 s median, 10.5–11.5 at
-            // the 90th percentile). The rule before: 6.5 s median directly, 63 s after 20 s of the first scene.
+            // the 90th percentile). The rule before: 6.5 s median directly, 63 s after 20 s of the first scene. With the
+            // GPU known the loading screen's plateau forms with the GPU idle (one verdict): the climb in it stops at
+            // 19 W (22–24 before), trials take the limit down, and the GPU busy again gives those watts back at once.
+            // The port then: 3.5–10.5 s in these variants, seed 67 15.5 s.
             var (back, _) = run.Entry(40, direct ? 60 : 80, up: true);
             Assert.NotNull(back);
             Assert.True(back <= most, $"back in the band after {back} s");

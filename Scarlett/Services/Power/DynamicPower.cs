@@ -179,6 +179,19 @@ namespace Scarlett.Services.Power
         /// forms; each retry short of the band doubles the wait, to PlateauRetryMaxSeconds.
         /// </summary>
         internal const double PlateauRetrySeconds = 30, PlateauRetryMaxSeconds = 120;
+        /// <summary>
+        /// A GPU reading under IdleGpuPercent is idle: the game is waiting on the CPU (or itself), not the GPU, and over
+        /// the knee more watts buy next to no frames. With the GPU idle on a raise (or a retry past a mark) that gained
+        /// nothing and after it, that one verdict forms the plateau. A plateau formed so is not dropped on frame rate
+        /// alone until the GPU is clearly busy: one reading at or over BusyGpuPercent (a loading screen ended, a scene
+        /// the GPU holds back), or readings all at or over IdleGpuPercent for BusySeconds. That ends it and gives back
+        /// the watts taken on its word. A lone reading of 40–55 % is not enough: the Go 2 in a CPU-bound game (Schedule
+        /// I, 514 decisions) read 40–47 % on one decision in twenty, alone or two in a row and once four (12–16 s),
+        /// 50–55 % twice, never 60, while the game stayed CPU-bound. BusySeconds is over that run of four; ten seconds
+        /// let runs like it end the plateau and cost a watt on the mean in the replay. Its retry ends it on a gain of
+        /// IdleRetryGains × what a gain needs over its mean: it was formed under the knee.
+        /// </summary>
+        internal const double IdleGpuPercent = 40, BusyGpuPercent = 60, BusySeconds = 20, IdleRetryGains = 0.5;
         /// <summary>A retry past a mark is this many watts.</summary>
         internal const int ProbeStep = 2;
         /// <summary>The first retry past a mark that holds a raise back waits this long; each that gains nothing doubles it, to MaxWaitSeconds.</summary>
@@ -229,7 +242,7 @@ namespace Scarlett.Services.Power
             internal double Before;
             /// <summary>The rate a raise worked to.</summary>
             internal double Aim;
-            /// <summary>The GPU reading a raise was made on.</summary>
+            /// <summary>The GPU reading a raise or a retry past a mark was made on.</summary>
             internal double? Gpu;
             /// <summary>A lowering of more than one watt on the GPU's word.</summary>
             internal bool GpuStep;
@@ -334,6 +347,12 @@ namespace Scarlett.Services.Power
         private double _plateauRate;
         /// <summary>When the plateau's next retry may come, and the wait after it.</summary>
         private double _plateauRetryAt, _plateauWait;
+        /// <summary>
+        /// The plateau formed with the GPU idle (see IdleGpuPercent); the GPU clearly busy since (it ends at the next
+        /// decision); since when the readings have all been at or over IdleGpuPercent (NaN: the last was not).
+        /// </summary>
+        private bool _plateauIdle, _idleOut;
+        private double _busySince;
         private Candidate? _candidate;
         /// <summary>Every reading at each settled limit lately: their sum and count, and when the last came.</summary>
         private readonly Dictionary<int, (double Sum, int Count, double At)> _means = new();
@@ -345,6 +364,8 @@ namespace Scarlett.Services.Power
         /// <summary>The player's frame rate limit in force (0: none or unknown), the clock at the last call, when the conditions last changed, and the rate worked to.</summary>
         private int _frameLimit;
         private double _now, _changedAt, _work;
+        /// <summary>The GPU reading at the last call (null: unknown).</summary>
+        private double? _gpu;
 
         internal DynamicPower() => Reset();
 
@@ -369,6 +390,7 @@ namespace Scarlett.Services.Power
             _est = 0;
             _carryLimit = 0; _carryRate = double.NaN;
             _frameLimit = 0; _now = 0; _changedAt = double.NegativeInfinity; _work = 0;
+            _plateauIdle = false; _idleOut = false; _busySince = double.NaN; _gpu = null;
         }
 
         /// <summary>
@@ -569,6 +591,15 @@ namespace Scarlett.Services.Power
         {
             _frameLimit = frameLimit;
             _now = now;
+            _gpu = sample.GpuPercent;
+            // Every reading counts toward the GPU being clearly busy, the ones taken while a move is judged too: a
+            // loading screen's end may come then.
+            if (sample.GpuPercent is double gpuRead && gpuRead >= IdleGpuPercent)
+            {
+                if (double.IsNaN(_busySince)) _busySince = now;
+                if ((gpuRead >= BusyGpuPercent || now - _busySince >= BusySeconds) && HasPlateau && _plateauIdle) _idleOut = true;
+            }
+            else _busySince = double.NaN;
             if (ceiling < floor) ceiling = floor;
             int limit = Math.Clamp(current, floor, ceiling);
             if (targetFps != _target)
@@ -672,10 +703,25 @@ namespace Scarlett.Services.Power
             double xl = MeanLast(now, LongSeconds);
             bool longFull = span >= LongSeconds - 1e-9;
 
+            // The GPU clearly busy (see BusyGpuPercent) ends a plateau formed with it idle: watts may buy frames again.
+            // The watts taken under that plateau on the idle GPU's word come back at once (after a loading screen, the
+            // scene that follows may need all of them, and from a low limit a raise of a watt or two may show nothing).
+            if (HasPlateau && _plateauIdle && _idleOut)
+            {
+                int idleLimit = _plateauLimit;
+                DropPlateau();
+                if (limit < idleLimit)
+                {
+                    _inBandSince = double.NaN;
+                    return Math.Min(idleLimit, ceiling);
+                }
+            }
+
             // 2. A mark holds only in the conditions it was made in.
             if (_mark != null) Conditions(now, limit, t, b, x, gpu, dt);
             // Both means far over the plateau's best one: another scene (a loading screen ended), and the plateau goes.
-            if (HasPlateau && longFull && Math.Min(x, xl) > _plateauRate * (1 + PlateauUpFars * fs)) DropPlateau();
+            // Not while a plateau formed with the GPU idle holds it idle: there a swing is all frame rate shows.
+            if (HasPlateau && longFull && Math.Min(x, xl) > _plateauRate * (1 + PlateauUpFars * fs) && !IdleHold) DropPlateau();
             // The ten-second mean in the target's band at the plateau's limit or above: the target was within reach, and
             // the plateau goes at once. It stays a candidate: one more failed verdict not clearly over its mean brings it
             // back.
@@ -715,8 +761,9 @@ namespace Scarlett.Services.Power
             if (under && PlateauOn(t, b) && limit >= _plateauLimit)
             {
                 // Out of reach at the plateau's limit or over it: a raise only for a ten-second mean clearly under the
-                // best one, not for a swing or a far reading; the plateau then goes.
-                if (longFull && xl < _plateauRate - PlateauDrop()) DropPlateau();
+                // best one, not for a swing or a far reading; the plateau then goes. A plateau formed with the GPU idle
+                // holds while the GPU stays idle: a mean under its best one is the scene's.
+                if (longFull && xl < _plateauRate - PlateauDrop() && !IdleHold) DropPlateau();
                 else under = false;
             }
             bool over = !under && (farOver || shortOver || longOver);
@@ -841,6 +888,13 @@ namespace Scarlett.Services.Power
                     }
                     return null;
                 }
+                // Over a plateau formed with the GPU idle, a clear gain says the watts bought frames after all: it was
+                // formed under the knee (the GPU idles there too when the CPU is short of watts), and it goes.
+                if (HasPlateau && _plateauIdle && after >= _plateauRate + IdleRetryGains * GainNeed(_plateauRate))
+                {
+                    DropPlateau();
+                    return null;
+                }
                 _pending = new Move(Kind.Undo, m.To, m.From, after);
                 return m.From;
             }
@@ -913,7 +967,11 @@ namespace Scarlett.Services.Power
             }
             double work = Working(t, b, after);
             Learn(m.To, m.From, after, m.Before, now, t, b);
-            if (after < work - KeepShare * LongBand(work))
+            // Under a plateau formed with the GPU idle, a trial goes back only for a loss a raise would need to count as
+            // a gain: the watts it takes back were not shown to buy anything.
+            double lose = KeepShare * LongBand(work);
+            if (m.Kind == Kind.Trial && IdleHold) lose = Math.Max(lose, GainNeed(work));
+            if (after < work - lose)
             {
                 GiveBack(m, after, now);
                 return m.From;
@@ -978,8 +1036,9 @@ namespace Scarlett.Services.Power
             }
             if (Differs(mk, x, gpu, true))
             {
-                // Far out: a change of scene, unless the game still gives about the plateau's best mean.
-                bool scene = GpuOff(mk, gpu) || !HasPlateau || x < _plateauRate * (1 - FarShare());
+                // Far out: a change of scene, unless the game still gives about the plateau's best mean, or the plateau
+                // was formed with the GPU idle and it still is (a swing then, not another scene).
+                bool scene = GpuOff(mk, gpu) || (!IdleHold && (!HasPlateau || x < _plateauRate * (1 - FarShare())));
                 DropMark();
                 Changed(scene);
                 return;
@@ -1041,8 +1100,14 @@ namespace Scarlett.Services.Power
 
         private void DropPlateau()
         {
-            _plateauLimit = 0; _plateauRate = double.NaN;
+            _plateauLimit = 0; _plateauRate = double.NaN; _plateauIdle = false; _idleOut = false;
         }
+
+        /// <summary>A GPU reading under IdleGpuPercent (unknown is not idle).</summary>
+        private static bool Idle(double? gpu) => gpu is double load && load < IdleGpuPercent;
+
+        /// <summary>A plateau formed with the GPU idle, and the GPU not clearly busy since: frame rate alone does not end it.</summary>
+        private bool IdleHold => HasPlateau && _plateauIdle && !_idleOut;
 
         /// <summary>How far under the best mean the ten-second mean must be for a raise from the plateau's limit or over it.</summary>
         private double PlateauDrop() => Math.Min(PlateauDropSigmas * Beyond(_plateauRate), FarShare() * _plateauRate);
@@ -1060,7 +1125,7 @@ namespace Scarlett.Services.Power
             }
             else
             {
-                _plateauLimit = limit; _plateauRate = rate;
+                _plateauLimit = limit; _plateauRate = rate; _plateauIdle = Idle(_gpu); _idleOut = false;
                 RetryLater(_now);
             }
         }
@@ -1077,10 +1142,19 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// A failed verdict. With a plateau, a raise's adds to it. Without, it makes one only if it agrees with the
-        /// candidate (or is not clearly over a kept one); a raise's that does not becomes the candidate.
+        /// candidate (or is not clearly over a kept one), or at once with the GPU idle on the move and after it; a
+        /// raise's that does not becomes the candidate.
         /// </summary>
         private void Failed(Move m, double now)
         {
+            if (!HasPlateau && Idle(m.Gpu) && Idle(_gpu))
+            {
+                // The game is not waiting on the GPU: one verdict is enough. A second would take a minute or two of
+                // raises on swings, each standing on a lucky reading, and a CPU-bound game swings as much as any.
+                Plateau(m.From, m.Before);
+                _candidate = null;
+                return;
+            }
             if (HasPlateau)
             {
                 if (m.Kind == Kind.Raise) Plateau(m.From, m.Before);
@@ -1094,7 +1168,7 @@ namespace Scarlett.Services.Power
                 // A plateau a reach ended comes back as it was, at the lower of the two limits.
                 if (c.Kept)
                 {
-                    _plateauLimit = Math.Min(m.From, c.Limit); _plateauRate = c.Rate;
+                    _plateauLimit = Math.Min(m.From, c.Limit); _plateauRate = c.Rate; _plateauIdle = Idle(_gpu); _idleOut = false;
                     RetryLater(now);
                 }
                 else Plateau(Math.Min(m.From, c.Limit), Math.Max(m.Before, c.Rate));
@@ -1113,7 +1187,7 @@ namespace Scarlett.Services.Power
             int low = limit;
             foreach (var (l, m) in _means)
                 if (now - m.At <= MeansSeconds && m.Count >= MeanReadings && m.Sum / m.Count >= least && l < low) low = l;
-            _plateauLimit = low; _plateauRate = xl; _candidate = null;
+            _plateauLimit = low; _plateauRate = xl; _candidate = null; _plateauIdle = Idle(_gpu); _idleOut = false;
             RetryLater(now);
         }
 
@@ -1215,6 +1289,8 @@ namespace Scarlett.Services.Power
             var (slope, k) = SlopeNearLimit(limit, v);
             int n = (int)Math.Ceiling((work - v) / slope);
             int cap = k == 0 ? 2 : k == 1 ? 4 : MaxStep;
+            // With the GPU idle a step past the knee buys nothing: no more than a retry's.
+            if (Idle(gpu)) cap = Math.Min(cap, ProbeStep);
             // A slope seen here that is close to flat says more watts gave next to nothing: no big step on its word.
             if (k > 0 && slope < FlatShare * Prior(v, limit)) cap = ProbeStep;
             n = Math.Clamp(n, 1, cap);
@@ -1237,7 +1313,7 @@ namespace Scarlett.Services.Power
             if (_origin == null || !double.IsNaN(_origin.Length)) _origin = new Origin { Limit = limit, Fps = v, Gpu = gpu };
             double before = BeforeMean(now, v);
             bool steady = Math.Abs(v - before) <= Beyond(before) && Math.Abs(_lastFps - before) <= before * FarShare();
-            _pending = new Move(Kind.Probe, limit, to, before) { Trig = v, Steady = steady };
+            _pending = new Move(Kind.Probe, limit, to, before, 0, gpu) { Trig = v, Steady = steady };
             return to;
         }
 
