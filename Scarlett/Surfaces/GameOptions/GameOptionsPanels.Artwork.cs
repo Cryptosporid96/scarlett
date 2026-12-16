@@ -48,7 +48,20 @@ namespace Scarlett.Surfaces
                 default: grid.SetColumns(4, 240, 140); break;
             }
             var searchButton = new Button { Content = L10n.Get("SearchByGameName"), Margin = new Thickness(6, 0, 0, 8) };
-            var p = new PadPanel(PanelSide.Full, L10n.Format("ChooseA", name), g.Name) { Extra = searchButton };
+            // Says when SteamGridDB wasn't part of the choices (no key, key turned down, no answer): otherwise the other
+            // sources' art looks like everything there is.
+            var sgdbNote = new TextBlock
+            {
+                FontSize = TypeRamp.BodySmall,
+                Foreground = Palette.Paint(Palette.TextSecondary),
+                TextWrapping = TextWrapping.WrapWholeWords,
+                Margin = new Thickness(6, 0, 0, 8),
+                Visibility = Visibility.Collapsed,
+            };
+            var head = new StackPanel();
+            head.Children.Add(searchButton);
+            head.Children.Add(sgdbNote);
+            var p = new PadPanel(PanelSide.Full, L10n.Format("ChooseA", name), g.Name) { Extra = head };
             p.SetBody(grid);
             p.SetHints(("A", L10n.Get("UseThis")), ("Y", L10n.Get("Search")), ("B", L10n.Get("Back")));
 
@@ -86,10 +99,20 @@ namespace Scarlett.Surfaces
                 currentSearch = query;
                 p.Title = query ?? g.Name;
                 grid.SetItems(Array.Empty<CoverItem>(), L10n.Get("LookingForArtwork"));
+                sgdbNote.Visibility = Visibility.Collapsed;
                 try
                 {
-                    var choices = await ArtworkService.GetChoicesAsync(g, kind, query);
+                    var (choices, sgdb) = await ArtworkService.GetChoicesAsync(g, kind, query);
                     if (request != searchRequest || !_host.IsPanelOpen(p)) return;
+                    var note = sgdb switch
+                    {
+                        SgdbSearchState.NoKey => L10n.Get("ArtworkSgdbNoKey"),
+                        SgdbSearchState.KeyRejected => L10n.Get("ArtworkSgdbKeyRejected"),
+                        SgdbSearchState.Unreachable => L10n.Get("ArtworkSgdbUnreachable"),
+                        _ => null,
+                    };
+                    sgdbNote.Text = note ?? "";
+                    sgdbNote.Visibility = note == null ? Visibility.Collapsed : Visibility.Visible;
                     var items = new List<CoverItem>();
                     foreach (var choice in choices)
                     {
@@ -103,9 +126,7 @@ namespace Scarlett.Surfaces
                         };
                         items.Add(item);
                     }
-                    grid.SetItems(items, L10n.Get(ArtworkService.ApiKey == null
-                        ? "NoArtworkFoundTryAnotherNameOrAddAKey"
-                        : "NoArtworkFoundTryAnotherName"));
+                    grid.SetItems(items, L10n.Get("NoArtworkFoundTryAnotherName"));
                 }
                 catch (Exception ex)
                 {

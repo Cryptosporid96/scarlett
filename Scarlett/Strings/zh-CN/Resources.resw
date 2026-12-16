@@ -5374,10 +5374,6 @@ X / Y · X / Y
     <value>没有找到图片，换个游戏名再搜一次。</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
-  <data name="NoArtworkFoundTryAnotherNameOrAddAKey" xml:space="preserve">
-    <value>没有找到图片，换个游戏名再搜一次；在设置里填入 SteamGridDB API key 可以获得更多结果。</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
   <data name="Ready" xml:space="preserve">
     <value>已就绪</value>
     <comment>LaunchMonitor.cs</comment>
@@ -7192,6 +7188,14 @@ X / Y · X / Y
     <value>设为打开 Game Bar 或 Command Center 小组件的按钮将改为打开 Quick access，即游戏上方的 Scarlett 侧边栏。按钮设置本身不会改变：关闭此选项即可恢复。在触摸屏上，从左边缘向内滑动也会打开 Quick access。</value>
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar: what the switch does</comment>
   </data>
+  <data name="QuickAccessReplacesGameBarLivingRoomDescription" xml:space="preserve">
+    <value>控制器的 Xbox 按钮将打开 Quick access（游戏上方的 Scarlett 侧边栏），而不是 Game Bar。Scarlett 运行时，Windows 在该按钮上的 Game Bar 快捷方式会关闭；关闭此选项后即恢复。</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar on a living-room PC: what the switch does there (the controller’s Xbox button opens Quick access)</comment>
+  </data>
+  <data name="QuickAccessXboxButtonIsMenuButton" xml:space="preserve">
+    <value>Xbox 按钮是你的菜单按钮，因此会打开游戏内菜单。将“菜单键”设为“视图 + 菜单”，即可让它打开 Quick access。</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a living-room PC whose Menu button is the Xbox button; Menu button and View + Menu are the MenuButton and MenuButtonViewAndMenu strings</comment>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
     <value>{0}：在设置好将其对 Windows 隐藏的控制器驱动之前，仍由 Windows 处理并打开 Game Bar。</value>
     <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide</comment>
@@ -8035,6 +8039,10 @@ X / Y · X / Y
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
     <value>实验性功能。静音、性能和增强所用的设置。联想：联想自己的安静、均衡和性能模式的瓦数。华硕：13、17 和 25 W，与 ROG Ally 相同。每个档位都严格保持其瓦数，不会超出，在联想的自定义模式下运行并使用你的风扇模式。在下方更改某个档位即可设置其瓦数。电源键显示为紫色。</value>
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names</comment>
+  </data>
+  <data name="AllyPowerLevelsDescription" xml:space="preserve">
+    <value>静音、性能和增强所用的设置：华硕为这台 ROG Ally 设定的瓦数，与 Armoury Crate 相同。在下方更改某个档位即可设置其瓦数。设为某个档位的游戏都会跟随它；手动限制保持不变。</value>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0}（已更改）</value>
@@ -9098,17 +9106,32 @@ X / Y · X / Y
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>固件没有保持 {0} W 的限制：过去 30 秒内整机平均功耗为 {1} W。</value>
   </data>
-  <data name="LimitNotAppliedMode01" xml:space="preserve">
-    <value>固件没有采用 {0} W 的限制。在此之前将使用联想的 {1} 模式，Scarlett 会继续尝试。重启设备可能会解决此问题。</value>
-  </data>
   <data name="LimitNotApplied0123" xml:space="preserve">
     <value>固件没有采用 {0} W 的限制：读数为 {1}/{2}/{3} W。Scarlett 会继续尝试。重启设备可能会解决此问题。</value>
   </data>
-  <data name="LimitNotAppliedToast01" xml:space="preserve">
-    <value>{0} W 功耗限制未生效。目前使用联想的 {1} 模式。</value>
+  <data name="LimitNotAppliedReads01234" xml:space="preserve">
+    <value>固件没有采用 {0} W 的限制：无论 Scarlett 写入什么，读数都是 {2}/{3}/{4} W。在此期间将使用联想的 {1} 模式，当充电器、电量或您的限制发生变化时，Scarlett 会再次尝试。重启设备可能会解决此问题。</value>
+    <comment>In-game menu, Power card — a Legion Go's firmware ignores the limit; {0} limit W, {1} Lenovo's mode name (Quiet, Balanced, Performance), {2}/{3}/{4} sustained / slow boost / fast boost W as read</comment>
   </data>
-  <data name="LimitNotAppliedToast0" xml:space="preserve">
-    <value>{0} W 功耗限制未生效。</value>
+  <data name="LimitNotAppliedReadsToast012" xml:space="preserve">
+    <value>{0} W 功耗限制未生效：固件读数为 {2} W。目前使用联想的 {1} 模式。</value>
+    <comment>Notification (error), once when it is found; {0} limit W, {1} Lenovo's mode name, {2} sustained W as read</comment>
+  </data>
+  <data name="LimitNotAppliedReadsToast01" xml:space="preserve">
+    <value>{0} W 功耗限制未生效：固件读数为 {1} W。</value>
+    <comment>Notification (error), when Lenovo's mode couldn't be set either; {0} limit W, {1} sustained W as read</comment>
+  </data>
+  <data name="LimitRestricted0123" xml:space="preserve">
+    <value>联想固件目前只允许 {2}–{3} W，因此您的 {0} W 限制被保持在 {1} W。固件会自行缩小这个范围（例如电量低时）；固件再次允许时，您的限制会恢复。</value>
+    <comment>In-game menu, Power card — the firmware's own range doesn't hold the limit; {0} limit W asked, {1} W held, {2}–{3} the firmware's range now</comment>
+  </data>
+  <data name="LimitRestrictedFixed01" xml:space="preserve">
+    <value>联想固件目前将功耗保持在 {1} W，因此无法应用您的 {0} W 限制。这是固件自行决定的（例如电量低时）；固件再次允许时，您的限制会恢复。</value>
+    <comment>Same card, when the firmware allows a single value; {0} limit W asked, {1} W held</comment>
+  </data>
+  <data name="LimitRestrictedToast01" xml:space="preserve">
+    <value>联想固件现在将功耗保持在 {1} W，而不是您设置的 {0} W。</value>
+    <comment>Notification, once when the firmware's range changed under a limit; {0} limit W asked, {1} W held</comment>
   </data>
   <data name="GameDetailsAndArt" xml:space="preserve">
     <value>游戏详情和图像</value>
@@ -9481,5 +9504,17 @@ X / Y · X / Y
   <data name="BackToWholeController" xml:space="preserve">
     <value>已切换回整个控制器</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
+  </data>
+  <data name="ArtworkSgdbNoKey" xml:space="preserve">
+    <value>没有 API 密钥时不会搜索 SteamGridDB。在 设置 → 账户 → API 密钥 里填入你自己的密钥，即可获得社区制作的封面、横幅和标志。</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note under the search button when no SteamGridDB key is set, so the choices are only from stores and LaunchBox</comment>
+  </data>
+  <data name="ArtworkSgdbKeyRejected" xml:space="preserve">
+    <value>SteamGridDB 拒绝了你的 API 密钥，所以没有显示它的图片。请在 设置 → 账户 → API 密钥 里检查密钥。</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB answered 401/403 to the player's key</comment>
+  </data>
+  <data name="ArtworkSgdbUnreachable" xml:space="preserve">
+    <value>无法连接 SteamGridDB，所以没有显示它的图片。再搜索一次即可重试。</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
 </root>

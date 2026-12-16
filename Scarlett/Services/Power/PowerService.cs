@@ -275,9 +275,10 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
-        /// The first start on a device with power levels of its own (LevelWatts.Device, a Legion Go's): the profiles set to
-        /// one of Scarlett's fixed levels before (13 / 17 / 25 W, not Manual) keep that level, so they follow its watts on
-        /// this device. Once; after that every limit chosen records its level (RecordLevel).
+        /// The first start on a device with power levels of its own (LevelWatts.Device, a Legion Go's or an original Ally's):
+        /// the profiles set to one of Scarlett's fixed levels before (13 / 17 / 25 W, not Manual) keep that level, so they
+        /// follow its watts on this device (an original Ally's Silent: 13 W becomes 10 W); Manual and other watts stay as
+        /// saved (PowerLevelRules.KeptLevel). Once; after that every limit chosen records its level (RecordLevel).
         /// </summary>
         private static void MigrateLevels()
         {
@@ -287,7 +288,7 @@ namespace Scarlett.Services.Power
             void Take(string? gameKey, PowerSource source, int watts)
             {
                 string key = ProfileKey(gameKey, source);
-                if (!d.ManualPower.Contains(key) && LevelWatts.FixedLevelAt(watts) is { } level) levels[key] = level;
+                if (Devices.PowerLevelRules.KeptLevel(watts, d.ManualPower.Contains(key), LevelWatts.FixedWatts) is { } level) levels[key] = level;
             }
             Take(null, PowerSource.Battery, d.DefaultWattsBattery);
             Take(null, PowerSource.Plugged, d.DefaultWattsPlugged);
@@ -298,7 +299,7 @@ namespace Scarlett.Services.Power
             }
             d.PowerLevelOf = levels;
             SettingsStore.Save();
-            DebugLogger.Log($"[Power] this device has power levels of its own: {levels.Count} profile(s) keep the level chosen before");
+            DebugLogger.Log($"[Power] this device has power levels of its own (Silent {LevelWatts.Of("silent")} W, Performance {LevelWatts.Of("perf")} W, Turbo {LevelWatts.Of("turbo")} W): {levels.Count} profile(s) keep the level chosen before");
         }
 
         /// <summary>True when Scarlett owns power (custom watts); false when it only switches Armoury Crate's modes.</summary>
@@ -1011,9 +1012,9 @@ namespace Scarlett.Services.Power
             string? level = LevelFor(ForegroundGame, source, target);
             // A suspended game no longer owns its per-game limit. Keep the handheld at idle power while
             // Scarlett is in front, and go back to the normal profile when another app takes the screen. Not on a device
-            // with power levels of its own: there the level chosen over Home is what the player sees (the Legion's power
-            // button takes its colour from it), so it applies over Home too.
-            if (ForegroundGame == null && GameSession.IsForeground(App.MainHwnd) && QuickResume.HasSuspendedGames && LevelWatts.Device == null)
+            // whose power levels hold over Home (IPowerLevels.HoldsOverHome): there the level chosen over Home is what the
+            // player sees (the Legion's power button takes its colour from it), so it applies over Home too.
+            if (ForegroundGame == null && GameSession.IsForeground(App.MainHwnd) && QuickResume.HasSuspendedGames && LevelWatts.Device is not { HoldsOverHome: true })
             {
                 target = StandardMinWatts;
                 level = null;
@@ -1085,7 +1086,10 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static LimitVerdict? LimitNotHolding { get; private set; }
 
-        /// <summary>The firmware isn't taking the limit (a Legion Go after a resume from hibernate): for the Power card. Null while it does.</summary>
+        /// <summary>
+        /// The firmware isn't taking the limit (a Legion Go after a resume from hibernate), or holds it at the edge of a range
+        /// it narrowed by itself (<see cref="LimitRefusal.Restricted"/>): for the Power card. Null while it takes the limit.
+        /// </summary>
         internal static LimitRefusal? LimitNotApplied { get; private set; }
 
         /// <summary>
@@ -1094,7 +1098,10 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static bool LimitUncertain => Backend?.LimitUncertain ?? false;
 
-        /// <summary>The limit was found not applied, once per episode (UI thread): for a notification.</summary>
+        /// <summary>
+        /// The limit was found not applied, once per episode, or held lower or higher after the firmware's range changed,
+        /// once per held value (UI thread): for a notification.
+        /// </summary>
         internal static event Action<LimitRefusal>? LimitRefused;
 
         /// <summary>The finding last handed to <see cref="SetLimitNotApplied"/>, before the UI thread has taken it. Under <see cref="RefusalGate"/>.</summary>
@@ -1104,9 +1111,10 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// The backend's finding, from any thread: null when the limit is applied again or no longer wanted. Taken on the
         /// UI thread, as the limit check's verdicts are, in the order the findings were handed in; the same finding again
-        /// changes nothing unless it is to be announced. Only a finding that appears, goes, or names another mode is logged
-        /// and raises <see cref="Changed"/>: one that differs only in watts or in the limits read replaces it quietly, since
-        /// a limit can move every 2 s and everything listening would redraw at each move.
+        /// changes nothing unless it is to be announced. Only a finding that appears, goes, names another mode or another
+        /// held limit (which also covers a restriction turning into a refusal and back) is logged and raises
+        /// <see cref="Changed"/>: one that differs only in watts, the range or the limits read replaces it quietly, since a
+        /// limit can move every 2 s and everything listening would redraw at each move.
         /// </summary>
         internal static void SetLimitNotApplied(LimitRefusal? refusal, bool announce)
         {
@@ -1114,13 +1122,15 @@ namespace Scarlett.Services.Power
             {
                 var had = LimitNotApplied;
                 LimitNotApplied = refusal;
-                bool changed = (had == null) != (refusal == null) || (had != null && refusal != null && had.Mode != refusal.Mode);
+                bool changed = (had == null) != (refusal == null)
+                    || (had != null && refusal != null && (had.Mode != refusal.Mode || had.Held != refusal.Held));
                 if (changed)
                 {
-                    DebugLogger.Log(refusal is { } r
-                        ? $"[Power] the {r.Watts} W limit is not applied: the firmware reads {r.Sustained?.ToString() ?? "?"}/{r.SlowBoost?.ToString() ?? "?"}/{r.FastBoost?.ToString() ?? "?"} W, "
-                            + (r.Mode != null ? $"the maker's {r.Mode} mode is in force" : "the maker's mode couldn't be set either")
-                        : "[Power] the limit is applied again");
+                    DebugLogger.Log(refusal is not { } r ? "[Power] the limit is applied again"
+                        : r.Restricted
+                            ? $"[Power] the {r.Watts} W limit is held at {r.Held} W: the firmware allows {r.RangeMin?.ToString() ?? "?"}–{r.RangeMax?.ToString() ?? "?"} W now"
+                            : $"[Power] the {r.Watts} W limit is not applied: the firmware reads {r.Sustained?.ToString() ?? "?"}/{r.SlowBoost?.ToString() ?? "?"}/{r.FastBoost?.ToString() ?? "?"} W, "
+                                + (r.Mode != null ? $"the maker's {r.Mode} mode is in force" : "the maker's mode couldn't be set either"));
                     Changed?.Invoke();
                 }
                 if (announce && refusal != null) LimitRefused?.Invoke(refusal);

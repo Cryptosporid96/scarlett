@@ -49,7 +49,7 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        // A living-room PC: off while the Xbox button is the menu button, whatever else says.
+        // A living-room PC: off while the Xbox button is Scarlett's (the menu button, or Quick access), whatever else says.
         [InlineData(true, true, false, true)]
         [InlineData(true, false, false, false)]
         [InlineData(true, false, true, false)]
@@ -59,9 +59,36 @@ namespace Scarlett.Tests
         [InlineData(false, false, true, true)]
         [InlineData(false, true, true, true)]
         [InlineData(false, false, false, false)]
-        public void OneRuleDecidesTheXboxButtonShortcut(bool livingRoomMenu, bool xboxButtonMenu, bool xboxAllyTakes, bool off)
+        public void OneRuleDecidesTheXboxButtonShortcut(bool livingRoomMenu, bool livingRoomTakes, bool xboxAllyTakes, bool off)
         {
-            Assert.Equal(off, WindowsControllerShortcuts.XboxButtonOff(livingRoomMenu, xboxButtonMenu, xboxAllyTakes));
+            Assert.Equal(off, WindowsControllerShortcuts.XboxButtonOff(livingRoomMenu, livingRoomTakes, xboxAllyTakes));
+        }
+
+        [Theory]
+        // Nothing of Scarlett's on it: Windows keeps it and opens Game Bar.
+        [InlineData(false, false, "Windows")]
+        // Quick access in place of Game Bar: the Xbox button is what opens Game Bar on a PC, so it opens Quick access
+        // (Muted-Green-2880's report: the switch did nothing for an 8BitDo Ultimate 2's Xbox button).
+        [InlineData(false, true, "QuickAccess")]
+        // The menu button comes first: turning the switch on never takes the menu away from it.
+        [InlineData(true, false, "Menu")]
+        [InlineData(true, true, "Menu")]
+        public void TheLivingRoomXboxButtonIsTheMenuButtonFirstThenQuickAccess(bool xboxButtonMenu, bool quickAccess, string role)
+        {
+            Assert.Equal(role, LivingRoomXboxButton.Role(xboxButtonMenu, quickAccess).ToString());
+        }
+
+        [Theory]
+        [InlineData(false, false, false)]
+        [InlineData(false, true, true)]
+        [InlineData(true, false, true)]
+        [InlineData(true, true, true)]
+        public void WindowsLetsGoOfTheLivingRoomXboxButtonWheneverScarlettHasIt(bool xboxButtonMenu, bool quickAccess, bool off)
+        {
+            bool takes = LivingRoomXboxButton.TakesButton(LivingRoomXboxButton.Role(xboxButtonMenu, quickAccess));
+            Assert.Equal(off, WindowsControllerShortcuts.XboxButtonOff(livingRoomMenu: true, takes, xboxAllyTakesButton: false));
+            // Not a living-room PC: the living room's choices count for nothing.
+            Assert.False(WindowsControllerShortcuts.XboxButtonOff(livingRoomMenu: false, takes, xboxAllyTakesButton: false));
         }
     }
 }

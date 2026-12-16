@@ -56,6 +56,8 @@ namespace Scarlett
         private readonly LivingRoomHotkeys _keyboardShortcuts;
         private readonly ControllerMenuShortcut _menuPress = new();
         private readonly ControllerTapShortcut _xboxTap = new();
+        // A living-room PC's Xbox button while it opens Quick access in place of Game Bar (see PollMenuShortcut).
+        private readonly ControllerTapShortcut _xboxQuickTap = new();
         // The DualSense's PS button, polled like the Xbox button (a tap opens the menu; see PollMenuShortcut).
         private readonly ControllerTapShortcut _psTap = new();
         // The Xbox Allys' Xbox button while it is free for Scarlett (see UpdateXboxButton).
@@ -381,6 +383,7 @@ namespace Scarlett
             if (enabled == _menuShortcut.IsRunning) return;
             _menuPress.Reset();
             _xboxTap.Reset();
+            _xboxQuickTap.Reset();
             _psTap.Reset();
             if (enabled) _menuShortcut.Start();
             else
@@ -393,7 +396,8 @@ namespace Scarlett
         /// <summary>
         /// Windows has a shortcut of its own on each menu button: Game Bar on the Xbox button, and View + Menu
         /// standing in for the Xbox button in apps. On a living-room PC (<paramref name="livingRoomMenu"/>: its menu
-        /// shortcuts are on) the one on Scarlett's menu button is off while Scarlett runs. An Xbox Ally leaves Windows'
+        /// shortcuts are on) the one on Scarlett's menu button is off while Scarlett runs, and Game Bar's on the Xbox
+        /// button also while that button opens Quick access in its place (LivingRoomXboxButton). An Xbox Ally leaves Windows'
         /// Game Bar setting alone: Scarlett only uses its Xbox button while Windows can't hear it anyway, and a value an
         /// earlier build turned off for it is put back. This is the one place that writes either, so neither rule puts
         /// back what the other turned off (WindowsControllerShortcuts.XboxButtonOff).
@@ -401,8 +405,9 @@ namespace Scarlett
         private void ApplyWindowsShortcuts(bool livingRoomMenu)
         {
             var data = SettingsStore.Data;
+            bool livingRoomTakes = LivingRoomXboxButton.TakesButton(LivingRoomXboxButton.Role(data.XboxButtonMenu, ControllerMap.QuickAccessReplacesGameBar));
             int? xboxButton = WindowsControllerShortcuts.Apply(WindowsControllerShortcuts.XboxButton,
-                WindowsControllerShortcuts.XboxButtonOff(livingRoomMenu, data.XboxButtonMenu, xboxAllyTakesButton: false), data.WindowsXboxButtonBefore);
+                WindowsControllerShortcuts.XboxButtonOff(livingRoomMenu, livingRoomTakes, xboxAllyTakesButton: false), data.WindowsXboxButtonBefore);
             int? viewAndMenu = WindowsControllerShortcuts.Apply(WindowsControllerShortcuts.ViewAndMenu,
                 livingRoomMenu && !data.XboxButtonMenu, data.WindowsViewAndMenuBefore);
             if (xboxButton == data.WindowsXboxButtonBefore && viewAndMenu == data.WindowsViewAndMenuBefore) return;
@@ -438,7 +443,19 @@ namespace Scarlett
         private void PollMenuShortcut()
         {
             bool inGame = !GameSession.IsForeground(_hwnd) || ShellPageControl.GameMenuOpen;
-            bool xboxButton = SettingsStore.Data.XboxButtonMenu;
+            var role = LivingRoomXboxButton.Role(SettingsStore.Data.XboxButtonMenu, ControllerMap.QuickAccessReplacesGameBar);
+            bool xboxButton = role == LivingRoomXboxRole.Menu;
+            // Quick access in place of Game Bar: a tap of the Xbox button runs what a device button set to Quick access
+            // runs, wherever Game Bar would have opened (over Home, Home's menu, as on a handheld). Not while asleep.
+            if (role == LivingRoomXboxRole.QuickAccess && !Services.Sleep.SleepCoordinator.Active)
+            {
+                if (_xboxQuickTap.Poll(ControllerInput.IsXboxButtonDown(), Environment.TickCount64))
+                {
+                    PointerHider.ControllerUsed(); // the menu opened with the controller shows no mouse pointer
+                    RunQuickMenuAction("Xbox button");
+                }
+            }
+            else _xboxQuickTap.Reset();
             BackgroundGamepad.SetShortcutActive(inGame && !xboxButton);
             if (!inGame || xboxButton) _menuPress.Reset();
             if (!inGame || !xboxButton) _xboxTap.Reset();

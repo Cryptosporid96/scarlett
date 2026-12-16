@@ -24,14 +24,17 @@ namespace Scarlett.Surfaces
 
         private readonly IShellHost _host;
         private readonly GamePageSurface _gamePage;
+        private readonly HomeFeed _homeFeed;
         private readonly Grid _root;
         private Grid? _resumeTransition;
 
+        /// <param name="homeFeed">Suspends the game running behind Scarlett before another wakes (Suspend when switching games).</param>
         /// <param name="root">ShellPage's root: the screen goes on top of everything in it.</param>
-        public ResumeTransition(IShellHost host, GamePageSurface gamePage, Grid root)
+        public ResumeTransition(IShellHost host, GamePageSurface gamePage, HomeFeed homeFeed, Grid root)
         {
             _host = host;
             _gamePage = gamePage;
+            _homeFeed = homeFeed;
             _root = root;
         }
 
@@ -139,7 +142,11 @@ namespace Scarlett.Surfaces
             Root.Children.Remove(grid);
         }
 
-        /// <summary>A game in Quick Resume, woken behind the resume screen (from Home or its page).</summary>
+        /// <summary>
+        /// A game in Quick Resume, woken behind the resume screen (from Home, its page or Library). A game running behind
+        /// Scarlett is suspended first when Settings say so (Suspend when switching games): every caller gets that here,
+        /// so none can wake a second game beside a running one.
+        /// </summary>
         public async Task ResumeSuspendedAsync(Game g)
         {
             // A theme preview wakes nothing: the frozen game stays exactly as it is (docs/theme-packages.md, section 4).
@@ -152,6 +159,7 @@ namespace Scarlett.Surfaces
                 _host.StartGame(g);
                 return;
             }
+            _homeFeed.SuspendRunningOtherThan(g);
             _gamePage.Close();
             Show(g);
             var ms = await QuickResume.ResumeAsync(g.Key, Time);

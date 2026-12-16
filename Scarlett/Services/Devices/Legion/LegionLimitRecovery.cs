@@ -15,7 +15,8 @@ namespace Scarlett.Services.Devices
         Superseded,
         /// <summary>
         /// The read-back differs and no recovery runs for it now (one ran less than a minute ago, the firmware's range isn't
-        /// known, the reading is below the limit, or a newer limit judges itself): the next check writes again.
+        /// known, the reading is below the limit, a newer limit judges itself, or the firmware's range changed and the limit
+        /// is to be fitted to it, <see cref="LimitResult.RangeMoved"/>): the next check writes again.
         /// </summary>
         Unsettled,
         /// <summary>The recovery ran out: the firmware doesn't take the limit, and Lenovo's own mode is in force meanwhile.</summary>
@@ -42,6 +43,10 @@ namespace Scarlett.Services.Devices
     /// <param name="Fppt">The fast boost limit last read.</param>
     /// <param name="FallbackMode">With NotApplied: Lenovo's mode in force (read back), or null when it couldn't be set.</param>
     /// <param name="Announce">With NotApplied: the first time in this episode, so the player is told once.</param>
+    /// <param name="RangeMoved">
+    /// With Unsettled: the firmware's range, read again, no longer holds the limit; the limit fitted to the new range is
+    /// to be written at once, not judged against the old one.
+    /// </param>
     internal readonly record struct LimitResult(
         LimitOutcome Outcome,
         int Target,
@@ -53,7 +58,8 @@ namespace Scarlett.Services.Devices
         uint? Full,
         uint? Spl, uint? Sppt, uint? Fppt,
         uint? FallbackMode,
-        bool Announce);
+        bool Announce,
+        bool RangeMoved);
 
     /// <summary>What LegionPower does with a result: kept here so the tests can check it.</summary>
     /// <param name="Applied">Count the limit as applied (PowerService.MarkApplied).</param>
@@ -64,6 +70,10 @@ namespace Scarlett.Services.Devices
     /// <param name="Refused">Tell PowerService the limit is not applied.</param>
     /// <param name="Cleared">Tell PowerService the limit is applied (the notice goes).</param>
     /// <param name="Forget">The result is about a limit no longer wanted: reset the recovery and clear the notice.</param>
+    /// <param name="Restricted">
+    /// The firmware holds the limit somewhere else than its usual range would, because it narrowed the range by itself:
+    /// tell PowerService (not a fault, and the notice stays).
+    /// </param>
     internal readonly record struct LimitFollowUp(
         bool Applied,
         bool CheckFan,
@@ -72,7 +82,8 @@ namespace Scarlett.Services.Devices
         uint? ModeBefore,
         bool Refused,
         bool Cleared,
-        bool Forget);
+        bool Forget,
+        bool Restricted);
 
     /// <summary>
     /// Puts a power limit in force on a Legion Go and finds out whether the firmware really took it. After a resume from
@@ -83,7 +94,12 @@ namespace Scarlett.Services.Devices
     /// (panel-de-control PR #791, Go 2 83N0). Once per episode the helper is started again, for new firmware objects.
     /// If none of it works Lenovo's mode nearest at or below the limit stays in force (its own boosts, but not 35 W), and
     /// the recovery is tried again after 1, 5, then every 15 minutes, or at once when something changed
-    /// (<see cref="Urgent"/>).
+    /// (<see cref="Urgent"/>). That mode is chosen once per episode and stays: a limit changed meanwhile doesn't switch
+    /// Lenovo's mode (players saw Balanced and Performance take turns as they moved the limit), it is tried at once
+    /// instead, at most <see cref="ChangeRetries"/> times between two timed retries.
+    /// Before a read-back is judged the firmware's range is read again (<c>rereadRange</c>): a Go 2 at about 20 % battery
+    /// read 25 / 25 / 30 W for every limit, which is either its range narrowed by itself or a fault that leaving Custom
+    /// mode doesn't clear. A limit outside a narrowed range is fitted to it and written again, not recovered.
     /// A limit that reads lower than asked, the same after two writes, is the firmware fitting it to its rows (the helper
     /// can lower the sustained limit to a boost row's maximum, and those ranges aren't known to Scarlett): taken as the
     /// most it allows, not as a fault. Without the firmware's range nothing is recovered, only written again.
@@ -103,8 +119,12 @@ namespace Scarlett.Services.Devices
         internal static readonly TimeSpan[] RetryAfter = { TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15) };
         /// <summary>A fallback mode that couldn't be set is tried again this often.</summary>
         internal static readonly TimeSpan FallbackRetry = TimeSpan.FromSeconds(10);
-        /// <summary>The limit has to stay in a higher mode's range this long before the fallback mode follows it up.</summary>
-        internal static readonly TimeSpan FallbackHold = TimeSpan.FromSeconds(30);
+        /// <summary>The firmware's range is read again at most this often (<see cref="Reread"/>).</summary>
+        internal static readonly TimeSpan RereadSpacing = TimeSpan.FromSeconds(10);
+        /// <summary>A limit changed while not applied is tried no sooner than this after the last try.</summary>
+        internal static readonly TimeSpan ChangeSpacing = TimeSpan.FromSeconds(10);
+        /// <summary>At most this many tries for changed limits between two timed retries.</summary>
+        internal const int ChangeRetries = 3;
         /// <summary>The firmware can report the old values for about a second after a write (GoPilot, ModeLimits.cs).</summary>
         internal const int SettleMs = 1000;
         /// <summary>Time spent in Lenovo's mode before Custom mode is entered again.</summary>
@@ -133,9 +153,18 @@ namespace Scarlett.Services.Devices
         private uint? _fallbackMode;
         /// <summary>When a fallback mode was last asked for, taken or not.</summary>
         private DateTime _fallbackTriedAt;
-        /// <summary>A higher mode the limit has moved into while not applied, and since when: the fallback follows it later.</summary>
-        private uint? _fallbackUp;
-        private DateTime _fallbackUpSince;
+        /// <summary>
+        /// Lenovo's mode chosen at the first give-up of this episode: every later give-up puts it back, whatever limit is
+        /// asked for by then, so a limit that moves doesn't switch modes.
+        /// </summary>
+        private uint? _episodeMode;
+        /// <summary>The limit the last give-up was about, and when it happened: a different limit is tried at once.</summary>
+        private int? _triedTarget;
+        private DateTime _triedAt;
+        /// <summary>Tries for changed limits since the last timed retry (or <see cref="Urgent"/>).</summary>
+        private int _changeRetries;
+        /// <summary>When the firmware's range was last read again.</summary>
+        private DateTime _rereadAt;
         private int _failures;
         private bool _restarted;
         private DateTime _nextRecovery;
@@ -191,38 +220,55 @@ namespace Scarlett.Services.Devices
         /// <summary>
         /// Put <paramref name="target"/> W in force, or with <paramref name="verify"/> (the periodic check) only when the
         /// firmware no longer has it. <paramref name="fallback"/> is Lenovo's mode for it (to leave Custom mode for, and to
-        /// stay in when the firmware doesn't take limits). <paramref name="rangeKnown"/>: the firmware's range was read, so a
+        /// stay in when the firmware doesn't take limits); the flow takes the one <paramref name="newest"/> gives, and within
+        /// an episode the one chosen at its first give-up. <paramref name="rangeKnown"/>: the firmware's range was read, so a
         /// reading above the limit can't be the helper fitting it. <paramref name="newest"/> gives the limit wanted right
         /// now with its fallback mode (fitted to the range), or null when none is wanted any more: every write of a recovery
         /// takes it. <paramref name="restartHelper"/> starts the helper again (null where the firmware is reached another
-        /// way). Runs on the firmware queue.
+        /// way). <paramref name="rereadRange"/> reads the firmware's range again (true when it differs from the one read
+        /// before), after which <paramref name="newest"/> gives the limit fitted to the fresh range; null where it can't be
+        /// read again. Runs on the firmware queue.
         /// </summary>
-        internal LimitResult Put(int target, uint fallback, bool verify, bool rangeKnown, Func<(int Target, uint Fallback)?> newest, Func<bool>? restartHelper)
+        internal LimitResult Put(int target, uint fallback, bool verify, bool rangeKnown, Func<(int Target, uint Fallback)?> newest, Func<bool>? restartHelper,
+            Func<bool>? rereadRange = null)
         {
             var tally = new Tally { Target = target };
             bool notApplied;
-            DateTime next;
-            lock (_gate)
-            {
-                notApplied = _notApplied;
-                next = _nextRecovery;
-            }
+            lock (_gate) notApplied = _notApplied;
 
             if (notApplied)
             {
                 DateTime now = _now();
-                if (now < next)
-                {
-                    Waiting(target, fallback, now);
-                    return Result(LimitOutcome.NotApplied, tally);
-                }
+                bool due, change = false;
+                DateTime timed;
                 lock (_gate)
                 {
-                    _nextRecovery = now + Spacing;
-                    _recovering = true;
+                    timed = _nextRecovery;
+                    // The timed retry; or a limit other than the one last tried, once the last try is ChangeSpacing behind
+                    // and the budget for changes isn't spent.
+                    due = now >= timed;
+                    if (due) _changeRetries = 0;
+                    else if (target != _triedTarget && now - _triedAt >= ChangeSpacing && _changeRetries < ChangeRetries)
+                    {
+                        due = change = true;
+                        _changeRetries++;
+                    }
+                    if (due)
+                    {
+                        _nextRecovery = now + Spacing;
+                        _recovering = true;
+                    }
                 }
+                if (!due)
+                {
+                    Waiting(target, now);
+                    return Result(LimitOutcome.NotApplied, tally);
+                }
+                if (change) _log($"the limit changed to {target} W while not applied: trying it now");
                 try
                 {
+                    // The retry's limit fitted to the firmware's range as it is now.
+                    Reread(rereadRange);
                     switch (Reenter(newest, tally).Outcome)
                     {
                         case Reentry.Held:
@@ -235,8 +281,9 @@ namespace Scarlett.Services.Devices
                     }
                     // No limit wanted: the state stays as it is, the caller resets it.
                     if (newest() is not { } cur) return Result(LimitOutcome.Superseded, tally);
-                    // Already said in this episode: not announced again.
-                    GiveUp(cur, tally);
+                    // Already said in this episode: not announced again. A try for a changed limit leaves the timed
+                    // retry where it was.
+                    GiveUp(cur, tally, change ? timed : null);
                     return Result(LimitOutcome.NotApplied, tally);
                 }
                 finally
@@ -266,6 +313,18 @@ namespace Scarlett.Services.Devices
             {
                 _log($"{target} W: the read-back caught up");
                 return Result(LimitOutcome.Held, tally);
+            }
+
+            // The firmware's range may have changed by itself (a Go 2 at low battery read 25 / 25 / 30 W for every limit):
+            // read again, a limit outside it is fitted and written at once by the caller, not taken for a fault.
+            if (Reread(rereadRange))
+            {
+                if (newest() is not { } fitted) return Result(LimitOutcome.Superseded, tally);
+                if (fitted.Target != target)
+                {
+                    _log($"the firmware's range changed: {target} W is outside it now, {fitted.Target} W is the nearest it allows");
+                    return Result(LimitOutcome.Unsettled, tally, rangeMoved: true);
+                }
             }
 
             uint expected = Expected(target);
@@ -299,8 +358,9 @@ namespace Scarlett.Services.Devices
         }
 
         /// <summary>
-        /// Something changed that may have cleared the fault (a wake, a charger change, a mode change, the helper answering
-        /// again): a retry that is waiting may run at the next request. Nothing while the limit is applied. Any thread.
+        /// Something changed that may have cleared the fault (a wake, a charger change, a battery step, a mode change, the
+        /// helper answering again): a retry that is waiting may run at the next request, and tries for changed limits are
+        /// allowed again (<see cref="ChangeRetries"/>). Nothing while the limit is applied. Any thread.
         /// </summary>
         internal void Urgent(string why)
         {
@@ -309,6 +369,7 @@ namespace Scarlett.Services.Devices
             {
                 if (!_notApplied) return;
                 if (_nextRecovery > now) _nextRecovery = now;
+                _changeRetries = 0;
             }
             _log($"the waiting retry may run now: {why}");
         }
@@ -335,8 +396,11 @@ namespace Scarlett.Services.Devices
                 _notApplied = false;
                 _fallbackMode = null;
                 _fallbackTriedAt = default;
-                _fallbackUp = null;
-                _fallbackUpSince = default;
+                _episodeMode = null;
+                _triedTarget = null;
+                _triedAt = default;
+                _changeRetries = 0;
+                _rereadAt = default;
                 _failures = 0;
                 _restarted = false;
                 _nextRecovery = default;
@@ -372,16 +436,31 @@ namespace Scarlett.Services.Devices
         /// <summary>The gap between two limit requests says the device slept (see <see cref="WakeGap"/>).</summary>
         internal static bool LooksLikeAWake(DateTime previous, DateTime now) => previous != default && now - previous > WakeGap;
 
-        /// <summary>What LegionPower does with <paramref name="result"/>; <paramref name="wanted"/>: a limit is still wanted.</summary>
-        internal static LimitFollowUp FollowUp(LimitResult result, bool wanted)
+        /// <summary>
+        /// The battery level crossed a step of 5 points (bands 0–4, 5–9, … 95–99, and 100 on its own): the firmware was seen
+        /// to change what it takes at about 20 %, and a retry and a fresh read of its range at each step cost nothing.
+        /// False while either level isn't known.
+        /// </summary>
+        internal static bool BatteryStep(int? previous, int? now) => previous is int before && now is int after && before / 5 != after / 5;
+
+        /// <summary>
+        /// What LegionPower does with <paramref name="result"/>; <paramref name="wanted"/>: a limit is still wanted;
+        /// <paramref name="usual"/>: where the firmware's usual range would hold the limit asked for (the limit itself when
+        /// it is inside that range). A limit held anywhere else is held by a range the firmware narrowed.
+        /// </summary>
+        internal static LimitFollowUp FollowUp(LimitResult result, bool wanted, int usual)
         {
             const string TookControl = "Scarlett took control", EnteredAgain = "Custom mode was entered again";
+            // Held, but at the edge of a range the firmware narrowed rather than where its usual range would hold it: said,
+            // and not cleared.
+            bool restricted = result.Outcome == LimitOutcome.Held && result.Target != usual;
             switch (result.Outcome)
             {
                 case LimitOutcome.Held when !result.Wrote:
                     // A check found the limit in place; Custom mode may have been entered by a write whose answer was lost.
                     return new LimitFollowUp(Applied: false, CheckFan: true, FanAgain: result.EnteredCustom,
-                        FanWhy: result.EnteredCustom ? EnteredAgain : TookControl, ModeBefore: null, Refused: false, Cleared: true, Forget: false);
+                        FanWhy: result.EnteredCustom ? EnteredAgain : TookControl, ModeBefore: null, Refused: false, Cleared: !restricted, Forget: false,
+                        Restricted: restricted);
                 case LimitOutcome.Held:
                 {
                     bool switched = result.Was is uint was && was != LenovoFirmware.ModeCustom;
@@ -390,64 +469,50 @@ namespace Scarlett.Services.Devices
                     uint? before = switched && !result.OwnMode && lenovos ? result.Was : null;
                     bool fan = switched || result.EnteredCustom;
                     string why = !fan ? TookControl : switched && !result.OwnMode ? $"mode {result.Was} → Custom" : EnteredAgain;
-                    return new LimitFollowUp(Applied: true, CheckFan: false, FanAgain: fan, FanWhy: why, ModeBefore: before, Refused: false, Cleared: true, Forget: false);
+                    return new LimitFollowUp(Applied: true, CheckFan: false, FanAgain: fan, FanWhy: why, ModeBefore: before, Refused: false, Cleared: !restricted,
+                        Forget: false, Restricted: restricted);
                 }
                 case LimitOutcome.NotApplied:
-                    return new LimitFollowUp(false, false, false, "", null, Refused: wanted, Cleared: false, Forget: !wanted);
+                    return new LimitFollowUp(false, false, false, "", null, Refused: wanted, Cleared: false, Forget: !wanted, Restricted: false);
                 case LimitOutcome.Superseded:
-                    return new LimitFollowUp(false, false, false, "", null, Refused: false, Cleared: false, Forget: !wanted);
+                    return new LimitFollowUp(false, false, false, "", null, Refused: false, Cleared: false, Forget: !wanted, Restricted: false);
                 default:
-                    return new LimitFollowUp(false, false, false, "", null, false, false, false);
+                    return new LimitFollowUp(false, false, false, "", null, false, false, false, false);
             }
         }
 
         /// <summary>
-        /// While a retry waits: keep Lenovo's mode in step with the limit wanted. A mode that couldn't be set is tried again
-        /// every <see cref="FallbackRetry"/>; a lower mode is taken at once (never above the limit's own for longer than
-        /// needed); a higher one only once the limit has stayed in its range for <see cref="FallbackHold"/>, so a limit
-        /// moving across a boundary settles in the lower mode and doesn't flip.
+        /// While a retry waits: Lenovo's mode chosen for the episode that couldn't be set is tried again every
+        /// <see cref="FallbackRetry"/>. Nothing else: a new limit never changes Lenovo's mode (it is tried instead, by
+        /// <see cref="Put"/>), so a limit that moves can't make the device switch between modes.
         /// </summary>
-        private void Waiting(int target, uint wanted, DateTime now)
+        private void Waiting(int target, DateTime now)
         {
-            uint? inForce, up;
-            DateTime triedAt, upSince;
+            uint? inForce, episode;
+            DateTime triedAt;
             lock (_gate)
             {
                 inForce = _fallbackMode;
+                episode = _episodeMode;
                 triedAt = _fallbackTriedAt;
-                up = _fallbackUp;
-                upSince = _fallbackUpSince;
             }
-            if (inForce is not uint mode)
+            if (inForce == null && episode is uint mode && now - triedAt >= FallbackRetry) SetFallback(mode, target, sayInForce: true);
+        }
+
+        /// <summary>
+        /// Read the firmware's range again, at most every <see cref="RereadSpacing"/>: true when it changed (then
+        /// <c>newest</c> gives the limit fitted to it). False without a way to read it.
+        /// </summary>
+        private bool Reread(Func<bool>? rereadRange)
+        {
+            if (rereadRange == null) return false;
+            DateTime now = _now();
+            lock (_gate)
             {
-                if (now - triedAt >= FallbackRetry) SetFallback(wanted, target, sayInForce: true);
-                return;
+                if (now - _rereadAt < RereadSpacing) return false;
+                _rereadAt = now;
             }
-            if (wanted == mode)
-            {
-                lock (_gate) _fallbackUp = null;
-                return;
-            }
-            if (wanted < mode)
-            {
-                SetFallback(wanted, target, sayInForce: true);
-                lock (_gate) _fallbackUp = null;
-                return;
-            }
-            if (up != wanted)
-            {
-                lock (_gate)
-                {
-                    _fallbackUp = wanted;
-                    _fallbackUpSince = now;
-                }
-                return;
-            }
-            if (now - upSince >= FallbackHold)
-            {
-                SetFallback(wanted, target, sayInForce: true);
-                lock (_gate) _fallbackUp = null;
-            }
+            return rereadRange();
         }
 
         /// <summary>
@@ -557,10 +622,13 @@ namespace Scarlett.Services.Devices
             if (state.Mode == LenovoFirmware.ModeCustom)
             {
                 if (newest() is not { } cur) return (Reentry.Superseded, null);
-                uint? read = SetMode(cur.Fallback);
-                _log($"leaving Custom mode for {ModeName(cur.Fallback)}: {(read is uint m ? $"reads {ModeName(m)}" : "no answer")}");
+                // Within an episode, the mode it chose: a limit moved meanwhile doesn't pick another.
+                uint leave;
+                lock (_gate) leave = _episodeMode ?? cur.Fallback;
+                uint? read = SetMode(leave);
+                _log($"leaving Custom mode for {ModeName(leave)}: {(read is uint m ? $"reads {ModeName(m)}" : "no answer")}");
                 if (read == null) return (Reentry.NoAnswer, null);
-                left = cur.Fallback;
+                left = leave;
                 _wait(ModeMs);
             }
             // No limit wanted: Lenovo's mode is where giving power back leaves the firmware anyway.
@@ -588,26 +656,42 @@ namespace Scarlett.Services.Devices
             return (Reentry.Differs, left);
         }
 
-        /// <summary>The recovery ran out: Lenovo's mode for <paramref name="cur"/> in force, and the next try some minutes away.</summary>
-        private void GiveUp((int Target, uint Fallback) cur, Tally tally)
+        /// <summary>
+        /// The recovery ran out: Lenovo's mode in force (the one chosen for <paramref name="cur"/> at the episode's first
+        /// give-up), and the next try some minutes away. <paramref name="timed"/>: a try for a changed limit gave up, the
+        /// timed retry stays when it was and the failure isn't counted towards the back-off.
+        /// </summary>
+        private void GiveUp((int Target, uint Fallback) cur, Tally tally, DateTime? timed = null)
         {
             tally.Target = cur.Target;
-            SetFallback(cur.Fallback, cur.Target, sayInForce: false);
+            uint chosen;
+            lock (_gate)
+            {
+                _episodeMode ??= cur.Fallback;
+                chosen = _episodeMode.Value;
+            }
+            SetFallback(chosen, cur.Target, sayInForce: false);
             DateTime now = _now();
             TimeSpan after;
             uint? mode;
             lock (_gate)
             {
-                _fallbackUp = null;
                 _notApplied = true;
-                _failures++;
-                after = RetryAfter[Math.Min(_failures, RetryAfter.Length) - 1];
-                _nextRecovery = now + after;
+                if (timed is DateTime at)
+                    _nextRecovery = at;
+                else
+                {
+                    _failures++;
+                    _nextRecovery = now + RetryAfter[Math.Min(_failures, RetryAfter.Length) - 1];
+                }
+                after = _nextRecovery > now ? _nextRecovery - now : TimeSpan.Zero;
+                _triedTarget = cur.Target;
+                _triedAt = now;
                 mode = _fallbackMode;
             }
             _log($"{cur.Target} W is not applied: the firmware reads {Text(_spl)}/{Text(_sppt)}/{Text(_fppt)} W in Custom mode whatever is written; "
                 + (mode is uint m ? $"Lenovo's {ModeName(m)} mode is in force" : "Lenovo's mode couldn't be set either")
-                + $"; next try in {after.TotalMinutes:0} min, or at once after a wake, a charger change or a mode change");
+                + $"; next try in {after.TotalMinutes:0} min, or at once after a wake, a charger change, a battery step, a mode change or a new limit");
         }
 
         /// <summary>Lenovo's <paramref name="mode"/>, remembered as in force only when it reads back as set.</summary>
@@ -634,7 +718,8 @@ namespace Scarlett.Services.Devices
                 _notApplied = false;
                 _fallbackMode = null;
                 _fallbackTriedAt = default;
-                _fallbackUp = null;
+                _episodeMode = null;
+                _changeRetries = 0;
                 _failures = 0;
                 _restarted = false;
             }
@@ -741,7 +826,7 @@ namespace Scarlett.Services.Devices
             state.Answered && state.Mode == LenovoFirmware.ModeCustom && Takes(Expected(target), state.Spl, state.Sppt, state.Fppt);
 
         /// <summary>The result; a Held one also reports Custom mode entered by the recovery earlier, once.</summary>
-        private LimitResult Result(LimitOutcome outcome, Tally tally, uint? full = null, bool announce = false)
+        private LimitResult Result(LimitOutcome outcome, Tally tally, uint? full = null, bool announce = false, bool rangeMoved = false)
         {
             bool entered = tally.EnteredCustom;
             uint? fallbackMode;
@@ -758,7 +843,8 @@ namespace Scarlett.Services.Devices
                 fallbackMode = _fallbackMode;
             }
             return new LimitResult(outcome, tally.Target, tally.Wrote, tally.Answered, tally.Was, tally.OwnMode, entered, full, _spl, _sppt, _fppt,
-                outcome == LimitOutcome.NotApplied ? fallbackMode : null, announce && outcome == LimitOutcome.NotApplied);
+                outcome == LimitOutcome.NotApplied ? fallbackMode : null, announce && outcome == LimitOutcome.NotApplied,
+                rangeMoved && outcome == LimitOutcome.Unsettled);
         }
 
         private static string ModeName(uint mode) => LegionPowerLevelRules.ModeName(mode);

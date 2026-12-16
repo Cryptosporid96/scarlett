@@ -21,7 +21,8 @@ namespace Scarlett.Tests
         /// <see cref="Latched"/> takes no write in Custom mode, and entering Custom from another mode puts the Custom rows'
         /// top (35 / 37 / 45 W) in force first; <see cref="CurableByMode"/> clears the latch when Custom mode is left;
         /// <see cref="RestartCures"/> clears it when the helper is started again; <see cref="Ceiling"/> is the most a healthy
-        /// firmware writes (it fits the limit to its rows).
+        /// firmware writes (it fits the limit to its rows); <see cref="Floor"/> is a range narrowed to its top (a Go 2 at
+        /// low battery read 25 / 25 / 30 W for every limit).
         /// </summary>
         private sealed class FakeFirmware
         {
@@ -33,6 +34,8 @@ namespace Scarlett.Tests
             internal int? SilentAfter;
             /// <summary>The most the firmware writes for the sustained limit, or null for whatever is asked.</summary>
             internal uint? Ceiling;
+            /// <summary>The least the firmware writes: sustained and slow boost at least this, fast boost 5 W more.</summary>
+            internal uint? Floor;
             /// <summary>The next this many "mode" requests get no answer and change nothing.</summary>
             internal int ModeFails;
             /// <summary>What starting the helper again returns.</summary>
@@ -94,7 +97,8 @@ namespace Scarlett.Tests
                         }
                         if (!Latched)
                         {
-                            if (Lag) { _pending = watts; _pendingAt = Now; }
+                            if (Floor is uint floor) (Spl, Sppt, Fppt) = (Math.Max(watts, floor), Math.Max(watts, floor), Math.Max(watts, floor + 5));
+                            else if (Lag) { _pending = watts; _pendingAt = Now; }
                             else Spl = Sppt = Fppt = watts;
                         }
                         if (_loseNextWatts)
@@ -144,33 +148,15 @@ namespace Scarlett.Tests
                 Recovery = new LegionLimitRecovery(firmware.Call, firmware.Wait, () => firmware.Now, Log.Add);
             }
 
-            /// <summary>By default the limit given stays the newest one, and the firmware's range is known.</summary>
+            /// <summary>By default the limit given stays the newest one, the firmware's range is known and isn't read again.</summary>
             internal LimitResult Put(int target = 7, uint fallback = LenovoFirmware.ModeQuiet, bool verify = false, bool rangeKnown = true,
-                Func<(int Target, uint Fallback)?>? newest = null, Func<bool>? restart = null) =>
-                Recovery.Put(target, fallback, verify, rangeKnown, newest ?? (() => (target, fallback)), restart);
+                Func<(int Target, uint Fallback)?>? newest = null, Func<bool>? restart = null, Func<bool>? reread = null) =>
+                Recovery.Put(target, fallback, verify, rangeKnown, newest ?? (() => (target, fallback)), restart, reread);
 
             internal int Logged(string line) => Log.Count(l => l == line);
         }
 
         private static (int Target, uint Fallback)? Want(int target, uint fallback = LenovoFirmware.ModeQuiet) => (target, fallback);
-
-        /// <summary>
-        /// A firmware latched for good, given up on three times at <paramref name="target"/> W (0 s, then the retries at
-        /// 64 s and 366 s): the next retry is 15 minutes away, so the fallback mode can be watched for a long while. Ends
-        /// 367.5 s in.
-        /// </summary>
-        private static Rig GivenUpThrice(int target, uint fallback)
-        {
-            var rig = new Rig(FakeFirmware.LatchedOn(curableByMode: false));
-            Assert.Equal(LimitOutcome.NotApplied, rig.Put(target, fallback).Outcome);
-            rig.Firmware.At(64);
-            Assert.Equal(LimitOutcome.NotApplied, rig.Put(target, fallback, verify: true).Outcome);
-            rig.Firmware.At(366);
-            Assert.Equal(LimitOutcome.NotApplied, rig.Put(target, fallback, verify: true).Outcome);
-            Assert.Equal(fallback, rig.Firmware.Mode);
-            rig.Firmware.Clear();
-            return rig;
-        }
 
         [Fact]
         public void AWriteTheFirmwareTakesIsHeldAtOnce()
@@ -272,7 +258,7 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void WhileWaitingChecksSendNothingAndANewLimitOnlyMovesTheMode()
+        public void WhileWaitingChecksSendNothingAndANewLimitDoesNotMoveLenovosMode()
         {
             var rig = new Rig(FakeFirmware.LatchedOn(curableByMode: false));
             rig.Put(7);
@@ -283,32 +269,16 @@ namespace Scarlett.Tests
             Assert.False(check.Announce);
             Assert.Empty(rig.Firmware.Requests);
 
+            // Given up 4 s in: limits changed within 10 s of it wait, whatever Lenovo's mode for them.
             var sameMode = rig.Put(9, LenovoFirmware.ModeQuiet);
             Assert.Equal(LimitOutcome.NotApplied, sameMode.Outcome);
-            Assert.Empty(rig.Firmware.Requests);
-
-            // A higher mode follows only once the limit has stayed there 30 s (the give-up was 4 s in).
             var higher = rig.Put(20, LenovoFirmware.ModePerformance);
             Assert.Equal(LimitOutcome.NotApplied, higher.Outcome);
-            Assert.Empty(rig.Firmware.Requests);
-            rig.Firmware.At(33);
+            Assert.Equal(LenovoFirmware.ModeQuiet, higher.FallbackMode);
+            rig.Firmware.At(13);
             rig.Put(20, LenovoFirmware.ModePerformance);
             Assert.Empty(rig.Firmware.Requests);
-            rig.Firmware.At(34);
-            var otherMode = rig.Put(20, LenovoFirmware.ModePerformance);
-            Assert.Equal(LimitOutcome.NotApplied, otherMode.Outcome);
-            Assert.False(otherMode.Announce);
-            Assert.Equal(20, otherMode.Target);
-            Assert.Equal(new[] { "mode 3" }, rig.Firmware.Requests);
-            Assert.Equal(LenovoFirmware.ModePerformance, otherMode.FallbackMode);
-            Assert.Equal(LenovoFirmware.ModePerformance, rig.Firmware.Mode);
-
-            // A lower one at once.
-            rig.Firmware.Clear();
-            rig.Firmware.At(35);
-            var lower = rig.Put(7, LenovoFirmware.ModeQuiet);
-            Assert.Equal(new[] { "mode 1" }, rig.Firmware.Requests);
-            Assert.Equal(LenovoFirmware.ModeQuiet, lower.FallbackMode);
+            Assert.Equal(LenovoFirmware.ModeQuiet, rig.Firmware.Mode);
         }
 
         [Fact]
@@ -466,10 +436,13 @@ namespace Scarlett.Tests
                 rig.Firmware.At(t);
                 rig.Put(t / 6 % 2 == 0 ? 7 : 9, LenovoFirmware.ModeQuiet);
             }
-            // The first recovery, then the retries at about 1 and 6 minutes.
-            Assert.Equal(3, rig.Firmware.CustomEntries);
-            Assert.Equal(4, rig.Firmware.Count("mode"));
-            Assert.True(rig.Firmware.Requests.Count <= 20, $"{rig.Firmware.Requests.Count} requests");
+            // The first recovery (given up 4 s in: one Custom entry, two modes), then the timed retries at 66 and 372 s, and
+            // after the first give-up and each timed retry three tries for the changed limit, each at least 10 s after the
+            // try before (18, 36, 54; 84, 102, 120; 390, 408, 426 s): one Custom entry and one mode each, nothing else.
+            Assert.Equal(12, rig.Firmware.CustomEntries);
+            Assert.Equal(13, rig.Firmware.Count("mode"));
+            Assert.All(rig.Firmware.Requests.Where(r => r.StartsWith("mode ", StringComparison.Ordinal)), r => Assert.Equal("mode 1", r));
+            Assert.True(rig.Firmware.Requests.Count <= 65, $"{rig.Firmware.Requests.Count} requests");
         }
 
         [Fact]
@@ -549,43 +522,6 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "mode 1" }, rig.Firmware.Requests);
             Assert.Equal(LenovoFirmware.ModeQuiet, again.FallbackMode);
             Assert.Equal(LenovoFirmware.ModeQuiet, rig.Firmware.Mode);
-        }
-
-        [Fact]
-        public void TheFallbackModeFollowsAMovingLimitDownAtOnceAndUpOnlyAfterThirtySeconds()
-        {
-            static uint ModeFor(int watts) => LegionLimitRecovery.FallbackFor(watts, 7, 15, 20);
-
-            // Given up at 16 W (Balanced): a limit moving 14 ↔ 16 W every 2 s for 2 minutes goes down to Quiet once.
-            var balanced = GivenUpThrice(16, LenovoFirmware.ModeBalanced);
-            for (int t = 368; t < 488; t += 2)
-            {
-                balanced.Firmware.At(t);
-                int watts = (t - 368) / 2 % 2 == 0 ? 14 : 16;
-                Assert.Equal(LimitOutcome.NotApplied, balanced.Put(watts, ModeFor(watts)).Outcome);
-            }
-            Assert.Equal(new[] { "mode 1" }, balanced.Firmware.Requests);
-            Assert.Equal(LenovoFirmware.ModeQuiet, balanced.Firmware.Mode);
-
-            // Given up at 14 W (Quiet): the same limit changes nothing.
-            var quiet = GivenUpThrice(14, LenovoFirmware.ModeQuiet);
-            for (int t = 368; t < 488; t += 2)
-            {
-                quiet.Firmware.At(t);
-                int watts = (t - 368) / 2 % 2 == 0 ? 16 : 14;
-                quiet.Put(watts, ModeFor(watts));
-            }
-            Assert.Empty(quiet.Firmware.Requests);
-
-            // Raised to 20 W and left there: Performance 30 s later, not before, and once.
-            var raised = GivenUpThrice(14, LenovoFirmware.ModeQuiet);
-            for (int t = 368; t <= 420; t += 2)
-            {
-                raised.Firmware.At(t);
-                raised.Put(20, LenovoFirmware.ModePerformance);
-            }
-            Assert.Equal(new[] { "mode 3" }, raised.Firmware.Requests);
-            Assert.Equal(398.0, raised.Firmware.Seconds[0]);
         }
 
         [Fact]
@@ -718,7 +654,7 @@ namespace Scarlett.Tests
             Assert.Equal(LimitOutcome.Held, check.Outcome);
             Assert.Equal(new[] { "state" }, firmware.Requests);
             Assert.True(check.EnteredCustom);
-            Assert.True(LegionLimitRecovery.FollowUp(check, wanted: true).FanAgain);
+            Assert.True(LegionLimitRecovery.FollowUp(check, wanted: true, usual: 7).FanAgain);
 
             var next = rig.Put(7, verify: true);
             Assert.False(next.EnteredCustom);
@@ -729,49 +665,272 @@ namespace Scarlett.Tests
         {
             var held = default(LimitResult) with { Outcome = LimitOutcome.Held, Target = 7, Wrote = true, Answered = true };
 
-            var inPlace = LegionLimitRecovery.FollowUp(held with { Wrote = false, Answered = false }, wanted: true);
+            var inPlace = LegionLimitRecovery.FollowUp(held with { Wrote = false, Answered = false }, wanted: true, usual: 7);
             Assert.True(inPlace.CheckFan);
             Assert.True(inPlace.Cleared);
+            Assert.False(inPlace.Restricted);
             Assert.False(inPlace.Applied);
             Assert.False(inPlace.FanAgain);
 
-            var fromCustom = LegionLimitRecovery.FollowUp(held with { Was = LenovoFirmware.ModeCustom }, wanted: true);
+            var fromCustom = LegionLimitRecovery.FollowUp(held with { Was = LenovoFirmware.ModeCustom }, wanted: true, usual: 7);
             Assert.True(fromCustom.Applied);
             Assert.True(fromCustom.Cleared);
+            Assert.False(fromCustom.Restricted);
             Assert.Null(fromCustom.ModeBefore);
             Assert.False(fromCustom.FanAgain);
             Assert.Equal("Scarlett took control", fromCustom.FanWhy);
 
-            var fromBalanced = LegionLimitRecovery.FollowUp(held with { Was = LenovoFirmware.ModeBalanced }, wanted: true);
+            var fromBalanced = LegionLimitRecovery.FollowUp(held with { Was = LenovoFirmware.ModeBalanced }, wanted: true, usual: 7);
             Assert.Equal(LenovoFirmware.ModeBalanced, fromBalanced.ModeBefore);
             Assert.True(fromBalanced.FanAgain);
             Assert.Equal("mode 2 → Custom", fromBalanced.FanWhy);
 
-            var fromOwn = LegionLimitRecovery.FollowUp(held with { Was = LenovoFirmware.ModeQuiet, OwnMode = true, EnteredCustom = true }, wanted: true);
+            var fromOwn = LegionLimitRecovery.FollowUp(held with { Was = LenovoFirmware.ModeQuiet, OwnMode = true, EnteredCustom = true }, wanted: true, usual: 7);
             Assert.Null(fromOwn.ModeBefore);
             Assert.True(fromOwn.FanAgain);
             Assert.Equal("Custom mode was entered again", fromOwn.FanWhy);
 
             var refused = default(LimitResult) with { Outcome = LimitOutcome.NotApplied, Target = 7, Announce = true };
-            var told = LegionLimitRecovery.FollowUp(refused, wanted: true);
+            var told = LegionLimitRecovery.FollowUp(refused, wanted: true, usual: 7);
             Assert.True(told.Refused);
             Assert.False(told.Forget);
             Assert.False(told.Applied);
 
-            var givenBack = LegionLimitRecovery.FollowUp(refused, wanted: false);
+            var givenBack = LegionLimitRecovery.FollowUp(refused, wanted: false, usual: 7);
             Assert.True(givenBack.Forget);
             Assert.False(givenBack.Refused);
 
-            var superseded = LegionLimitRecovery.FollowUp(default(LimitResult) with { Outcome = LimitOutcome.Superseded }, wanted: false);
+            var superseded = LegionLimitRecovery.FollowUp(default(LimitResult) with { Outcome = LimitOutcome.Superseded }, wanted: false, usual: 7);
             Assert.True(superseded.Forget);
             Assert.False(superseded.Refused);
 
             foreach (var outcome in new[] { LimitOutcome.NoAnswer, LimitOutcome.Unsettled })
             {
-                var none = LegionLimitRecovery.FollowUp(default(LimitResult) with { Outcome = outcome, Wrote = true }, wanted: true);
-                Assert.False(none.Applied || none.CheckFan || none.FanAgain || none.Refused || none.Cleared || none.Forget);
+                var none = LegionLimitRecovery.FollowUp(default(LimitResult) with { Outcome = outcome, Wrote = true }, wanted: true, usual: 7);
+                Assert.False(none.Applied || none.CheckFan || none.FanAgain || none.Refused || none.Cleared || none.Forget || none.Restricted);
                 Assert.Null(none.ModeBefore);
             }
+        }
+
+        [Fact]
+        public void ALimitOutsideARangeTheFirmwareNarrowedIsFittedNotRecovered()
+        {
+            // From some moment the firmware takes nothing under 25 W (25 / 25 / 30 W read), and its range read again says so.
+            var firmware = FakeFirmware.Healthy(11);
+            firmware.Floor = 25;
+            var rig = new Rig(firmware);
+            bool rangeRead = false;
+            var moved = rig.Put(11, newest: () => Want(rangeRead ? 25 : 11), reread: () => { rangeRead = true; return true; });
+            Assert.Equal(LimitOutcome.Unsettled, moved.Outcome);
+            Assert.True(moved.RangeMoved);
+            Assert.Equal(new[] { "watts 11", "state" }, firmware.Requests);
+            Assert.Equal(0, firmware.Count("mode"));
+            Assert.False(rig.Recovery.NotApplied);
+            Assert.False(rig.Recovery.Uncertain);
+            Assert.Equal(1, rig.Logged("the firmware's range changed: 11 W is outside it now, 25 W is the nearest it allows"));
+
+            // The caller writes the fitted limit at once: held, and said as a restriction, not cleared.
+            firmware.Clear();
+            var held = rig.Put(25);
+            Assert.Equal(LimitOutcome.Held, held.Outcome);
+            Assert.Equal(new[] { "watts 25" }, firmware.Requests);
+            Assert.False(held.RangeMoved);
+            var followUp = LegionLimitRecovery.FollowUp(held, wanted: true, usual: 11);
+            Assert.True(followUp.Restricted);
+            Assert.False(followUp.Cleared);
+            Assert.True(followUp.Applied);
+            Assert.False(followUp.Refused);
+            // A check that finds it in place says the same; the limit asked for held as asked clears it.
+            var inPlace = LegionLimitRecovery.FollowUp(held with { Wrote = false }, wanted: true, usual: 11);
+            Assert.True(inPlace.Restricted);
+            Assert.False(inPlace.Cleared);
+            var asAsked = LegionLimitRecovery.FollowUp(held, wanted: true, usual: 25);
+            Assert.False(asAsked.Restricted);
+            Assert.True(asAsked.Cleared);
+        }
+
+        [Fact]
+        public void WhileNotAppliedLenovosModeStaysTheOneChosenFirst()
+        {
+            // Given up at 16 W (Balanced) 4 s in; the next timed retry is at 64 s.
+            var rig = new Rig(FakeFirmware.LatchedOn(curableByMode: false));
+            var first = rig.Put(16, LenovoFirmware.ModeBalanced);
+            Assert.Equal(LimitOutcome.NotApplied, first.Outcome);
+            Assert.Equal(LenovoFirmware.ModeBalanced, first.FallbackMode);
+            Assert.Equal(new[] { "watts 16", "state", "watts 16", "state", "state", "mode 2", "watts 16", "state", "state", "mode 2" },
+                rig.Firmware.Requests);
+            int count = rig.Firmware.Requests.Count;
+
+            // Within 10 s of the give-up: nothing, whatever Lenovo's mode for the new limit.
+            rig.Firmware.At(10);
+            Assert.Equal(LenovoFirmware.ModeBalanced, rig.Put(25, LenovoFirmware.ModePerformance).FallbackMode);
+            Assert.Equal(count, rig.Firmware.Requests.Count);
+
+            // Three tries for the changed limits (20, 32 and 44 s), each back to Balanced; then nothing until the timed retry.
+            rig.Firmware.At(20);
+            rig.Put(13, LenovoFirmware.ModeQuiet);
+            rig.Firmware.At(32);
+            rig.Put(7, LenovoFirmware.ModeQuiet);
+            rig.Firmware.At(44);
+            rig.Put(25, LenovoFirmware.ModePerformance);
+            count = rig.Firmware.Requests.Count;
+            rig.Firmware.At(56);
+            rig.Put(13, LenovoFirmware.ModeQuiet);
+            rig.Firmware.At(60);
+            rig.Put(7, LenovoFirmware.ModeQuiet);
+            Assert.Equal(count, rig.Firmware.Requests.Count);
+
+            // The timed retry at 70 s gives the budget back: three more tries (90, 110, 130 s), then nothing for minutes.
+            rig.Firmware.At(70);
+            rig.Put(20, LenovoFirmware.ModePerformance);
+            rig.Firmware.At(90);
+            rig.Put(7, LenovoFirmware.ModeQuiet);
+            rig.Firmware.At(110);
+            rig.Put(25, LenovoFirmware.ModePerformance);
+            rig.Firmware.At(130);
+            rig.Put(13, LenovoFirmware.ModeQuiet);
+            count = rig.Firmware.Requests.Count;
+            foreach (var (at, watts, mode) in new[] { (150, 7, LenovoFirmware.ModeQuiet), (200, 25, LenovoFirmware.ModePerformance), (300, 16, LenovoFirmware.ModeBalanced) })
+            {
+                rig.Firmware.At(at);
+                Assert.Equal(LimitOutcome.NotApplied, rig.Put(watts, mode).Outcome);
+            }
+            Assert.Equal(count, rig.Firmware.Requests.Count);
+
+            // The first recovery's two, then one per try: never another mode.
+            Assert.Equal(9, rig.Firmware.Count("mode"));
+            Assert.All(rig.Firmware.Requests.Where(r => r.StartsWith("mode ", StringComparison.Ordinal)), r => Assert.Equal("mode 2", r));
+            Assert.Equal(8, rig.Firmware.CustomEntries);
+            Assert.Equal(LenovoFirmware.ModeBalanced, rig.Firmware.Mode);
+            Assert.Equal(LenovoFirmware.ModeBalanced, rig.Recovery.FallbackMode);
+            Assert.True(rig.Recovery.NotApplied);
+        }
+
+        [Fact]
+        public void AChangedLimitIsTriedAtOnceThreeTimesAtMostBetweenTimedRetries()
+        {
+            const string Line9 = "the limit changed to 9 W while not applied: trying it now", Line7 = "the limit changed to 7 W while not applied: trying it now";
+            // Given up at 7 W 4 s in; the timed retry is at 64 s.
+            var rig = new Rig(FakeFirmware.LatchedOn(curableByMode: false));
+            rig.Put(7);
+            rig.Firmware.Clear();
+
+            // Within 10 s of the give-up: nothing.
+            rig.Firmware.At(6);
+            Assert.Equal(LimitOutcome.NotApplied, rig.Put(9).Outcome);
+            Assert.Empty(rig.Firmware.Requests);
+
+            // The next call 10 s or more after it, a check here, tries the new limit.
+            rig.Firmware.At(15);
+            var tried = rig.Put(9, verify: true);
+            Assert.Equal(LimitOutcome.NotApplied, tried.Outcome);
+            Assert.False(tried.Announce);
+            Assert.Equal(9, tried.Target);
+            Assert.Equal(new[] { "state", "watts 9", "state", "state", "mode 1" }, rig.Firmware.Requests);
+            Assert.Equal(new[] { 15, 15, 15.5, 16.5, 16.5 }, rig.Firmware.Seconds);
+            Assert.True(rig.Recovery.NotApplied);
+
+            // Two more (27 and 39 s); the fourth change waits for the timed retry, which the tries didn't move.
+            rig.Firmware.At(27);
+            rig.Put(7);
+            rig.Firmware.At(39);
+            rig.Put(9);
+            int count = rig.Firmware.Requests.Count;
+            rig.Firmware.At(51);
+            rig.Put(7);
+            rig.Firmware.At(63);
+            rig.Put(7, verify: true);
+            Assert.Equal(count, rig.Firmware.Requests.Count);
+            rig.Firmware.At(64);
+            rig.Put(7, verify: true);
+
+            // The timed retry gives the budget back: three more (76, 88, 100 s), then nothing.
+            rig.Firmware.At(76);
+            rig.Put(9);
+            rig.Firmware.At(88);
+            rig.Put(7);
+            rig.Firmware.At(100);
+            rig.Put(9);
+            count = rig.Firmware.Requests.Count;
+            rig.Firmware.At(112);
+            rig.Put(7);
+            Assert.Equal(count, rig.Firmware.Requests.Count);
+
+            // Something changed (Urgent): the waiting retry runs now, and the budget is back.
+            rig.Recovery.Urgent("the battery level changed");
+            rig.Put(7);
+            rig.Firmware.At(124);
+            rig.Put(9);
+
+            var watts = rig.Firmware.Requests.Select((r, i) => (r, i)).Where(x => x.r.StartsWith("watts ", StringComparison.Ordinal)).ToArray();
+            Assert.Equal(new[] { "watts 9", "watts 7", "watts 9", "watts 7", "watts 9", "watts 7", "watts 9", "watts 7", "watts 9" },
+                watts.Select(x => x.r));
+            Assert.Equal(new double[] { 15, 27, 39, 64, 76, 88, 100, 112, 124 }, watts.Select(x => rig.Firmware.Seconds[x.i]));
+            Assert.All(rig.Firmware.Requests.Where(r => r.StartsWith("mode ", StringComparison.Ordinal)), r => Assert.Equal("mode 1", r));
+            Assert.Equal(5, rig.Logged(Line9));
+            Assert.Equal(2, rig.Logged(Line7));
+        }
+
+        [Fact]
+        public void TheRangeIsReadAgainAtMostEveryTenSecondsAndBeforeARetry()
+        {
+            // Writes that don't read back, every 3 s and later 10 s apart: read again at 1, 13 and 26 s.
+            var rig = new Rig(FakeFirmware.LatchedOn(curableByMode: true));
+            int rereads = 0;
+            Func<bool> reread = () => { rereads++; return true; };
+            foreach (int at in new[] { 0, 3, 6, 9, 12, 15, 25 })
+            {
+                rig.Firmware.At(at);
+                Assert.Equal(LimitOutcome.Unsettled, rig.Put(7, rangeKnown: false, reread: reread).Outcome);
+            }
+            Assert.Equal(3, rereads);
+            Assert.Equal(7, rig.Firmware.Count("watts"));
+            Assert.Equal(0, rig.Firmware.Count("mode"));
+
+            // Once before the recovery judged the first read-back, none while waiting, and once before the timed retry.
+            var stuck = new Rig(FakeFirmware.LatchedOn(curableByMode: false));
+            // When it was read, and how many requests had gone out since the last Clear.
+            var calls = new List<(double, int)>();
+            Func<bool> count = () => { calls.Add(((stuck.Firmware.Now - Start).TotalSeconds, stuck.Firmware.Requests.Count)); return true; };
+            Assert.Equal(LimitOutcome.NotApplied, stuck.Put(7, reread: count).Outcome);
+            stuck.Firmware.Clear();
+            stuck.Firmware.At(30);
+            stuck.Put(7, verify: true, reread: count);
+            stuck.Firmware.At(64);
+            stuck.Put(7, verify: true, reread: count);
+            Assert.Equal(new[] { (1.0, 2), (64.0, 0) }, calls);
+            Assert.Equal(new[] { "state", "watts 7", "state", "state", "mode 1" }, stuck.Firmware.Requests);
+        }
+
+        [Fact]
+        public void ARangeReadAgainThatChangesNothingLeavesTheRecoveryAsItWas()
+        {
+            var rig = new Rig(FakeFirmware.LatchedOn(curableByMode: false));
+            var result = rig.Put(7, reread: () => true);
+            Assert.Equal(LimitOutcome.NotApplied, result.Outcome);
+            Assert.True(result.Announce);
+            Assert.False(result.RangeMoved);
+            Assert.Equal(LenovoFirmware.ModeQuiet, result.FallbackMode);
+            Assert.Equal(new[] { "watts 7", "state", "watts 7", "state", "state", "mode 1", "watts 7", "state", "state", "mode 1" },
+                rig.Firmware.Requests);
+            Assert.DoesNotContain(rig.Log, l => l.StartsWith("the firmware's range changed", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void ABatteryStepIsACrossingOfFivePoints()
+        {
+            Assert.False(LegionLimitRecovery.BatteryStep(null, 50));
+            Assert.False(LegionLimitRecovery.BatteryStep(50, null));
+            Assert.False(LegionLimitRecovery.BatteryStep(null, null));
+            Assert.False(LegionLimitRecovery.BatteryStep(23, 21));
+            Assert.False(LegionLimitRecovery.BatteryStep(24, 20));
+            Assert.False(LegionLimitRecovery.BatteryStep(21, 20));
+            Assert.True(LegionLimitRecovery.BatteryStep(20, 19));
+            Assert.True(LegionLimitRecovery.BatteryStep(19, 20));
+            Assert.False(LegionLimitRecovery.BatteryStep(99, 95));
+            Assert.True(LegionLimitRecovery.BatteryStep(100, 99));
+            Assert.True(LegionLimitRecovery.BatteryStep(100, 95));
+            Assert.True(LegionLimitRecovery.BatteryStep(30, 12));
         }
     }
 }

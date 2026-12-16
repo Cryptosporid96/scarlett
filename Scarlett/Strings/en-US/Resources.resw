@@ -5369,10 +5369,6 @@
     <value>No artwork found. Try searching by another game name.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
-  <data name="NoArtworkFoundTryAnotherNameOrAddAKey" xml:space="preserve">
-    <value>No artwork found. Try searching by another game name, or add a SteamGridDB API key in Settings for more results.</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
   <data name="Ready" xml:space="preserve">
     <value>Ready</value>
     <comment>LaunchMonitor.cs</comment>
@@ -7187,6 +7183,14 @@
     <value>Buttons set to open Game Bar or the Command Center widget open Quick access instead, Scarlett’s sidebar over the game. Your button settings stay as they are: turn this off to go back. On a touch screen, a swipe in from the left edge opens Quick access too.</value>
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar: what the switch does</comment>
   </data>
+  <data name="QuickAccessReplacesGameBarLivingRoomDescription" xml:space="preserve">
+    <value>Your controller’s Xbox button opens Quick access instead of Game Bar, Scarlett’s sidebar over the game. Windows’ Game Bar shortcut on that button is off while Scarlett runs, and comes back when you turn this off.</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar on a living-room PC: what the switch does there (the controller’s Xbox button opens Quick access)</comment>
+  </data>
+  <data name="QuickAccessXboxButtonIsMenuButton" xml:space="preserve">
+    <value>The Xbox button is your menu button, so it opens the in-game menu. Set Menu button to View + Menu to have it open Quick access.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a living-room PC whose Menu button is the Xbox button; Menu button and View + Menu are the MenuButton and MenuButtonViewAndMenu strings</comment>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
     <value>{0}: stays with Windows and opens Game Bar until the controller driver that keeps it from Windows is set up. Setting that up from Scarlett is coming.</value>
     <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
@@ -8029,6 +8033,10 @@
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
     <value>Experimental. What Silent, Performance and Turbo use. Lenovo: the watts of Lenovo's own Quiet, Balanced and Performance modes. ASUS: 13, 17 and 25 W, as on the ROG Ally. Each level holds exactly its watts, with no boost above them, in Lenovo's Custom mode with your fan mode. Change a level below to set its watts. The power button shows purple.</value>
     <comment>LegionPowerLevels.cs — line under the Power levels row on a Legion Go; Quiet, Balanced and Performance are Lenovo's mode names, Custom is Lenovo's name for the mode Scarlett writes limits in</comment>
+  </data>
+  <data name="AllyPowerLevelsDescription" xml:space="preserve">
+    <value>What Silent, Performance and Turbo use: ASUS's own watts for this ROG Ally, as in Armoury Crate. Change a level below to set its watts. Every game set to a level follows it; Manual limits stay as they are.</value>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (changed)</value>
@@ -9334,21 +9342,33 @@
     <value>The firmware isn’t keeping the {0} W limit: the whole device drew {1} W on average over the last 30 seconds.</value>
     <comment>In-game menu, Power card — the limit check found the whole device over the limit ({0} limit W, {1} average W)</comment>
   </data>
-  <data name="LimitNotAppliedMode01" xml:space="preserve">
-    <value>The firmware isn’t taking the {0} W limit. Lenovo’s {1} mode is in use until it does, and Scarlett keeps trying. Restarting the device may clear it.</value>
-    <comment>In-game menu, Power card — a Legion Go's firmware ignores the limit; {0} limit W, {1} Lenovo's mode name (Quiet, Balanced, Performance)</comment>
-  </data>
   <data name="LimitNotApplied0123" xml:space="preserve">
     <value>The firmware isn’t taking the {0} W limit: it reads {1}/{2}/{3} W. Scarlett keeps trying. Restarting the device may clear it.</value>
-    <comment>Same card, when Lenovo's mode couldn't be set either; {0} limit W, {1}/{2}/{3} sustained / slow boost / fast boost W as read</comment>
+    <comment>In-game menu, Power card — a Legion Go's firmware ignores the limit and Lenovo's mode couldn't be set either; {0} limit W, {1}/{2}/{3} sustained / slow boost / fast boost W as read</comment>
   </data>
-  <data name="LimitNotAppliedToast01" xml:space="preserve">
-    <value>The {0} W power limit isn’t being applied. Lenovo’s {1} mode is in use for now.</value>
-    <comment>Notification (error), once when it is found; {0} limit W, {1} Lenovo's mode name</comment>
+  <data name="LimitNotAppliedReads01234" xml:space="preserve">
+    <value>The firmware isn’t taking the {0} W limit: it reads {2}/{3}/{4} W whatever Scarlett writes. Lenovo’s {1} mode is in use meanwhile, and Scarlett tries again when the charger, the battery level or your limit changes. Restarting the device may clear it.</value>
+    <comment>In-game menu, Power card — a Legion Go's firmware ignores the limit; {0} limit W, {1} Lenovo's mode name (Quiet, Balanced, Performance), {2}/{3}/{4} sustained / slow boost / fast boost W as read</comment>
   </data>
-  <data name="LimitNotAppliedToast0" xml:space="preserve">
-    <value>The {0} W power limit isn’t being applied.</value>
-    <comment>Notification (error), when Lenovo's mode couldn't be set either; {0} limit W</comment>
+  <data name="LimitNotAppliedReadsToast012" xml:space="preserve">
+    <value>The {0} W power limit isn’t being applied: the firmware reads {2} W. Lenovo’s {1} mode is in use for now.</value>
+    <comment>Notification (error), once when it is found; {0} limit W, {1} Lenovo's mode name, {2} sustained W as read</comment>
+  </data>
+  <data name="LimitNotAppliedReadsToast01" xml:space="preserve">
+    <value>The {0} W power limit isn’t being applied: the firmware reads {1} W.</value>
+    <comment>Notification (error), when Lenovo's mode couldn't be set either; {0} limit W, {1} sustained W as read</comment>
+  </data>
+  <data name="LimitRestricted0123" xml:space="preserve">
+    <value>Lenovo’s firmware allows {2}–{3} W right now, so your {0} W limit is held at {1} W. The firmware narrows this by itself (when the battery is low, for example); your limit comes back when it allows it again.</value>
+    <comment>In-game menu, Power card — the firmware's own range doesn't hold the limit; {0} limit W asked, {1} W held, {2}–{3} the firmware's range now</comment>
+  </data>
+  <data name="LimitRestrictedFixed01" xml:space="preserve">
+    <value>Lenovo’s firmware holds power at {1} W right now, so your {0} W limit can’t be applied. The firmware does this by itself (when the battery is low, for example); your limit comes back when it allows it again.</value>
+    <comment>Same card, when the firmware allows a single value; {0} limit W asked, {1} W held</comment>
+  </data>
+  <data name="LimitRestrictedToast01" xml:space="preserve">
+    <value>Lenovo’s firmware now holds power at {1} W, not the {0} W you set.</value>
+    <comment>Notification, once when the firmware's range changed under a limit; {0} limit W asked, {1} W held</comment>
   </data>
   <data name="ArrangeTabs" xml:space="preserve">
     <value>Arrange tabs</value>
@@ -9753,5 +9773,17 @@
   <data name="BackToWholeController" xml:space="preserve">
     <value>Back to Whole controller</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
+  </data>
+  <data name="ArtworkSgdbNoKey" xml:space="preserve">
+    <value>SteamGridDB isn’t searched without an API key. Add your own in Settings → Accounts → API keys for community covers, banners and logos.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note under the search button when no SteamGridDB key is set, so the choices are only from stores and LaunchBox</comment>
+  </data>
+  <data name="ArtworkSgdbKeyRejected" xml:space="preserve">
+    <value>SteamGridDB turned down your API key, so its artwork isn’t shown. Check the key in Settings → Accounts → API keys.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB answered 401/403 to the player's key</comment>
+  </data>
+  <data name="ArtworkSgdbUnreachable" xml:space="preserve">
+    <value>Couldn’t reach SteamGridDB, so its artwork isn’t shown. Search again to retry.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
 </root>

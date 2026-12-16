@@ -22,7 +22,7 @@ namespace Scarlett.Surfaces
     {
         private readonly Action<string> _showToast;
 
-        /// <param name="showToast">Shows an error notification (Return to game couldn't find the game's window).</param>
+        /// <param name="showToast">Shows an error notification (Return to game couldn't find the game's window, a game couldn't be suspended before a switch).</param>
         public HomeFeed(Action<string> showToast) => _showToast = showToast;
 
         /// <summary>Game that Scarlett paused with Esc before going Home (Return to game presses Esc again).</summary>
@@ -88,13 +88,20 @@ namespace Scarlett.Surfaces
             return true;
         }
 
-        /// <summary>Starting or resuming another game: suspend the one running in the background first.</summary>
+        /// <summary>
+        /// Starting or resuming another game: suspend the one running in the background first (QuickResumeSwitch). When
+        /// it can't be (anti-cheat, Windows refused), the switch goes on and a notification says why, rather than the
+        /// game being left running unseen.
+        /// </summary>
         public void SuspendRunningOtherThan(Game g)
         {
-            if (!SettingsStore.Data.AutoSuspendOnSwitch) return;
-            if (PowerService.ForegroundGame is not Game running || running.Key == g.Key || running.IsApp) return;
+            if (QuickResumeSwitch.ToSuspend(SettingsStore.Data.AutoSuspendOnSwitch, PowerService.ForegroundGame, g) is not Game running) return;
             var error = QuickResume.Suspend(running, paused: PausedKey == running.Key);
-            if (error != null) DebugLogger.Log($"[QuickResume] couldn't suspend {running.Name} before switching: {error}");
+            if (error != null)
+            {
+                DebugLogger.Log($"[QuickResume] couldn't suspend {running.Name} before switching: {error}");
+                _showToast(L10n.Format("CantSuspend0Details1", running.Name, error));
+            }
             else if (PausedKey == running.Key) PausedKey = null;
         }
     }
