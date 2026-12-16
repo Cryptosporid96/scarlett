@@ -3335,4 +3335,28 @@
     <value>No se pudo conectar con SteamGridDB, así que no se muestran sus imágenes. Vuelve a buscar para reintentarlo.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="OwnFrameLimiter" xml:space="preserve">
+    <value>Limitador de FPS de Scarlett (experimental)</value>
+    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter, marked as experimental like GyroAimingExperimental</comment>
+  </data>
+  <data name="OwnFrameLimiterDescription" xml:space="preserve">
+    <value>Actúa dentro del juego, así que limita los juegos en cualquier modo de ventana (por ahora DirectX 10, 11 y 12). Los juegos con antitrampas no se tocan, pero un juego cuyo antitrampas Scarlett no reconozca podría negarse a iniciarse, expulsarte o banear tu cuenta. Desactívalo si un juego se comporta de forma extraña.</value>
+    <comment>PerformanceSettingsRows.cs — under Scarlett's own frame limiter switch: what it does and the anti-cheat risk, in plain words</comment>
+  </data>
+  <data name="OwnFrameLimiterNotInBuild" xml:space="preserve">
+    <value>No está incluido en esta versión de Scarlett.</value>
+    <comment>PerformanceSettingsRows.cs — the frame limiter switch is unavailable: this build was made without its library</comment>
+  </data>
+  <data name="FrameLimitCantAntiCheat" xml:space="preserve">
+    <value>No se puede limitar este juego: antitrampas</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs — second line of the Frame rate limit tile: Scarlett's limiter stays out of this game because of its anti-cheat</comment>
+  </data>
+  <data name="FrameLimitCant" xml:space="preserve">
+    <value>No se puede limitar este juego</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs — second line of the Frame rate limit tile: Scarlett's limiter can't work in this game (32-bit, administrator, unsupported graphics, blocked, another limiter)</comment>
+  </data>
+  <data name="FrameLimitSmartAppControl" xml:space="preserve">
+    <value>No se pueden limitar los juegos: Control inteligente de aplicaciones está activado</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs, PerformanceSettingsRows.cs — Windows' Smart App Control blocks Scarlett's limiter in every game</comment>
+  </data>
 </root>

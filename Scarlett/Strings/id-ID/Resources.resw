@@ -9523,4 +9523,28 @@
     <value>Tidak dapat menghubungi SteamGridDB, jadi karya seninya tidak ditampilkan. Cari lagi untuk mencoba ulang.</value>
     <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
+  <data name="OwnFrameLimiter" xml:space="preserve">
+    <value>Pembatas Frame Rate Scarlett (Eksperimental)</value>
+    <comment>PerformanceSettingsRows.cs — Settings → Performance: the switch for Scarlett's own frame limiter, marked as experimental like GyroAimingExperimental</comment>
+  </data>
+  <data name="OwnFrameLimiterDescription" xml:space="preserve">
+    <value>Bekerja di dalam game, sehingga dapat membatasi game dalam mode jendela apa pun (untuk saat ini DirectX 10, 11, dan 12). Game dengan anti-cheat tidak disentuh, tetapi game yang anti-cheat-nya tidak dikenali Scarlett bisa menolak berjalan, mengeluarkan Anda, atau memblokir akun Anda. Matikan jika ada game yang bermasalah.</value>
+    <comment>PerformanceSettingsRows.cs — under Scarlett's own frame limiter switch: what it does and the anti-cheat risk, in plain words</comment>
+  </data>
+  <data name="OwnFrameLimiterNotInBuild" xml:space="preserve">
+    <value>Tidak disertakan dalam build Scarlett ini.</value>
+    <comment>PerformanceSettingsRows.cs — the frame limiter switch is unavailable: this build was made without its library</comment>
+  </data>
+  <data name="FrameLimitCantAntiCheat" xml:space="preserve">
+    <value>Tidak dapat membatasi game ini: anti-cheat</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs — second line of the Frame rate limit tile: Scarlett's limiter stays out of this game because of its anti-cheat</comment>
+  </data>
+  <data name="FrameLimitCant" xml:space="preserve">
+    <value>Tidak dapat membatasi game ini</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs — second line of the Frame rate limit tile: Scarlett's limiter can't work in this game (32-bit, administrator, unsupported graphics, blocked, another limiter)</comment>
+  </data>
+  <data name="FrameLimitSmartAppControl" xml:space="preserve">
+    <value>Tidak dapat membatasi game: Smart App Control aktif</value>
+    <comment>GameMenuSurface.FrameLimitNote.cs, PerformanceSettingsRows.cs — Windows' Smart App Control blocks Scarlett's limiter in every game</comment>
+  </data>
 </root>

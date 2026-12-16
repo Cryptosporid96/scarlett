@@ -292,6 +292,11 @@ namespace Scarlett.Models
         /// </summary>
         public int? DefaultFrameLimit { get; set; }
         /// <summary>
+        /// Scarlett's own frame limiter (experimental, off by default): a library of Scarlett's loaded into the game in
+        /// front, so the limit acts in any window mode, never into games with anti-cheat (Services.FrameLimiter.GameLimiter).
+        /// </summary>
+        public bool OwnFrameLimiter { get; set; }
+        /// <summary>
         /// Left by a development build of 0.2.6 in which Dynamic put its frame rate target over the driver's frame rate
         /// limit: whether the driver's limit was on before that, and its rate. Read to put the player's own limit back
         /// (FrameLimit.PutBackAfterOldCap) and cleared once the driver reads as that limit; nothing sets them any more.
