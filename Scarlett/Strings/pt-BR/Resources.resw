@@ -6053,7 +6053,7 @@ Menu · M    Exibir · V</value>
     <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
   </data>
   <data name="GyroWithStickDetail" xml:space="preserve">
-    <value>Muitos jogos alternam entre controle e mouse a cada movimento, então usar os dois juntos faz a visão pular. Pausar deixa o analógico assumir e traz o giroscópio de volta logo depois que você solta. Em alguns portáteis, entre eles o ROG Ally, a pausa não funciona, e os dois movem a visão juntos.</value>
+    <value>Muitos jogos alternam entre controle e mouse a cada movimento, então usar os dois juntos faz a visão pular. Pausar deixa o analógico assumir e traz o giroscópio de volta logo depois que você solta.</value>
     <comment>Controller panel — Gyro aiming, While the right stick moves</comment>
   </data>
   <data name="GyroStickPause" xml:space="preserve">

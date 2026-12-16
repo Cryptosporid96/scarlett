@@ -5393,7 +5393,7 @@ Menu · M    View · V</value>
     <value>Mentre si muove lo stick destro</value>
     <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
   </data>  <data name="GyroWithStickDetail" xml:space="preserve">
-    <value>Molti giochi passano dal controller al mouse a ogni movimento, quindi usare entrambi insieme fa saltare la visuale. La pausa lascia prendere il controllo allo stick e ripristina il giroscopio poco dopo che lo rilasci. Su alcuni handheld, tra cui ROG Ally, la pausa non funziona e giroscopio e stick muovono la visuale insieme.</value>
+    <value>Molti giochi passano dal controller al mouse a ogni movimento, quindi usare entrambi insieme fa saltare la visuale. La pausa lascia prendere il controllo allo stick e ripristina il giroscopio poco dopo che lo rilasci.</value>
     <comment>Controller panel — Gyro aiming, While the right stick moves</comment>
   </data>  <data name="GyroStickPause" xml:space="preserve">
     <value>Metti in pausa il giroscopio</value>

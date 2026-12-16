@@ -1525,7 +1525,7 @@
   <data name="GyroWhenDetail" xml:space="preserve"><value>Mantener un botón deja la vista quieta el resto del tiempo. LT es apuntar en la mayoría de los shooters. En algunos portátiles, como la ROG Ally, pulsar el otro gatillo mientras mantienes uno detiene el giroscopio.</value></data>
   <data name="GyroAlways" xml:space="preserve"><value>Siempre en juego</value></data>
   <data name="GyroWithStick" xml:space="preserve"><value>Mientras se mueve el stick derecho</value></data>
-  <data name="GyroWithStickDetail" xml:space="preserve"><value>Muchos juegos cambian entre controles de mando y de ratón en cada movimiento, así que usar ambos a la vez hace saltar la vista. Pausar deja que el stick tome el control y devuelve el giroscopio un momento después de soltarlo. En algunos portátiles, como la ROG Ally, pausar no funciona, así que el giroscopio y el stick mueven la vista juntos.</value></data>
+  <data name="GyroWithStickDetail" xml:space="preserve"><value>Muchos juegos cambian entre controles de mando y de ratón en cada movimiento, así que usar ambos a la vez hace saltar la vista. Pausar deja que el stick tome el control y devuelve el giroscopio un momento después de soltarlo.</value></data>
   <data name="GyroStickPause" xml:space="preserve"><value>Pausar giroscopio</value></data>
   <data name="GyroStickBoth" xml:space="preserve"><value>Usar ambos</value></data>
   <data name="GyroWhileHolding0" xml:space="preserve"><value>Mientras se mantiene {0}</value></data>

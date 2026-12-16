@@ -145,5 +145,23 @@ namespace Scarlett.Services
             if (report.Length < 2 || report[0] != 0) return null;
             return ((report[1] & 0x01) != 0 ? Buttons.LegionL : 0) | ((report[1] & 0x02) != 0 ? Buttons.LegionR : 0);
         }
+
+        /// <summary>The face-button byte's bits for the triggers pulled: A 0x80, B 0x40, X 0x20, Y 0x10, LB 0x08, LT 0x04, RB 0x02, RT 0x01.</summary>
+        internal const byte LeftTriggerBit = 0x04, RightTriggerBit = 0x01;
+
+        /// <summary>
+        /// Whether each trigger is pulled in a detachable controller's report, each on its own, or null when it isn't a
+        /// button report (or comes from the Go S, whose layout isn't read here). The gamepad Windows makes of the
+        /// controller (xusb22's HID collection) puts both triggers on one axis, so pulling both reads as pulling neither;
+        /// this report has a bit for each, in the byte after the front buttons (the Go's byte 19, the Go 2's 17), which
+        /// InputPlumber (legion_go/hid_report.rs: d_trigger_l, d_trigger_r) and Handheld Daemon
+        /// (legion_go/tablet/const.py: lt, rt) both place there.
+        /// </summary>
+        internal static (bool Left, bool Right)? DecodeTriggers(LegionControllerKind kind, ReadOnlySpan<byte> report)
+        {
+            if (kind != LegionControllerKind.Detachable || FrontByteOf(report) is not int at || report.Length <= at + 1) return null;
+            byte face = report[at + 1];
+            return ((face & LeftTriggerBit) != 0, (face & RightTriggerBit) != 0);
+        }
     }
 }
