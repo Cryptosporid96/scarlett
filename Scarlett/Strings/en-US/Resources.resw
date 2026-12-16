@@ -7187,6 +7187,14 @@
     <value>Buttons set to open Game Bar or the Command Center widget open Quick access instead, Scarlett’s sidebar over the game. Your button settings stay as they are: turn this off to go back. On a touch screen, a swipe in from the left edge opens Quick access too.</value>
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar: what the switch does</comment>
   </data>
+  <data name="QuickAccessReplacesGameBarLivingRoomDescription" xml:space="preserve">
+    <value>Your controller’s Xbox button opens Quick access instead of Game Bar, Scarlett’s sidebar over the game. Windows’ Game Bar shortcut on that button is off while Scarlett runs, and comes back when you turn this off.</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar on a living-room PC: what the switch does there (the controller’s Xbox button opens Quick access)</comment>
+  </data>
+  <data name="QuickAccessXboxButtonIsMenuButton" xml:space="preserve">
+    <value>The Xbox button is your menu button, so it opens the in-game menu. Set Menu button to View + Menu to have it open Quick access.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a living-room PC whose Menu button is the Xbox button; Menu button and View + Menu are the MenuButton and MenuButtonViewAndMenu strings</comment>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
     <value>{0}: stays with Windows and opens Game Bar until the controller driver that keeps it from Windows is set up. Setting that up from Scarlett is coming.</value>
     <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>

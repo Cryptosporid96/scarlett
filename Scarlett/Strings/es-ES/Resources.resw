@@ -1805,6 +1805,14 @@
   <data name="XboxHoldWindowsDescription" xml:space="preserve"><value>Hace lo que haría Windows: abre la Vista de tareas.</value></data>
   <data name="QuickAccessReplacesGameBar" xml:space="preserve"><value>Abrir Quick access en lugar de Game Bar</value></data>
   <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve"><value>Los botones configurados para abrir Game Bar o el widget de Command Center abren Quick access, la barra lateral de Scarlett sobre el juego. Tus ajustes de botones no cambian: desactívalo para volver. En una pantalla táctil, deslizar desde el borde izquierdo también abre Quick access.</value></data>
+  <data name="QuickAccessReplacesGameBarLivingRoomDescription" xml:space="preserve">
+    <value>El botón Xbox del mando abre Quick access en lugar de Game Bar, la barra lateral de Scarlett sobre el juego. El atajo de Game Bar de Windows en ese botón está desactivado mientras Scarlett se ejecuta y vuelve cuando desactivas esta opción.</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar on a living-room PC: what the switch does there (the controller’s Xbox button opens Quick access)</comment>
+  </data>
+  <data name="QuickAccessXboxButtonIsMenuButton" xml:space="preserve">
+    <value>El botón Xbox es tu botón de menú, así que abre el menú del juego. Elige View + Menu en Botón de menú para que abra Quick access.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a living-room PC whose Menu button is the Xbox button; Menu button and View + Menu are the MenuButton and MenuButtonViewAndMenu strings</comment>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve"><value>{0}: sigue con Windows y abre Game Bar hasta que se configure el controlador que lo oculta de Windows.</value></data>
   <data name="DeviceButtons" xml:space="preserve"><value>Botones del dispositivo</value></data>
   <data name="DevicePress" xml:space="preserve"><value>Pulsar</value></data>

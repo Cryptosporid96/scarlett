@@ -5825,6 +5825,14 @@
     <value>Tombol yang diatur untuk membuka Game Bar atau widget Command Center akan membuka Quick access, bilah samping Scarlett di atas game. Pengaturan tombol Anda tidak berubah: matikan opsi ini untuk kembali. Di layar sentuh, usapan dari tepi kiri juga membuka Quick access.</value>
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar: what the switch does</comment>
   </data>
+  <data name="QuickAccessReplacesGameBarLivingRoomDescription" xml:space="preserve">
+    <value>Tombol Xbox pada kontroler membuka Quick access, bilah samping Scarlett di atas game, sebagai ganti Game Bar. Pintasan Game Bar Windows pada tombol itu mati selama Scarlett berjalan, dan kembali saat opsi ini dimatikan.</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar on a living-room PC: what the switch does there (the controller’s Xbox button opens Quick access)</comment>
+  </data>
+  <data name="QuickAccessXboxButtonIsMenuButton" xml:space="preserve">
+    <value>Tombol Xbox adalah tombol menu Anda, jadi tombol itu membuka menu dalam game. Atur Tombol Menu ke View + Menu agar tombol Xbox membuka Quick access.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a living-room PC whose Menu button is the Xbox button; Menu button and View + Menu are the MenuButton and MenuButtonViewAndMenu strings</comment>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
     <value>{0}: tetap ditangani Windows dan membuka Game Bar sampai driver kontroler yang menyembunyikannya dari Windows disiapkan.</value>
     <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide</comment>

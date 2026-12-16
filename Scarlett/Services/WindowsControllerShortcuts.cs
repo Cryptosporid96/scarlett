@@ -5,7 +5,7 @@ namespace Scarlett.Services
 {
     /// <summary>
     /// The two controller shortcuts Windows keeps under Settings → Gaming → Game Bar. A living-room PC turns off the
-    /// one that clashes with Scarlett's menu button while Scarlett runs, and puts back whatever was there when
+    /// one that clashes with Scarlett's menu button (or with Quick access on the Xbox button) while Scarlett runs, and puts back whatever was there when
     /// Scarlett closes or the menu button changes. An Xbox Ally turns off the Xbox button's while that button's press
     /// is Scarlett's (Settings → Controller → Device buttons), the same way.
     /// </summary>
@@ -22,13 +22,14 @@ namespace Scarlett.Services
         /// <summary>
         /// Whether Scarlett wants Windows' Xbox button shortcut (<see cref="XboxButton"/>) off. Two rules share that one
         /// setting and the one value remembered for it, and never apply at once (an Xbox Ally is never a living-room
-        /// PC): on a living-room PC it is off while Scarlett's menu shortcuts are on and the Xbox button is the menu
-        /// button; anywhere else while Scarlett has taken the Xbox Ally's Xbox button (its press in the map in front is
-        /// anything but Windows: DeviceButtons.TakesXboxButton). Deciding both here keeps either rule from putting the
-        /// setting back while the other has it off.
+        /// PC): on a living-room PC it is off while Scarlett's menu shortcuts are on and the Xbox button is Scarlett's
+        /// (the menu button, or Quick access in place of Game Bar: LivingRoomXboxButton.TakesButton); anywhere else while
+        /// Scarlett has taken the Xbox Ally's Xbox button (its press in the map in front is anything but Windows:
+        /// DeviceButtons.TakesXboxButton). Deciding both here keeps either rule from putting the setting back while the
+        /// other has it off.
         /// </summary>
-        internal static bool XboxButtonOff(bool livingRoomMenu, bool xboxButtonMenu, bool xboxAllyTakesButton) =>
-            livingRoomMenu ? xboxButtonMenu : xboxAllyTakesButton;
+        internal static bool XboxButtonOff(bool livingRoomMenu, bool livingRoomTakesButton, bool xboxAllyTakesButton) =>
+            livingRoomMenu ? livingRoomTakesButton : xboxAllyTakesButton;
 
         /// <summary>
         /// Turn a shortcut off (<paramref name="takeOver"/>) or give it back. <paramref name="restore"/> is what
