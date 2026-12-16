@@ -159,6 +159,7 @@ namespace Scarlett.Tests
         private static readonly DesktopFacts XboxTaskView = new()
         {
             ProcessId = 12012, ProgramPath = @"C:\Windows\System32\ShellHost.exe", WindowClass = "ShellUXFrameWindowClass", FullScreen = true,
+            OpenedTaskView = true,
         };
 
         [Fact]
@@ -185,6 +186,16 @@ namespace Scarlett.Tests
             Assert.Equal("shellhost.exe is full screen, probably a game", Decide(XboxTaskView with { WindowClass = "SomethingElse" }).Reason);
             // The desktop's Task View keeps its own rule.
             Assert.Equal("Task View", Decide(XboxTaskView with { ProgramPath = @"C:\Windows\explorer.exe", WindowClass = "XamlExplorerHostIslandWindow" }).Reason);
+        }
+
+        [Fact]
+        public void TheSameShellHostFrameShowingAnotherScreenKeepsWindowsNavigation()
+        {
+            // Quick settings and ShellHost's other Xbox mode screens come in the same frame: Windows drives them with the
+            // controller, so desktop controls stay off as before (the touch keyboard over them too).
+            var quickSettings = Decide(XboxTaskView with { OpenedTaskView = false });
+            Assert.False(quickSettings.On);
+            Assert.Equal("shellhost.exe is full screen, probably a game", quickSettings.Reason);
         }
 
         [Fact]

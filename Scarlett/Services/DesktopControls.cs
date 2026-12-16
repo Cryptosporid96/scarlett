@@ -37,6 +37,47 @@ namespace Scarlett.Services
         public string? WindowClass { get; init; }
         /// <summary>The window in front covers its monitor exactly and has no caption (see <see cref="DesktopControls.CoversMonitor"/>).</summary>
         public bool FullScreen { get; init; }
+        /// <summary>
+        /// Scarlett opened Task View and this is the window that came up for it (<see cref="XboxTaskViewMark"/>): in Xbox
+        /// mode the window class alone can't tell Task View from ShellHost's other screens.
+        /// </summary>
+        public bool OpenedTaskView { get; init; }
+    }
+
+    /// <summary>
+    /// Which ShellHost frame is Task View. In Xbox mode ShellHost draws Task View, Quick settings and its other screens in
+    /// one full-screen frame (the same window, <see cref="DesktopControls.XboxTaskViewClass"/>, no title, nothing UI
+    /// Automation can read), so the window can't say which screen it shows. What can: Scarlett itself just opened Task
+    /// View (Win + Tab, from a hold shortcut, the View button or a widget button). That frame counts as Task View from the
+    /// moment it comes to front, within <see cref="WindowMs"/> of the press, until something else is in front. The others
+    /// keep Windows' own controller navigation. Task View opened some other way isn't known, and keeps that too.
+    /// Pure: times and windows are given, so it can be tested.
+    /// </summary>
+    internal sealed class XboxTaskViewMark
+    {
+        /// <summary>How long after Scarlett's Win + Tab the frame may take to come to front.</summary>
+        public const long WindowMs = 2500;
+
+        private long _sentAt = long.MinValue;
+        private IntPtr _window;
+
+        /// <summary>Scarlett sent Win + Tab at <paramref name="now"/> (Environment.TickCount64).</summary>
+        public void Sent(long now) => _sentAt = now;
+
+        /// <summary>
+        /// The window in front now (and whether it is the ShellHost frame): true while it is the frame that came up for
+        /// Scarlett's Task View. Anything else in front forgets it, so the frame showing another screen later isn't it.
+        /// </summary>
+        public bool Update(IntPtr window, bool shellFrame, long now)
+        {
+            if (window == IntPtr.Zero || !shellFrame) { _window = IntPtr.Zero; return false; }
+            if (_sentAt != long.MinValue && now - _sentAt >= 0 && now - _sentAt <= WindowMs)
+            {
+                _window = window;
+                _sentAt = long.MinValue;
+            }
+            return _window == window;
+        }
     }
 
     /// <summary>
@@ -95,8 +136,9 @@ namespace Scarlett.Services
         /// class and no title, not the switcher class above. Unlike the desktop's Task View, Windows doesn't drive it with
         /// the controller at all (nothing moved there even with Scarlett closed), and the full-screen rule took it for a
         /// game, so the controller did nothing. Desktop controls stay fully on over it: the pointer, A to click, B as set.
-        /// Read on a Legion Go 2 with Task View open; other ShellHost windows (Quick settings, Start's CoreWindow) have
-        /// classes of their own.
+        /// Read on a Legion Go 2 with Task View open. ShellHost shows its other Xbox mode screens (Quick settings among
+        /// them) in the same frame, which Windows drives with the controller, so the class only counts with
+        /// <see cref="DesktopFacts.OpenedTaskView"/> (<see cref="XboxTaskViewMark"/>).
         /// </summary>
         public const string XboxTaskViewClass = "ShellUXFrameWindowClass";
 
@@ -211,9 +253,9 @@ namespace Scarlett.Services
         public static bool RulesKeepOff(string app, DesktopFacts facts) =>
             !PointerOnlySurface(app, facts) && !XboxTaskView(app, facts) && (ControllerNative(app, facts) || LikelyGame(app, facts));
 
-        /// <summary>Task View in Xbox mode (<see cref="XboxTaskViewClass"/>), where desktop controls stay on.</summary>
+        /// <summary>Task View in Xbox mode (<see cref="XboxTaskViewClass"/>, opened by Scarlett), where desktop controls stay on.</summary>
         public static bool XboxTaskView(string app, DesktopFacts facts) =>
-            app == ShellHost && facts.WindowClass == XboxTaskViewClass;
+            facts.OpenedTaskView && app == ShellHost && facts.WindowClass == XboxTaskViewClass;
 
         /// <summary>One of Windows' surfaces that keep only the pointer (<see cref="PointerOnlyPrograms"/>).</summary>
         public static bool PointerOnlySurface(string app, DesktopFacts facts) =>
