@@ -6074,7 +6074,7 @@
     <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
   </data>
   <data name="GyroWithStickDetail" xml:space="preserve">
-    <value>Many games switch between controller and mouse controls on every move, so using both at once makes the view jump. Pausing lets the stick take over and brings gyro back a moment after you let go. On some handhelds, the ROG Ally among them, pausing doesn't work, so gyro and the stick move the view together.</value>
+    <value>Many games switch between controller and mouse controls on every move, so using both at once makes the view jump. Pausing lets the stick take over and brings gyro back a moment after you let go.</value>
     <comment>Controller panel — Gyro aiming, While the right stick moves</comment>
   </data>
   <data name="GyroStickPause" xml:space="preserve">

@@ -6079,7 +6079,7 @@ X / Y · X / Y
     <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
   </data>
   <data name="GyroWithStickDetail" xml:space="preserve">
-    <value>许多游戏会随每次操作在控制器和鼠标操作方式之间切换，同时使用两者会导致视角跳动。选择暂停后，由摇杆接管视角，松开摇杆片刻后陀螺仪恢复。在部分掌机上（包括 ROG Ally），暂停不起作用，陀螺仪和摇杆会同时转动视角。</value>
+    <value>许多游戏会随每次操作在控制器和鼠标操作方式之间切换，同时使用两者会导致视角跳动。选择暂停后，由摇杆接管视角，松开摇杆片刻后陀螺仪恢复。</value>
     <comment>Controller panel — Gyro aiming, While the right stick moves</comment>
   </data>
   <data name="GyroStickPause" xml:space="preserve">

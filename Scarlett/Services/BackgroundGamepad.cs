@@ -543,8 +543,8 @@ namespace Scarlett.Services
             {
                 if (Has(0xC5, 0x02) || Has(0xC4, 0x02)) return (Trigger(0xC5, 0x02), Trigger(0xC4, 0x02));
                 if (Has(0x35)) return (Trigger(0x32), Trigger(0x35));
-                double z = Axis(0x32);
-                return (Math.Max(0, z), Math.Max(0, -z));
+                // Both pulled alike read as neither (SeparateTriggers has them apart where the device can tell).
+                return SeparateTriggers.FromSharedAxis(Axis(0x32));
             }
         }
 

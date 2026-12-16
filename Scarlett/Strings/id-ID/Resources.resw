@@ -3445,7 +3445,7 @@
     <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
   </data>
   <data name="GyroWithStickDetail" xml:space="preserve">
-    <value>Banyak game berpindah antara mode kontroler dan mouse pada setiap input, sehingga menggunakan keduanya bersamaan dapat membuat kamera tersentak. Memilih Jeda giroskop membuat stik mengambil alih kamera, dan giroskop aktif kembali sesaat setelah stik dilepas. Pada beberapa handheld (termasuk ROG Ally), Jeda giroskop tidak berfungsi sehingga giroskop dan stik menggerakkan kamera bersamaan.</value>
+    <value>Banyak game berpindah antara mode kontroler dan mouse pada setiap input, sehingga menggunakan keduanya bersamaan dapat membuat kamera tersentak. Memilih Jeda giroskop membuat stik mengambil alih kamera, dan giroskop aktif kembali sesaat setelah stik dilepas.</value>
     <comment>Controller panel — Gyro aiming, While the right stick moves</comment>
   </data>
   <data name="GyroStickPause" xml:space="preserve">
