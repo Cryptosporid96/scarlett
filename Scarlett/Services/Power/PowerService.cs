@@ -275,9 +275,10 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
-        /// The first start on a device with power levels of its own (LevelWatts.Device, a Legion Go's): the profiles set to
-        /// one of Scarlett's fixed levels before (13 / 17 / 25 W, not Manual) keep that level, so they follow its watts on
-        /// this device. Once; after that every limit chosen records its level (RecordLevel).
+        /// The first start on a device with power levels of its own (LevelWatts.Device, a Legion Go's or an original Ally's):
+        /// the profiles set to one of Scarlett's fixed levels before (13 / 17 / 25 W, not Manual) keep that level, so they
+        /// follow its watts on this device (an original Ally's Silent: 13 W becomes 10 W); Manual and other watts stay as
+        /// saved (PowerLevelRules.KeptLevel). Once; after that every limit chosen records its level (RecordLevel).
         /// </summary>
         private static void MigrateLevels()
         {
@@ -287,7 +288,7 @@ namespace Scarlett.Services.Power
             void Take(string? gameKey, PowerSource source, int watts)
             {
                 string key = ProfileKey(gameKey, source);
-                if (!d.ManualPower.Contains(key) && LevelWatts.FixedLevelAt(watts) is { } level) levels[key] = level;
+                if (Devices.PowerLevelRules.KeptLevel(watts, d.ManualPower.Contains(key), LevelWatts.FixedWatts) is { } level) levels[key] = level;
             }
             Take(null, PowerSource.Battery, d.DefaultWattsBattery);
             Take(null, PowerSource.Plugged, d.DefaultWattsPlugged);
@@ -298,7 +299,7 @@ namespace Scarlett.Services.Power
             }
             d.PowerLevelOf = levels;
             SettingsStore.Save();
-            DebugLogger.Log($"[Power] this device has power levels of its own: {levels.Count} profile(s) keep the level chosen before");
+            DebugLogger.Log($"[Power] this device has power levels of its own (Silent {LevelWatts.Of("silent")} W, Performance {LevelWatts.Of("perf")} W, Turbo {LevelWatts.Of("turbo")} W): {levels.Count} profile(s) keep the level chosen before");
         }
 
         /// <summary>True when Scarlett owns power (custom watts); false when it only switches Armoury Crate's modes.</summary>
@@ -1011,9 +1012,9 @@ namespace Scarlett.Services.Power
             string? level = LevelFor(ForegroundGame, source, target);
             // A suspended game no longer owns its per-game limit. Keep the handheld at idle power while
             // Scarlett is in front, and go back to the normal profile when another app takes the screen. Not on a device
-            // with power levels of its own: there the level chosen over Home is what the player sees (the Legion's power
-            // button takes its colour from it), so it applies over Home too.
-            if (ForegroundGame == null && GameSession.IsForeground(App.MainHwnd) && QuickResume.HasSuspendedGames && LevelWatts.Device == null)
+            // whose power levels hold over Home (IPowerLevels.HoldsOverHome): there the level chosen over Home is what the
+            // player sees (the Legion's power button takes its colour from it), so it applies over Home too.
+            if (ForegroundGame == null && GameSession.IsForeground(App.MainHwnd) && QuickResume.HasSuspendedGames && LevelWatts.Device is not { HoldsOverHome: true })
             {
                 target = StandardMinWatts;
                 level = null;

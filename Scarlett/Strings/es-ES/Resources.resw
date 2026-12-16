@@ -2286,6 +2286,10 @@
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
     <value>Experimental. Lo que usan Silencioso, Rendimiento y Turbo. Lenovo: los vatios de los modos propios de Lenovo Silencioso, Equilibrado y Rendimiento. ASUS: 13, 17 y 25 W, como en la ROG Ally. Cada nivel se mantiene exactamente en sus vatios, sin picos por encima, en el modo Personalizado de Lenovo con tu modo de ventilador. Cambia un nivel abajo para elegir sus vatios. El botón de encendido se ilumina en morado.</value>
   </data>
+  <data name="AllyPowerLevelsDescription" xml:space="preserve">
+    <value>Lo que usan Silencioso, Rendimiento y Turbo: los vatios propios de ASUS para esta ROG Ally, como en Armoury Crate. Cambia un nivel abajo para elegir sus vatios. Cada juego con un nivel lo sigue; los límites manuales no cambian.</value>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+  </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (cambiado)</value>
   </data>
