@@ -1280,10 +1280,10 @@ namespace Scarlett.Surfaces
         {
             var bounds = new Rect(0, 0, width, height);
             _rowLabelsClip.Rect = bounds;
-            // Both growth directions need their ring and glow kept clear of the carousel bounds. In top-aligned
-            // mode this also keeps the glow below/above its tile from being clipped by the host edge.
+            // The row is the last child of the default bottom stack; upward bleed would paint over the
+            // Jump Back In label or Quick Resume strip immediately above it.
             double bleed = Effects.HomeRowGlow > 0 ? CardGlow.BottomBleed : RingPad;
-            RowClip.Rect = new Rect(0, -bleed, width, height + bleed * 2);
+            RowClip.Rect = new Rect(0, 0, width, height + bleed);
         }
 
         private HomeRowMotion RowMotion => _rowMotion ??= new HomeRowMotion(RowCanvas);
