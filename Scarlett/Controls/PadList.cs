@@ -226,6 +226,48 @@ namespace Scarlett.Controls
         private readonly Dictionary<int, (Border Box, TextBlock Text)[]> _chips = new();
         /// <summary>Plain lists: the tag and value of rows that have a tag (<see cref="PadRow.Tag"/>), by row.</summary>
         private readonly Dictionary<int, (Border Box, TextBlock Text, TextBlock Value)> _tags = new();
+        /// <summary>
+        /// What each row's chips were last drawn as: the lit one and the brushes. <see cref="RefreshValues"/> runs on every
+        /// press in the Game preset editor and Settings → Performance, and draws a row's chips again only when these change.
+        /// </summary>
+        private readonly Dictionary<int, (int Lit, ChipInk Ink)> _chipsDrawn = new();
+        /// <summary>What each row's tag was last drawn as: its words, lit or not (null: no TagLit), and the brushes.</summary>
+        private readonly Dictionary<int, (string? Said, bool? Lit, ChipInk Ink)> _tagsDrawn = new();
+        private ChipInk? _chipInk;
+
+        /// <summary>
+        /// The brushes chips and tags are drawn with, made once for a set of colours and shared by every chip and tag of
+        /// the list (a brush can paint many elements): a theme or accent change brings different colours, and new brushes.
+        /// </summary>
+        private sealed class ChipInk
+        {
+            public readonly Color LitColor, QuietColor, TagQuietColor, TextColor;
+            public readonly SolidColorBrush LitBrush, QuietBrush, TagQuietBrush, TextBrush;
+
+            public ChipInk(Color lit, Color quiet, Color tagQuiet, Color text)
+            {
+                LitColor = lit;
+                QuietColor = quiet;
+                TagQuietColor = tagQuiet;
+                TextColor = text;
+                LitBrush = new SolidColorBrush(lit);
+                QuietBrush = new SolidColorBrush(quiet);
+                TagQuietBrush = new SolidColorBrush(tagQuiet);
+                TextBrush = new SolidColorBrush(text);
+            }
+
+            public bool Matches(Color lit, Color quiet, Color tagQuiet, Color text) =>
+                LitColor.Equals(lit) && QuietColor.Equals(quiet) && TagQuietColor.Equals(tagQuiet) && TextColor.Equals(text);
+        }
+
+        /// <summary>The chips' and tags' brushes for the palette as it is now: the ones made before while its colours are the same.</summary>
+        private ChipInk Ink()
+        {
+            Color lit = Palette.Alpha(Palette.Accent, Theming.Opacity.Strong), quiet = Palette.LightAt(Theming.Opacity.Subtle),
+                tagQuiet = Palette.LightAt(Theming.Opacity.Strong), text = Palette.LightAt(Theming.Opacity.Text);
+            if (_chipInk is { } ink && ink.Matches(lit, quiet, tagQuiet, text)) return ink;
+            return _chipInk = new ChipInk(lit, quiet, tagQuiet, text);
+        }
         /// <summary>Plain lists, each row: its title and description parts (null on a heading), told when the row has the cursor.</summary>
         private readonly List<(FitText? Label, FitText? Detail, FrameworkElement? Lead, Grid? Row)> _fits = new();
 
@@ -361,6 +403,8 @@ namespace Scarlett.Controls
             _fits.Clear();
             _chips.Clear();
             _tags.Clear();
+            _chipsDrawn.Clear();
+            _tagsDrawn.Clear();
             _rows.Children.Clear();
             // No focus while the rows are built, so none of them draws as focused (description lines) before Move.
             Index = -1;
@@ -604,6 +648,7 @@ namespace Scarlett.Controls
                 parts[c] = (box, text);
             }
             _chips[index] = parts;
+            _chipsDrawn.Remove(index);
             SetRow(line, 1);
             SetColumn(line, 1);
             SetColumnSpan(line, 2);
@@ -624,6 +669,7 @@ namespace Scarlett.Controls
                 Child = text,
             };
             _tags[_items.Count - 1] = (box, text, value);
+            _tagsDrawn.Remove(_items.Count - 1);
             return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { box, right } };
         }
 
@@ -1071,30 +1117,41 @@ namespace Scarlett.Controls
                 _rowElements[i].Opacity = !row.Enabled ? 0.4 : row.Dimmed() ? 0.5 : 1;
         }
 
-        /// <summary>A row's chips lit and its tag shown (and lit), as they are now. Plain and settings lists.</summary>
+        /// <summary>
+        /// A row's chips lit and its tag shown (and lit), as they are now. Plain and settings lists. Written only when the
+        /// lit chip, the tag or the colours changed since the row was last drawn, with brushes shared by the list (Ink).
+        /// </summary>
         private void UpdateChipsAndTag(int i, PadRow row)
         {
             if (_chips.TryGetValue(i, out var chips))
             {
                 int lit = row.ChipLit?.Invoke() ?? -1;
-                for (int c = 0; c < chips.Length; c++)
+                var ink = Ink();
+                if (!_chipsDrawn.TryGetValue(i, out var drawn) || drawn.Lit != lit || drawn.Ink != ink)
                 {
-                    var (box, text) = chips[c];
-                    box.Background = new SolidColorBrush(c == lit ? Palette.Alpha(Palette.Accent, Theming.Opacity.Strong) : Palette.LightAt(Theming.Opacity.Subtle));
-                    text.Foreground = c == lit ? Palette.AccentBrush : new SolidColorBrush(Palette.LightAt(Theming.Opacity.Text));
+                    _chipsDrawn[i] = (lit, ink);
+                    for (int c = 0; c < chips.Length; c++)
+                    {
+                        var (box, text) = chips[c];
+                        box.Background = c == lit ? ink.LitBrush : ink.QuietBrush;
+                        text.Foreground = c == lit ? Palette.AccentBrush : ink.TextBrush;
+                    }
                 }
             }
             if (_tags.TryGetValue(i, out var tag))
             {
                 string? said = row.Tag?.Invoke();
+                bool? lit = row.TagLit?.Invoke();
+                var ink = Ink();
+                if (_tagsDrawn.TryGetValue(i, out var drawn) && drawn.Said == said && drawn.Lit == lit && drawn.Ink == ink) return;
+                _tagsDrawn[i] = (said, lit, ink);
                 tag.Text.Text = said ?? "";
                 tag.Box.Visibility = said == null ? Visibility.Collapsed : Visibility.Visible;
                 tag.Value.Opacity = said == null ? 0.8 : 0.5;
-                if (row.TagLit != null)
+                if (lit is bool on)
                 {
-                    bool lit = row.TagLit();
-                    tag.Box.Background = new SolidColorBrush(lit ? Palette.Alpha(Palette.Accent, Theming.Opacity.Strong) : Palette.LightAt(Theming.Opacity.Strong));
-                    tag.Text.Foreground = lit ? Palette.AccentBrush : new SolidColorBrush(Palette.LightAt(Theming.Opacity.Text));
+                    tag.Box.Background = on ? ink.LitBrush : ink.TagQuietBrush;
+                    tag.Text.Foreground = on ? Palette.AccentBrush : ink.TextBrush;
                 }
             }
         }
