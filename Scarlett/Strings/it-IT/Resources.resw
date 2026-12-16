@@ -7592,4 +7592,116 @@ Menu · M    View · V</value>
     <value>I tempi dei frame del gioco negli ultimi due secondi, come linea: un picco è uno scatto. Solo in Compatto e Full.</value>
     <comment>OverlaySettingsRows.cs</comment>
   </data>
+  <data name="GamePresetRowDetail0" xml:space="preserve">
+    <value>Energia, frame rate, schermo e grafica di {0}</value>
+    <comment>GameOptionsPanels.cs</comment>
+  </data>
+  <data name="GamePresetInForceWhile0" xml:space="preserve">
+    <value>Attivo mentre {0} è in primo piano</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetOffDetail0" xml:space="preserve">
+    <value>Off: {0} usa le tue impostazioni normali. Attivandolo, parte come una loro copia.</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetOnFor0" xml:space="preserve">
+    <value>Preset del gioco attivo per {0}</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetNormalTag" xml:space="preserve">
+    <value>Normale</value>
+    <comment>GameOptionsPanels.Preset.cs: tag on a row that follows the normal setting</comment>
+  </data>
+  <data name="GamePresetFrameRate" xml:space="preserve">
+    <value>Frame rate</value>
+    <comment>GamePresetEditor.cs: section heading</comment>
+  </data>
+  <data name="GamePresetSection" xml:space="preserve">
+    <value>Preset</value>
+    <comment>GamePresetEditor.cs: section heading</comment>
+  </data>
+  <data name="GamePresetCopyFrom" xml:space="preserve">
+    <value>Copia il preset di un altro gioco</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetCopyTo" xml:space="preserve">
+    <value>Copia in un altro gioco</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetReset" xml:space="preserve">
+    <value>Ripristina le impostazioni normali</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetResetDetail" xml:space="preserve">
+    <value>Ogni impostazione torna a seguire quella normale</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetResetQuestion0" xml:space="preserve">
+    <value>Ripristinare le impostazioni normali nel preset di {0}?</value>
+    <comment>GameOptionsPanels.Preset.cs: confirm question</comment>
+  </data>
+  <data name="GamePresetTurnOnOff" xml:space="preserve">
+    <value>Attiva/disattiva</value>
+    <comment>GameOptionsPanels.Preset.cs: button hint</comment>
+  </data>
+  <data name="GamePresetWay" xml:space="preserve">
+    <value>Modalità</value>
+    <comment>GameOptionsPanels.Preset.cs: button hint, the way of power control (Manual, Dynamic, Battery life)</comment>
+  </data>
+  <data name="GamePresetUseNormal" xml:space="preserve">
+    <value>Usa normale</value>
+    <comment>GameOptionsPanels.Preset.cs: button hint</comment>
+  </data>
+  <data name="GamePresetCopiedFrom0" xml:space="preserve">
+    <value>Preset di {0} copiato</value>
+    <comment>GameOptionsPanels.Preset.cs: toast</comment>
+  </data>
+  <data name="GamePresetCopiedTo0" xml:space="preserve">
+    <value>Preset copiato in {0}</value>
+    <comment>GameOptionsPanels.Preset.cs: toast</comment>
+  </data>
+  <data name="GamePresetCopyReplaces" xml:space="preserve">
+    <value>Ha già un preset: copiando lo sostituisci</value>
+    <comment>GameOptionsPanels.Preset.cs</comment>
+  </data>
+  <data name="GamePresetReplaceQuestion0" xml:space="preserve">
+    <value>Sostituire il preset di {0}?</value>
+    <comment>GameOptionsPanels.Preset.cs: confirm question</comment>
+  </data>
+  <data name="GamePresetReplace" xml:space="preserve">
+    <value>Sostituisci</value>
+    <comment>GameOptionsPanels.Preset.cs: confirm button</comment>
+  </data>
+  <data name="GamePresetCopyHere" xml:space="preserve">
+    <value>Copia qui</value>
+    <comment>GameOptionsPanels.Preset.cs: button hint</comment>
+  </data>
+  <data name="GamePresetCopyThere" xml:space="preserve">
+    <value>Copia lì</value>
+    <comment>GameOptionsPanels.Preset.cs: button hint</comment>
+  </data>
+  <data name="GamePresetFrameLimit0" xml:space="preserve">
+    <value>limite {0} fps</value>
+    <comment>GamePresetText.cs: summary part</comment>
+  </data>
+  <data name="GamePresetNoFrameLimit" xml:space="preserve">
+    <value>nessun limite di frame</value>
+    <comment>GamePresetText.cs: summary part</comment>
+  </data>
+  <data name="GamePresetSameAsNormal" xml:space="preserve">
+    <value>Come le tue impostazioni normali</value>
+    <comment>GamePresetText.cs: summary</comment>
+  </data>
+  <data name="GamePresetOn0" xml:space="preserve">
+    <value>On · {0}</value>
+    <comment>GamePresetText.cs: the Game preset row's value</comment>
+  </data>
+  <data name="GamePresetPartOn0" xml:space="preserve">
+    <value>{0} attivo</value>
+    <comment>GamePresetText.cs: summary part, a feature on</comment>
+  </data>
+  <data name="GamePresetPartOff0" xml:space="preserve">
+    <value>{0} disattivo</value>
+    <comment>GamePresetText.cs: summary part, a feature off</comment>
+  </data>
 </root>

@@ -202,6 +202,7 @@
     <Compile Include="../Scarlett/Surfaces/GameMenu/CommandCenterBoard.cs" Link="Surfaces/CommandCenterBoard.cs" />
     <Compile Include="../Scarlett/Models/GamePreset.cs" Link="Models/GamePreset.cs" />
     <Compile Include="../Scarlett/Services/GamePresetRules.cs" Link="Services/GamePresetRules.cs" />
+    <Compile Include="../Scarlett/Services/GamePresetEdits.cs" Link="Services/GamePresetEdits.cs" />
     <Compile Include="../Scarlett/Surfaces/Settings/SettingsViewModel.cs" Link="Surfaces/SettingsViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Settings/EnhancedSleepGuideViewModel.cs" Link="Surfaces/EnhancedSleepGuideViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/SurfaceStack.cs" Link="Surfaces/SurfaceStack.cs" />

@@ -1,9 +1,14 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Models;
 using Scarlett.Services.Devices;
+using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces.Themes;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Scarlett.Services
@@ -58,6 +63,7 @@ namespace Scarlett.Services
             _heldUi = null;
             _ui = ui;
             Migrate();
+            NormalPowerChanged(); // presets whose power follows the normal settings take them as they are now
             PowerService.Changed += Soon;
             PowerService.ControlChanged += _ => Soon();
             _settle = ui.CreateTimer();
@@ -104,6 +110,12 @@ namespace Scarlett.Services
             var preset = PresetOf(g)!;
             if (s == PowerSource.Plugged) preset.WattsPlugged = Math.Max(-1, watts);
             else preset.WattsBattery = Math.Max(-1, watts);
+            // A limit of its own: the power there no longer follows the normal settings ("Use normal" in the editor).
+            if (watts >= 0)
+            {
+                if (s == PowerSource.Plugged) preset.NormalPowerPlugged = false;
+                else preset.NormalPowerBattery = false;
+            }
             SettingsStore.Save();
             Soon(); // a preset just turned on goes in force if its game is running
             Changed?.Invoke();
@@ -145,9 +157,7 @@ namespace Scarlett.Services
         private static void TurnOn(Game g)
         {
             var d = SettingsStore.Data;
-            var (preset, created) = GamePresetRules.TurnOn(PresetOf(g), () => GamePresetRules.StartFrom(NormalNow(),
-                PowerService.DefaultWatts(PowerSource.Battery), PowerService.DefaultWatts(PowerSource.Plugged), d.DefaultFrameLimit,
-                d.DefaultPowerWayBattery, d.DefaultPowerWayPlugged, d.DefaultDynamicFpsBattery, d.DefaultDynamicFpsPlugged));
+            var (preset, created) = GamePresetRules.TurnOn(PresetOf(g), () => NewPreset(NormalNow()));
             d.GamePresets[g.Key] = preset;
             if (!created) return;
             foreach (var source in new[] { PowerSource.Battery, PowerSource.Plugged })
@@ -157,6 +167,14 @@ namespace Scarlett.Services
                 PowerService.CopyLevel(g, source); // on a device with power levels of its own, the level follows its watts there too
             }
             DebugLogger.Log($"[GamePreset] {g.Name}: new preset from the settings in use ({GamePresetRules.Describe(preset.Values)})");
+        }
+
+        /// <summary>A new preset as Game preset starts one: a copy of the normal settings (<paramref name="normal"/>, power and frame rate limit with them). Not saved.</summary>
+        private static GamePreset NewPreset(PresetValues normal)
+        {
+            var d = SettingsStore.Data;
+            return GamePresetRules.StartFrom(normal, PowerService.DefaultWatts(PowerSource.Battery), PowerService.DefaultWatts(PowerSource.Plugged),
+                d.DefaultFrameLimit, d.DefaultPowerWayBattery, d.DefaultPowerWayPlugged, d.DefaultDynamicFpsBattery, d.DefaultDynamicFpsPlugged);
         }
 
         // ── Changes made while a preset is in force ─────────────────────
@@ -221,10 +239,19 @@ namespace Scarlett.Services
         /// worker, which reads what the device has and writes only what differs (<see cref="Switch"/>). Asking for what
         /// is already in force, or on its way, does nothing.
         /// </summary>
-        private static void Update()
+        private static void Update() => Update(again: false);
+
+        /// <param name="again">Write it even when it is what is in force (the preset in force was just edited from Home).</param>
+        private static void Update(bool again)
         {
             if (_stopping) return;
             var d = SettingsStore.Data;
+            // The power of presets that follow the normal settings, as they are now, before anything reads it.
+            if (SyncNormalPower())
+            {
+                SettingsStore.Save();
+                Changed?.Invoke();
+            }
             var game = PowerService.ForegroundGame;
             string? want = GamePresetRules.Wanted(InForceHere, game?.Key, game == null ? null : PresetOf(game));
             if (want == null && !_ready) return;
@@ -233,7 +260,7 @@ namespace Scarlett.Services
             var job = new Job(values, game?.Name ?? want);
             lock (Gate)
             {
-                if (_stopping || !Queue().Request(want, job)) return;
+                if (_stopping || !Queue().Request(want, job, again)) return;
                 _worker = Task.Run(Work);
             }
         }
@@ -290,11 +317,13 @@ namespace Scarlett.Services
             var read = Stopwatch.StartNew();
             var live = ReadLive();
             if (read.ElapsedMilliseconds > SlowMs) DebugLogger.Log($"[GamePreset] reading the settings in use took {read.ElapsedMilliseconds} ms");
+            var choices = job.Values == null ? null : Choices(live);
             PresetValues target;
             lock (StateGate)
             {
                 var normal = GamePresetRules.Normal(d.GamePresetApplied, d.GamePresetNormal, live, d.GamePresetUnfinished);
-                target = GamePresetRules.Target(job.Values, normal);
+                // What the device can't be set to now (a mode the display doesn't list, a fan mode it doesn't have) is the normal one.
+                target = GamePresetRules.Target(job.Values == null ? null : GamePresetEdits.Usable(job.Values, choices!, normal), normal);
                 d.GamePresetApplied = want;
                 d.GamePresetNormal = normal.Copy(); // kept while the normal settings are written back too, until they are
                 d.GamePresetUnfinished = true;
@@ -352,7 +381,7 @@ namespace Scarlett.Services
         /// isn't it), the graphics driver's features, and under Scarlett's control CPU boost and the fan mode. What this
         /// device doesn't have or can't report is null.
         /// </summary>
-        private static PresetValues ReadLive()
+        private static PresetValues ReadLive(bool shown = false)
         {
             var values = new PresetValues();
             try
@@ -366,7 +395,8 @@ namespace Scarlett.Services
             {
                 try
                 {
-                    var amd = AmdGraphics.Read();
+                    // The editor reads as the menus show it, never waiting on the driver for a switch under way.
+                    var amd = shown ? AmdGraphics.Shown() : AmdGraphics.Read();
                     if (amd.Rsr.Supported) { values.Rsr = amd.Rsr.On; values.RsrSharpness = amd.Rsr.Sharpness; }
                     if (amd.Fsr4.Supported) values.Fsr4 = amd.Fsr4.On;
                     if (amd.FrameGen.Supported) values.FrameGen = amd.FrameGen.On;
@@ -440,6 +470,466 @@ namespace Scarlett.Services
             }
             return done.Task.GetAwaiter().GetResult();
         }
+
+        // ── Editing from Home (≡ Options → Game preset) ─────────────────
+        // A preset can be changed without its game running: each change is saved into the preset only, and reaches the
+        // device only while that preset is in force now (InForceNow), then the same way a switch does. The first change
+        // to a game whose preset is off (or that has none) turns it on, a new one as a copy of the normal settings, and
+        // says so (PresetChange.TurnedOn) for the editor's notice. The rules are GamePresetEdits'.
+
+        /// <summary>What a change from Home did: it turned the game's preset on first (the editor says so), and an error to show, or null.</summary>
+        internal readonly record struct PresetChange(bool TurnedOn, string? Error = null);
+
+        /// <summary>What a change reaches while the preset is in force: the power limit and its way, the frame rate limit, the other values.</summary>
+        [Flags]
+        private enum Reach { None = 0, Power = 1, FrameLimit = 2, Values = 4, All = Power | FrameLimit | Values }
+
+        /// <summary>A game's saved preset, on or off; null when it never had one.</summary>
+        public static GamePreset? Saved(Game g) => PresetOf(g);
+
+        /// <summary>
+        /// What the editor shows for a game: its saved preset (on or off: what turning it on brings back), or with none
+        /// what turning it on would make, a copy of the normal settings (<paramref name="normal"/> when the caller has just
+        /// read them; not saved). UI thread.
+        /// </summary>
+        public static GamePreset View(Game g, PresetValues? normal = null) => PresetOf(g) ?? NewPreset(normal ?? NormalValues());
+
+        /// <summary>
+        /// The game's preset is the one in force now: it is on, presets are in force here, this isn't a safe start, and its
+        /// game is the one running (PowerService.ForegroundGame).
+        /// </summary>
+        public static bool InForceNow(Game g) =>
+            InForceHere && !SafeStart.Active && IsOn(g) && PowerService.ForegroundGame?.Key == g.Key;
+
+        /// <summary>
+        /// The normal settings now, for the editor and the summary: those kept while a preset is in force, otherwise what
+        /// the device has, read as the menus show it (AmdGraphics.Shown), so never waiting on a switch under way. UI thread.
+        /// </summary>
+        public static PresetValues NormalValues() => KeptNormal() ?? ReadLive(shown: true);
+
+        /// <summary>The normal settings kept while a preset is in force (or a switch didn't finish), else null: the device has them.</summary>
+        private static PresetValues? KeptNormal()
+        {
+            var d = SettingsStore.Data;
+            lock (StateGate)
+                return (d.GamePresetApplied != null || d.GamePresetUnfinished) && d.GamePresetNormal is { } kept ? kept.Copy() : null;
+        }
+
+        /// <summary>
+        /// The normal settings now (<see cref="NormalValues"/>) and what this device can be set to (PresetChoices), in one
+        /// read of the device, as the menus show it: for the editor as it opens. Any thread.
+        /// </summary>
+        public static (PresetValues Normal, PresetChoices Choices) ReadNow()
+        {
+            var live = ReadLive(shown: true);
+            var read = (KeptNormal() ?? live, Choices(live));
+            Volatile.Write(ref _seen, new Seen(read.Item1, read.Item2, Environment.TickCount64));
+            return read;
+        }
+
+        // The normal settings and what can be set here as summaries read them (GamePresetText): read on a pool thread at
+        // most every SeenForMs, so drawing a summary (≡ Options' row, also built ahead while Scarlett is idle) never waits
+        // on a driver.
+        private sealed record Seen(PresetValues Normal, PresetChoices Choices, long At);
+        private static Seen? _seen;
+        private static int _seeing;
+        private const long SeenForMs = 10_000;
+
+        /// <summary>
+        /// The normal settings and what this device can be set to, as last read (at most 10 s ago, else read again in the
+        /// background): null until the first read is done, when <see cref="Changed"/> says so. Never waits. UI thread.
+        /// </summary>
+        public static (PresetValues Normal, PresetChoices Choices)? SeenForSummary()
+        {
+            var seen = Volatile.Read(ref _seen);
+            if ((seen == null || Environment.TickCount64 - seen.At > SeenForMs) && Interlocked.Exchange(ref _seeing, 1) == 0)
+            {
+                bool first = seen == null;
+                Task.Run(() =>
+                {
+                    try { ReadNow(); }
+                    catch (Exception ex) { DebugLogger.Log($"[GamePreset] reading the settings for a summary failed: {ex.Message}"); }
+                    finally { Volatile.Write(ref _seeing, 0); }
+                    // Summaries drawn before the first read lacked what differs from the normal settings: drawn again.
+                    if (first && !_stopping) _ui?.TryEnqueue(() => Changed?.Invoke());
+                });
+            }
+            return seen == null ? null : (seen.Normal, seen.Choices);
+        }
+
+        /// <summary>
+        /// What can be set here, from what the device has (<paramref name="live"/>: a value that can't be read there isn't
+        /// held), the display modes it lists and the fan modes it has. Any thread.
+        /// </summary>
+        private static PresetChoices Choices(PresetValues live)
+        {
+            IReadOnlyList<(int W, int H, int Hz)>? modes = null;
+            try
+            {
+                var listed = CommandCenterBridge.DisplayModes();
+                if (listed.Count > 0) modes = listed;
+            }
+            catch (Exception ex) { DebugLogger.Log($"[GamePreset] display modes not read: {ex.Message}"); }
+            IReadOnlyList<string>? fans = null;
+            if (live.FanMode != null && Handheld.Current.Thermal is { Available: true } thermal)
+                fans = thermal.Choices.Select(c => c.Id).ToList();
+            return new PresetChoices(modes, live.Rsr != null, live.Fsr4 != null, live.FrameGen != null, live.CpuBoost != null, fans);
+        }
+
+        /// <summary>A preset's values as they would apply here: what the device can't be set to now is the normal one (GamePresetEdits.Usable).</summary>
+        public static PresetValues Usable(GamePreset preset, PresetChoices choices, PresetValues normal) =>
+            GamePresetEdits.Usable(preset.Values ?? new PresetValues(), choices, normal);
+
+        /// <summary>The games of the library with a saved preset (on or off), by name; <paramref name="except"/> left out.</summary>
+        public static List<Game> GamesWithPresets(Game? except = null)
+        {
+            var presets = SettingsStore.Data.GamePresets;
+            return LibraryService.Games.Where(x => presets.ContainsKey(x.Key) && x.Key != except?.Key)
+                .GroupBy(x => x.Key).Select(group => group.First())
+                .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
+        /// <summary>
+        /// The game's power on a source as the editor and the summary show it (GamePresetEdits.PowerOf): its preset's
+        /// (on or off), or for a game with none the normal settings'. A limit is the one that would be written (a power
+        /// level's watts as they are now).
+        /// </summary>
+        public static PowerView PowerOf(Game g, PowerSource s)
+        {
+            var d = SettingsStore.Data;
+            bool plugged = s == PowerSource.Plugged;
+            string? way = plugged ? d.DefaultPowerWayPlugged : d.DefaultPowerWayBattery;
+            int fps = plugged ? d.DefaultDynamicFpsPlugged : d.DefaultDynamicFpsBattery;
+            int normalWatts = PowerService.DefaultWatts(s);
+            if (PresetOf(g) is not { } preset)
+                return GamePresetEdits.PowerOf(new GamePreset { NormalPowerBattery = true, NormalPowerPlugged = true }, plugged, way, fps, normalWatts) with { Normal = false };
+            var view = GamePresetEdits.PowerOf(preset, plugged, way, fps, normalWatts);
+            if (!view.Normal && preset.On && PowerService.GameWatts(g, s) is int own && own >= 0) view = view with { Watts = own };
+            return view;
+        }
+
+        /// <summary>
+        /// Dynamic's target for the game on a source as it would apply, and the highest that can be chosen: the saved one
+        /// (or where one never chosen starts) inside what the preset's own frame rate limit and refresh rate allow
+        /// (DynamicTarget.Effective), the normal ones where the preset follows them.
+        /// </summary>
+        public static (int Fps, int Highest) DynamicTargetOf(Game g, PowerSource s)
+        {
+            var preset = PresetOf(g) ?? new GamePreset();
+            int hz = preset.Values?.RefreshRate ?? NormalRefreshHz();
+            int highest = GamePresetEdits.DynamicHighest(preset, SettingsStore.Data.DefaultFrameLimit, AmdGraphics.FrameLimitSeen, hz);
+            int limit = FrameRateLimits.Target(preset.FrameLimit, SettingsStore.Data.DefaultFrameLimit) ?? AmdGraphics.FrameLimitSeen;
+            return (DynamicTarget.Effective(PowerOf(g, s).Fps, limit, hz), highest);
+        }
+
+        /// <summary>The normal refresh rate (Hz, 0 unknown): the one kept while a preset is in force, else the one Windows keeps.</summary>
+        private static int NormalRefreshHz()
+        {
+            var d = SettingsStore.Data;
+            lock (StateGate)
+                if (d.GamePresetApplied != null && d.GamePresetNormal?.RefreshRate is int kept) return kept;
+            try { return CommandCenterBridge.SavedDisplayMode().Hz; }
+            catch { return 0; }
+        }
+
+        /// <summary>The frame rate limit the game would have (0 = off, null: Scarlett leaves the driver's own alone), as FrameLimit puts it in force.</summary>
+        public static int? FrameLimitOf(Game g) =>
+            FrameRateLimits.Target((PresetOf(g) ?? new GamePreset()).FrameLimit, SettingsStore.Data.DefaultFrameLimit);
+
+        /// <summary>
+        /// Game preset on or off for a game from Home, whether it runs or not (≡ Options → Game preset). On: the saved one,
+        /// or a new copy of the normal settings; off: kept. Put in force (or the normal settings back) only when its game
+        /// is the one running. Saved even on a safe start, applied after it.
+        /// </summary>
+        public static PresetChange SetOnFromHome(Game g, bool on)
+        {
+            if (on == IsOn(g) || ThemePreview.Holds(PreviewGate.SaveSetting)) return default;
+            bool running = InForceHere && !SafeStart.Active && PowerService.ForegroundGame?.Key == g.Key;
+            if (on) TurnOn(g);
+            else PresetOf(g)!.On = false;
+            if (on) SyncNormalPower(PresetOf(g)!);
+            DebugLogger.Log($"[GamePreset] {g.Name}: {(on ? "on" : "off")} (from Home{(running ? ", its game is running" : "")})");
+            SettingsStore.Save();
+            if (running)
+            {
+                _ready = true; // the player is acting on what runs now
+                PowerService.Reapply();
+                Power.FrameLimit.Apply();
+                Update();
+            }
+            Changed?.Invoke();
+            return new PresetChange(on);
+        }
+
+        /// <summary>
+        /// The way of control for the game on a source (X in the editor): Manual, Dynamic (needs the frame counter's
+        /// setup) or Battery life (on battery only, starting with a play time of 3 h). Both need Scarlett's power control.
+        /// </summary>
+        public static PresetChange SetPowerWay(Game g, PowerSource s, PowerWay way)
+        {
+            if (ThemePreview.Holds(PreviewGate.Power)) return default;
+            if (way != PowerWay.Manual)
+            {
+                if (!PowerService.Supported || !PowerService.ScarlettControl)
+                    return new PresetChange(false, PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
+                if (way == PowerWay.BatteryLife && s != PowerSource.Battery) return new PresetChange(false, L10n.Get("PowerWayBatteryOnly"));
+                if (way == PowerWay.Dynamic && !FramesReadable()) return new PresetChange(false, L10n.Get("PowerWayNeedsFrameCounter"));
+            }
+            bool plugged = s == PowerSource.Plugged;
+            return Edit(g, $"{Src(s)} way → {PowerWays.Id(way)}", p =>
+            {
+                GamePresetEdits.OwnPower(p, plugged, PowerService.DefaultWatts(s));
+                string? id = way == PowerWay.Manual ? null : PowerWays.Id(way); // Manual is saved as nothing, as DynamicPowerControl does
+                if (plugged) p.WayPlugged = id;
+                else p.WayBattery = id;
+                if (way != PowerWay.BatteryLife) return;
+                if (p.PlayMinutes <= 0) p.PlayMinutes = GamePresetEdits.PlayTimeStart;
+                // Chosen for the game in force now with no end time ahead: its play time from now, as if it started now.
+                bool endAhead = SettingsStore.Data.BatteryLifeUntilUtc is DateTime until && until > DateTime.UtcNow;
+                if (!endAhead && InForceNow(g)) DynamicPowerControl.SetBatteryLeft(TimeSpan.FromMinutes(p.PlayMinutes));
+            }, Reach.Power);
+        }
+
+        /// <summary>The game's own power limit on a source (Manual's watts, W), chosen from Home; the way there becomes Manual.</summary>
+        public static PresetChange SetPowerWatts(Game g, PowerSource s, int watts)
+        {
+            if (ThemePreview.Holds(PreviewGate.Power) || ThemePreview.Holds(PreviewGate.SaveSetting)) return default;
+            bool turnedOn = !IsOn(g);
+            if (turnedOn)
+            {
+                TurnOn(g);
+                SyncNormalPower(PresetOf(g)!);
+            }
+            // Saved as a limit chosen for the game (its power level remembered, the way to Manual); written only while in force.
+            PowerService.SetGameWatts(g, s, Math.Max(0, watts), apply: InForceNow(g));
+            DebugLogger.Log($"[GamePreset] {g.Name}: {Src(s)} limit {watts} W (saved from Home)");
+            if (turnedOn) PutInForce(g, Reach.FrameLimit | Reach.Values);
+            return new PresetChange(turnedOn);
+        }
+
+        /// <summary>Dynamic's frame rate target for the game on a source (FPS), chosen from Home. The caller keeps it inside DynamicTargetOf's highest.</summary>
+        public static PresetChange SetDynamicTarget(Game g, PowerSource s, int fps)
+        {
+            if (ThemePreview.Holds(PreviewGate.Power)) return default;
+            bool plugged = s == PowerSource.Plugged;
+            return Edit(g, $"{Src(s)} dynamic target {fps} fps", p =>
+            {
+                GamePresetEdits.OwnPower(p, plugged, PowerService.DefaultWatts(s));
+                if (plugged) p.DynamicFpsPlugged = Math.Max(0, fps);
+                else p.DynamicFpsBattery = Math.Max(0, fps);
+            }, Reach.Power);
+        }
+
+        /// <summary>
+        /// Battery life's play time for the game (minutes, kept inside 30 min..10 h): from its next start the battery
+        /// should last that long (Launching). The end time of a game already running isn't moved.
+        /// </summary>
+        public static PresetChange SetPlayTime(Game g, int minutes)
+        {
+            if (ThemePreview.Holds(PreviewGate.Power)) return default;
+            int play = Math.Clamp(minutes, GamePresetEdits.PlayTimeShortest, GamePresetEdits.PlayTimeLongest);
+            return Edit(g, $"battery life play time {play} min", p =>
+            {
+                GamePresetEdits.OwnPower(p, false, PowerService.DefaultWatts(PowerSource.Battery));
+                p.PlayMinutes = play;
+            }, Reach.None);
+        }
+
+        /// <summary>
+        /// The game's own frame rate limit (FPS, 0 = off), chosen from Home. Until a limit was ever chosen in Scarlett the
+        /// driver's own is left alone (FrameRateLimits.Target): as FrameLimit.Set does for a game's limit, the driver's
+        /// limit now becomes the normal one, so the game's ends with the game.
+        /// </summary>
+        public static PresetChange SetFrameLimitFromHome(Game g, int fps)
+        {
+            if (ThemePreview.Holds(PreviewGate.Performance)) return default;
+            return Edit(g, $"frame rate limit {(fps > 0 ? fps + " FPS" : "off")}", p =>
+            {
+                p.FrameLimit = Math.Max(0, fps);
+                var d = SettingsStore.Data;
+                if (d.DefaultFrameLimit == null && AmdGraphics.Shown().FrameLimit is { Supported: true } driver)
+                    d.DefaultFrameLimit = FrameRateLimits.DefaultAfter(null, driver.On ? driver.Fps : 0, fps, forGame: true);
+            }, Reach.FrameLimit);
+        }
+
+        /// <summary>The game's resolution, chosen from Home (one the display lists).</summary>
+        public static PresetChange SetResolution(Game g, int width, int height) =>
+            EditValues(g, $"resolution {width}×{height}", v => { v.Width = width; v.Height = height; });
+
+        /// <summary>The game's refresh rate (Hz), chosen from Home (one the display lists).</summary>
+        public static PresetChange SetRefreshRate(Game g, int hz) => EditValues(g, $"refresh rate {hz} Hz", v => v.RefreshRate = hz);
+
+        /// <summary>RSR for the game, chosen from Home.</summary>
+        public static PresetChange SetRsr(Game g, bool on) => EditValues(g, "RSR " + (on ? "on" : "off"), v => v.Rsr = on);
+
+        /// <summary>RSR's sharpness for the game (the driver's scale), chosen from Home.</summary>
+        public static PresetChange SetRsrSharpness(Game g, int sharpness) => EditValues(g, $"RSR sharpness {sharpness}", v => v.RsrSharpness = sharpness);
+
+        /// <summary>FSR 4 for the game, chosen from Home.</summary>
+        public static PresetChange SetFsr4(Game g, bool on) => EditValues(g, "FSR 4 " + (on ? "on" : "off"), v => v.Fsr4 = on);
+
+        /// <summary>AFMF for the game, chosen from Home.</summary>
+        public static PresetChange SetFrameGen(Game g, bool on) => EditValues(g, "AFMF " + (on ? "on" : "off"), v => v.FrameGen = on);
+
+        /// <summary>CPU boost for the game, chosen from Home.</summary>
+        public static PresetChange SetCpuBoost(Game g, bool on) =>
+            ThemePreview.Holds(PreviewGate.Power) ? default : EditValues(g, "CPU boost " + (on ? "on" : "off"), v => v.CpuBoost = on);
+
+        /// <summary>The game's fan mode (an id of IThermalControl.Choices), chosen from Home.</summary>
+        public static PresetChange SetFanMode(Game g, string id) =>
+            ThemePreview.Holds(PreviewGate.Power) ? default : EditValues(g, $"fan mode {id}", v => v.FanMode = id);
+
+        /// <summary>A row back to the normal setting (Y in the editor): the power rows follow the normal way, target and limit from now on.</summary>
+        public static PresetChange UseNormal(Game g, PresetRow row) =>
+            GamePresetEdits.ValueRows.Contains(row) ? Edit(g, $"{row} → normal", p => GamePresetEdits.UseNormal(p, row), ReachOf(row)) : default;
+
+        /// <summary>
+        /// Every row of the game's preset back to the normal settings (Reset to normal settings). On or off stays as it is;
+        /// nothing for a game with no preset.
+        /// </summary>
+        public static void Reset(Game g)
+        {
+            if (PresetOf(g) is not { } preset || ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+            GamePresetEdits.Reset(preset);
+            SyncNormalPower(preset);
+            SettingsStore.Save();
+            DebugLogger.Log($"[GamePreset] {g.Name}: reset to the normal settings (from Home)");
+            if (preset.On) PutInForce(g, Reach.All);
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// <paramref name="from"/>'s preset copied into <paramref name="g"/>'s (Copy another game's preset), on; its power
+        /// levels with it. What <paramref name="g"/> had is replaced. TurnedOn: g's preset wasn't on before.
+        /// </summary>
+        public static PresetChange CopyFrom(Game g, Game from)
+        {
+            if (from.Key == g.Key || PresetOf(from) is not { } source || ThemePreview.Holds(PreviewGate.SaveSetting)) return default;
+            bool turnedOn = !IsOn(g);
+            var copy = GamePresetEdits.CopyOf(source);
+            SettingsStore.Data.GamePresets[g.Key] = copy;
+            PowerService.CopyProfile(from, g);
+            SyncNormalPower(copy);
+            SettingsStore.Save();
+            DebugLogger.Log($"[GamePreset] {g.Name}: {from.Name}'s preset copied in (from Home)");
+            PutInForce(g, Reach.All);
+            Changed?.Invoke();
+            return new PresetChange(turnedOn);
+        }
+
+        /// <summary>The game's preset copied to <paramref name="to"/> (Copy to another game), on there. TurnedOn: <paramref name="to"/>'s wasn't on before.</summary>
+        public static PresetChange CopyTo(Game g, Game to) => CopyFrom(to, g);
+
+        /// <summary>
+        /// The game is being started (the loading screen's Play, not a game woken from Quick Resume, which keeps its end
+        /// time): when its preset's way on battery is Battery life with a play time, the device's end time becomes now plus
+        /// that time, kept inside what can be reached now (DynamicPowerControl.SetBatteryLeft, which needs a battery
+        /// reading). Set whatever the power source is now, so unplugging later finds the time counted from the start.
+        /// UI thread.
+        /// </summary>
+        public static void Launching(Game g)
+        {
+            if (SafeStart.Active) return;
+            try
+            {
+                if (GamePresetEdits.PlayTimeAtLaunch(PresetOf(g), PowerService.Supported && PowerService.ScarlettControl) is not TimeSpan play) return;
+                DebugLogger.Log($"[GamePreset] {g.Name} starts: battery life to last its play time, {(int)play.TotalMinutes} min from now");
+                DynamicPowerControl.SetBatteryLeft(play);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[GamePreset] {g.Name}: battery life's play time not set: {ex.Message}"); }
+        }
+
+        /// <summary>
+        /// The running game's own way or Dynamic target was just chosen on Command Center (scope "game",
+        /// CommandCenterBridge): its power there no longer follows the normal settings.
+        /// </summary>
+        public static void OwnPower(Game g, PowerSource s)
+        {
+            if (PresetOf(g) is not { On: true } preset) return;
+            bool plugged = s == PowerSource.Plugged;
+            if (plugged ? !preset.NormalPowerPlugged : !preset.NormalPowerBattery) return;
+            GamePresetEdits.OwnPower(preset, plugged, PowerService.DefaultWatts(s));
+            SettingsStore.Save();
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// The normal way of control, Dynamic target or limit just changed (Command Center over Home, the widget, Settings):
+        /// presets whose power follows the normal settings take them now. Whatever changes the normal way or target
+        /// calls this. UI thread.
+        /// </summary>
+        public static void NormalPowerChanged()
+        {
+            if (!SyncNormalPower()) return;
+            SettingsStore.Save();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Every preset following the normal power takes the normal way and target as they are now (GamePresetEdits.FollowNormalPower). True when one changed; not saved.</summary>
+        private static bool SyncNormalPower()
+        {
+            bool changed = false;
+            foreach (var preset in SettingsStore.Data.GamePresets.Values) changed |= SyncNormalPower(preset);
+            return changed;
+        }
+
+        private static bool SyncNormalPower(GamePreset preset)
+        {
+            var d = SettingsStore.Data;
+            return GamePresetEdits.FollowNormalPower(preset, d.DefaultPowerWayBattery, d.DefaultPowerWayPlugged, d.DefaultDynamicFpsBattery, d.DefaultDynamicFpsPlugged);
+        }
+
+        /// <summary>
+        /// One change from Home: the game's preset turned on first when it isn't (a new one copied from the normal
+        /// settings), changed, saved, and put in force when its game is the one running (all of it when this turned it on).
+        /// </summary>
+        private static PresetChange Edit(Game g, string what, Action<GamePreset> change, Reach reach)
+        {
+            if (ThemePreview.Holds(PreviewGate.SaveSetting)) return default;
+            bool turnedOn = !IsOn(g);
+            if (turnedOn) TurnOn(g);
+            var preset = PresetOf(g)!;
+            preset.Values ??= new PresetValues();
+            change(preset);
+            SyncNormalPower(preset);
+            SettingsStore.Save();
+            DebugLogger.Log($"[GamePreset] {g.Name}: {what} (saved from Home{(turnedOn ? ", preset turned on" : "")})");
+            PutInForce(g, turnedOn ? Reach.All : reach);
+            Changed?.Invoke();
+            return new PresetChange(turnedOn);
+        }
+
+        private static PresetChange EditValues(Game g, string what, Action<PresetValues> set) =>
+            ThemePreview.Holds(PreviewGate.Performance) ? default : Edit(g, what, p => set(p.Values), Reach.Values);
+
+        /// <summary>
+        /// A change to a game's preset reaches the device only while that preset is in force now: the power limit through
+        /// PowerService (which reads the preset), the frame rate limit through FrameLimit, the other values as a switch
+        /// writes them, once more (only what differs is written).
+        /// </summary>
+        private static void PutInForce(Game g, Reach reach)
+        {
+            if (!InForceNow(g)) return;
+            if (reach.HasFlag(Reach.Power) && PowerService.Supported) PowerService.Reapply();
+            if (reach.HasFlag(Reach.FrameLimit)) Power.FrameLimit.Apply();
+            if (reach.HasFlag(Reach.Values)) Update(again: true);
+        }
+
+        private static Reach ReachOf(PresetRow row) => row switch
+        {
+            PresetRow.Battery or PresetRow.Plugged => Reach.Power,
+            PresetRow.FrameLimit => Reach.FrameLimit,
+            _ => Reach.Values,
+        };
+
+        /// <summary>Dynamic can be chosen (X in the editor goes through it): frame times can be read.</summary>
+        public static bool DynamicOffered() => FramesReadable();
+
+        /// <summary>Frame times can be read for Dynamic (as DynamicPowerControl asks on a press): the frame counter is set up, and this isn't a safe start.</summary>
+        private static bool FramesReadable() =>
+            PowerWays.FramesUsable(FpsService.MayTraceSeen ?? FpsService.Status == "ok", SafeStart.Active);
+
+        private static string Src(PowerSource s) => s == PowerSource.Plugged ? "plugged in" : "battery";
 
         // ── Earlier versions ────────────────────────────────────────────
 
