@@ -818,6 +818,7 @@ namespace Scarlett.Controls
         private void UpdateHints()
         {
             if (_detached) return;
+            UpdateTouchActions();
             if (_tiles != null && _hubShown)
             {
                 _host.SetHints(("↑↓←→", L10n.Get("Move")), ("A", L10n.Get("Select")), ("B", L10n.Get("CloseSettings")));
@@ -861,7 +862,14 @@ namespace Scarlett.Controls
             if (row?.Preview != null) _preview.Children.Add(row.Preview());
             else if (page.Panel.Preview != null) _preview.Children.Add(page.Panel.Preview());
             else if (page.Choices == null && row?.Value?.Invoke() is { Length: > 0 } value) _preview.Children.Add(Text(value, TypeRamp.Subtitle));
+        }
 
+        /// <summary>
+        /// The X and Y touch buttons under the preview, with the hints: they follow the focus leaving or reaching the rail
+        /// too (a tap on a row from the rail rebuilt the preview while the rail still had the focus, so they stayed hidden).
+        /// </summary>
+        private void UpdateTouchActions()
+        {
             string? extraLabel = ExtraLabel;
             _extraLabel.Text = extraLabel ?? "";
             _extraButton.Visibility = extraLabel == null ? Visibility.Collapsed : Visibility.Visible;

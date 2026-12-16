@@ -135,7 +135,7 @@ namespace Scarlett.Surfaces
             BuildPerformanceStrip(layout);
 
             GamePageOverlay.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
-            GamePageOverlay.SizeChanged += (_, _) => FitArt();
+            GamePageOverlay.SizeChanged += (_, _) => { FitArt(); FitShortPage(); };
             GpLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             GpBack.Tapped += GpBack_Tapped;
             GpPrimary.Tapped += GpPrimary_Tapped;
@@ -761,7 +761,7 @@ namespace Scarlett.Surfaces
         private void AddMedia(bool video, string thumb)
         {
             var img = new Image { Stretch = Stretch.UniformToFill };
-            var inner = new Grid { Width = ThumbWidth, Height = ThumbHeight, CornerRadius = Shape.CornerSmall, Background = new SolidColorBrush(Palette.ArtPlaceholder), Children = { img } };
+            var inner = new Grid { Width = ThumbWidth * _thumbScale, Height = ThumbHeight * _thumbScale, CornerRadius = Shape.CornerSmall, Background = new SolidColorBrush(Palette.ArtPlaceholder), Children = { img } };
             if (video) inner.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.TitleLarge });
             var frame = new Border { Child = inner, BorderThickness = Shape.FocusRingThicknessLarge, CornerRadius = Shape.CornerLarge, BorderBrush = NoRing };
             int index = _mediaFrames.Count;

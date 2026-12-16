@@ -106,6 +106,7 @@ namespace Scarlett.Surfaces
         private void HidePerformance()
         {
             GpPerformance.Visibility = Visibility.Collapsed;
+            FitShortPage();
             _model.ShowPerformance(Array.Empty<(string, Action)>());
             _performanceFrom = null;
         }
@@ -124,7 +125,7 @@ namespace Scarlett.Surfaces
             var sub = new TextBlock { FontSize = TypeRamp.Caption, Foreground = new SolidColorBrush(Palette.TextTertiary), TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 };
             var frame = new Border
             {
-                Height = Metrics.GamePage.StripTileHeight, Padding = new Thickness(10, 6, 10, 6), CornerRadius = Shape.CornerLarge,
+                Height = Metrics.GamePage.StripTileHeight, Padding = new Thickness(10, 5, 10, 5), CornerRadius = Shape.CornerLarge,
                 BorderThickness = Shape.FocusRingThickness, BorderBrush = NoRing,
                 Child = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Children = { head, value, sub } },
             };
@@ -156,6 +157,7 @@ namespace Scarlett.Surfaces
             _performance = PerformanceState();
             var tiles = GamePerformanceStrip.Tiles(_registry, ShellContributions.GamePagePerformanceTiles, _performance);
             GpPerformance.Visibility = tiles.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            FitShortPage();
             _model.ShowPerformance(tiles);
             if (tiles.Count == 0)
             {
@@ -301,6 +303,32 @@ namespace Scarlett.Surfaces
             double each = Math.Min(Metrics.GamePage.StripTileMaxWidth, (width - gap * (count - 1)) / (count + wide));
             foreach (var (id, view) in _performanceTiles)
                 view.Frame.Width = Math.Max(0, id == GamePerformanceStrip.Preset && makesOne ? each * (1 + wide) : each);
+        }
+
+        /// <summary>The description's height as the page markup gives it, before a short page took some.</summary>
+        private double? _descriptionHeight;
+        /// <summary>The media thumbnails' share of their size: smaller on a short page while the strip shows.</summary>
+        private double _thumbScale = 1;
+
+        /// <summary>
+        /// On a short page (the Ally's 720) the strip and the description with the media would reach the buttons: while
+        /// the strip shows there, the description is shorter (it scrolls) and the thumbnails smaller. Elsewhere, as before.
+        /// </summary>
+        private void FitShortPage()
+        {
+            _descriptionHeight ??= GpDescFrame.Height;
+            double page = GamePageOverlay.ActualHeight;
+            bool tight = GpPerformance.Visibility == Visibility.Visible && page > 0 && page < Metrics.GamePage.ShortPageHeight;
+            GpDescFrame.Height = tight ? Metrics.GamePage.ShortDescriptionHeight : _descriptionHeight.Value;
+            double scale = tight ? Metrics.GamePage.ShortMediaScale : 1;
+            if (scale == _thumbScale) return;
+            _thumbScale = scale;
+            foreach (var frame in _mediaFrames)
+                if (frame.Child is FrameworkElement inner)
+                {
+                    inner.Width = ThumbWidth * scale;
+                    inner.Height = ThumbHeight * scale;
+                }
         }
 
         /// <summary>The ring on the tile picked while the cursor is on the strip.</summary>
