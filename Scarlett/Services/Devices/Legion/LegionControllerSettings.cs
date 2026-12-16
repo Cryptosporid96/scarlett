@@ -34,5 +34,10 @@ namespace Scarlett.Services.Devices
         /// handing the device back disables them all. Null: none.
         /// </summary>
         public System.Collections.Generic.List<string>? BackButtonsMapped { get; set; }
+        /// <summary>
+        /// Switch controller mode (experimental, off by default): before a game is frozen for sleep the controller goes to
+        /// DirectInput, and back to XInput once the game runs (LegionControllerPower). Only used on models that have it.
+        /// </summary>
+        public bool ModeSwitchForSleep { get; set; }
     }
 }

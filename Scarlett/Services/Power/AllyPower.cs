@@ -54,7 +54,11 @@ namespace Scarlett.Services.Power
         public string OemSoftware => "Armoury Crate";
         public int MaxWatts => _model.MaxWatts;
         public int MinWatts => _model.MinWatts;
-        public (string Name, int Watts)[] Presets { get; } = { ("Silent", 13), ("Performance", 17), ("Turbo", 25) };
+        /// <summary>
+        /// Armoury Crate's modes at this model's own watts (the original Ally's Silent is 10 W, not the Ally X's 13 W): the
+        /// plan a limit runs in is the lowest whose cap covers it (<see cref="PowerService.ModeFor(int)"/>).
+        /// </summary>
+        public (string Name, int Watts)[] Presets => _model.Presets;
         public TimeSpan Enforce => TimeSpan.FromSeconds(5);
         public bool Busy => _switchingPlan;
 

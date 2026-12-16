@@ -5,6 +5,62 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Change artwork says when SteamGridDB isn't part of the results.** SteamGridDB's covers, banners, logos and icons
+  are in the artwork picker and its search only with your own SteamGridDB API key (Settings → Accounts → API keys);
+  Scarlett doesn't ship one. Without a key, the picker only said so when it found nothing at all, so with LaunchBox
+  turned on the results looked like everything there is. Now a line under "Search by game name" says when SteamGridDB
+  wasn't searched for want of a key, when it turned your key down, or when it couldn't be reached. Not tried on a
+  device. Reported by ofirlik (Discord).
+- **Original ROG Ally: Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W, not the Ally X's.** Every Ally
+  took Scarlett's one set of levels, 13 / 17 / 25 W, which are the Ally X's, so on an original Ally (Z1 or Z1
+  Extreme) Silent ran at 13 W and Performance at 17 W, above what Armoury Crate gives them. Now the original Ally has
+  its own levels: Silent 10 W, Performance 15 W, Turbo 25 W, in the in-game menu, Command Center and its widget, and
+  Armoury Crate's plan is chosen by the same values. Settings → Performance → Power levels shows them, and each can be
+  set to other watts there. Defaults and games that were on Silent, Performance or Turbo move to the new values on the
+  first start; limits set in Manual, and any other watts, stay as they were. The other Allys keep 13 / 17 / 25 W. Not
+  tried on an original Ally. Reported by Naoya (Discord).
+- **Quick Resume: "Suspend when switching games" also suspends when you resume a game from its page or Library, and
+  says so when it can't.** Resuming a suspended game from Home suspended the game running behind Scarlett first, but
+  resuming it from the game's page (Library, search, Play on the page) didn't, so the other game kept running. Now
+  every way of waking a game goes through the same step. And when the running game can't be suspended (it uses
+  anti-cheat, or Windows refused), the switch still goes on but a notification says why; before, that was only
+  written in the log. Not tried on a device. Reported by Muted-Green-2880 (Reddit).
+- **Living-room PC: "Open Quick access instead of Game Bar" now takes the controller's Xbox button.** On a PC, the
+  Xbox button is what opens Game Bar, but the switch only acted on a handheld's own buttons, so the Xbox button kept
+  opening Game Bar with the switch on. Now, with the switch on, a tap of the Xbox button opens Quick access (Home's
+  menu over Home, as on a handheld), and Windows' "open Game Bar with the controller" shortcut is off while Scarlett
+  runs, and comes back when the switch is turned off. If Settings → In game → Menu button is set to the Xbox button,
+  that comes first: the button keeps opening the in-game menu, and a line under the switch says so. Not tried on a
+  PC, and not in Windows' Xbox mode, where Windows was seen opening its overlay on an Xbox Ally's button with that
+  shortcut off. Reported by Muted-Green-2880 (Reddit) with an 8BitDo Ultimate 2.
+
+## 0.2.8 (2026-12-15)
+
+- **Legion Go 2: a limit the firmware's own range doesn't reach is held at the nearest it allows, and Lenovo's mode no
+  longer follows the limit while it isn't applied.** On a Go 2 at about 20 % battery, the firmware was seen to read
+  25/25/30 W whatever limit was written. Scarlett took it for the fault it recovers from after hibernate, showed the
+  error, and then switched Lenovo's mode with every limit the player picked. Now Scarlett reads the firmware's range
+  again before it judges a read-back, and again at every 5-point battery step and after a wake. A limit that a
+  range narrower than the firmware's usual one doesn't reach is held at the nearest it allows, and the Power card and
+  one notification say so, with no recovery and no mode change. While a limit is not applied, Lenovo's mode stays
+  the one set at first, and a limit you change is tried at once instead (at most three times between the timed
+  retries). A retry also runs when the battery level crosses a 5-point step. The card and the notification say what
+  the firmware reads. Not tried on a device: the state has to come back first, and why the firmware does it is not
+  known.
+
+- **Legion Go 2: Switch controller mode, for games that lose the controller after sleep (experimental, off by
+  default).** Settings → Sleep; it needs Enhanced sleep and Quick Resume's "Suspend when switching games". Some games,
+  Schedule I for one, never get the controller back if it disappears while they are frozen, and the Legion's
+  controller leaves at every standby. With this on, just before Scarlett freezes the game in front for sleep, it
+  switches the controller to DirectInput mode, once, and waits at most 8 seconds. The game then sees its Xbox gamepad
+  leave while it still runs, and Windows can't refuse that, unlike Gamepad only. Once the game is running again, the
+  controller switches back to Xbox mode. Wake with Legion L or R, the screen or the keyboard. Download mode doesn't
+  switch it: there the game is frozen first, so the controller drops at standby as before. If the controller isn't
+  back in Xbox mode, Scarlett keeps trying when devices change and at its next start, and stops counting it as off as
+  soon as it is back, including after the controller's own mode switch. It writes a setting in the controller each
+  way, only for sleeps with a frozen game. Not on the original Legion Go or the Go S yet. Tried by hand on a Go 2 (the
+  gamepad left in 0.2 s and came back by command), not yet with a game; waking with Legion L or R in DirectInput mode
+  is untried.
 - **ROG Xbox Ally X20: the Xbox button light also sets the button's brightness.** The button has a brightness of its
   own, apart from the stick lights. Scarlett only switched the light on, so a button whose brightness was at its lowest
   (set that way in Armoury Crate, for example) stayed dark however often the switch was turned. Now Scarlett sends it at
@@ -20,8 +76,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   accepted on the phone too. An account Xbox Live turns away is no longer kept as signed in. Each step of the sign-in
   is written to the log (Settings → Updates and about → Recent log), never a code or a token. Reported by MontAle
   (Discord). Not tried on a device yet.
-
-## 0.2.8 (2026-12-15)
 
 - **Legion Go: Gamepad only is no longer offered, as it could leave the controller switched off after sleep.** To
   switch the gamepad off for sleep, Scarlett asks Windows to turn it off. On a Legion Go, Windows refuses while a

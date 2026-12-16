@@ -5357,10 +5357,6 @@ Menu · M    Exibir · V</value>
     <value>Nenhuma arte encontrada. Tente buscar por outro nome do jogo.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
-  <data name="NoArtworkFoundTryAnotherNameOrAddAKey" xml:space="preserve">
-    <value>Nenhuma arte encontrada. Tente outro nome do jogo, ou adicione uma chave de API do SteamGridDB nas Configurações para ter mais resultados.</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
   <data name="Ready" xml:space="preserve">
     <value>Pronto</value>
     <comment>LaunchMonitor.cs</comment>
@@ -7164,6 +7160,14 @@ Menu · M    Exibir · V</value>
     <value>Botões definidos para abrir a Game Bar ou o widget Command Center abrem o Acesso rápido, a barra lateral do Scarlett sobre o jogo. Suas configurações de botões não mudam: desative para voltar. Em uma tela sensível ao toque, deslizar a partir da borda esquerda também abre o Acesso rápido.</value>
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBarExperimental: what the switch does</comment>
   </data>
+  <data name="QuickAccessReplacesGameBarLivingRoomDescription" xml:space="preserve">
+    <value>O botão Xbox do controle abre o Acesso rápido em vez da Game Bar, a barra lateral do Scarlett sobre o jogo. O atalho da Game Bar do Windows nesse botão fica desligado enquanto o Scarlett está aberto e volta quando você desativa esta opção.</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar on a living-room PC: what the switch does there (the controller’s Xbox button opens Quick access)</comment>
+  </data>
+  <data name="QuickAccessXboxButtonIsMenuButton" xml:space="preserve">
+    <value>O botão Xbox é o seu botão de menu, então ele abre o menu do jogo. Defina Botão de menu como Exibir + Menu para que ele abra o Acesso rápido.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a living-room PC whose Menu button is the Xbox button; Menu button and View + Menu are the MenuButton and MenuButtonViewAndMenu strings</comment>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
     <value>{0}: continua com o Windows e abre a Game Bar até que o driver de controle que o esconde do Windows seja configurado.</value>
     <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBarExperimental on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide</comment>
@@ -7948,6 +7952,10 @@ Menu · M    Exibir · V</value>
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
     <value>Experimental. O que Silencioso, Desempenho e Turbo usam. Lenovo: os watts dos modos Silencioso, Equilibrado e Desempenho da própria Lenovo. ASUS: 13, 17 e 25 W, como no ROG Ally. Cada nível fica exatamente nos seus watts, sem picos acima deles, no modo Personalizado da Lenovo com o seu modo de ventoinha. Altere um nível abaixo para definir os watts dele. O botão liga/desliga fica roxo.</value>
   </data>
+  <data name="AllyPowerLevelsDescription" xml:space="preserve">
+    <value>O que Silencioso, Desempenho e Turbo usam: os watts da própria ASUS para este ROG Ally, como no Armoury Crate. Altere um nível abaixo para definir os watts dele. Cada jogo definido em um nível o acompanha; limites manuais continuam como estão.</value>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+  </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (alterado)</value>
   </data>
@@ -8655,17 +8663,32 @@ Menu · M    Exibir · V</value>
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>O firmware não está mantendo o limite de {0} W: o dispositivo inteiro consumiu em média {1} W nos últimos 30 segundos.</value>
   </data>
-  <data name="LimitNotAppliedMode01" xml:space="preserve">
-    <value>O firmware não está aplicando o limite de {0} W. O modo {1} da Lenovo fica em uso até que ele aplique, e o Scarlett continua tentando. Reiniciar o dispositivo pode resolver.</value>
-  </data>
   <data name="LimitNotApplied0123" xml:space="preserve">
     <value>O firmware não está aplicando o limite de {0} W: ele lê {1}/{2}/{3} W. O Scarlett continua tentando. Reiniciar o dispositivo pode resolver.</value>
   </data>
-  <data name="LimitNotAppliedToast01" xml:space="preserve">
-    <value>O limite de energia de {0} W não está sendo aplicado. O modo {1} da Lenovo está em uso por enquanto.</value>
+  <data name="LimitNotAppliedReads01234" xml:space="preserve">
+    <value>O firmware não está aplicando o limite de {0} W: ele lê {2}/{3}/{4} W, não importa o que o Scarlett grave. Enquanto isso o modo {1} da Lenovo fica em uso, e o Scarlett tenta de novo quando o carregador, o nível da bateria ou o seu limite mudam. Reiniciar o dispositivo pode resolver.</value>
+    <comment>In-game menu, Power card — a Legion Go's firmware ignores the limit; {0} limit W, {1} Lenovo's mode name (Quiet, Balanced, Performance), {2}/{3}/{4} sustained / slow boost / fast boost W as read</comment>
   </data>
-  <data name="LimitNotAppliedToast0" xml:space="preserve">
-    <value>O limite de energia de {0} W não está sendo aplicado.</value>
+  <data name="LimitNotAppliedReadsToast012" xml:space="preserve">
+    <value>O limite de energia de {0} W não está sendo aplicado: o firmware lê {2} W. O modo {1} da Lenovo está em uso por enquanto.</value>
+    <comment>Notification (error), once when it is found; {0} limit W, {1} Lenovo's mode name, {2} sustained W as read</comment>
+  </data>
+  <data name="LimitNotAppliedReadsToast01" xml:space="preserve">
+    <value>O limite de energia de {0} W não está sendo aplicado: o firmware lê {1} W.</value>
+    <comment>Notification (error), when Lenovo's mode couldn't be set either; {0} limit W, {1} sustained W as read</comment>
+  </data>
+  <data name="LimitRestricted0123" xml:space="preserve">
+    <value>O firmware da Lenovo permite {2}–{3} W agora, então o seu limite de {0} W fica em {1} W. O firmware reduz essa faixa por conta própria (com a bateria fraca, por exemplo); o seu limite volta quando ele permitir de novo.</value>
+    <comment>In-game menu, Power card — the firmware's own range doesn't hold the limit; {0} limit W asked, {1} W held, {2}–{3} the firmware's range now</comment>
+  </data>
+  <data name="LimitRestrictedFixed01" xml:space="preserve">
+    <value>O firmware da Lenovo está mantendo a energia em {1} W agora, então o seu limite de {0} W não pode ser aplicado. O firmware faz isso por conta própria (com a bateria fraca, por exemplo); o seu limite volta quando ele permitir de novo.</value>
+    <comment>Same card, when the firmware allows a single value; {0} limit W asked, {1} W held</comment>
+  </data>
+  <data name="LimitRestrictedToast01" xml:space="preserve">
+    <value>O firmware da Lenovo agora mantém a energia em {1} W, não nos {0} W que você definiu.</value>
+    <comment>Notification, once when the firmware's range changed under a limit; {0} limit W asked, {1} W held</comment>
   </data>
   <data name="PermissionLibraryRead" xml:space="preserve">
     <value>Ver seus jogos e o tempo de jogo deles, e qual jogo inicia, termina, é suspenso ou retomado</value>
@@ -9051,6 +9074,14 @@ Menu · M    Exibir · V</value>
     <value>Só o gamepad está configurado, mas em um Legion Go ele pode deixar o controle desligado depois da suspensão: o Windows se recusa a desligar o gamepad enquanto um jogo ou outro programa o mantém aberto e o desliga mais tarde. Isto remove a configuração (uma aprovação de administrador). Até lá, o Scarlett liga o gamepad de novo se o Windows o deixar desligado.</value>
     <comment>SleepSettingsRows.cs — under that row</comment>
   </data>
+  <data name="ControllerModeSwitch" xml:space="preserve">
+    <value>Mudar o modo do controle (experimental)</value>
+    <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
+  </data>
+  <data name="ControllerModeSwitchDescription" xml:space="preserve">
+    <value>Antes de um jogo ser congelado para o modo de suspensão, o controle muda para DirectInput, para que o jogo veja o controle Xbox sair enquanto ainda está rodando, e volta ao modo Xbox quando o jogo está rodando de novo. Para jogos que perdem o controle depois da suspensão. Para acordar, aperte Legion L ou R, toque na tela ou use o teclado. Isso muda uma configuração do controle a cada vez.</value>
+    <comment>SleepSettingsRows.cs — under that row</comment>
+  </data>
   <data name="BackToWholeController" xml:space="preserve">
     <value>De volta para Controle inteiro</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
@@ -9086,5 +9117,17 @@ Menu · M    Exibir · V</value>
   <data name="MicrosoftSaid0" xml:space="preserve">
     <value>A Microsoft respondeu: {0}</value>
     <comment>XboxSignInText.cs — {0} is Microsoft's or Xbox Live's own error, untranslated</comment>
+  </data>
+  <data name="ArtworkSgdbNoKey" xml:space="preserve">
+    <value>O SteamGridDB não é pesquisado sem uma chave de API. Adicione a sua em Configurações → Contas → Chaves de API para capas, banners e logos da comunidade.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note under the search button when no SteamGridDB key is set, so the choices are only from stores and LaunchBox</comment>
+  </data>
+  <data name="ArtworkSgdbKeyRejected" xml:space="preserve">
+    <value>O SteamGridDB recusou sua chave de API, então as artes dele não aparecem. Confira a chave em Configurações → Contas → Chaves de API.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB answered 401/403 to the player's key</comment>
+  </data>
+  <data name="ArtworkSgdbUnreachable" xml:space="preserve">
+    <value>Não foi possível acessar o SteamGridDB, então as artes dele não aparecem. Pesquise de novo para tentar outra vez.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
 </root>

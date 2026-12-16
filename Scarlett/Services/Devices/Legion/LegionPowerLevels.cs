@@ -101,6 +101,9 @@ namespace Scarlett.Services.Devices
             PowerService.Reapply();
         }
 
+        /// <summary>The power button takes its colour from the level: it stays in force over Home with games frozen.</summary>
+        public bool HoldsOverHome => true;
+
         /// <summary>Every level runs in Custom at its watts: nothing to say under a level's row.</summary>
         public string? LevelNoteKey(string level) => null;
 

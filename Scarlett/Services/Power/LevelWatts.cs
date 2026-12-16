@@ -5,15 +5,17 @@ namespace Scarlett.Services.Power
 {
     /// <summary>
     /// The watts each power level stands for on this device (Silent, Performance, Turbo: the in-game menu's "silent",
-    /// "perf" and "turbo"): its own levels where it has them (<see cref="IPowerLevels"/>, a Legion Go's), Scarlett's
+    /// "perf" and "turbo"): its own levels where it has them (<see cref="IPowerLevels"/>, a Legion Go's or an original Ally's), Scarlett's
     /// fixed 13 / 17 / 25 W everywhere else. The one place Scarlett asks, so nothing outside the device takes the fixed
     /// ones for granted. The in-game menu and the Command Center widget read the device's from Command Center's state
     /// ("levels", <see cref="State"/>).
     /// </summary>
     internal static class LevelWatts
     {
-        /// <summary>Scarlett's own levels (the ROG Ally's): as GameMenuState.MenuModes and the widget's Modes have them.</summary>
+        /// <summary>Scarlett's own levels (ASUS's on the Ally X): as GameMenuState.MenuModes and the widget's Modes have them.</summary>
         internal static readonly (string Id, int Watts)[] Fixed = { ("silent", 13), ("perf", 17), ("turbo", 25) };
+        /// <summary><see cref="Fixed"/>' watts, lowest level first.</summary>
+        internal static readonly int[] FixedWatts = System.Array.ConvertAll(Fixed, level => level.Watts);
 
         /// <summary>This device's own levels, or null where they are <see cref="Fixed"/>.</summary>
         internal static IPowerLevels? Device => Handheld.Current.PowerLevels;
@@ -31,13 +33,6 @@ namespace Scarlett.Services.Power
         {
             if (watts <= 0) return null;
             foreach (var (id, _) in Fixed) if (Of(id) == watts) return id;
-            return null;
-        }
-
-        /// <summary>The level at these watts among Scarlett's fixed ones (what earlier versions chose on any device), or null.</summary>
-        internal static string? FixedLevelAt(int watts)
-        {
-            foreach (var (id, w) in Fixed) if (w == watts) return id;
             return null;
         }
 

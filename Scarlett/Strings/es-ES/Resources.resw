@@ -1353,7 +1353,6 @@
   <data name="OneDownload" xml:space="preserve"><value>{0} descarga</value></data>
   <data name="DownloadCount" xml:space="preserve"><value>{0} descargas</value></data>
   <data name="NoArtworkFoundTryAnotherName" xml:space="preserve"><value>No se encontraron imágenes. Prueba a buscar con otro nombre de juego.</value></data>
-  <data name="NoArtworkFoundTryAnotherNameOrAddAKey" xml:space="preserve"><value>No se encontraron imágenes. Prueba a buscar con otro nombre de juego o añade una clave de API de SteamGridDB en Ajustes para obtener más resultados.</value></data>
   <data name="Ready" xml:space="preserve"><value>Listo</value></data>
   <data name="UpdateFailed" xml:space="preserve"><value>Falló la actualización</value></data>
   <data name="0CouldnTUpdate1" xml:space="preserve"><value>{0} no se pudo actualizar. {1}</value></data>
@@ -1805,6 +1804,14 @@
   <data name="XboxHoldWindowsDescription" xml:space="preserve"><value>Hace lo que haría Windows: abre la Vista de tareas.</value></data>
   <data name="QuickAccessReplacesGameBar" xml:space="preserve"><value>Abrir Quick access en lugar de Game Bar</value></data>
   <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve"><value>Los botones configurados para abrir Game Bar o el widget de Command Center abren Quick access, la barra lateral de Scarlett sobre el juego. Tus ajustes de botones no cambian: desactívalo para volver. En una pantalla táctil, deslizar desde el borde izquierdo también abre Quick access.</value></data>
+  <data name="QuickAccessReplacesGameBarLivingRoomDescription" xml:space="preserve">
+    <value>El botón Xbox del mando abre Quick access en lugar de Game Bar, la barra lateral de Scarlett sobre el juego. El atajo de Game Bar de Windows en ese botón está desactivado mientras Scarlett se ejecuta y vuelve cuando desactivas esta opción.</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar on a living-room PC: what the switch does there (the controller’s Xbox button opens Quick access)</comment>
+  </data>
+  <data name="QuickAccessXboxButtonIsMenuButton" xml:space="preserve">
+    <value>El botón Xbox es tu botón de menú, así que abre el menú del juego. Elige View + Menu en Botón de menú para que abra Quick access.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a living-room PC whose Menu button is the Xbox button; Menu button and View + Menu are the MenuButton and MenuButtonViewAndMenu strings</comment>
+  </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve"><value>{0}: sigue con Windows y abre Game Bar hasta que se configure el controlador que lo oculta de Windows.</value></data>
   <data name="DeviceButtons" xml:space="preserve"><value>Botones del dispositivo</value></data>
   <data name="DevicePress" xml:space="preserve"><value>Pulsar</value></data>
@@ -2277,6 +2284,10 @@
   </data>
   <data name="LegionPowerLevelsDescription" xml:space="preserve">
     <value>Experimental. Lo que usan Silencioso, Rendimiento y Turbo. Lenovo: los vatios de los modos propios de Lenovo Silencioso, Equilibrado y Rendimiento. ASUS: 13, 17 y 25 W, como en la ROG Ally. Cada nivel se mantiene exactamente en sus vatios, sin picos por encima, en el modo Personalizado de Lenovo con tu modo de ventilador. Cambia un nivel abajo para elegir sus vatios. El botón de encendido se ilumina en morado.</value>
+  </data>
+  <data name="AllyPowerLevelsDescription" xml:space="preserve">
+    <value>Lo que usan Silencioso, Rendimiento y Turbo: los vatios propios de ASUS para esta ROG Ally, como en Armoury Crate. Cambia un nivel abajo para elegir sus vatios. Cada juego con un nivel lo sigue; los límites manuales no cambian.</value>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (cambiado)</value>
@@ -2857,17 +2868,32 @@
   <data name="LimitNotHoldingDevice01" xml:space="preserve">
     <value>El firmware no mantiene el límite de {0} W: todo el dispositivo consumió {1} W de media en los últimos 30 segundos.</value>
   </data>
-  <data name="LimitNotAppliedMode01" xml:space="preserve">
-    <value>El firmware no está aplicando el límite de {0} W. Se usa el modo {1} de Lenovo hasta que lo haga, y Scarlett sigue intentándolo. Reiniciar el dispositivo puede solucionarlo.</value>
-  </data>
   <data name="LimitNotApplied0123" xml:space="preserve">
     <value>El firmware no está aplicando el límite de {0} W: lee {1}/{2}/{3} W. Scarlett sigue intentándolo. Reiniciar el dispositivo puede solucionarlo.</value>
   </data>
-  <data name="LimitNotAppliedToast01" xml:space="preserve">
-    <value>El límite de potencia de {0} W no se está aplicando. Por ahora se usa el modo {1} de Lenovo.</value>
+  <data name="LimitNotAppliedReads01234" xml:space="preserve">
+    <value>El firmware no está aplicando el límite de {0} W: lee {2}/{3}/{4} W escriba lo que escriba Scarlett. Mientras tanto se usa el modo {1} de Lenovo, y Scarlett vuelve a intentarlo cuando cambian el cargador, el nivel de batería o tu límite. Reiniciar el dispositivo puede solucionarlo.</value>
+    <comment>In-game menu, Power card — a Legion Go's firmware ignores the limit; {0} limit W, {1} Lenovo's mode name (Quiet, Balanced, Performance), {2}/{3}/{4} sustained / slow boost / fast boost W as read</comment>
   </data>
-  <data name="LimitNotAppliedToast0" xml:space="preserve">
-    <value>El límite de potencia de {0} W no se está aplicando.</value>
+  <data name="LimitNotAppliedReadsToast012" xml:space="preserve">
+    <value>El límite de potencia de {0} W no se está aplicando: el firmware lee {2} W. Por ahora se usa el modo {1} de Lenovo.</value>
+    <comment>Notification (error), once when it is found; {0} limit W, {1} Lenovo's mode name, {2} sustained W as read</comment>
+  </data>
+  <data name="LimitNotAppliedReadsToast01" xml:space="preserve">
+    <value>El límite de potencia de {0} W no se está aplicando: el firmware lee {1} W.</value>
+    <comment>Notification (error), when Lenovo's mode couldn't be set either; {0} limit W, {1} sustained W as read</comment>
+  </data>
+  <data name="LimitRestricted0123" xml:space="preserve">
+    <value>El firmware de Lenovo permite ahora {2}–{3} W, así que tu límite de {0} W se mantiene en {1} W. El firmware reduce este rango por su cuenta (con poca batería, por ejemplo); tu límite vuelve cuando lo permita de nuevo.</value>
+    <comment>In-game menu, Power card — the firmware's own range doesn't hold the limit; {0} limit W asked, {1} W held, {2}–{3} the firmware's range now</comment>
+  </data>
+  <data name="LimitRestrictedFixed01" xml:space="preserve">
+    <value>El firmware de Lenovo mantiene ahora la potencia en {1} W, así que tu límite de {0} W no se puede aplicar. El firmware lo hace por su cuenta (con poca batería, por ejemplo); tu límite vuelve cuando lo permita de nuevo.</value>
+    <comment>Same card, when the firmware allows a single value; {0} limit W asked, {1} W held</comment>
+  </data>
+  <data name="LimitRestrictedToast01" xml:space="preserve">
+    <value>El firmware de Lenovo mantiene ahora la potencia en {1} W, no en los {0} W que elegiste.</value>
+    <comment>Notification, once when the firmware's range changed under a limit; {0} limit W asked, {1} W held</comment>
   </data>
   <data name="PermissionLibraryRead" xml:space="preserve">
     <value>Ver tus juegos y su tiempo de juego, y qué juego se inicia, termina, se suspende o se reanuda</value>
@@ -3253,6 +3279,14 @@
     <value>Solo gamepad está configurado, pero en un Legion Go puede dejar el mando apagado tras la suspensión: Windows se niega a apagar el gamepad mientras un juego u otro programa lo tiene abierto y lo apaga más tarde. Esto quita la configuración (una aprobación de administrador). Hasta entonces, Scarlett vuelve a encender el gamepad si Windows lo deja apagado.</value>
     <comment>SleepSettingsRows.cs — under that row</comment>
   </data>
+  <data name="ControllerModeSwitch" xml:space="preserve">
+    <value>Cambiar el modo del mando (experimental)</value>
+    <comment>SleepSettingsRows.cs — Settings → Sleep row (Legion Go 2): the controller's own mode switched around sleep</comment>
+  </data>
+  <data name="ControllerModeSwitchDescription" xml:space="preserve">
+    <value>Antes de congelar un juego para la suspensión, el mando cambia a DirectInput, así el juego ve cómo se va su mando de Xbox mientras aún funciona, y vuelve al modo Xbox cuando el juego está otra vez en marcha. Para juegos que pierden el mando tras la suspensión. Para despertar, pulsa Legion L o R, toca la pantalla o usa el teclado. Cada vez cambia un ajuste del mando.</value>
+    <comment>SleepSettingsRows.cs — under that row</comment>
+  </data>
   <data name="BackToWholeController" xml:space="preserve">
     <value>De vuelta a Mando completo</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
@@ -3288,5 +3322,17 @@
   <data name="MicrosoftSaid0" xml:space="preserve">
     <value>Microsoft dijo: {0}</value>
     <comment>XboxSignInText.cs — {0} is Microsoft's or Xbox Live's own error, untranslated</comment>
+  </data>
+  <data name="ArtworkSgdbNoKey" xml:space="preserve">
+    <value>SteamGridDB no se busca sin una clave de API. Añade la tuya en Ajustes → Cuentas → Claves de API para ver portadas, banners y logos de la comunidad.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note under the search button when no SteamGridDB key is set, so the choices are only from stores and LaunchBox</comment>
+  </data>
+  <data name="ArtworkSgdbKeyRejected" xml:space="preserve">
+    <value>SteamGridDB rechazó tu clave de API, así que no se muestran sus imágenes. Revisa la clave en Ajustes → Cuentas → Claves de API.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB answered 401/403 to the player's key</comment>
+  </data>
+  <data name="ArtworkSgdbUnreachable" xml:space="preserve">
+    <value>No se pudo conectar con SteamGridDB, así que no se muestran sus imágenes. Vuelve a buscar para reintentarlo.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
 </root>

@@ -18,9 +18,9 @@ namespace Scarlett.Services.Devices
         /// <summary>The presets, Lenovo's (the default) first.</summary>
         internal static readonly string[] Presets = { Lenovo, Asus };
 
-        internal const string Silent = "silent", Performance = "perf", Turbo = "turbo";
+        internal const string Silent = PowerLevelRules.Silent, Performance = PowerLevelRules.Performance, Turbo = PowerLevelRules.Turbo;
         /// <summary>The levels, lowest first: the in-game menu's mode ids (GameMenuState.MenuModes).</summary>
-        internal static readonly string[] Levels = { Silent, Performance, Turbo };
+        internal static readonly string[] Levels = PowerLevelRules.Levels;
 
         /// <summary>The ASUS preset: the ROG Ally's Silent, Performance and Turbo.</summary>
         internal static readonly int[] AsusWatts = { 13, 17, 25 };
@@ -34,7 +34,7 @@ namespace Scarlett.Services.Devices
         internal static string PresetOf(string? saved) => saved == Asus ? Asus : Lenovo;
 
         /// <summary>The level's place in <see cref="Levels"/>, or -1 for anything else (Windows, Manual, null).</summary>
-        internal static int IndexOf(string? level) => level == null ? -1 : Array.IndexOf(Levels, level);
+        internal static int IndexOf(string? level) => PowerLevelRules.IndexOf(level);
 
         /// <summary>Lenovo's name for one of its modes, for the log.</summary>
         internal static string ModeName(uint mode) => mode switch
@@ -61,52 +61,22 @@ namespace Scarlett.Services.Devices
         /// The watts each level stands for now: the preset's, or the value set for it in <paramref name="set"/> (by level
         /// id), inside <paramref name="min"/>–<paramref name="max"/>. A new array, in <see cref="Levels"/>' order.
         /// </summary>
-        internal static int[] Watts(string? preset, IReadOnlyDictionary<string, int>? set, IReadOnlyList<int>? firmware, int min, int max)
-        {
-            var watts = PresetWatts(preset, firmware);
-            for (int i = 0; i < watts.Length; i++)
-            {
-                if (set != null && set.TryGetValue(Levels[i], out int own)) watts[i] = own;
-                watts[i] = Math.Clamp(watts[i], min, Math.Max(min, max));
-            }
-            return watts;
-        }
+        internal static int[] Watts(string? preset, IReadOnlyDictionary<string, int>? set, IReadOnlyList<int>? firmware, int min, int max) =>
+            PowerLevelRules.Watts(PresetWatts(preset, firmware), set, min, max);
 
         /// <summary>A level is set apart from its preset: the preset reads as changed.</summary>
-        internal static bool Changed(string? preset, IReadOnlyDictionary<string, int>? set, IReadOnlyList<int>? firmware, int min, int max)
-        {
-            var now = Watts(preset, set, firmware, min, max);
-            var own = Watts(preset, null, firmware, min, max);
-            for (int i = 0; i < now.Length; i++) if (now[i] != own[i]) return true;
-            return false;
-        }
+        internal static bool Changed(string? preset, IReadOnlyDictionary<string, int>? set, IReadOnlyList<int>? firmware, int min, int max) =>
+            PowerLevelRules.Changed(PresetWatts(preset, firmware), set, min, max);
 
-        /// <summary>
-        /// The range one level can be set in: the device's (<paramref name="min"/>–<paramref name="max"/>), kept between
-        /// its neighbours' watts (<paramref name="watts"/>, from <see cref="Watts"/>) so the levels stay apart and in order.
-        /// </summary>
-        internal static (int Min, int Max) Range(string level, IReadOnlyList<int> watts, int min, int max)
-        {
-            int i = IndexOf(level);
-            if (i < 0) return (min, max);
-            int low = i > 0 ? Math.Max(min, watts[i - 1] + 1) : min;
-            int high = i < watts.Count - 1 ? Math.Min(max, watts[i + 1] - 1) : max;
-            // Neighbours already closer than a watt apart (a firmware table with two equal modes): the level stays put.
-            return high < low ? (watts[i], watts[i]) : (low, high);
-        }
+        /// <summary>The range one level can be set in (<see cref="PowerLevelRules.Range"/>).</summary>
+        internal static (int Min, int Max) Range(string level, IReadOnlyList<int> watts, int min, int max) =>
+            PowerLevelRules.Range(level, watts, min, max);
 
         /// <summary>
         /// The values set apart from the preset after one level is set to <paramref name="watts"/>: a level set back to
         /// the preset's own value is no longer kept, so the preset reads as unchanged again. A new dictionary.
         /// </summary>
-        internal static Dictionary<string, int> WithLevel(IReadOnlyDictionary<string, int>? set, string level, int watts, string? preset, IReadOnlyList<int>? firmware)
-        {
-            var result = set == null ? new Dictionary<string, int>() : new Dictionary<string, int>(set);
-            int i = IndexOf(level);
-            if (i < 0) return result;
-            if (PresetWatts(preset, firmware)[i] == watts) result.Remove(level);
-            else result[level] = watts;
-            return result;
-        }
+        internal static Dictionary<string, int> WithLevel(IReadOnlyDictionary<string, int>? set, string level, int watts, string? preset, IReadOnlyList<int>? firmware) =>
+            PowerLevelRules.WithLevel(set, level, watts, PresetWatts(preset, firmware));
     }
 }

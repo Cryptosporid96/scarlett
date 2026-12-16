@@ -58,6 +58,11 @@ namespace Scarlett.Services.Devices
         void Reset();
         /// <summary>The resource key of a quiet line under a level's row: what it runs as on this device now, or null.</summary>
         string? LevelNoteKey(string level);
+        /// <summary>
+        /// The level chosen stays in force over Home while games are frozen, in place of the idle limit (a Legion Go's power
+        /// button takes its colour from it). False: Home with frozen games runs at the idle limit, as on a device without levels.
+        /// </summary>
+        bool HoldsOverHome => false;
     }
 
     /// <summary>A limit the battery stops charging at, kinder to it on a device that is mostly plugged in.</summary>
@@ -159,6 +164,25 @@ namespace Scarlett.Services.Devices
         /// them, and GamepadRestart's check, until it is switched back in Settings.
         /// </summary>
         bool OffersGamepadOnly => true;
+        /// <summary>
+        /// The controller's own mode can be switched for sleep (Switch controller mode, experimental): its gamepad leaves
+        /// Windows before a game is frozen in a way no program can refuse, and comes back once the game runs. A Legion Go 2.
+        /// </summary>
+        bool OffersModeSwitch => false;
+        /// <summary>Switch controller mode is chosen (and offered here).</summary>
+        bool ModeSwitchChosen => false;
+        /// <summary>Choose Switch controller mode, or not (saved). Does nothing where it isn't offered.</summary>
+        void ChooseModeSwitch(bool on) { }
+        /// <summary>
+        /// Switch the controller off before a game is frozen for sleep. The same as <see cref="TurnOff"/>, but where
+        /// Switch controller mode is chosen: only this switches the mode, so nothing else writes it.
+        /// </summary>
+        bool TurnOffForFreeze() => TurnOff();
+        /// <summary>
+        /// <see cref="TurnOn"/> as Scarlett closes, which waits only a few seconds: a device whose switch-on takes longer
+        /// starts it and leaves the rest to its next start.
+        /// </summary>
+        void TurnOnBeforeExit(Action<Action>? post) => TurnOn(post);
         /// <summary>
         /// The device can disconnect and reconnect its whole controller without the gamepad tasks (the Ally's chip
         /// switch). Quick Resume falls back on it when the tasks aren't set up or the gamepad didn't come back.
