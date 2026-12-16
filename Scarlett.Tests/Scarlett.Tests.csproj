@@ -89,6 +89,7 @@
     <Compile Include="../Scarlett/Services/Power/PowerWay.cs" Link="Power/PowerWay.cs" />
     <Compile Include="../Scarlett/Services/Power/DynamicPower.cs" Link="Power/DynamicPower.cs" />
     <Compile Include="../Scarlett/Services/Power/BatteryLifePlan.cs" Link="Power/BatteryLifePlan.cs" />
+    <Compile Include="../Scarlett/Services/Power/DeviceDraw.cs" Link="Power/DeviceDraw.cs" />
     <Compile Include="../Scarlett/Services/Power/WayRun.cs" Link="Power/WayRun.cs" />
     <Compile Include="../Scarlett/Services/Power/ReachNotice.cs" Link="Power/ReachNotice.cs" />
     <Compile Include="../Scarlett/Services/SecondarySilence.cs" Link="Services/SecondarySilence.cs" />

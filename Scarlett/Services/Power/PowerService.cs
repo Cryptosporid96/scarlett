@@ -774,14 +774,36 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// The whole device's draw as the power rows show it, beside the limit Scarlett applies when it controls power:
-        /// "Limit 13 W · device 21.4 W", else "21.4 W". Null without a reading (plugged in). UI thread.
+        /// "Limit 13 W · device 21.4 W", else "21.4 W" ("≈21.4" for an estimate). Null without a reading (plugged in). UI thread.
         /// </summary>
-        internal static string? DrawText(double? draw) =>
+        internal static string? DrawText(double? draw, bool estimated = false) =>
             draw is not double d ? null
-            : ScarlettControl && Supported && _applied > 0 ? L10n.Format("Limit0Device1", _applied, d.ToString("0.0"))
-            : $"{d:0.0} W";
+            : ScarlettControl && Supported && _applied > 0 ? L10n.Format("Limit0Device1", _applied, DrawNumber(d, estimated))
+            : $"{DrawNumber(d, estimated)} W";
 
-        /// <summary>Whole-device power draw from the battery sensor (only while on battery).</summary>
+        /// <summary><see cref="DrawText(double?, bool)"/> for <see cref="DeviceDrawEstimate"/>. UI thread.</summary>
+        internal static string? DeviceDrawText() => DeviceDrawEstimate is { } d ? DrawText(d.Watts, d.Estimated) : null;
+
+        /// <summary>A whole-device draw as shown: "14.2", or "≈14.2" where it is an estimate (APU + rest of the device).</summary>
+        internal static string DrawNumber(double watts, bool estimated) => (estimated ? "≈" : "") + watts.ToString("0.0");
+
+        /// <summary>
+        /// The whole device's draw as the overlay shows it: the estimate the shared metrics last worked out (APU now + the
+        /// rest of the device, see DeviceDraw) while they are being read (the overlay or the menu open, a way of control
+        /// running), else the battery's own reading. Null without a reading (plugged in). Any thread.
+        /// While the metrics are being read they took the battery's reading too, about a second ago: that one is shown
+        /// rather than asking the battery again, which the menu's rows did on the UI thread every second (a call into the
+        /// battery driver, up to a few ms at 7 W). The figure is the same (rounded to 0.1 W, as it is shown).
+        /// </summary>
+        internal static (double Watts, bool Estimated)? DeviceDrawEstimate =>
+            CommandCenterBridge.Metrics.LastDraw is { } last && DateTime.UtcNow - last.At <= EstimateFresh
+                ? last.Estimate is double e ? (e, true) : last.Device is double device ? (device, false) : null
+                : SystemDrawWatts is double raw ? (raw, false) : null;
+
+        /// <summary>How old the metrics' estimate may be for <see cref="DeviceDrawEstimate"/> (they are read about once a second while in use).</summary>
+        private static readonly TimeSpan EstimateFresh = TimeSpan.FromSeconds(3);
+
+        /// <summary>Whole-device power draw from the battery sensor (only while on battery). The raw reading: see <see cref="DeviceDrawEstimate"/> for what is shown.</summary>
         public static double? SystemDrawWatts
         {
             get

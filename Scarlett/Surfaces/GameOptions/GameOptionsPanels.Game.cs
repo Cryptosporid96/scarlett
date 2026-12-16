@@ -146,7 +146,7 @@ namespace Scarlett.Surfaces
                     new PadRow { Label = L10n.Get("UseScarlettPerformanceControl"), Glyph = "\uE945",
                         Detail = PowerService.Oem(L10n.Get("UseScarlettPerformanceControlDescription")),
                         Invoke = () => { _host.ClosePanel(); _controlSwitch.TogglePowerControl(); } },
-                    new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : L10n.Get("DashPluggedIn") },
+                    new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.DeviceDrawEstimate is { } w ? $"{PowerService.DrawNumber(w.Watts, w.Estimated)} W" : L10n.Get("DashPluggedIn") },
                 }, 1);
                 ac.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
                 _host.OpenPanel(ac);
@@ -159,7 +159,7 @@ namespace Scarlett.Surfaces
                 Row(PowerSource.Plugged),
                 PadRow.Section(L10n.Get("HowItWorks")),
                 new PadRow { Label = PowerService.Oem(L10n.Get("ScarlettSetsTheseExactLimitsWhile")), Enabled = false },
-                new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.DrawText(PowerService.SystemDrawWatts) ?? L10n.Get("DashPluggedIn") },
+                new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.DeviceDrawText() ?? L10n.Get("DashPluggedIn") },
             }, PowerService.Source == PowerSource.Battery ? 0 : 1);
             p.SetHints(("←", "→"), ("A", L10n.Get("UseDefault")), ("B", L10n.Get("Back")));
             _host.OpenPanel(p);
