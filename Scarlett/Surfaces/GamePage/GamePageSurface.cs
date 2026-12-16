@@ -683,6 +683,15 @@ namespace Scarlett.Surfaces
             GpPrimaryGlyph.Child = PadFace.PlayStation ? PlayStationGlyphs.Face("A", 16, dark: play)! : GpPrimaryGlyphText;
         }
 
+        /// <summary>
+        /// The hint bar's hints already made, by glyph and label, for the pad faces and colours in <see cref="_hintPartsInk"/>:
+        /// a move along the Performance strip brings X's hint (a power tile) and takes it away again (the other tiles),
+        /// and between the buttons and the strip A's hint changes, so the bar is put back together from hints made
+        /// before rather than made anew each time.
+        /// </summary>
+        private readonly Dictionary<(string Glyph, string Label), StackPanel> _hintParts = new();
+        private string? _hintPartsInk;
+
         /// <summary>The page's own hint bar, drawn for the pad whose faces are showing; rebuilt as the hints
         /// change and whenever the pad's faces flip.</summary>
         private void RebuildHints()
@@ -690,16 +699,28 @@ namespace Scarlett.Surfaces
             var hints = new List<(string Glyph, string Label)>();
             AddHints(hints);
             // The same hints for the same pad faces and colours are already there.
-            var from = string.Join("\n", hints.Select(hint => hint.Glyph + "\t" + hint.Label))
-                + "\n" + PadFace.PlayStation + Palette.TextSecondary + Palette.LightAt(Theming.Opacity.Glyph);
+            string ink = PadFace.PlayStation.ToString() + Palette.TextSecondary + Palette.LightAt(Theming.Opacity.Glyph);
+            var from = string.Join("\n", hints.Select(hint => hint.Glyph + "\t" + hint.Label)) + "\n" + ink;
             if (from == _hintsFrom) return;
             _hintsFrom = from;
+            // Hints made for other faces or colours are made again; a bar that saw many labels (a download's Pause and
+            // Resume, a store's Play and Install) starts over rather than keeping them all.
+            if (ink != _hintPartsInk || _hintParts.Count > 24)
+            {
+                _hintParts.Clear();
+                _hintPartsInk = ink;
+            }
             GpHints.Children.Clear();
             foreach (var (g, l) in hints)
             {
-                var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
-                sp.Children.Add(PadPanel.Glyph(g));
-                sp.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.Label, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center });
+                // A hint is in the bar once; one already placed in this pass (the same twice) is made apart.
+                if (!_hintParts.TryGetValue((g, l), out var sp) || sp.Parent != null)
+                {
+                    sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
+                    sp.Children.Add(PadPanel.Glyph(g));
+                    sp.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.Label, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center });
+                    _hintParts.TryAdd((g, l), sp);
+                }
                 GpHints.Children.Add(sp);
             }
         }
