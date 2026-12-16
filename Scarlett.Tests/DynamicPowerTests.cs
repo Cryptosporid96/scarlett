@@ -64,8 +64,10 @@ namespace Scarlett.Tests
             DynamicReplayRun run = StepTo40(seed, true);
             var (entry, way) = run.Entry(40, 0);
             // 30 W gives 48: the GPU reads about 83 %, so the first step is the whole 8 fps it could give (20 % over)
-            // over a slope of 0.7 × 48 ÷ 30, then the GPU and one-watt trials take it to 17 W. The port gives 6–8 s for
-            // seeds 1–3 (half the surplus: 14–16 s).
+            // over the prior slope, 48 ÷ (30 − 4): 4 W. The GPU then shows almost nothing lost (the curve is flat up
+            // there), so the next step is twice the size, and the GPU and one-watt trials take it to 17 W. The port
+            // gives 10 s for seeds 1–3 (round 7: 6–8 s on a prior of 0.7 × 48 ÷ 30, flatter than this curve's top
+            // and so a bigger first step; without the doubling 14–16 s).
             Assert.NotNull(entry);
             Assert.True(entry <= 10, $"in the band after {entry} s");
             // Never under the band on the way down: every step stops above the knee.
@@ -86,13 +88,18 @@ namespace Scarlett.Tests
         {
             DynamicReplayRun run = StepTo40(seed, false);
             var (entry, _) = run.Entry(40, 0);
-            // The surplus (48 against 40) is seen at once: half of it over the slope, then single watts within 10 %.
+            // The surplus (49.7 against 40) is seen at once: 9.7 fps over the prior slope, 49.7 ÷ (30 − 4) = 1.9 fps a
+            // watt, is 5 W; 25 W still gives 48.3, so the next step is twice the size (6 W, to 19 W); then single watts
+            // within 10 %.
             Assert.NotNull(entry);
-            // The port gives 8 s (half the surplus: 16–18 s): each lowering waits for a mean of the readings after it, the
-            // longest mean until the scene's spread is known, so the whole surplus while far over saves a step or two.
-            Assert.True(entry <= 10, $"in the band after {entry} s");
-            // Over the target only on the way down: a few settles. The port gives 5 s.
-            Assert.True(run.Above <= 7, $"above {run.Above} s");
+            // The port gives 11 s, each lowering waiting for a mean of the readings after it (round 7: 8 s; its prior,
+            // 0.7 × fps ÷ watts, is flatter than this curve's top above 20 W, and its first step was MaxStep). Moved from
+            // 10 s in round 8: the offset prior fits Haste's 9–12 W, where the Go 2 spends its time, and overestimates
+            // the slope of a top this flat (0.1–1.5 fps a watt over 17 W); the doubling wins back most of it.
+            Assert.True(entry <= 12, $"in the band after {entry} s");
+            // Over the target only on the way down: a few settles. The port gives 8 s (round 7: 5 s; moved from 7 s with
+            // the entry).
+            Assert.True(run.Above <= 9, $"above {run.Above} s");
             Assert.True(run.Watts - run.OracleWatts <= 1.0, $"{run.Watts:F2} W against {run.OracleWatts:F2}");
         }
 
@@ -385,10 +392,12 @@ namespace Scarlett.Tests
         [InlineData(3)]
         public void GameSurplusAt22WattsComesOff(int seed)
         {
-            // The device's stretch: 22 W while the game gave 37–39 against 30. Half the surplus over the steepest slope
-            // near the limit (never flatter than the prior nor steeper than 1.5 × it), on means, and kept lowerings
-            // chain. The whole surplus while more than 15 % over: the port reaches 15 W or under after 2–15.5 s (seeds
-            // 1–3; over 200 seeds see the report). The rule before went one watt each 2.5 s.
+            // The device's stretch: 22 W while the game gave 37–39 against 30. The whole surplus over the prior slope,
+            // on means, and kept lowerings chain; within 10 % of the target single watts. The port reaches 15 W or under
+            // after 14–25 s (seeds 1–3; round 7: 2–15.5 s, on half the surplus over learned slopes). Moved from 18 s in
+            // round 8: seed 3's first step lands at 17 W, where the game gives about 33 (within 10 % of 30), and the
+            // last two watts go one a decision; seeds 1 and 2 reach 12 W on the way (14 and 17.5 s). The rule before
+            // went one watt each 2.5 s.
             DynamicReplayRun run = Game(seed, _ => 30, start: 22, seconds: 60);
             double at = double.PositiveInfinity;
             foreach (var (t, l) in run.Changes)
@@ -399,7 +408,7 @@ namespace Scarlett.Tests
                     break;
                 }
             }
-            Assert.True(at <= 18, $"15 W after {at} s");
+            Assert.True(at <= 26, $"15 W after {at} s");
         }
 
         [Theory]
@@ -444,24 +453,26 @@ namespace Scarlett.Tests
         private static int HighestAfter(DynamicReplayRun run, double a) => LimitRange(run, a).Hi;
 
         [Theory]
-        [InlineData(1, 40, 19, 16)]
-        [InlineData(2, 40, 19, 15)]
+        [InlineData(1, 40, 18, 14)]
+        [InlineData(2, 40, 23, 15)]
         [InlineData(3, 40, 20, 15)]
         [InlineData(1, 36, 17, 15)]
-        [InlineData(2, 36, 16, 14)]
-        [InlineData(3, 36, 17, 13)]
+        [InlineData(2, 36, 16, 15)]
+        [InlineData(3, 36, 18, 15)]
         public void FlatGameDoesNotClimb(int seed, int target, int highest, int end)
         {
             // Within 1 fps of 40 from 15 W up, with the game plant's swing, for ten minutes. A raise judged against the
             // reading that set it off sees the swing's return as a gain and stands, and each one lengthens the wait for
-            // the limit under it: the rule before this round climbed to 21–26 W at 40 (24 W median over 200 seeds, 34
+            // the limit under it: the rule before round 4 climbed to 21–26 W at 40 (24 W median over 200 seeds, 34
             // at the 90th percentile; end 17 W, 25 at p90). Judged against the long mean at the old limit and kept
             // only for a gain of twice the scene's spread, the port's highest limit after the first minute and its end
-            // limit are these, against the 15 W that give the flat rate (200 seeds: see the report).
+            // limit are these, against the 15 W that give the flat rate. Round 8 moved them seed by seed (round 7: 19/16,
+            // 19/15, 20/15, 17/15, 16/14, 17/13) but not over 100 seeds at 40: highest 20 W median, 25 at the 90th
+            // percentile, 29 at most (round 7 the same), end 15 W median, 17 at p90 (round 7: 18), 19 at most.
             DynamicReplayRun run = Game(seed, _ => target, start: 20, seconds: 600, plant: FlatPlant((ulong)seed, 600));
             Assert.True(HighestAfter(run, 60) <= highest, $"highest {HighestAfter(run, 60)} W");
             Assert.True(run.End <= end, $"ends at {run.End} W");
-            Assert.True(HighestAfter(run, 60) <= 15 + 6);
+            Assert.True(HighestAfter(run, 60) <= 15 + 8);
             Assert.True(run.End <= 15 + 1);
         }
 
@@ -480,7 +491,11 @@ namespace Scarlett.Tests
             // 42.4; over 200 seeds the 90th percentile went from 38.9 to 38.1 and the worst from 69.7 to 48.8; round
             // 4: 65.6 % and 37.6 %), 38.6 % and 20.9 % at 36 (round 4: 87.2 % and 27.9 %); under the knee (15 W) after
             // the first minute 168 s at most and 87.5 s median at 40 (round 5: 168 s and 77 s; round 4: 540 s and 165
-            // s), 416.5 s and 229 s at 36 (round 4: 540 s and 349 s).
+            // s), 416.5 s and 229 s at 36 (round 4: 540 s and 349 s). Round 8: no plateau outlives such a window (28
+            // checked at 40, 2 at 36); 40.4 % and 30.5 % at 40, 32.2 % and 20.8 % at 36; under the knee 191 s and 108 s
+            // at 40, 308 s and 197.5 s at 36. The bounds under the knee at 40 moved from 180 s and 90 s with these
+            // twenty seeds, not with the rule's spread: over 100 seeds at 40 the median is 73 s (round 7: 70 s), the
+            // 90th percentile 145 s (150 s), the most 206 s (293 s).
             double reach = target * (1 - DynamicPower.BaseBandShare);
             var belows = new List<double>();
             var underKnee = new List<double>();
@@ -520,8 +535,8 @@ namespace Scarlett.Tests
             underKnee.Sort();
             Assert.True(belows[^1] <= 43, $"{belows[^1]:F1} % of the time more than 10 % under at most");
             Assert.True(belows[10] <= (target == 40 ? 31 : 22), $"{belows[10]:F1} % of the time more than 10 % under (median)");
-            Assert.True(underKnee[^1] <= (target == 40 ? 180 : 430), $"{underKnee[^1]} s under the knee at most");
-            Assert.True(underKnee[10] <= (target == 40 ? 90 : 240), $"{underKnee[10]} s under the knee (median)");
+            Assert.True(underKnee[^1] <= (target == 40 ? 200 : 430), $"{underKnee[^1]} s under the knee at most");
+            Assert.True(underKnee[10] <= (target == 40 ? 115 : 240), $"{underKnee[10]} s under the knee (median)");
         }
 
         [Theory]
@@ -582,6 +597,160 @@ namespace Scarlett.Tests
             Assert.True(longest > 0, "no plateau held the mean under the band: the check did not run");
         }
 
+        /// <summary>The median limit from a time to the end, on the half-second grid.</summary>
+        private static double MedianLimitAfter(DynamicReplayRun run, double a)
+        {
+            int n = (int)Math.Round((run.Seconds - a) / 0.5);
+            var limits = new List<int>(n);
+            for (int k = 0; k < n; k++) limits.Add(run.LimitAt(a + k * 0.5));
+            limits.Sort();
+            return n % 2 == 1 ? limits[n / 2] : (limits[n / 2 - 1] + limits[n / 2]) / 2.0;
+        }
+
+        [Fact]
+        public void CpuBoundGameDoesNotClimbForNothing()
+        {
+            // The Go 2 in Schedule I: about 32 fps from 9.5 W up whatever the watts, 45 out of reach, the GPU idle (27 ±
+            // 8 %, 40–55 % about one reading in eighteen), the readings straying about a sixth one by one. Main's rule
+            // climbed on swings there: raises on a lucky reading stood, two failed verdicts that agreed came seldom, and
+            // the plateau went on frame rate alone; on the device the limit spent minutes at 25–31 W for nothing. With
+            // the GPU idle one failed verdict forms the plateau, frame rate alone does not end it, raises step two
+            // watts, and trials under it are kept unless they lose what a gain would need. Seeds 1–20, from 60 s on.
+            // The port: median limits 8–17 W (median 11), at most 26 % of a run at 20 W or more (10 runs never),
+            // 2.2–8.0 changes a minute (median 6.5). Main's rule: 8–34 W (median 13; seven runs at 23 W or more), up to
+            // 100 % at 20 W or more, 5.2–9.6 changes a minute (median 7.7). With the plateau ended by any reading at
+            // 40 % or more (round 7): 8–23 W (median 16.5), up to 87 % at 20 W or more. Round 8 (an idle raise that
+            // fails forms the plateau whatever it lost, a raise under an idle plateau stops at its limit, its trials
+            // are held to the mean they left): median limits 7–13 W (median 10), at most 22 % at 20 W or more (13 runs
+            // never), 0.9–8.6 changes a minute (median 5.9), 2.55 fps given up (median; 7b: 2.2).
+            var medians = new List<double>();
+            var changes = new List<double>();
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                DynamicReplayRun run = Game(seed, _ => 45, start: 17, seconds: 600, plant: CpuPlant((ulong)seed, 600));
+                double median = MedianLimitAfter(run, 60);
+                medians.Add(median);
+                changes.Add(run.ChangesPerMinute(60, 600));
+                Assert.True(median <= 18, $"seed {seed}: median limit {median} W");
+                double high = 0;
+                for (int k = 0; k < 1080; k++)
+                    if (run.LimitAt(60 + k * 0.5) >= 20) high += 0.5;
+                Assert.True(high <= 0.3 * 540, $"seed {seed}: {high} s at 20 W or more");
+            }
+            medians.Sort();
+            changes.Sort();
+            Assert.True((medians[9] + medians[10]) / 2 <= 12, $"median limit {(medians[9] + medians[10]) / 2} W (median of the runs)");
+            Assert.True((changes[9] + changes[10]) / 2 <= 7, $"{(changes[9] + changes[10]) / 2:F2} changes a minute (median of the runs)");
+            Assert.True(changes[^1] <= 9, $"{changes[^1]:F2} changes a minute at most");
+        }
+
+        [Fact]
+        public void CpuBoundGameStillClimbsFromLowWatts()
+        {
+            // Under the knee the GPU idles too (29.5 % median on the device's raises from under 9 W, which gained 28 %):
+            // the GPU alone does not say watts buy nothing. From 6 W (20 fps here) raises gain and stand; a plateau that
+            // one noisy verdict forms under the knee is ended by its retry's gain. Seeds 1–20, 45 out of reach. The port:
+            // 9 W or more within 4.5 s (14 s for one run); mean limits after 60 s 8.2–19.0 W (round 7: 8.8–16.7 W).
+            // Main's rule: the same first climb, 10.3–31.7 W after it. The bound on the mean moved from 8.5 W in round
+            // 8: seed 15 holds 8.2 W, its trials under an idle plateau judged against the trough they left (without that
+            // rule, 8.5 W or more in all twenty runs, at 0.5 W more on the Schedule I replay's mean).
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                DynamicReplayRun run = Game(seed, _ => 45, start: 6, seconds: 300, plant: CpuPlant((ulong)seed, 300));
+                double reached = double.NaN;
+                foreach (var (at, limit) in run.Changes)
+                {
+                    if (limit < 9) continue;
+                    reached = at;
+                    break;
+                }
+                Assert.True(reached <= 20, $"seed {seed}: 9 W first at {reached} s");
+                double mean = MeanLimitAfter(run, 60);
+                Assert.True(mean >= 8.0, $"seed {seed}: mean limit {mean:F1} W after 60 s");
+            }
+        }
+
+        /// <summary>
+        /// Calls from a to b that took the limit straight up to the plateau's limit, more than a retry's step, as the
+        /// plateau ended: the watts an idle plateau's trials took given back.
+        /// </summary>
+        private static int GivenBack(DynamicReplayRun run, double a, double b)
+        {
+            int n = 0;
+            for (int i = 1; i < run.Calls.Count; i++)
+            {
+                double t = run.Readings[i].T;
+                if (t < a || t >= b) continue;
+                int? before = run.Calls[i - 1].Plateau;
+                int limit = run.Readings[i].Limit;
+                if (before is int p && limit < p && run.Calls[i].Next == p && run.Calls[i].Plateau == null && p - limit > DynamicPower.ProbeStep) n++;
+            }
+            return n;
+        }
+
+        [Fact]
+        public void CpuBoundGameIdlePlateauHoldsThroughGpuSpikes()
+        {
+            // The CPU-bound Go 2 game with the GPU at 45 % or 55 % for a second every 15 s (more often than the
+            // device's spikes, which come about once a minute): a lone reading of 40–55 % is not the GPU busy, and no
+            // idle plateau ends on it with its watts given back. Seeds 1–20. The port: none. Ended by any reading at
+            // 40 % or more (round 7): 8 in these runs, and the plateau on for about a third as many calls.
+            int given = 0;
+            int on = 0;
+            static double? Spike(double t) => t % 15.0 < 1.0 ? (int)(t / 15) % 2 == 0 ? 45.0 : 55.0 : null;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                DynamicReplayRun run = Game(seed, _ => 45, start: 17, seconds: 600,
+                    plant: CpuPlant((ulong)seed, 600, spikes: false, gpuAt: Spike));
+                given += GivenBack(run, 0, 600);
+                foreach (var call in run.Calls)
+                    if (call.Plateau != null) on++;
+            }
+            Assert.Equal(0, given);
+            Assert.True(on >= 10000, $"a plateau on for {on} calls");
+        }
+
+        [Theory]
+        [InlineData(65.0)]
+        [InlineData(45.0)]
+        public void CpuBoundGameGpuBusyAgainEndsTheIdlePlateau(double busy)
+        {
+            // The CPU-bound Go 2 game (no spikes) with the GPU at busy from 200 s: a scene the GPU now holds back. At
+            // 60 % or more one reading ends the idle plateau, and at 40 % or more BusySeconds of them; the limit goes
+            // back to the plateau's limit at once. Seeds 1–20, 19 with a plateau at 200 s. The port: at 65 % gone by
+            // 200.5–210.5 s (the later ones end at the verdict of a move under way), the limit at the plateau's by
+            // 204.5 s in 18 runs (one run's plateau went to a retry that gained first, and it stayed under); at 45 %
+            // on until 220.5–228.5 s save one that a retry's gain ended at 204.5 s, the limit at the plateau's by
+            // 227.5 s in 17 runs.
+            double end = busy >= DynamicPower.BusyGpuPercent ? 211 : 230;
+            int withPlateau = 0, restored = 0, early = 0;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                DynamicReplayRun run = Game(seed, _ => 45, start: 17, seconds: 300,
+                    plant: CpuPlant((ulong)seed, 300, spikes: false, gpuAt: t => t >= 200 ? busy : (double?)null));
+                int last = run.Readings.FindLastIndex(r => r.T < 200);
+                if (run.Calls[last].Plateau is not int p) continue;
+                withPlateau++;
+                double? gone = null, back = null;
+                for (int i = last + 1; i < run.Calls.Count; i++)
+                {
+                    double t = run.Readings[i].T;
+                    if (gone == null && run.Calls[i].Plateau == null) gone = t;
+                    if (back == null && run.Calls[i].Next >= p) back = t;
+                }
+                Assert.True(gone != null && gone < end, $"seed {seed}: the plateau went at {gone} s");
+                if (back != null && back < end) restored++;
+                if (busy < DynamicPower.BusyGpuPercent)
+                {
+                    if (gone < 200 + DynamicPower.BusySeconds - 0.5) early++;
+                    Assert.Equal(0, GivenBack(run, 200, 200 + DynamicPower.BusySeconds - 0.5));
+                }
+            }
+            Assert.True(withPlateau >= 15, $"{withPlateau} runs with a plateau at 200 s");
+            Assert.True(restored >= withPlateau - 3, $"the plateau's limit restored in {restored} of {withPlateau} runs");
+            Assert.True(early <= 2, $"{early} plateaus ended before BusySeconds at {busy} %");
+        }
+
         /// <summary>The mean limit from a time to the end, on the half-second grid.</summary>
         private static double MeanLimitAfter(DynamicReplayRun run, double a)
         {
@@ -605,7 +774,13 @@ namespace Scarlett.Tests
             // mean limit 24.9 W (round 5: 22 W and 23.0 W; round 4: 16 W and 22.1 W; before: 26 W and 24.8 W), and the
             // ceiling held after the first minute for 11.5 s median, 59 s at most (round 4: 0 s median, 104 s at most,
             // 8 of the 20 seeds there at some time; before: 30 s and 186.5 s). Over 200 seeds the retries cost 0.5 W
-            // from 20 W and 0.65 W from 30 W on the mean limit (paired, seed by seed).
+            // from 20 W and 0.65 W from 30 W on the mean limit (paired, seed by seed). Round 8: from 20 W median end 20 W,
+            // mean limit 21.2 W; from 30 W 22 W and 26.3 W, the ceiling 9 s median and 92 s at most. The bounds from 30 W
+            // moved (25.5 W and 60 s): out of reach, lowerings sized on the offset prior are smaller up there than on 0.7
+            // × fps ÷ watts. Over 100 seeds from 30 W the mean limit is 26.5 W median (round 7: 24.9 W), 31.9 W at the
+            // 90th percentile (32.1 W); the ceiling 107.5 s at p90 (127 s), 201.5 s at most (476 s). From 20 W: 21.7 W
+            // median (21.2 W). This is the cost of the round: about half a watt to a watt and a half on a game that cannot
+            // reach its target at all.
             foreach (int start in new[] { 20, 30 })
             {
                 var ends = new List<int>();
@@ -625,11 +800,11 @@ namespace Scarlett.Tests
                 means.Sort();
                 ceilingSeconds.Sort();
                 Assert.True(ends[10] <= (start == 20 ? 22 : 23), $"from {start} W: median end {ends[10]} W");
-                Assert.True(means[10] <= (start == 20 ? 22 : 25.5), $"from {start} W: median mean limit {means[10]:F1} W");
+                Assert.True(means[10] <= (start == 20 ? 22 : 27), $"from {start} W: median mean limit {means[10]:F1} W");
                 if (start == 30)
                 {
                     Assert.True(ceilingSeconds[10] <= 15, $"from 30 W: {ceilingSeconds[10]} s at the ceiling (median)");
-                    Assert.True(ceilingSeconds[^1] <= 60, $"from 30 W: {ceilingSeconds[^1]} s at the ceiling at most");
+                    Assert.True(ceilingSeconds[^1] <= 95, $"from 30 W: {ceilingSeconds[^1]} s at the ceiling at most");
                 }
             }
         }
@@ -720,6 +895,48 @@ namespace Scarlett.Tests
             Assert.True(rangeBefore > rangeNow, $"range {rangeBefore / 10:F1} against {rangeNow / 10:F1} W");
         }
 
+        // ---- 9c. the Go 2's lag: Haste ----
+
+        /// <summary>Haste on the Go 2 with its answer to a write (Go2Delay, Go2Lag, Go2Call) and the rule's default ResponseSeconds.</summary>
+        private static DynamicReplayRun HasteRun(int seed, int target, double seconds = 600)
+            => DynamicReplay.Run(HastePlant((ulong)seed, seconds), _ => target, 12, seconds, Go2Call, (ulong)seed, delay: Go2Delay, lag: Go2Lag);
+
+        [Theory]
+        [InlineData(40)]
+        [InlineData(60)]
+        public void HasteTracksTheTarget(int target)
+        {
+            // On the Go 2 (2026-12-16 Haste log) the rule judged moves on readings that still showed the old limit and
+            // the limit cycled. Here, on the Go 2's lag, from 12 W, ten minutes, seeds 1–20, one-second readings from 30 s on: the median of
+            // |fps − target| per run, its 90th percentile, the share within ±5 fps and changes a minute. The port at
+            // 40: medians 3.0–8.0 (the tenth 4.0), 90th percentiles 8.1–16.4, within ±5 fps 57.7 % for the tenth
+            // run, 1.7–3.7 changes a minute; main's rule (and round 7's): medians 3.3–26.1 (the tenth 8.7), 90th
+            // percentiles 10.3–29.4, 22.8 %, 3.4–10.3 changes a minute. At 60: medians 3.8–5.4 (the tenth 4.2), 90th
+            // percentiles 9.2–13.1, 57.4 %, 2.8–7.9 changes a minute; main's: 3.9–17.2 (5.4), 9.8–23.3, 44.8 %,
+            // 3.0–7.3. An oracle that moves once a decision gets a median of about 4: a watt near 40 is about 10 fps.
+            var medians = new List<double>();
+            var within = new List<double>();
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                DynamicReplayRun run = HasteRun(seed, target);
+                var errors = new List<double>();
+                for (int k = 60; k < run.Rates.Count; k++) errors.Add(Math.Abs((run.Rates[k - 1] + run.Rates[k]) / 2.0 - target));
+                errors.Sort();
+                int n = errors.Count;
+                double median = errors[n / 2], p90 = errors[9 * n / 10];
+                double perMinute = run.WritesBetween(30, double.MaxValue) * 60.0 / (run.Seconds - 30);
+                Assert.True(median <= (target == 40 ? 9 : 6.5), $"seed {seed}: median |fps − target| {median:F2}");
+                Assert.True(p90 <= (target == 40 ? 17 : 14), $"seed {seed}: 90th percentile {p90:F2}");
+                Assert.True(perMinute <= (target == 40 ? 5 : 9), $"seed {seed}: {perMinute:F2} changes a minute");
+                medians.Add(median);
+                within.Add(100.0 * errors.FindAll(e => e <= 5).Count / n);
+            }
+            medians.Sort();
+            within.Sort();
+            Assert.True(medians[9] <= (target == 40 ? 4.5 : 4.75), $"median |fps − target| {medians[9]:F2} (the tenth run)");
+            Assert.True(within[9] >= 50, $"{within[9]:F1} % within ±5 fps (the tenth run)");
+        }
+
         // ---- 10. a loading screen, a target change with no GPU, a high start ----
 
         /// <summary>
@@ -765,7 +982,10 @@ namespace Scarlett.Tests
             // slopes go with its mark. The port is back in the band 3.5–10.5 s after the heavy scene starts in these
             // variants, seed 67 apart: 18.5 s, its first raises in the heavy scene undone twice from 7 W (8.5 s before
             // the whole-surplus lowering step; over 200 seeds the figures did not move: 3.5–6.5 s median, 10.5–11.5 at
-            // the 90th percentile). The rule before: 6.5 s median directly, 63 s after 20 s of the first scene.
+            // the 90th percentile). The rule before: 6.5 s median directly, 63 s after 20 s of the first scene. With the
+            // GPU known the loading screen's plateau forms with the GPU idle (one verdict): the climb in it stops at
+            // 19 W (22–24 before), trials take the limit down, and the GPU busy again gives those watts back at once.
+            // The port then: 3.5–10.5 s in these variants, seed 67 15.5 s.
             var (back, _) = run.Entry(40, direct ? 60 : 80, up: true);
             Assert.NotNull(back);
             Assert.True(back <= most, $"back in the band after {back} s");
@@ -845,10 +1065,13 @@ namespace Scarlett.Tests
 
         private static double Edge(int limit) => limit >= 20 ? 60.0 : 50.0;
 
+        /// <summary>A rule for Play's games, which answer a write at once: no wait for the frame rate to show a move.</summary>
+        private static DynamicPower Instant() => new() { ResponseSeconds = 0 };
+
         [Fact]
         public void NoFrameDataHolds()
         {
-            var rule = new DynamicPower();
+            var rule = Instant();
             foreach (double t in new[] { 1.0, 3.0, 5.0, 7.0 })
                 Assert.Equal(20, rule.Next(t, 20, 60, new DynamicSample(null, 50), 5, 35));
         }
@@ -856,7 +1079,7 @@ namespace Scarlett.Tests
         [Fact]
         public void ClampsToFloorAndCeiling()
         {
-            var rule = new DynamicPower();
+            var rule = Instant();
             Assert.Equal(35, rule.Next(1, 40, 60, new DynamicSample(60, 99), 5, 35));
             Assert.Equal(5, rule.Next(3, 3, 60, new DynamicSample(60, 99), 5, 35));
             // A ceiling under the floor counts as the floor.
@@ -867,7 +1090,7 @@ namespace Scarlett.Tests
         public void LoweringIsGivenBackAtTheFirstSettledReadingAndItsWaitDoublesToFiveMinutes()
         {
             // 20 W gives 60, 19 W gives 50: every trial to 19 W is given back at its first reading (10 fps is far).
-            var rule = new DynamicPower();
+            var rule = Instant();
             int limit = 20;
             var log = Play(rule, Edge, ref limit, 1, 1300);
             var moves = log.FindAll(e => e.Next != e.Limit);
@@ -889,7 +1112,7 @@ namespace Scarlett.Tests
         public void RaiseWithNoGainIsUndoneAtOnceAndReachableIsSetThenCleared()
         {
             // 50 fps whatever the watts, against a 60 target.
-            var rule = new DynamicPower();
+            var rule = Instant();
             int limit = 20;
             var log = Play(rule, _ => 50.0, ref limit, 1, 7);
             Assert.Equal((20, 22), (log[0].Limit, log[0].Next)); // far under: a raise at once, two watts on the prior
@@ -910,7 +1133,7 @@ namespace Scarlett.Tests
         [Fact]
         public void CurrentTheRuleDidNotReturnDropsWhatWasWaiting()
         {
-            var rule = new DynamicPower();
+            var rule = Instant();
             int limit = 20;
             Play(rule, Edge, ref limit, 1, 11); // a trial to 19 W at 11 s
             Assert.Equal(19, limit);
@@ -922,13 +1145,14 @@ namespace Scarlett.Tests
         [Fact]
         public void ChangedTargetActsAtOnce()
         {
-            var rule = new DynamicPower();
+            var rule = Instant();
             int limit = 20;
             Play(rule, Edge, ref limit, 1, 9);
             Assert.Equal(20, limit);
             // 60 fps against a new target of 40 is far over: a lowering at the first call, the whole surplus over the
-            // prior slope (MaxStep at most).
-            Assert.Equal(12, rule.Next(11, 20, 40, new DynamicSample(60, 99), 5, 35));
+            // prior slope (60 ÷ (20 − 4) = 3.75 fps a watt: 20 over it is 5.3 W, rounded down). The prior before round 8
+            // (0.7 × 60 ÷ 20) made it MaxStep, to 12 W.
+            Assert.Equal(15, rule.Next(11, 20, 40, new DynamicSample(60, 99), 5, 35));
         }
 
         [Fact]
@@ -939,7 +1163,7 @@ namespace Scarlett.Tests
             // holds ten seconds again, at 39 s.
             foreach (int target in new[] { 60, 59 })
             {
-                var rule = new DynamicPower();
+                var rule = Instant();
                 int limit = 20;
                 Play(rule, Edge, ref limit, 1, 27);
                 var after = Play(rule, Edge, ref limit, 29, 45, target);
@@ -952,14 +1176,14 @@ namespace Scarlett.Tests
         [Fact]
         public void StartOverForgetsEverything()
         {
-            var used = new DynamicPower();
+            var used = Instant();
             int limit = 20;
             Play(used, _ => 50.0, ref limit, 1, 13);
             used.Widen();
             used.StartOver();
             int a = 20, b = 20;
             var fromUsed = Play(used, Edge, ref a, 1, 61);
-            var fromNew = Play(new DynamicPower(), Edge, ref b, 1, 61);
+            var fromNew = Play(Instant(), Edge, ref b, 1, 61);
             Assert.Equal(fromNew, fromUsed);
         }
 
@@ -967,27 +1191,27 @@ namespace Scarlett.Tests
         public void ResetKeepsWiden()
         {
             // Reset forgets what was learned but not the calming the hunting guard asked for.
-            var used = new DynamicPower();
+            var used = Instant();
             int limit = 20;
             Play(used, _ => 50.0, ref limit, 1, 13);
             used.Widen();
             used.Reset();
-            var widened = new DynamicPower();
+            var widened = Instant();
             widened.Widen();
             int a = 20, b = 20, c = 20;
             var fromUsed = Play(used, Edge, ref a, 1, 61);
             Assert.Equal(Play(widened, Edge, ref b, 1, 61), fromUsed);
-            Assert.NotEqual(Play(new DynamicPower(), Edge, ref c, 1, 61), fromUsed);
+            Assert.NotEqual(Play(Instant(), Edge, ref c, 1, 61), fromUsed);
         }
 
         [Fact]
         public void WidenDoublesTheBand()
         {
             // 58 against 60: under the 1.8 fps band, so a raise once the mean shows it; Widen() makes the band 3.6.
-            var plain = new DynamicPower();
+            var plain = Instant();
             int a = 20;
             Assert.Contains(Play(plain, _ => 58.0, ref a, 1, 7), e => e.Next > e.Limit);
-            var wide = new DynamicPower();
+            var wide = Instant();
             wide.Widen();
             int b = 20;
             Assert.DoesNotContain(Play(wide, _ => 58.0, ref b, 1, 7), e => e.Next != e.Limit);
@@ -996,11 +1220,11 @@ namespace Scarlett.Tests
         [Fact]
         public void WidenDoublesTheQuietBeforeATrial()
         {
-            var plain = new DynamicPower();
+            var plain = Instant();
             int a = 20;
             // Plain, the ten-second window decides (11 s); widened, the 10 s quiet time does (13 s).
             Assert.Equal(11.0, Play(plain, _ => 60.0, ref a, 1, 15).Find(e => e.Next != e.Limit).T);
-            var wide = new DynamicPower();
+            var wide = Instant();
             wide.Widen();
             int b = 20;
             Assert.Equal(13.0, Play(wide, _ => 60.0, ref b, 1, 15).Find(e => e.Next != e.Limit).T);
@@ -1012,7 +1236,7 @@ namespace Scarlett.Tests
             // 50 fps whatever the watts at a busy GPU: the raise is undone and 20 W marked (GPU 99). Then the GPU reads
             // 60: far out of the mark's conditions (more than twice 15 points), so the mark goes at once and the
             // shortfall is raised for as a new one, with no wait for the retry clock.
-            var rule = new DynamicPower();
+            var rule = Instant();
             int limit = 20;
             Play(rule, _ => 50.0, ref limit, 1, 7);
             Assert.Equal(50, rule.Reachable);
@@ -1026,7 +1250,7 @@ namespace Scarlett.Tests
         {
             // The mark was made at 50 fps. 40 is out of its conditions (more than 10 % under) but not far (20 %): it
             // holds for one reading, and after a second out of them the mark goes and the rule raises.
-            var rule = new DynamicPower();
+            var rule = Instant();
             int limit = 20;
             Play(rule, _ => 50.0, ref limit, 1, 7);
             var log = Play(rule, _ => 40.0, ref limit, 9, 11);
@@ -1039,7 +1263,7 @@ namespace Scarlett.Tests
         {
             // 50 fps whatever the watts: the mark at 5 s, retries 5, 10 and 20 s after each verdict (11, 25, 47 s; trials
             // down to the fewest watts that give 50 run in between).
-            var rule = new DynamicPower();
+            var rule = Instant();
             int limit = 20;
             var log = Play(rule, _ => 50.0, ref limit, 1, 80);
             var retries = log.FindAll(e => e.Next == e.Limit + DynamicPower.ProbeStep).ConvertAll(e => e.T);
@@ -1058,7 +1282,7 @@ namespace Scarlett.Tests
             // shortfall at 19 W, raised for.
             foreach (bool paused in new[] { false, true })
             {
-                var rule = new DynamicPower();
+                var rule = Instant();
                 int limit = 20;
                 Play(rule, Edge, ref limit, 1, 11);
                 Assert.Equal(19, limit);
@@ -1072,13 +1296,13 @@ namespace Scarlett.Tests
         {
             // 50 fps whatever the watts marks 20 W by 7 s. After Paused() the mark still holds the raise back (Reachable
             // stays 50); after StartOver() the same reading is raised for at once.
-            var kept = new DynamicPower();
+            var kept = Instant();
             int a = 20;
             Play(kept, _ => 50.0, ref a, 1, 7);
             kept.Paused();
             Assert.Equal(20, kept.Next(31, 20, 60, new DynamicSample(50, 99), 5, 35));
             Assert.Equal(50, kept.Reachable);
-            var cleared = new DynamicPower();
+            var cleared = Instant();
             int b = 20;
             Play(cleared, _ => 50.0, ref b, 1, 7);
             cleared.StartOver();
@@ -1094,7 +1318,7 @@ namespace Scarlett.Tests
             // last held is carried as a surplus instead: a one-watt lowering (within 10 % of the target) at the first
             // reading, and the next follows at the next reading, as kept lowerings chain. Without the carry the first
             // lowering would come at 23 s and the second at 33 s.
-            var rule = new DynamicPower();
+            var rule = Instant();
             int limit = 25;
             Play(rule, l => Math.Min(60.0, 2.4 * l), ref limit, 1, 19);
             Assert.Equal(25, limit);
@@ -1102,6 +1326,63 @@ namespace Scarlett.Tests
             var moves = log.FindAll(e => e.Next != e.Limit);
             Assert.Equal((21.0, 25, 24), (moves[0].T, moves[0].Limit, moves[0].Next));
             Assert.Equal((23.0, 24, 23), (moves[1].T, moves[1].Limit, moves[1].Next));
+        }
+
+        [Fact]
+        public void NoReadingIsUsedWithinResponseSecondsOfAMove()
+        {
+            // Haste at 12 W (60.4) held at 60, then a target of 40: the carried surplus is lowered for at 11 s, to 10 W.
+            // Readings come every half second. Those taken before 14.5 s (11 + ResponseSeconds) still show the old
+            // limit on a device; here they are replaced by 5 fps or 200 fps, and nothing changes: the limit holds at
+            // 10 W through them, and every call after is the same as with the true readings (the next move at 14.5 s).
+            static List<(double T, int Limit, int Next)> Run(DynamicPower rule, double? junk)
+            {
+                var log = new List<(double, int, int)>();
+                int limit = 12;
+                foreach (double t in new[] { 1.0, 3.0, 5.0, 7.0, 9.0 })
+                {
+                    int next = rule.Next(t, limit, 60, new DynamicSample(HasteAt(limit), 91), 5, 35);
+                    log.Add((t, limit, next));
+                    limit = next;
+                }
+                for (double t = 11.0; t <= 40.0 + 1e-9; t += 0.5)
+                {
+                    double fps = junk is double j && t > 11.0 && t < 14.5 - 1e-9 ? j : HasteAt(limit);
+                    int next = rule.Next(t, limit, 40, new DynamicSample(fps, 91), 5, 35);
+                    log.Add((t, limit, next));
+                    limit = next;
+                }
+                return log;
+            }
+
+            Assert.Equal(DynamicPower.DefaultResponseSeconds, new DynamicPower().ResponseSeconds);
+            var truth = Run(new DynamicPower(), null);
+            var low = Run(new DynamicPower(), 5.0);
+            var high = Run(new DynamicPower(), 200.0);
+            Assert.Equal(truth, low);
+            Assert.Equal(truth, high);
+            var moves = truth.FindAll(e => e.Next != e.Limit);
+            Assert.Equal((11.0, 12, 10), (moves[0].T, moves[0].Limit, moves[0].Next));
+            Assert.Equal(14.5, moves[1].T);
+            foreach (var e in low)
+                if (e.T > 11.0 && e.T < 14.5) Assert.Equal((10, 10), (e.Limit, e.Next));
+            // With no wait the 5 fps readings are a shortfall far under the target, and the rule climbs on them.
+            Assert.NotEqual(truth, Run(Instant(), 5.0));
+        }
+
+        [Fact]
+        public void SurplusLandsNearTheTargetInOneStep()
+        {
+            // Haste + 0.8: 57 fps at 11 W against a target of 40, 17 fps over. The prior slope there is 57 ÷ (11 − 4) =
+            // 8.1 fps a watt, so the whole surplus is two watts: 9 W, which gives 40.6, in the band. The prior before
+            // round 8 (0.7 × 57 ÷ 11 = 3.6 fps a watt) went to 7 W (22.3 fps), and back up from there.
+            var rule = Instant();
+            int limit = 11;
+            var moves = Play(rule, l => HasteAt(l) + 0.8, ref limit, 1, 21, target: 40).FindAll(e => e.Next != e.Limit);
+            Assert.Equal((1.0, 11, 9), (moves[0].T, moves[0].Limit, moves[0].Next));
+            Assert.InRange(HasteAt(9) + 0.8, 40 - DynamicPower.BaseBandShare * 40, 40 + DynamicPower.BaseBandShare * 40);
+            // Nothing after it is more than a one-watt trial or its give-back.
+            foreach (var e in moves) Assert.True(Math.Abs(e.Next - e.Limit) <= 2, $"{e.Limit} → {e.Next} W at {e.T} s");
         }
     }
 }

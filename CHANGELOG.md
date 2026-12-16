@@ -22,6 +22,26 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   they are experimental on it. The original Legion Go and the Legion Go S stay experimental. Settings that have
   "(experimental)" in their own name, such as Hibernate, Gyro aiming and Aim assist, keep it for now.
 
+- **Dynamic stops climbing when watts don't buy frames (experimental, like Dynamic).** In a game held back by the
+  CPU or the game itself, not the GPU, Dynamic kept raising the limit on the frame rate's swings: on a Legion Go 2 in
+  Schedule I with a 45 fps target the game gave about 32 fps from 10 W to 31 W, and the limit wandered between 8 and
+  31 W, with minutes at 25–31 W for nothing. Now, while the GPU is less than 40 % busy, one raise that buys nothing is
+  enough to stop climbing, the frame rate's swings alone don't start the climb again, and raises go two watts at a
+  time. A GPU at 60 % or more, or at 40 % or more for 20 seconds, ends that hold and gives the watts back at once. Under
+  the knee raises still go through: from 6 W the limit still climbs to where the frames stop coming. Tried in replays
+  of the Go 2's log (median limit 20 → 12 W, time at 20 W or more 49 % → 1.5 %, about 1–2 fps given up); not tried on
+  a device.
+- **Dynamic holds the frame rate closer to its target (experimental, like Dynamic).** On a Legion Go 2 the frame rate
+  strayed about 10 fps from the target: Dynamic judged each limit before the device's frame rate had moved (a write is
+  in force about a second after it is asked for, and the frame rate follows over about two more), and sized its steps
+  as if a watt bought a third of the frames it does at low limits, so a step down overshot and the step back up did
+  too. Now it waits for the device's answer (3.5 seconds on the Legion Go; the Ally keeps its old pace), sizes steps on
+  frames per watt above a 4 W floor (a step down takes the whole surplus at once, never past the target), and goes a
+  watt at a time near the target. In replays of Haste on the Go 2 at a 40 fps target the median miss went from 8.3 to
+  4.4 fps, time under the target from 62 % to 22 %, and limit changes from 6.4 to 2.4 a minute, for about 0.8 W more;
+  at 60 fps from 5.3 to 4.2 fps. A watt is worth about 10 fps near 40 fps on the Go 2, so about ±4 fps is as close as
+  whole watts allow. Not tried on a device.
+
 - **Dynamic power: "Can't reach" stays put and says what the game gives.** When more watts don't bring a game to
   Dynamic's frame rate target, the Power tile now reads "Can't reach 45 fps here · the game gives about 30 · holding
   12 W", with the frame rate and watts live. It comes on once Dynamic has found the target out of reach for ten
