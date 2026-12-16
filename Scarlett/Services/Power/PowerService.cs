@@ -247,6 +247,7 @@ namespace Scarlett.Services.Power
             QuickResume.Changed += () => dispatcher.TryEnqueue(() => { SelectRunningGame(); OnForegroundChanged(); });
             RefreshGameCatalog();
             FrameLimit.Start();
+            FrameLimiter.GameLimiter.Start(dispatcher); // does nothing while its switch is off
             if (!HardwareSupported) return;
             _timer = dispatcher.CreateTimer();
             _timer.Interval = TimeSpan.FromSeconds(2);

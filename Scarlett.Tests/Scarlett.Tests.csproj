@@ -142,6 +142,10 @@
     <Compile Include="../Scarlett/Services/Power/UnfinishedSwitch.cs" Link="Power/UnfinishedSwitch.cs" />
     <Compile Include="../Scarlett/Services/Power/PerformanceControls.cs" Link="Power/PerformanceControls.cs" />
     <Compile Include="../Scarlett/Services/Power/FrameLimitWatch.cs" Link="Power/FrameLimitWatch.cs" />
+    <Compile Include="../Scarlett/Services/FrameLimiter/AntiCheatCheck.cs" Link="FrameLimiter/AntiCheatCheck.cs" />
+    <Compile Include="../Scarlett/Services/FrameLimiter/LimiterBlock.cs" Link="FrameLimiter/LimiterBlock.cs" />
+    <Compile Include="../Scarlett/Services/FrameLimiter/LimiterDecision.cs" Link="FrameLimiter/LimiterDecision.cs" />
+    <Compile Include="../Scarlett/Services/FrameLimiter/SmartAppControl.cs" Link="FrameLimiter/SmartAppControl.cs" />
     <Compile Include="../Scarlett/Services/Downloads/LegendaryInstallCheck.cs" Link="Downloads/LegendaryInstallCheck.cs" />
     <Compile Include="../Scarlett/Services/Downloads/DownloadFailure.cs" Link="Downloads/DownloadFailure.cs" />
     <Compile Include="../Scarlett/Services/Downloads/SteamWait.cs" Link="Downloads/SteamWait.cs" />

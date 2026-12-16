@@ -81,6 +81,7 @@ namespace Scarlett.Tests
         [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "home", "variants": { "default": { "type": "stak" } } }""")]
         [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "home", "variants": { "default": { "type": "part", "name": "home.hero.butons" } } }""")]
         [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "home", "variants": { "default": { "type": "text", "text": "Hi", "fill": "accent" } } }""")]
+        [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "home", "variants": { "default": { "type": "carousel", "items": "home.games", "tileAlign": "middle" } } }""")]
         // A feed that is no surface's, a size token where a color goes, and a surface that doesn't exist.
         [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "home", "variants": { "default": { "type": "text", "feed": "home.gmes" } } }""")]
         [InlineData(ThemeSchemas.LayoutSchema, """{ "surface": "home", "variants": { "default": { "type": "text", "text": "Hi", "color": "body" } } }""")]
@@ -98,6 +99,14 @@ namespace Scarlett.Tests
         [InlineData(ThemeSchemas.ManifestSchema, """{ "schemaVersion": 1, "kind": "plugin", "apiVersion": 1, "id": "example.midnight", "name": "Midnight", "version": "1.0.0", "theme": "theme.json" }""")]
         [InlineData(ThemeSchemas.ManifestSchema, """{ "schemaVersion": 1, "kind": "theme", "apiVersion": 1, "id": "Midnight", "name": "Midnight", "version": "1.0.0", "theme": "theme.json" }""")]
         public void TheSchemasFlagMistakes(string schema, string json) => Assert.NotEmpty(SchemaErrors(schema, json));
+
+        [Theory]
+        [InlineData("bottom")]
+        [InlineData("top")]
+        public void TheLayoutSchemaAcceptsHomeRowTileAlignment(string tileAlign) =>
+            AssertValid(ThemeSchemas.LayoutSchema,
+                "{\"surface\":\"home\",\"variants\":{\"default\":{\"type\":\"carousel\",\"items\":\"home.games\",\"tileAlign\":\"" + tileAlign + "\"}}}",
+                "layouts/home.json");
 
         // ── The fields against the parser ────────────────────────────────────
 

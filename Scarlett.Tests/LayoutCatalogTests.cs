@@ -210,9 +210,10 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "home" }, availability.Keys);
             Assert.Equal("home.games", availability["home"]["items"]);
             Assert.Equal("home-tile", availability["home"]["tile"]);
-            // Every value it allows is one of Home's feeds or actions, or a built-in template.
+            Assert.Null(availability["home"]["tileAlign"]);
+            // Every fixed value it allows is one of Home's feeds or actions, or a built-in template.
             var home = LayoutCatalog.Surfaces["home"];
-            Assert.All(availability["home"], kv => Assert.True(kv.Value is { } only && (home.HasFeed(only) || home.HasAction(only) || LayoutCatalog.BuiltInTemplates.Contains(only)),
+            Assert.All(availability["home"], kv => Assert.True(kv.Value == null || home.HasFeed(kv.Value) || home.HasAction(kv.Value) || LayoutCatalog.BuiltInTemplates.Contains(kv.Value),
                 $"{kv.Key}: {kv.Value}"));
             // The other node types are available everywhere, except the shell's own, the Library's own and the panels' (below).
             Assert.All(LayoutCatalog.NodeTypes.Values.Where(t => t.Type is not ("carousel" or "tabStrip" or "statusArea" or "clock" or "hints"
