@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy | Scarlett</title>
+<meta name="description" content="What Scarlett sends, to whom and when, what it keeps on your device, and what the theme upload service keeps. Scarlett has no analytics and no telemetry.">
+<link rel="canonical" href="https://eltarras.github.io/scarlett/privacy/">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Scarlett">
+<meta property="og:url" content="https://eltarras.github.io/scarlett/privacy/">
+<meta property="og:title" content="Privacy | Scarlett">
+<meta property="og:description" content="What Scarlett sends, to whom and when, what it keeps on your device, and what the theme upload service keeps. Scarlett has no analytics and no telemetry.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="../assets/scarlett-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/make.css">
+<link rel="stylesheet" href="../assets/store.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
+  <nav class="tabs" aria-label="Site"><a href="../themes/">Themes</a><a href="../make/">Make your own</a></nav>
+  <div class="right"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+</div></header>
+
+<main id="main" class="store">
+  <article class="prose">
+    <p class="label">Privacy</p>
+    <h1>What Scarlett <em>sends, and keeps.</em></h1>
+    <p class="lede">Scarlett is a game launcher that runs on your device. It has no Scarlett account, no analytics, no telemetry and no crash reporting. It talks straight from your device to the services you use, such as Steam or Xbox, and to GitHub for updates. This page says what goes where, and when.</p>
+    <!-- Set this to the day the page is merged. -->
+    <p class="for">Effective 16 December 2026</p>
+
+    <h2 id="short">The short version</h2>
+    <ul>
+      <li><strong>Nothing is sent to us.</strong> Scarlett does not report how you use it, what you play, crashes or errors to anyone. The app has no server of its own: updates and the theme catalogue are plain files on GitHub.</li>
+      <li><strong>Services you choose see what they need.</strong> Store pages, artwork and sign-ins are requests from your device to that service: Steam, Microsoft and Xbox, Epic, GOG and the others listed below. Each one sees your IP address and the request, as with any app or browser.</li>
+      <li><strong>Your sign-ins stay on your device.</strong> Tokens and API keys are kept on your device and sent only to the service they belong to.</li>
+      <li><strong>Logs stay on your device</strong> unless you copy them and share them yourself.</li>
+      <li><strong>Theme makers</strong> who upload on this website sign in with Discord. The upload service keeps a coded form of the Discord account ID, never the ID or the name. <a href="#upload">Details below.</a></li>
+    </ul>
+
+    <h2 id="collect">What we collect</h2>
+    <p>Nothing, from the app. Scarlett has no analytics, usage statistics, advertising or crash reporting of any kind, and no code that uploads logs or files. Nobody who works on Scarlett can see who uses it, what is in your library or what you play.</p>
+    <p>The one place where the Scarlett project keeps anything about a person is the theme upload service, which only theme makers use. It is described <a href="#upload">below</a>.</p>
+
+    <h2 id="where">Where your data goes</h2>
+    <p>Scarlett contacts these services from your device. Your IP address reaches each one with the request. Where a request carries an identifier it says so.</p>
+
+    <h3 id="updates">Updates</h3>
+    <ul>
+      <li><strong>GitHub</strong> is asked for the latest Scarlett release at most every 6 hours while Scarlett is open, and when you press Check for updates. The request carries no version number, device details or ID. The check runs even with update notices turned off; that setting only hides the notices. An update is downloaded from GitHub and checked against its published fingerprint before it runs.</li>
+    </ul>
+
+    <h3 id="stores">Store pages, game details and prices</h3>
+    <ul>
+      <li><strong>Steam, Microsoft Store and Game Pass, Epic Games Store and GOG</strong> are asked for store lists, game details and search results when you browse the Store tab, search, or open a game's page. Requests carry store game IDs, game titles or your search words, your country (from Windows' region setting) and your language. Scarlett also searches Steam's store by title to find art and details for games from other stores and games you added yourself.</li>
+      <li><strong>CheapShark</strong> is asked for deals and prices when you browse deals or open a game's page. Requests carry a Steam game ID or a game title. No key or account is used.</li>
+      <li><strong>IsThereAnyDeal</strong> is asked for prices only if you have entered your own IsThereAnyDeal API key. Requests carry your key, a game ID or title and your country.</li>
+      <li><strong>LaunchBox Games Database</strong>: if you turn on LaunchBox details (off unless you turn it on), Scarlett downloads the whole database file once, and again when you press Update. Nothing about you is sent, and lookups after that happen on your device.</li>
+    </ul>
+
+    <h3 id="art">Artwork</h3>
+    <ul>
+      <li><strong>Steam's image servers</strong> receive a Steam game ID for each cover, banner and achievement icon they send.</li>
+      <li><strong>SteamGridDB</strong> is used only with your own API key. Requests carry your key, game titles and game IDs. Without a key Scarlett never asks SteamGridDB.</li>
+      <li><strong>Microsoft's store catalogue</strong> receives the store ID of Xbox and Microsoft Store games, and your country.</li>
+      <li><strong>libretro thumbnails</strong> receive the system and the file name or title of an emulated game, for its box art.</li>
+      <li><strong>LaunchBox images</strong> are downloaded only when you pick one.</li>
+      <li><strong>ASUS</strong> serves the pictures of the ROG Ally that Scarlett shows. The request names the picture and nothing about you.</li>
+      <li>Store icons come from the Steam, Xbox, Epic and GOG websites.</li>
+    </ul>
+
+    <h3 id="drivers">Driver updates</h3>
+    <ul>
+      <li>On a supported ASUS ROG Ally or Lenovo Legion Go, Scarlett asks <strong>ASUS</strong> or <strong>Lenovo</strong> for the device's driver list about once a day, and when you open the Drivers page. The request carries your device's model code (ASUS) or machine type (Lenovo). No serial number is read or sent. Your BIOS version and installed drivers are compared on your device.</li>
+      <li>The same check asks <strong>Windows Update</strong> for drivers. Windows does this exchange with Microsoft itself.</li>
+      <li>A driver is downloaded only when you choose to install it, only from ASUS's or Lenovo's own download servers, and only if its fingerprint and signer match.</li>
+    </ul>
+
+    <h3 id="themes">Themes and plugins</h3>
+    <ul>
+      <li>The <strong>theme catalogue</strong> is a set of files on GitHub Pages (<code>eltarras.github.io</code>). Scarlett downloads the list when you browse themes and, if you have installed themes other than the built-in ones, about every 6 hours to look for updates and withdrawn themes. Nothing about you or your installed themes is sent: the comparison happens on your device.</li>
+      <li><strong>Plugins</strong> run only after you approve them, and can reach only the websites listed on the approval page. A plugin cannot see your sign-ins, tokens, keys, file paths or account IDs. With your permission it can read your library's game names and details. What a plugin sends to its own websites is up to its maker.</li>
+    </ul>
+
+    <h2 id="accounts">Accounts you link</h2>
+    <p>Linking an account is optional. Scarlett works without any of them.</p>
+
+    <h3 id="xbox">Xbox</h3>
+    <p>You sign in on Microsoft's own page, on your phone or another device, with a code Scarlett shows. Scarlett uses its own app registration with Microsoft; it is not an Xbox integration approved by Microsoft. It asks for permission to sign in to Xbox services and to stay signed in.</p>
+    <ul>
+      <li><strong>Read:</strong> your gamertag and Xbox user ID, your friends list with their online status and current game, and your achievements. Scarlett writes nothing to Xbox.</li>
+      <li><strong>Sent to:</strong> Microsoft's sign-in service and Xbox services only.</li>
+      <li><strong>Kept:</strong> the sign-in token and your Xbox user ID in the Windows Credential Locker, which Windows keeps encrypted for your Windows account and for Scarlett. Short-lived tokens stay in memory.</li>
+      <li><strong>Sign out</strong> in Settings removes the token and your Xbox user ID. Achievements and game names already saved stay in Scarlett's own files.</li>
+    </ul>
+
+    <h3 id="epic">Epic Games</h3>
+    <p>Scarlett links Epic through <a href="https://github.com/legendary-gl/legendary">Legendary</a>, an open-source Epic tool. Scarlett downloads it from GitHub when you first link Epic and checks it against a fixed fingerprint. You sign in on Epic's own page inside Scarlett, by pasting a code from Epic's site, or by reusing the Epic launcher's sign-in on this device.</p>
+    <ul>
+      <li><strong>Read:</strong> the games you own, your friends' names and when they were last online, your play time and your achievements.</li>
+      <li><strong>Sent to:</strong> Epic only.</li>
+      <li><strong>Kept:</strong> Legendary keeps the sign-in in its own file, <code>user.json</code> in <code>%USERPROFILE%\.config\legendary</code>.</li>
+      <li><strong>To sign out</strong>, delete that file. Scarlett has no Epic sign-out button yet.</li>
+    </ul>
+
+    <h3 id="steam">Steam</h3>
+    <p>You sign in on Steam's own page inside Scarlett. Steam tells Scarlett your Steam ID, which Scarlett saves in its settings file. Steam's sign-in cookies stay in Scarlett's built-in browser on your device.</p>
+    <ul>
+      <li><strong>Read:</strong> the games you own, your friends list with their status, current game and recently played games, and your achievements. When you install or remove a Steam game from Scarlett, it asks Steam to do that on your PC.</li>
+      <li><strong>Sent to:</strong> Steam only.</li>
+      <li>Scarlett also reads your play time, achievements and signed-in accounts from Steam's files on your device.</li>
+      <li>Scarlett has no button yet to unlink Steam or clear its cookies.</li>
+    </ul>
+    <p><strong>Steam account switching</strong> works on your device only. Scarlett reads and changes Steam's own account list file and settings to sign Steam in to the account you picked for a game. No password is read or kept, and nothing is sent anywhere.</p>
+
+    <h3 id="other-stores">GOG, Ubisoft, EA and others</h3>
+    <ul>
+      <li><strong>GOG:</strong> Scarlett does not sign in to GOG. It finds installed GOG games from files and settings on your device, and asks GOG's public catalogue for game details without any account.</li>
+      <li><strong>Xbox app and Microsoft Store</strong> games are found through Windows. Installs go through Windows and the account signed in to the Xbox app. Scarlett does not see that account.</li>
+      <li><strong>Ubisoft Connect, EA app, Battle.net and Amazon</strong>: Scarlett does not read or sign in to them. Games you add yourself stay on your device.</li>
+    </ul>
+
+    <h3 id="keys">Your API keys</h3>
+    <p>Your SteamGridDB and IsThereAnyDeal keys are kept in the Windows Credential Locker and sent only to that service.</p>
+
+    <h2 id="discord">Discord</h2>
+    <p>Scarlett's Discord tiles find the Discord app on your device, open it, and press the keys you have bound in Discord for mute, deafen and the overlay. Nothing is sent to Discord, and Scarlett does not read Discord's files, which is where your Discord sign-in is kept. The link to the Scarlett Discord server opens only when you choose it.</p>
+    <div class="note soon"><strong>Planned</strong><p>Showing the game you play on your Discord profile, and voice controls, would talk to the Discord app on your device through its local connection, not through any Scarlett server. This page will say exactly what they send before either is released.</p></div>
+
+    <h2 id="local">What stays on your device</h2>
+    <p>Scarlett keeps its files in its own app data folder in your Windows account.</p>
+    <ul>
+      <li><strong>Settings</strong>, in a plain file: your choices, the Steam ID you linked and the Steam account picked for each game.</li>
+      <li><strong>Sign-ins and keys</strong>, in the Windows Credential Locker, as described above.</li>
+      <li><strong>Your library</strong>, games you added, play time, last played, achievements, your friends' recent games, artwork and store details you picked, and downloaded pictures and lists.</li>
+      <li><strong>Logs</strong> of what Scarlett did, for fixing problems. They can include game names, your device model and driver versions, Steam account IDs and error messages. Scarlett is written to keep passwords and tokens out of them. The main log is cut back once it passes about 1 MB. Logs leave your device only if you use <strong>Copy recent log</strong> and share the text yourself, for example in a bug report.</li>
+    </ul>
+    <p>Two things are kept outside that folder: Legendary's Epic sign-in (see <a href="#epic">Epic Games</a>) and copies of drivers Scarlett replaced, in <code>Program Files\Scarlett\DriverBackups</code>.</p>
+
+    <h2 id="upload">Theme uploads on this website</h2>
+    <p>This part is for theme makers only. Players never use it.</p>
+    <ul>
+      <li><strong>Sign-in:</strong> you sign in with Discord, which tells the upload service your account ID and display name, and nothing else (Discord's <code>identify</code> permission). The Discord token is cancelled as soon as the account is known. You stay signed in for an hour, in that browser tab only.</li>
+      <li><strong>What is kept:</strong> the service never stores your Discord ID or name. It keeps a keyed hash of the ID: a code that ties your uploads together and can't be turned back into the ID. With it go each upload's theme ID and version, the check report, the tags and source link you gave, and times. Upload records are deleted after 30 days, and daily upload counts after 2 days.</li>
+      <li><strong>Your files</strong> wait at most a day while they are checked, then are deleted. A check alone keeps no files.</li>
+      <li><strong>What becomes public:</strong> a theme you send for review goes into the public <a href="https://github.com/Eltarras/scarlett-catalogue">catalogue on GitHub</a> with its screenshots, tags, source link, the name and author written in the theme itself, and the keyed hash. Listed themes are shared under CC BY 4.0. Posts about new themes in the Scarlett Discord name only the theme and its author as written in the theme, never your Discord account.</li>
+      <li><strong>Creator role:</strong> where it is switched on, sending a theme gives your Discord account the Creator role in the Scarlett Discord server, if you are a member. Other members can see it. The service remembers, by the keyed hash, that the role was given.</li>
+      <li><strong>Who runs it:</strong> the service runs on Cloudflare, and checks run on GitHub. Neither the service nor the website uses analytics or tracking cookies. Discord sign-in sets one short-lived cookie on the service's own address to protect the sign-in.</li>
+      <li><strong>To remove your data</strong> or take a theme down, ask on the <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a>.</li>
+    </ul>
+
+    <h2 id="website">This website</h2>
+    <p>This website is hosted on GitHub Pages. It has no analytics and sets no cookies of its own. Its pages load the Figtree font from Google Fonts, so your browser contacts Google when you open them.</p>
+
+    <h2 id="others">Other companies' policies</h2>
+    <p>When Scarlett talks to a service for you, that company's own privacy policy covers what it receives:</p>
+    <ul>
+      <li><a href="https://www.microsoft.com/privacy/privacystatement">Microsoft and Xbox</a></li>
+      <li><a href="https://store.steampowered.com/privacy_agreement/">Valve (Steam)</a></li>
+      <li><a href="https://www.epicgames.com/site/privacypolicy">Epic Games</a></li>
+      <li><a href="https://www.gog.com/">GOG</a></li>
+      <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></li>
+      <li><a href="https://discord.com/privacy">Discord</a></li>
+      <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></li>
+      <li><a href="https://policies.google.com/privacy">Google (fonts on this website)</a></li>
+      <li><a href="https://www.steamgriddb.com/privacy">SteamGridDB</a></li>
+      <li><a href="https://isthereanydeal.com/legal/privacy/">IsThereAnyDeal</a></li>
+      <li><a href="https://www.cheapshark.com/privacy">CheapShark</a></li>
+      <li><a href="https://www.launchbox-app.com/">LaunchBox</a></li>
+      <li><a href="https://www.libretro.com/index.php/privacy-policy/">libretro</a></li>
+      <li><a href="https://www.asus.com/terms_of_use_notice_privacy_policy/privacy_policy/">ASUS</a></li>
+      <li><a href="https://www.lenovo.com/privacy/">Lenovo</a></li>
+    </ul>
+
+    <h2 id="children">Children</h2>
+    <p>Scarlett doesn't ask anyone's age, and the app collects nothing about the people who use it, children included. The services you can sign in to, and Discord for theme uploads, have their own age rules.</p>
+
+    <h2 id="changes">Changes</h2>
+    <p>When Scarlett starts sending something new, this page changes before or with that release, and the date at the top changes with it. Every change to this page can be seen in <a href="https://github.com/Eltarras/scarlett/commits/main/docs/privacy/index.html">its history on GitHub</a>.</p>
+
+    <h2 id="contact">Questions</h2>
+    <p>Ask on the <a href="https://discord.gg/aXgXAAMtWu">Scarlett Discord</a> or <a href="https://github.com/Eltarras/scarlett/issues/new/choose">open an issue on GitHub</a>. Scarlett's source code is public, so anything on this page can be checked there.</p>
+  </article>
+</main>
+
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="../">Home</a><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a><a href="./">Privacy</a></span></div></footer>
+</body>
+</html>

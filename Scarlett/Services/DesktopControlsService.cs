@@ -500,6 +500,31 @@ namespace Scarlett.Services
                 ProgramPath = path,
                 WindowClass = windowClass,
                 FullScreen = window != IntPtr.Zero && FullScreen(window),
+                OpenedTaskView = _taskView.Update(window, pid != Environment.ProcessId && windowClass == DesktopControls.XboxTaskViewClass, Environment.TickCount64),
+            });
+        }
+
+        /// <summary>Which ShellHost frame is the Task View Scarlett opened (Xbox mode). UI thread.</summary>
+        private readonly XboxTaskViewMark _taskView = new();
+
+        /// <summary>
+        /// Scarlett sent Win + Tab (CommandCenterBridge.RunAction): the ShellHost frame that comes to front next is Task
+        /// View. Looked at again shortly after, for a frame that was already in front (no foreground change). Any thread.
+        /// </summary>
+        internal static void TaskViewSent()
+        {
+            var me = _instance;
+            if (me == null) return;
+            long now = Environment.TickCount64;
+            me._dispatcher.TryEnqueue(() =>
+            {
+                if (_instance != me) return;
+                me._taskView.Sent(now);
+                var again = me._dispatcher.CreateTimer();
+                again.IsRepeating = false;
+                again.Interval = TimeSpan.FromMilliseconds(700);
+                again.Tick += (_, _) => { if (_instance == me) me.Refresh(); };
+                again.Start();
             });
         }
 
