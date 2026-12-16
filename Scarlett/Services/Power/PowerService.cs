@@ -784,10 +784,13 @@ namespace Scarlett.Services.Power
         /// The whole device's draw as the overlay shows it: the estimate the shared metrics last worked out (APU now + the
         /// rest of the device, see DeviceDraw) while they are being read (the overlay or the menu open, a way of control
         /// running), else the battery's own reading. Null without a reading (plugged in). Any thread.
+        /// While the metrics are being read they took the battery's reading too, about a second ago: that one is shown
+        /// rather than asking the battery again, which the menu's rows did on the UI thread every second (a call into the
+        /// battery driver, up to a few ms at 7 W). The figure is the same (rounded to 0.1 W, as it is shown).
         /// </summary>
         internal static (double Watts, bool Estimated)? DeviceDrawEstimate =>
-            CommandCenterBridge.Metrics.LastDraw is { Estimate: double e } last && DateTime.UtcNow - last.At <= EstimateFresh
-                ? (e, true)
+            CommandCenterBridge.Metrics.LastDraw is { } last && DateTime.UtcNow - last.At <= EstimateFresh
+                ? last.Estimate is double e ? (e, true) : last.Device is double device ? (device, false) : null
                 : SystemDrawWatts is double raw ? (raw, false) : null;
 
         /// <summary>How old the metrics' estimate may be for <see cref="DeviceDrawEstimate"/> (they are read about once a second while in use).</summary>
