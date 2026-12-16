@@ -5369,10 +5369,6 @@
     <value>No artwork found. Try searching by another game name.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
-  <data name="NoArtworkFoundTryAnotherNameOrAddAKey" xml:space="preserve">
-    <value>No artwork found. Try searching by another game name, or add a SteamGridDB API key in Settings for more results.</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
   <data name="Ready" xml:space="preserve">
     <value>Ready</value>
     <comment>LaunchMonitor.cs</comment>
@@ -9773,5 +9769,17 @@
   <data name="BackToWholeController" xml:space="preserve">
     <value>Back to Whole controller</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
+  </data>
+  <data name="ArtworkSgdbNoKey" xml:space="preserve">
+    <value>SteamGridDB isn’t searched without an API key. Add your own in Settings → Accounts → API keys for community covers, banners and logos.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note under the search button when no SteamGridDB key is set, so the choices are only from stores and LaunchBox</comment>
+  </data>
+  <data name="ArtworkSgdbKeyRejected" xml:space="preserve">
+    <value>SteamGridDB turned down your API key, so its artwork isn’t shown. Check the key in Settings → Accounts → API keys.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB answered 401/403 to the player's key</comment>
+  </data>
+  <data name="ArtworkSgdbUnreachable" xml:space="preserve">
+    <value>Couldn’t reach SteamGridDB, so its artwork isn’t shown. Search again to retry.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
 </root>

@@ -1353,7 +1353,6 @@
   <data name="OneDownload" xml:space="preserve"><value>{0} descarga</value></data>
   <data name="DownloadCount" xml:space="preserve"><value>{0} descargas</value></data>
   <data name="NoArtworkFoundTryAnotherName" xml:space="preserve"><value>No se encontraron imágenes. Prueba a buscar con otro nombre de juego.</value></data>
-  <data name="NoArtworkFoundTryAnotherNameOrAddAKey" xml:space="preserve"><value>No se encontraron imágenes. Prueba a buscar con otro nombre de juego o añade una clave de API de SteamGridDB en Ajustes para obtener más resultados.</value></data>
   <data name="Ready" xml:space="preserve"><value>Listo</value></data>
   <data name="UpdateFailed" xml:space="preserve"><value>Falló la actualización</value></data>
   <data name="0CouldnTUpdate1" xml:space="preserve"><value>{0} no se pudo actualizar. {1}</value></data>
@@ -3287,5 +3286,17 @@
   <data name="BackToWholeController" xml:space="preserve">
     <value>De vuelta a Mando completo</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
+  </data>
+  <data name="ArtworkSgdbNoKey" xml:space="preserve">
+    <value>SteamGridDB no se busca sin una clave de API. Añade la tuya en Ajustes → Cuentas → Claves de API para ver portadas, banners y logos de la comunidad.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note under the search button when no SteamGridDB key is set, so the choices are only from stores and LaunchBox</comment>
+  </data>
+  <data name="ArtworkSgdbKeyRejected" xml:space="preserve">
+    <value>SteamGridDB rechazó tu clave de API, así que no se muestran sus imágenes. Revisa la clave en Ajustes → Cuentas → Claves de API.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB answered 401/403 to the player's key</comment>
+  </data>
+  <data name="ArtworkSgdbUnreachable" xml:space="preserve">
+    <value>No se pudo conectar con SteamGridDB, así que no se muestran sus imágenes. Vuelve a buscar para reintentarlo.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
 </root>

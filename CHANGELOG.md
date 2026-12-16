@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Change artwork says when SteamGridDB isn't part of the results.** SteamGridDB's covers, banners, logos and icons
+  are in the artwork picker and its search only with your own SteamGridDB API key (Settings → Accounts → API keys);
+  Scarlett doesn't ship one. Without a key, the picker only said so when it found nothing at all, so with LaunchBox
+  turned on the results looked like everything there is. Now a line under "Search by game name" says when SteamGridDB
+  wasn't searched for want of a key, when it turned your key down, or when it couldn't be reached. Not tried on a
+  device. Reported by ofirlik (Discord).
 - **Quick Resume: "Suspend when switching games" also suspends when you resume a game from its page or Library, and
   says so when it can't.** Resuming a suspended game from Home suspended the game running behind Scarlett first, but
   resuming it from the game's page (Library, search, Play on the page) didn't, so the other game kept running. Now

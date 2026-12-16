@@ -5348,10 +5348,6 @@
     <value>Karya seni tidak ditemukan, coba cari dengan nama game lain.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
-  <data name="NoArtworkFoundTryAnotherNameOrAddAKey" xml:space="preserve">
-    <value>Karya seni tidak ditemukan, coba cari dengan nama lain; tambahkan kunci API SteamGridDB di pengaturan untuk hasil lebih banyak.</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
   <data name="Ready" xml:space="preserve">
     <value>Siap</value>
     <comment>LaunchMonitor.cs</comment>
@@ -9478,5 +9474,17 @@
   <data name="BackToWholeController" xml:space="preserve">
     <value>Kembali ke Seluruh kontroler</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
+  </data>
+  <data name="ArtworkSgdbNoKey" xml:space="preserve">
+    <value>SteamGridDB tidak dicari tanpa kunci API. Tambahkan kunci milikmu di Pengaturan → Akun → Kunci API untuk sampul, banner, dan logo buatan komunitas.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note under the search button when no SteamGridDB key is set, so the choices are only from stores and LaunchBox</comment>
+  </data>
+  <data name="ArtworkSgdbKeyRejected" xml:space="preserve">
+    <value>SteamGridDB menolak kunci API-mu, jadi karya seninya tidak ditampilkan. Periksa kuncinya di Pengaturan → Akun → Kunci API.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB answered 401/403 to the player's key</comment>
+  </data>
+  <data name="ArtworkSgdbUnreachable" xml:space="preserve">
+    <value>Tidak dapat menghubungi SteamGridDB, jadi karya seninya tidak ditampilkan. Cari lagi untuk mencoba ulang.</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
 </root>

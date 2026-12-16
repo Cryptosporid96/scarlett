@@ -5374,10 +5374,6 @@ X / Y · X / Y
     <value>没有找到图片，换个游戏名再搜一次。</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
-  <data name="NoArtworkFoundTryAnotherNameOrAddAKey" xml:space="preserve">
-    <value>没有找到图片，换个游戏名再搜一次；在设置里填入 SteamGridDB API key 可以获得更多结果。</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
   <data name="Ready" xml:space="preserve">
     <value>已就绪</value>
     <comment>LaunchMonitor.cs</comment>
@@ -9504,5 +9500,17 @@ X / Y · X / Y
   <data name="BackToWholeController" xml:space="preserve">
     <value>已切换回整个控制器</value>
     <comment>SleepSettingsRows.cs — toast once Gamepad only is removed on a Legion Go</comment>
+  </data>
+  <data name="ArtworkSgdbNoKey" xml:space="preserve">
+    <value>没有 API 密钥时不会搜索 SteamGridDB。在 设置 → 账户 → API 密钥 里填入你自己的密钥，即可获得社区制作的封面、横幅和标志。</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note under the search button when no SteamGridDB key is set, so the choices are only from stores and LaunchBox</comment>
+  </data>
+  <data name="ArtworkSgdbKeyRejected" xml:space="preserve">
+    <value>SteamGridDB 拒绝了你的 API 密钥，所以没有显示它的图片。请在 设置 → 账户 → API 密钥 里检查密钥。</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB answered 401/403 to the player's key</comment>
+  </data>
+  <data name="ArtworkSgdbUnreachable" xml:space="preserve">
+    <value>无法连接 SteamGridDB，所以没有显示它的图片。再搜索一次即可重试。</value>
+    <comment>GameOptionsPanels.Artwork.cs — Change artwork picker: note when SteamGridDB gave no answer (no connection, server error) and nothing from it was shown</comment>
   </data>
 </root>
