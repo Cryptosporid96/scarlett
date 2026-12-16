@@ -239,11 +239,11 @@ namespace Scarlett.Tests
             return xs;
         }
 
-        internal static double[] GameLoad(ulong seed, double seconds, double slowSd = SlowSd)
+        internal static double[] GameLoad(ulong seed, double seconds, double slowSd = SlowSd, double fastSd = FastSd)
         {
             int n = (int)Math.Round(seconds / 0.5) + 2;
             var noise = new DynamicReplayNoise(seed ^ LoadSeed);
-            double[] fast = Ou(noise, n, FastTau, FastSd);
+            double[] fast = Ou(noise, n, FastTau, fastSd);
             double[] slow = Ou(noise, n, SlowTau, slowSd);
             var load = new double[n];
             for (int i = 0; i < n; i++) load[i] = Math.Max(0.5, 1.0 + fast[i] + slow[i]);
@@ -374,6 +374,41 @@ namespace Scarlett.Tests
                 CapNoise = 0.3,
             };
         }
+
+        /// <summary>
+        /// The Legion Go 2's answer to a write, from its 2026-12-16 Haste log: the write in force Go2Delay after the
+        /// call, the frame rate moving Go2Lag after that (a one-second reading is halfway about 2 s after the write takes
+        /// effect, as measured), and the next call Go2Call after the write takes effect.
+        /// </summary>
+        internal const double Go2Delay = 0.9, Go2Lag = 1.5, Go2Call = 1.0;
+
+        /// <summary>
+        /// Haste on the Legion Go 2 (2026-12-16 log): fps at 5..16 W with no load, GPU-bound. About 10 fps a watt from
+        /// 9 to 10 W, 6 from 10 to 11 and 4 from 11 to 12 (the device: 39.8, 49.9, 56.2 and 60.4), flattening to 0.5
+        /// fps a watt from 16 W.
+        /// </summary>
+        internal static readonly double[] Haste = { 6.0, 13.0, 21.5, 30.5, 39.8, 49.9, 56.2, 60.4, 63.0, 65.0, 66.5, 67.5 };
+
+        internal static double HasteAt(int w) => w <= 5 ? Haste[0] : w <= 16 ? Haste[w - 5] : 67.5 + 0.5 * (w - 16);
+
+        /// <summary>
+        /// Haste × the game plant's load with a fast term of 8 % and a slow one of 7 % (the device's readings at a steady
+        /// limit: 2.3 % one second to the next, 9–12 % over time), ± 1 fps. The GPU reads 91 ± 4 (the device: about 91).
+        /// </summary>
+        internal static DynamicReplayPlant HastePlant(ulong seed, double seconds)
+        {
+            double[] load = GameLoad(seed, seconds, 0.07, 0.08);
+            return new DynamicReplayPlant
+            {
+                Free = (t, w) =>
+                {
+                    int i = Math.Clamp((int)Math.Floor(t / 0.5), 0, load.Length - 1);
+                    return HasteAt(w) * load[i];
+                },
+                Gpu = (t, w, fps, free, noise) => 91.0 + noise.Between(4.0),
+                Noise = 1.0,
+            };
+        }
     }
 
     /// <summary>One replay's record and figures.</summary>
@@ -387,6 +422,8 @@ namespace Scarlett.Tests
         internal readonly List<(double T, double Rate)> Backs = new();
         /// <summary>The noiseless rate of every 0.5 s slot.</summary>
         internal readonly List<double> Slots = new();
+        /// <summary>The rate of every 0.5 s slot with its noise: what the frame counter saw.</summary>
+        internal readonly List<double> Rates = new();
         /// <summary>Seconds with the noiseless rate more than 5 % over the target.</summary>
         internal double Above;
         /// <summary>Seconds with the noiseless rate under what can be reached (the target, or the game's top) − its tolerance.</summary>
@@ -505,20 +542,28 @@ namespace Scarlett.Tests
     /// or the rule before (DynamicPowerBefore) when one is given, to compare the two on the same plant and seed. A capped
     /// plant that does not cap itself is a player's frame limit at the target: it is passed to the rule (capKnown),
     /// unless frameLimit says otherwise.
+    /// <para>
+    /// With no lag the plant answers a write at once, and the first call after a move (delay + settle later) already
+    /// reads the new limit: a rule made here waits that long (its ResponseSeconds), as a device's setting would say.
+    /// With a lag (the Go 2: Go2Delay, Go2Lag, Go2Call) the frame rate moves lag seconds after the write takes effect,
+    /// calls still come settle seconds after it, and the rule keeps its default ResponseSeconds.
+    /// </para>
     /// </summary>
     internal static class DynamicReplay
     {
         internal static DynamicReplayRun Run(DynamicReplayPlant plant, Func<double, int> targetAt, int start, double seconds, double settle,
             ulong seed, int floor = 5, int ceiling = 35, double startTime = 0, DynamicPower? rule = null, double delay = 0,
-            Func<double, int>? frameLimit = null, bool capKnown = true, DynamicPowerBefore? before = null)
+            Func<double, int>? frameLimit = null, bool capKnown = true, DynamicPowerBefore? before = null, double lag = 0)
         {
-            rule ??= new DynamicPower();
+            rule ??= lag > 0 ? new DynamicPower() : new DynamicPower { ResponseSeconds = delay + settle };
             var noise = new DynamicReplayNoise(seed);
             var run = new DynamicReplayRun { Plant = plant, TargetAt = targetAt, Rule = rule, Start = start, Seconds = seconds };
-            // limit: in force; chosen: written. With a delay, a write takes effect delay seconds after the call (the
-            // device confirms it about 0.9 s later), and the settle time runs from there.
+            // limit: in force on the plant; chosen: written. With a delay, a write takes effect delay seconds after the
+            // call (the device confirms it about 0.9 s later), and the settle time runs from there. With a lag the plant
+            // feels it lag seconds later still; writes then queue, as a call may come before the last one is felt.
             int limit = start, chosen = start;
             double applyAt = double.PositiveInfinity;
+            var felt = new Queue<(double At, int Limit)>();
             double prev = double.NaN;
             bool lowered = false;
             double nextCall = 1.0;
@@ -532,6 +577,7 @@ namespace Scarlett.Tests
                     limit = chosen;
                     applyAt = double.PositiveInfinity;
                 }
+                while (felt.Count > 0 && k * 0.5 >= felt.Peek().At) limit = felt.Dequeue().Limit;
                 plant.Target = targetAt(k * 0.5);
                 double baseRate = plant.Rate(ts, limit);
                 bool capped = plant.Cap && plant.Free(ts, limit) >= plant.Target;
@@ -540,6 +586,7 @@ namespace Scarlett.Tests
                 double rate = baseRate + nz;
                 if (rate < 0.0) rate = 0.0;
                 run.Slots.Add(baseRate);
+                run.Rates.Add(rate);
                 k++;
                 double t = k * 0.5;
                 double target = targetAt(t - 0.5);
@@ -572,13 +619,15 @@ namespace Scarlett.Tests
                     }
                     run.Readings.Add((t, fps, limit, reachable));
                     run.Calls.Add((next, plateau));
-                    if (next != limit)
+                    // Against the limit written: with a lag the one the plant feels may still be an older one.
+                    if (next != chosen)
                     {
-                        if (next > limit && lowered) run.Backs.Add((t, plant.Rate(ts, limit)));
-                        lowered = next < limit;
+                        if (next > chosen && lowered) run.Backs.Add((t, plant.Rate(ts, limit)));
+                        lowered = next < chosen;
                         run.Changes.Add((t + delay, next));
                         chosen = next;
-                        if (delay <= 0) limit = next;
+                        if (lag > 0) felt.Enqueue((t + delay + lag, next));
+                        else if (delay <= 0) limit = next;
                         else applyAt = t + delay;
                         nextCall = t + delay + settle;
                     }

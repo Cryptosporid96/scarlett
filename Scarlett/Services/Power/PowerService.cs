@@ -42,7 +42,13 @@ namespace Scarlett.Services.Power
 
         /// <summary>How this device's limits are written: null on a device Scarlett has no power control for.</summary>
         internal static IPowerBackend? Backend => DetectedBackend.Value;
-        private static readonly Lazy<IPowerBackend?> DetectedBackend = new(() => (IPowerBackend?)AllyPower.Detect() ?? LegionPower.Detect());
+        private static readonly Lazy<IPowerBackend?> DetectedBackend = new(() =>
+        {
+            IPowerBackend? found = (IPowerBackend?)AllyPower.Detect() ?? LegionPower.Detect();
+            // Dynamic waits as long as this device takes to show a new limit in the frame rate.
+            if (found != null) DynamicPower.DeviceResponseSeconds = found.FrameResponseSeconds;
+            return found;
+        });
         private static readonly (string Name, int Watts)[] AllyPresets = { ("Silent", 13), ("Performance", 17), ("Turbo", 25) };
         /// <summary>The maker's own modes and the limit each stands for (the Ally's where there is no power control).</summary>
         public static (string Name, int Watts)[] Presets => Backend?.Presets ?? AllyPresets;

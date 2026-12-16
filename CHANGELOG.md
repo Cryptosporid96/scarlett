@@ -14,6 +14,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the knee raises still go through: from 6 W the limit still climbs to where the frames stop coming. Tried in replays
   of the Go 2's log (median limit 20 → 12 W, time at 20 W or more 49 % → 1.5 %, about 1–2 fps given up); not tried on
   a device.
+- **Dynamic holds the frame rate closer to its target (experimental, like Dynamic).** On a Legion Go 2 the frame rate
+  strayed about 10 fps from the target: Dynamic judged each limit before the device's frame rate had moved (a write is
+  in force about a second after it is asked for, and the frame rate follows over about two more), and sized its steps
+  as if a watt bought a third of the frames it does at low limits, so a step down overshot and the step back up did
+  too. Now it waits for the device's answer (3.5 seconds on the Legion Go; the Ally keeps its old pace), sizes steps on
+  frames per watt above a 4 W floor (a step down takes the whole surplus at once, never past the target), and goes a
+  watt at a time near the target. In replays of Haste on the Go 2 at a 40 fps target the median miss went from 8.3 to
+  4.4 fps, time under the target from 62 % to 22 %, and limit changes from 6.4 to 2.4 a minute, for about 0.8 W more;
+  at 60 fps from 5.3 to 4.2 fps. A watt is worth about 10 fps near 40 fps on the Go 2, so about ±4 fps is as close as
+  whole watts allow. Not tried on a device.
 - **Game preset on PCs: a game keeps its own resolution, refresh rate and frame rate limit.** Game preset was only
   offered where Scarlett controls performance (ROG Ally and Legion Go models). Now it is offered on a living-room PC
   or a handheld Scarlett doesn't know too, holding only what that PC has: the display mode and, with an AMD

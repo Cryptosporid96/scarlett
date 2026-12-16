@@ -31,10 +31,16 @@ namespace Scarlett.Services.Power
     /// the base.
     /// </para>
     /// <para>
-    /// Raising: the step is the shortfall over the slope (fps per watt) seen near this limit, or a prior of 0.7 × fps ÷
-    /// watts before any, capped by how much the slope is worth (2 W on the prior, 4 W on one slope, 8 W on more). A
-    /// raise is judged against the ten-second mean at the limit it left (in a swinging scene the reading that set it off
-    /// is low by selection, and the swing's return would pass for a gain). A raise whose mean gains less than twice the
+    /// The device's answer: a write takes time to show in the frame rate (the Legion Go 2 has it in force about 0.9 s
+    /// after the call and the rate moves over about 2 s more). Readings taken less than ResponseSeconds after the rule's
+    /// own move still show the old limit: they are neither judged nor windowed, and the limit holds.
+    /// </para>
+    /// <para>
+    /// Raising: the step is the shortfall over the slope (fps per watt) seen near this limit, or the prior fps ÷ (watts −
+    /// PriorOffset) before any, capped by how much the slope is worth (2 W on the prior, 4 W on one slope, 8 W on more),
+    /// and one watt within LastShare of the rate worked to. A raise is judged against the ten-second mean at the limit
+    /// it left (in a swinging scene the reading that set it off is low by selection, and the swing's return would pass
+    /// for a gain). A raise whose mean gains less than twice the
     /// scene's spread (at least a band) is undone and the limit it started from is marked with the conditions seen there
     /// (frame rate and GPU load); an undo after which the rate falls back to where it set the raise off goes back up.
     /// A raise under a third of the target with the GPU busy or unread stands regardless. Only a raise kept by its
@@ -51,10 +57,10 @@ namespace Scarlett.Services.Power
     /// Trials coming back to where a raise started with the rate in the band leave such a sleeping mark too.
     /// </para>
     /// <para>
-    /// Lowering: over the band, the surplus over the steepest slope seen near the limit, never flatter than the prior
-    /// nor steeper than 1.5 × it: the whole surplus while the rate is more than 15 % over the target, half nearer it,
-    /// single watts within 10 %. A lower target lowers at once on the rate last held under the
-    /// old one. In the band, with the player's frame limit at the target or the ten-second mean near it (a frame limit
+    /// Lowering: over the band, the whole surplus over the prior slope, rounded down so the rate foretold stays at or
+    /// over the target; twice that when the last lowering, to this limit, lost under GrowShare of what the slope
+    /// foretold (the curve is flatter here); single watts within 10 %. A lowering is given back only on its mean, never
+    /// on a far reading alone. A lower target lowers at once on the rate last held under the old one. In the band, with the player's frame limit at the target or the ten-second mean near it (a frame limit
     /// may be holding the rate), one replaceable judgement
     /// (Room) says whether to try lower: with the GPU under 90 %, the rate it could give sets the step; with the GPU
     /// busy or unknown, a 1 W trial after 5 quiet seconds. Every lowering is given back if its mean left the band by
@@ -76,6 +82,9 @@ namespace Scarlett.Services.Power
     /// far share), never for one swing or a far reading. Swings that drop a mark leave the plateau. A ten-second mean
     /// in the target's band at the plateau's limit or above ends it at once: the target was within reach there. The
     /// plateau it ends stays a candidate, so one more failed raise or retry not clearly over its mean brings it back.
+    /// With no plateau and the GPU idle on a raise or retry and after it, one that gained nothing is a verdict whatever
+    /// it lost (a CPU-bound game's swing). Under a plateau formed with the GPU idle, raises stop at its limit and trials
+    /// are held to the lower of its mean and the mean they left.
     /// A plateau that holds the ten-second mean under the band is retried: PlateauRetrySeconds after it forms or comes
     /// back, ProbeStep watts over the limit, the wait doubling to PlateauRetryMaxSeconds. A retry whose mean meets the
     /// band ends the plateau as a reach does; one short of it goes back down and changes nothing else, so out of reach
@@ -107,19 +116,31 @@ namespace Scarlett.Services.Power
         internal const double SceneClip = 3, SceneClipFloor = 0.06;
         /// <summary>Far: a reading this share off acts at once, or FarSigmas × the scene's spread when that is wider.</summary>
         internal const double DeepShare = 0.10, FarSigmas = 3;
-        /// <summary>Within this share over the target, lowerings go one watt at a time: the last watts are the risky ones.</summary>
-        internal const double LastShare = 0.10;
-        /// <summary>More than this share over the target, a lowering takes the whole surplus over the slope; under it, half.</summary>
-        internal const double SurplusFarShare = 0.15;
         /// <summary>
-        /// A lowering's slope is never steeper than this × the prior: two means in a swinging scene can show several fps
-        /// a watt where the curve has one, and a step sized on that would be one watt.
+        /// Within this share of the target, lowerings go one watt at a time (the last watts are the risky ones), and so
+        /// do raises within it under the rate worked to.
         /// </summary>
-        internal const double SurplusSlopeFactor = 1.5;
+        internal const double LastShare = 0.10;
+        /// <summary>
+        /// A lowering that lost under this share of what its slope foretold shows a curve flatter than the prior: the next
+        /// lowering from where it landed is twice the size (a flat top is left in two or three steps, not one watt a
+        /// decision).
+        /// </summary>
+        internal const double GrowShare = 0.3;
         /// <summary>No step bigger than this, up or down: a slope learned elsewhere on the curve can be badly wrong.</summary>
         internal const int MaxStep = 8;
-        /// <summary>Before any slope is seen: fps per watt ≈ PriorShare × fps ÷ watts, a little flatter than proportional.</summary>
-        internal const double PriorShare = 0.7;
+        /// <summary>
+        /// The prior slope: fps per watt ≈ PriorShare × fps ÷ (watts − PriorOffset), a line through the rate seen and
+        /// about nothing at PriorOffset watts. The Go 2 in Haste (9–12 W: 39.8, 49.9, 56.2, 60.4) sits close to it, and a
+        /// surplus lowered over it lands near the target in one step; learned slopes are steep by selection (two means
+        /// far enough apart to count) and are not used to size lowerings.
+        /// </summary>
+        internal const double PriorShare = 1.0, PriorOffset = 4;
+        /// <summary>
+        /// The ResponseSeconds of a device that doesn't say (and the tests' default): the Legion Go 2 has a write in force about 0.9 s after the call and its frame rate
+        /// moves over about 2 s more; a one-second reading is clear of the old limit from about 3.5 s after the move.
+        /// </summary>
+        internal const double DefaultResponseSeconds = 3.5;
         /// <summary>Slopes are forgotten after this long (the scene moves), and only the last MaxSlopes are kept.</summary>
         internal const double SlopeSeconds = 60;
         internal const int MaxSlopes = 8;
@@ -366,8 +387,33 @@ namespace Scarlett.Services.Power
         private double _now, _changedAt, _work;
         /// <summary>The GPU reading at the last call (null: unknown).</summary>
         private double? _gpu;
+        /// <summary>When the rule last moved the limit.</summary>
+        private double _movedAt;
+        /// <summary>
+        /// The last lowering while its limit stands: from, to, the rate it was made on and the slope that sized it (null:
+        /// none, or not sized on a slope).
+        /// </summary>
+        private (int From, int To, double Rate, double Slope)? _lastLower;
+        /// <summary>The slope SurplusStep sized this decision's step on (null: none).</summary>
+        private double? _stepSlope;
 
         internal DynamicPower() => Reset();
+
+        /// <summary>
+        /// How long after the rule's own move the frame rate shows it (see DefaultResponseSeconds). A setting of the
+        /// device, not something learned: Reset() and StartOver() keep it. Unset, it is the device's
+        /// (<see cref="DeviceResponseSeconds"/>).
+        /// </summary>
+        internal double ResponseSeconds { get => _responseSeconds ?? DeviceResponseSeconds; set => _responseSeconds = value; }
+        private double? _responseSeconds;
+
+        /// <summary>
+        /// The device's answer to a write (IPowerBackend.FrameResponseSeconds), set by PowerService when it finds the
+        /// device: about 1.25 s where a write takes milliseconds (the Ally: the rule then waits as long as before),
+        /// DefaultResponseSeconds on the Legion Go. Read at each decision, so a rule made before the device was found
+        /// still gets it.
+        /// </summary>
+        internal static double DeviceResponseSeconds { get; set; } = DefaultResponseSeconds;
 
         /// <summary>
         /// Forget what was learned about this game and its limits. Widen() stays: the calming the hunting guard asked
@@ -391,6 +437,7 @@ namespace Scarlett.Services.Power
             _carryLimit = 0; _carryRate = double.NaN;
             _frameLimit = 0; _now = 0; _changedAt = double.NegativeInfinity; _work = 0;
             _plateauIdle = false; _idleOut = false; _busySince = double.NaN; _gpu = null;
+            _movedAt = double.NegativeInfinity; _lastLower = null; _stepSlope = null;
         }
 
         /// <summary>
@@ -576,7 +623,7 @@ namespace Scarlett.Services.Power
             }
         }
 
-        private static double Prior(double fps, int limit) => Math.Max(MinSlope, PriorShare * fps / limit);
+        private static double Prior(double fps, int limit) => Math.Max(MinSlope, PriorShare * fps / Math.Max(limit - PriorOffset, 1.0));
 
         // ---- entry ----
 
@@ -585,7 +632,8 @@ namespace Scarlett.Services.Power
         /// current the rule did not return (the caller or the user moved it) drops the move being judged. frameLimit: the
         /// player's frame rate limit in force (0: none or unknown); at or under the target + the band it answers whether the
         /// rate may be held there, so trials and the GPU route may run. The limit may not act on the game at all, so a
-        /// surplus that shows is still lowered for.
+        /// surplus that shows is still lowered for. Within ResponseSeconds of the rule's own move the limit holds and the
+        /// reading is not used.
         /// </summary>
         internal int Next(double now, int current, int targetFps, DynamicSample sample, int floor, int ceiling, int frameLimit = 0)
         {
@@ -615,6 +663,12 @@ namespace Scarlett.Services.Power
             }
             if (_last != current) Moved();
             _atCeiling = limit >= ceiling;
+            if (now - _movedAt < ResponseSeconds - 1e-9)
+            {
+                // The frame rate has not answered the rule's move yet: the reading still shows the old limit.
+                _last = limit;
+                return limit;
+            }
             if (sample.Fps is not double fps || !(fps >= 0) || targetFps <= 0)
             {
                 _last = limit;
@@ -629,6 +683,7 @@ namespace Scarlett.Services.Power
             while (_window.Count > 0 && _window[0].T < now - WindowSeconds) _window.RemoveAt(0);
             SceneSpread(now, fps);
             _chain = false;
+            _stepSlope = null;
             // A verdict may return a limit over a ceiling that dropped meanwhile.
             int next = Math.Clamp(Decide(now, limit, targetFps, fps, sample.GpuPercent, floor, ceiling, dt), floor, ceiling);
             _lastMean = _window.Count > 0 ? MeanLast(now, DecideSeconds) : fps;
@@ -638,7 +693,12 @@ namespace Scarlett.Services.Power
             {
                 _inBandSince = double.NaN;
                 _window.Clear();
-                if (next > limit) _raisedAt = now;
+                if (next > limit)
+                {
+                    _raisedAt = now;
+                    _lastLower = null;
+                }
+                _movedAt = now;
             }
             return next;
         }
@@ -819,18 +879,21 @@ namespace Scarlett.Services.Power
             int to = Allowed(now, limit, Math.Max(limit - n, floor), _est, t, b);
             if (to >= limit) return limit;
             _pending = new Move(Kind.Trial, limit, to, x) { Est = _est, GpuStep = limit - to > 1 && !carriedSurplus, Carried = carriedSurplus };
+            _lastLower = _stepSlope is double slope ? (limit, to, _est, slope) : null;
             return to;
         }
 
         /// <summary>
         /// A verdict before its mean is complete: only when the mean after is far from the one before, and only in the
         /// direction the move can explain (a raise cannot lower the rate, nor a lowering raise it; a far reading the other
-        /// way is the scene's). Never for an undo.
+        /// way is the scene's). Never for an undo, nor for a lowering on the surplus: it was sized to land at the
+        /// target, and one far reading after it is as likely the scene's swing (a one-watt trial still goes back on one:
+        /// under the knee a watt is a far fall).
         /// </summary>
         private bool Early(Move m, double after, double fs)
         {
             if (!(Math.Abs(after - m.Before) > fs * m.Before)) return false;
-            if (m.Kind == Kind.Undo) return false;
+            if (m.Kind == Kind.Undo || m.Kind == Kind.Lower) return false;
             if (m.Kind == Kind.Raise || m.Kind == Kind.Probe) return after > m.Before;
             return after < m.Before;
         }
@@ -889,8 +952,9 @@ namespace Scarlett.Services.Power
                     return null;
                 }
                 // Over a plateau formed with the GPU idle, a clear gain says the watts bought frames after all: it was
-                // formed under the knee (the GPU idles there too when the CPU is short of watts), and it goes.
-                if (HasPlateau && _plateauIdle && after >= _plateauRate + IdleRetryGains * GainNeed(_plateauRate))
+                // formed under the knee (the GPU idles there too when the CPU is short of watts), and it goes. The gain
+                // is on the higher of its mean and the mean the retry left: a retry from a swing's top shows the swing.
+                if (HasPlateau && _plateauIdle && after >= Math.Max(m.Before, _plateauRate) + IdleRetryGains * GainNeed(_plateauRate))
                 {
                     DropPlateau();
                     return null;
@@ -968,10 +1032,16 @@ namespace Scarlett.Services.Power
             double work = Working(t, b, after);
             Learn(m.To, m.From, after, m.Before, now, t, b);
             // Under a plateau formed with the GPU idle, a trial goes back only for a loss a raise would need to count as
-            // a gain: the watts it takes back were not shown to buy anything.
+            // a gain, on the lower of the rate worked to and the mean it was made on: the watts it takes back were not
+            // shown to buy anything, and a trial made in a swing's trough is not held to the plateau's best mean.
             double lose = KeepShare * LongBand(work);
-            if (m.Kind == Kind.Trial && IdleHold) lose = Math.Max(lose, GainNeed(work));
-            if (after < work - lose)
+            double keep = work;
+            if (m.Kind == Kind.Trial && IdleHold)
+            {
+                lose = Math.Max(lose, GainNeed(work));
+                keep = Math.Min(work, m.Before);
+            }
+            if (after < keep - lose)
             {
                 GiveBack(m, after, now);
                 return m.From;
@@ -1141,6 +1211,13 @@ namespace Scarlett.Services.Power
             m.Steady && after >= m.Before - Beyond(m.Before) && after - m.Before < PlateauGainShare * GainNeed(m.Before);
 
         /// <summary>
+        /// With no plateau and the GPU idle on the move and after it, a raise or retry from a steady mean that gained
+        /// nothing fails whatever it lost: a CPU-bound game's swing after it is not a heavier scene the GPU holds back.
+        /// </summary>
+        private bool IdleFlat(Move m, double after) =>
+            !HasPlateau && Idle(m.Gpu) && Idle(_gpu) && m.Steady && after - m.Before < PlateauGainShare * GainNeed(m.Before);
+
+        /// <summary>
         /// A failed verdict. With a plateau, a raise's adds to it. Without, it makes one only if it agrees with the
         /// candidate (or is not clearly over a kept one), or at once with the GPU idle on the move and after it; a
         /// raise's that does not becomes the candidate.
@@ -1285,6 +1362,8 @@ namespace Scarlett.Services.Power
                 }
                 if (work < t) top = Math.Min(top, mk.Limit);
             }
+            // Under a plateau formed with the GPU idle, its limit already gave the best mean: a raise goes no further.
+            if (IdleHold && limit < _plateauLimit) top = Math.Min(top, _plateauLimit);
             if (top <= limit) return limit;
             var (slope, k) = SlopeNearLimit(limit, v);
             int n = (int)Math.Ceiling((work - v) / slope);
@@ -1293,6 +1372,8 @@ namespace Scarlett.Services.Power
             if (Idle(gpu)) cap = Math.Min(cap, ProbeStep);
             // A slope seen here that is close to flat says more watts gave next to nothing: no big step on its word.
             if (k > 0 && slope < FlatShare * Prior(v, limit)) cap = ProbeStep;
+            // Within LastShare of the rate worked to, one watt: on the steep part of the curve a watt is a band or more.
+            if (v >= work * (1 - LastShare)) cap = 1;
             n = Math.Clamp(n, 1, cap);
             int to = Math.Min(limit + n, top);
             if (_origin == null || !double.IsNaN(_origin.Length)) _origin = new Origin { Limit = limit, Fps = v, Gpu = gpu };
@@ -1335,29 +1416,19 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
-        /// The steepest slope seen within SlopeNear watts of the limit, and never flatter than the prior: a flat slope seen
-        /// near the limit says nothing about a knee below it.
-        /// </summary>
-        private double SteepestNear(double fps, int limit)
-        {
-            double steepest = double.NegativeInfinity;
-            foreach (Slope s in _slopes)
-                if (s.Lo <= limit + SlopeNear && s.Hi >= limit - SlopeNear && s.Value > steepest) steepest = s.Value;
-            return Math.Max(Prior(fps, limit), steepest);
-        }
-
-        /// <summary>
-        /// Watts to lower for a rate (seen, or what the GPU could give) over the target: the surplus over the steepest
-        /// slope near the limit, never flatter than the prior nor steeper than SurplusSlopeFactor × it. The whole surplus
-        /// while the rate is more than SurplusFarShare over the target, so a lower target is reached in a step or two;
-        /// half nearer it, so the step falls short on the steep part of the curve; single watts within LastShare.
+        /// Watts to lower for a rate (seen, or what the GPU could give) over the target: the whole surplus over the prior
+        /// slope, rounded down, so the rate foretold stays at or over the target and one step lands near it (from 17 fps
+        /// over 40 at 11 W in Haste, 9 W). Twice that when the last lowering, to this limit, lost under GrowShare of what
+        /// its slope foretold: a flat top. Single watts within LastShare. Sets the slope the step was sized on.
         /// </summary>
         private int SurplusStep(double rate, double t, int limit)
         {
             if (rate <= t * (1 + LastShare)) return 1;
-            double slope = Math.Min(SteepestNear(rate, limit), SurplusSlopeFactor * Prior(rate, limit));
-            double share = rate > t * (1 + SurplusFarShare) ? 1.0 : 0.5;
-            return Math.Clamp((int)Math.Floor(share * (rate - t) / slope), 1, MaxStep);
+            double slope = Prior(rate, limit);
+            int n = (int)Math.Floor((rate - t) / slope);
+            if (_lastLower is { } last && last.To == limit && last.Rate - rate < GrowShare * (last.From - last.To) * last.Slope) n *= 2;
+            _stepSlope = slope;
+            return Math.Clamp(n, 1, MaxStep);
         }
 
         private int LowerOnSurplus(double now, int limit, double t, double b, double v, int floor, bool carried)
@@ -1368,6 +1439,7 @@ namespace Scarlett.Services.Power
             if (to >= limit) return limit;
             if (_mark != null && to < _mark.Limit) _mark = null;
             _pending = new Move(Kind.Lower, limit, to, v) { Carried = carried };
+            _lastLower = _stepSlope is double slope ? (limit, to, v, slope) : null;
             return to;
         }
 
@@ -1446,7 +1518,7 @@ namespace Scarlett.Services.Power
             Mark? mk = _mark;
             if (m.Kind == Kind.Probe)
             {
-                if (FlatVerdict(m, after)) Failed(m, now);
+                if (FlatVerdict(m, after) || IdleFlat(m, after)) Failed(m, now);
                 if (mk == null) return;
                 mk.Wait = Math.Min(mk.Wait * 2, WaitCap(mk, t));
                 mk.RetryAt = now + mk.Wait;
@@ -1456,7 +1528,7 @@ namespace Scarlett.Services.Power
             }
             double rate = (m.Before + after) / 2.0;
             // A raise that gained nothing counts toward a plateau; one that lost clearly is a heavier scene, not a plateau.
-            if (m.Kind == Kind.Raise && FlatVerdict(m, after)) Failed(m, now);
+            if (m.Kind == Kind.Raise && (FlatVerdict(m, after) || IdleFlat(m, after))) Failed(m, now);
             if (mk != null && !mk.Asleep)
             {
                 // A raise under the mark that gave nothing: the mark moves to where it started, with these conditions.
