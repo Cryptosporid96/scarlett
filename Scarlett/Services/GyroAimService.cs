@@ -193,6 +193,7 @@ namespace Scarlett.Services
             if (!AnyEnabled())
             {
                 _maintenance.Stop();
+                Stick?.Want(null, "gyro aiming is off");
                 Stop("gyro aiming is off");
                 return;
             }
@@ -202,6 +203,22 @@ namespace Scarlett.Services
             var game = menu ? null : GameInFront(pid);
             var settings = game != null ? GyroAim.Normalized(GyroOf(game)) : null;
             string? holder = settings is { Enabled: true } ? ControllerHolder : null;
+            // Gyro as right stick is the controller's own: no sensor of Windows, no mouse. Asked for while the game is in
+            // front, and turned off at every other moment (the controller keeps it until told).
+            var stick = Stick;
+            if (settings != null && game != null && GyroAim.UsesStick(settings, stick != null))
+            {
+                bool on = GyroAim.ShouldUseStick(settings, controllerCan: true, menu, SleepCoordinator.Active, holder);
+                string why = on ? $"{game.Name} in front" : menu ? "menu open" : holder != null ? $"{holder} has the controller"
+                    : SleepCoordinator.Active ? "sleep" : "gyro aiming is off for the game";
+                stick!.Want(on ? GyroAim.StickWanted(settings) : null, why);
+                Quiet();
+                Announce(on ? $"on for {game.Name} as the right stick, by the controller ({(GyroAim.NeedsButtons(settings) ? "while holding " + settings.HoldButton : "always")}, {settings.Sensitivity}%)"
+                    : Off(why));
+                return;
+            }
+            stick?.Want(null, menu ? "menu open" : "no game with gyro as right stick in front");
+
             // The sensor is looked for only once gyro aiming is on for the game in front.
             bool present = settings is { Enabled: true } && SensorPresent;
             if (!GyroAim.ShouldListen(settings, present, menu, SleepCoordinator.Active, holder) || game == null || settings == null)
@@ -216,7 +233,7 @@ namespace Scarlett.Services
             _holdMask = GameControllerMapping.Buttons.FirstOrDefault(b => b.Id == output).Mask;
             _gamePid = pid;
             _active = settings;
-            BackgroundGamepad.SetGyroActive(GyroAim.NeedsButtons(settings));
+            BackgroundGamepad.SetGyroActive(GyroAim.NeedsController(settings));
             Listen(true);
             Announce($"on for {game.Name} ({(GyroAim.NeedsButtons(settings) ? "while holding " + settings.HoldButton : "always")}, {settings.Sensitivity}%, "
                 + $"{(settings.WithStick == GyroStickMode.Pause ? "right stick pauses it" : "right stick alongside")})");
@@ -235,11 +252,20 @@ namespace Scarlett.Services
 
         private void Stop(string why)
         {
+            Quiet();
+            Announce(Off(why));
+        }
+
+        /// <summary>No mouse movement: the sensor and the controller left alone.</summary>
+        private void Quiet()
+        {
             _active = null;
             BackgroundGamepad.SetGyroActive(false);
             Listen(false);
-            Announce(Off(why));
         }
+
+        /// <summary>The controller's own gyro to right stick, where the device has it.</summary>
+        private static Devices.IGyroStick? Stick => Devices.Handheld.Current.ControllerConfig?.GyroStick;
 
         private static string Off(string why) => $"off ({why})";
 
@@ -466,7 +492,7 @@ namespace Scarlett.Services
                         if ((needButtons || needStick) && (!engaged || now - padAt >= PadEvery))
                         {
                             padAt = now;
-                            pad = ReadPad(needButtons);
+                            pad = ReadPad(needButtons, needStick);
                             stats.PadSeen |= pad.XInput;
                         }
 
@@ -579,11 +605,12 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The buttons held now, as XInput bits (triggers included), and how far the right stick is pushed (0–1): XInput
-        /// where Windows delivers it to Scarlett, and for the buttons also the controller's raw reports, which reach
-        /// Scarlett with the game in front. The stick stays XInput's alone. Empty slots are looked at again once a second
-        /// only, since asking an empty one is the slow part of XInput. Output thread.
+        /// where Windows delivers it to Scarlett, and also the controller's raw reports, which reach Scarlett with the game
+        /// in front. XInput gives nothing then on the Ally and the Legion Go, so with the stick read from XInput alone
+        /// "Pause gyro" never paused there and gyro and the stick fought over the view. Empty slots are looked at again
+        /// once a second only, since asking an empty one is the slow part of XInput. Output thread.
         /// </summary>
-        private Pad ReadPad(bool buttons)
+        private Pad ReadPad(bool buttons, bool stick)
         {
             long tick = Environment.TickCount64;
             bool rescan = tick - _slotsScannedAt > 1000;
@@ -604,14 +631,18 @@ namespace Scarlett.Services
                 }
                 else _slotsConnected &= ~bit;
             }
-            if (buttons)
+            if (buttons || stick)
             {
-                // Some controllers' raw reports (the ROG Ally's) share one axis between the two triggers, so with the game
-                // in front pulling both reads as neither; and where Windows gives controller input only to the app in front
-                // (Microsoft GameInput's focus rule), there is nothing else to read. On those devices, holding one trigger
-                // and pulling the other stops aiming.
+                // The gamepad's raw reports share one axis between the two triggers (the Ally's, and the gamepad xusb22
+                // makes of a Legion Go's controller), so with the game in front pulling both reads as neither, and where
+                // Windows gives controller input only to the app in front (Microsoft GameInput's focus rule) there is
+                // nothing else in them. A device that reports each trigger on its own (a Legion Go's controller) is
+                // OR-ed in, so holding one trigger and pulling the other keeps aiming there.
                 var raw = BackgroundGamepad.Current;
-                pressed |= GyroAim.PressedMask(XInputButtons(raw.Buttons), raw.LeftTrigger, raw.RightTrigger);
+                if (buttons)
+                    pressed |= GyroAim.PressedMask(XInputButtons(raw.Buttons), raw.LeftTrigger, raw.RightTrigger)
+                        | SeparateTriggers.Current.PressedMask(tick);
+                if (stick) right = Math.Max(right, GyroAim.RawStickMagnitude(raw.RightX, raw.RightY));
             }
             return new Pad(pressed, right, seen);
         }
@@ -647,6 +678,8 @@ namespace Scarlett.Services
             _active = null;
             BackgroundGamepad.SetGyroActive(false);
             Listen(false);
+            // The controller keeps gyro on the stick until told: off before Scarlett goes (and at the next start if not).
+            try { Stick?.OffNow("Scarlett is closing"); } catch (Exception ex) { DebugLogger.Log($"[Gyro] right stick not turned off: {ex.Message}"); }
             if (_instance == this) _instance = null;
         }
 

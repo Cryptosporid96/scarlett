@@ -168,6 +168,8 @@ namespace Scarlett.Surfaces
                 await QuickResume.MakeRoomAsync();
                 if (launchId != _launchId || !_launching || !_gamePage.IsOpen) return;
                 var launchedAt = DateTime.UtcNow;
+                // Started now (a resume never comes here): a preset's Battery life counts its play time from this moment.
+                GamePresets.Launching(g);
                 int? started = await LibraryService.LaunchAsync(g, step =>
                 {
                     _model.Advance(step, _model.Progress);

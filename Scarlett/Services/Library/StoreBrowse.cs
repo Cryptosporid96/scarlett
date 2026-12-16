@@ -28,7 +28,7 @@ namespace Scarlett.Services.Library
 
         public static async Task<List<Shelf>> SteamAsync()
         {
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/featuredcategories?cc={Country}&l=english"));
+            using var doc = await Http.GetJsonAsync($"https://store.steampowered.com/api/featuredcategories?cc={Country}&l=english");
             var shelves = new List<Shelf>();
             foreach (var (key, title) in new[] { ("top_sellers", "Top sellers"), ("specials", "Specials"), ("new_releases", "New releases"), ("coming_soon", "Coming soon") })
             {
@@ -51,7 +51,7 @@ namespace Scarlett.Services.Library
 
         public static async Task<List<StoreItem>> SteamSearchAsync(string query)
         {
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(query)}&cc={Country}&l=english"));
+            using var doc = await Http.GetJsonAsync($"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(query)}&cc={Country}&l=english");
             var list = new List<StoreItem>();
             foreach (var i in doc.RootElement.GetProperty("items").EnumerateArray())
             {
@@ -90,7 +90,7 @@ namespace Scarlett.Services.Library
             try
             {
                 var language = GameDisplayName.StoreCode();
-                using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/appdetails?appids={item.Id}&cc={Country}&l={language}"));
+                using var doc = await Http.GetJsonAsync($"https://store.steampowered.com/api/appdetails?appids={item.Id}&cc={Country}&l={language}");
                 var root = doc.RootElement.GetProperty(item.Id);
                 if (!root.GetProperty("success").GetBoolean()) return;
                 var data = root.GetProperty("data");
@@ -126,7 +126,7 @@ namespace Scarlett.Services.Library
         public static async Task<List<StoreItem>> XboxSearchAsync(string query)
         {
             var url = $"https://storeedgefd.dsx.mp.microsoft.com/v9.0/search?market={Country}&locale={Locale}&query={Uri.EscapeDataString(query)}&deviceFamily=Windows.Desktop&mediaType=games";
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync(url));
+            using var doc = await Http.GetJsonAsync(url);
             var list = new List<StoreItem>();
             if (!doc.RootElement.TryGetProperty("Payload", out var payload) || !payload.TryGetProperty("SearchResults", out var results)) return list;
             foreach (var r in results.EnumerateArray())
@@ -198,7 +198,7 @@ namespace Scarlett.Services.Library
         public static async Task<List<Shelf>> EpicAsync()
         {
             var url = $"https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale={Locale}&country={Country}&allowCountries={Country}";
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync(url));
+            using var doc = await Http.GetJsonAsync(url);
             var now = new List<StoreItem>();
             var soon = new List<StoreItem>();
             foreach (var e in doc.RootElement.GetProperty("data").GetProperty("Catalog").GetProperty("searchStore").GetProperty("elements").EnumerateArray())
