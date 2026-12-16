@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Scarlett.Services
 {
     /// <summary>Which releases Scarlett updates to (Settings → Updates and about → Update channel).</summary>
-    internal enum UpdateChannel
+    public enum UpdateChannel
     {
         /// <summary>The default: releases whose features have been tried. Only GitHub's latest full release.</summary>
         Stable,
@@ -18,7 +18,7 @@ namespace Scarlett.Services
     /// player switches channel. Anything that shipped in 0.2.7 or earlier is never on this list.
     /// Each feature is checked where it starts: the row, tile, menu item or button that would show or use it.
     /// </summary>
-    internal enum ExperimentalFeature
+    public enum ExperimentalFeature
     {
         /// <summary>Legion Go 2: gyro aiming can move the right stick (Settings → Controller → Gyro output); on Stable the gyro stays a mouse.</summary>
         GyroRightStick,
@@ -28,7 +28,10 @@ namespace Scarlett.Services
         DiscordTiles,
         /// <summary>The overlay's Frame time graph item.</summary>
         FrameTimeOverlay,
-        /// <summary>Settings → Performance → Power levels on the Allys other than the original (whose fixed 10/15/25 W stay).</summary>
+        /// <summary>
+        /// Editable Silent / Performance / Turbo on every Ally (Settings → Performance → Power levels). On Stable each Ally
+        /// uses its model's own watts, the original Ally's 10 / 15 / 25 W included, and the watts set here are kept.
+        /// </summary>
         AllyPowerLevels,
         /// <summary>The ROG Xbox Ally X20's Action button acting as the Library button.</summary>
         X20ActionButton,

@@ -80,7 +80,11 @@ namespace Scarlett.Services
         // whether the Library button has codes of its own (the X20's 160 and 164).
         private static readonly AllyButtonGestures _gestures =
             new(AllyButtonGestures.CommandCenterHoldsByArmouryCrateCode(Power.AllyModel.Current?.BoardPrefix),
-                AllyButtonGestures.ActionButtonByOwnCodes(Power.AllyModel.Current?.BoardPrefix));
+                AllyButtonGestures.ActionButtonByOwnCodes(Power.AllyModel.Current?.BoardPrefix))
+            {
+                // The X20's Action button is on the Experimental channel only.
+                ActionButtonAllowed = () => ExperimentalFeatures.IsOn(ExperimentalFeature.X20ActionButton),
+            };
 
         /// <summary>
         /// Whether a back paddle's stand-in key (by virtual-key code) came up within the last <paramref name="withinMs"/>,

@@ -57,6 +57,8 @@
     <Compile Include="../Scarlett/Services/Drivers/DriverMatching.cs" Link="Services/Drivers/DriverMatching.cs" />
     <Compile Include="../Scarlett/Services/Drivers/DriverScripts.cs" Link="Services/Drivers/DriverScripts.cs" />
     <Compile Include="../Scarlett/Services/LegionHandheld.cs" Link="Services/LegionHandheld.cs" />
+    <Compile Include="../Scarlett/Services/ExperimentalFeatures.cs" Link="Services/ExperimentalFeatures.cs" />
+    <Compile Include="../Scarlett/Services/UpdateCheck.Releases.cs" Link="Services/UpdateCheck.Releases.cs" />
     <Compile Include="../Scarlett/Services/AllyButtonGestures.cs" Link="Services/AllyButtonGestures.cs" />
     <Compile Include="../Scarlett/Services/HoldShortcuts.cs" Link="Services/HoldShortcuts.cs" />
     <Compile Include="../Scarlett/Services/DeviceButtons.cs" Link="Services/DeviceButtons.cs" />

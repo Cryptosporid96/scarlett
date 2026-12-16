@@ -22,6 +22,19 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "legion-go", "legion-go-2", "legion-go-s" }, LegionHandheld.All.Select(model => model.Id));
         }
 
+        [Fact]
+        public void TheLegionGo2IsFullySupportedAndTheOthersStayExperimental()
+        {
+            Assert.Equal(new[] { ("legion-go", true), ("legion-go-2", false), ("legion-go-s", true) },
+                LegionHandheld.All.Select(model => (model.Id, model.IsExperimental)));
+            Assert.Equal(new[] { "legion-go", "legion-go-s" },
+                Scarlett.Services.Power.LegionModel.Models.Where(model => model.IsExperimental).Select(model => model.Id));
+            Assert.False(LegionHandheld.Match("LENOVO", "LENOVO", "83N0")!.IsExperimental);
+            Assert.False(LegionHandheld.Match("LENOVO", "LENOVO", "83N1")!.IsExperimental);
+            Assert.True(LegionHandheld.Match("LENOVO", "LENOVO", "83E1")!.IsExperimental);
+            Assert.True(LegionHandheld.Match("LENOVO", "LENOVO", "83L3")!.IsExperimental);
+        }
+
         [Theory]
         [InlineData("", "", "")]
         [InlineData("ASUSTeK COMPUTER INC.", "", "ROG Xbox Ally X RC73X")]

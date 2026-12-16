@@ -256,6 +256,22 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void OnStableTheX20sActionButtonDoesNothing()
+        {
+            // The Experimental channel's gate (ExperimentalFeature.X20ActionButton), asked at each press: off, the codes
+            // are unmapped taps, as before they were known; on again, they are the Library button at once.
+            bool allowed = false;
+            var gestures = new AllyButtonGestures(AllyButtonGestures.CommandCenterHoldsByArmouryCrateCode("RC74X"), actionButtonByOwnCodes: true)
+            {
+                ActionButtonAllowed = () => allowed,
+            };
+            Assert.Equal(new Gesture(Kind.Tap, ActionPress), gestures.Report(ActionPress, 1000, AllHold));
+            Assert.Equal(new Gesture(Kind.Tap, ActionHold), gestures.Report(ActionHold, 2000, AllHold));
+            allowed = true;
+            Assert.Equal(new Gesture(Kind.Tap, Library), gestures.Report(ActionPress, 3000, AllHold));
+        }
+
+        [Fact]
         public void OnTheX20TheActionButtonsHoldIsALibraryHold()
         {
             var gestures = X20();

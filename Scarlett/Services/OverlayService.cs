@@ -61,17 +61,23 @@ namespace Scarlett.Services
                 d.OverlayStyleItems["minimal"] = new() { "fps" };
                 d.OverlayStyleItems["row"] = new(d.OverlayItems);
                 d.OverlayStyleItems["compact"] = new(d.OverlayItems);
-                d.OverlayStyleItems["full"] = Catalog.Select(c => c.Id).ToList();
+                // Everything but the frame time graph, which is off until chosen.
+                d.OverlayStyleItems["full"] = Catalog.Select(c => c.Id).Where(id => id != FrameTimeGraph.ItemId).ToList();
             }
             if (!d.OverlayStyleItems.TryGetValue(style, out var items)) d.OverlayStyleItems[style] = items = new() { "fps" };
             return items;
         }
 
-        /// <summary>Whether a style can show an item: the frame time graph needs Compact's or Full's room.</summary>
-        public static bool ItemOffered(string style, string item) => item != FrameTimeGraph.ItemId || FrameTimeGraph.DrawnIn(style);
+        /// <summary>
+        /// Whether a style can show an item: the frame time graph needs Compact's or Full's room, and is on the
+        /// Experimental channel only (ExperimentalFeature.FrameTimeOverlay). On Stable it is neither offered nor drawn,
+        /// but stays in a style's saved items (it is kept in <see cref="Catalog"/> so <see cref="Toggle"/> keeps it).
+        /// </summary>
+        public static bool ItemOffered(string style, string item) => item != FrameTimeGraph.ItemId
+            || (ExperimentalFeatures.IsOn(ExperimentalFeature.FrameTimeOverlay) && FrameTimeGraph.DrawnIn(style));
 
         /// <summary>Whether the frame time graph is drawn in this style now.</summary>
-        private static bool GraphIn(string style) => FrameTimeGraph.DrawnIn(style) && ItemsFor(style).Contains(FrameTimeGraph.ItemId);
+        private static bool GraphIn(string style) => ItemOffered(style, FrameTimeGraph.ItemId) && ItemsFor(style).Contains(FrameTimeGraph.ItemId);
 
         /// <summary>Show or hide one item in a style (kept in catalog order).</summary>
         public static void Toggle(string style, string item)
