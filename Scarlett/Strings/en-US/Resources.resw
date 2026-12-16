@@ -8036,7 +8036,7 @@
   </data>
   <data name="AllyPowerLevelsDescription" xml:space="preserve">
     <value>What Silent, Performance and Turbo use: ASUS's own watts for this ROG Ally, as in Armoury Crate. Change a level below to set its watts. Every game set to a level follows it; Manual limits stay as they are.</value>
-    <comment>AllyPowerLevels.cs — line under the Power levels row on an original ROG Ally, whose Silent, Performance and Turbo are ASUS's 10 / 15 / 25 W</comment>
+    <comment>AllyPowerLevels.cs — line under the Power levels row on a ROG Ally (any model), whose Silent, Performance and Turbo are ASUS's watts for it</comment>
   </data>
   <data name="PowerLevelsChanged0" xml:space="preserve">
     <value>{0} (changed)</value>
@@ -9901,5 +9901,73 @@
   <data name="ASteamGame" xml:space="preserve">
     <value>A Steam game</value>
     <comment>SteamAccountSwitch.cs / LaunchSurface.cs — switching the Steam account before a game starts</comment>
+  </data>
+  <data name="Discord" xml:space="preserve">
+    <value>Discord</value>
+    <comment>Quick access's Command Center board: the heading of the Discord tiles in the edit panel (brand name)</comment>
+  </data>
+  <data name="DiscordMute" xml:space="preserve">
+    <value>Discord mute</value>
+    <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
+  </data>
+  <data name="DiscordDeafen" xml:space="preserve">
+    <value>Discord deafen</value>
+    <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
+  </data>
+  <data name="DiscordOverlay" xml:space="preserve">
+    <value>Discord overlay</value>
+    <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
+  </data>
+  <data name="DiscordMuteOrUnmute" xml:space="preserve">
+    <value>Mute or unmute</value>
+    <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
+  </data>
+  <data name="DiscordDeafenOrUndeafen" xml:space="preserve">
+    <value>Deafen or undeafen</value>
+    <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
+  </data>
+  <data name="DiscordShowOrHide" xml:space="preserve">
+    <value>Show or hide</value>
+    <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
+  </data>
+  <data name="DiscordStateNotShown" xml:space="preserve">
+    <value>Can't see if it's on</value>
+    <comment>Note under the Discord mute/deafen tiles: Scarlett can't read Discord's state</comment>
+  </data>
+  <data name="DiscordOpening" xml:space="preserve">
+    <value>Opening Discord…</value>
+    <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
+  </data>
+  <data name="DiscordDidNotStart" xml:space="preserve">
+    <value>Discord didn't open</value>
+    <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
+  </data>
+  <data name="DiscordNotRunning" xml:space="preserve">
+    <value>Discord isn't running. Open it first with the Discord tile.</value>
+    <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
+  </data>
+  <data name="DiscordKeys" xml:space="preserve">
+    <value>Discord keys</value>
+    <comment>GameMenuSurface.DiscordTiles.cs — Quick access Discord tiles</comment>
+  </data>
+  <data name="DiscordKeysDescription" xml:space="preserve">
+    <value>Quick access's Discord mute, deafen and overlay tiles press keys for Discord's keybinds. Set them once in Discord: Settings → Keybinds, add Toggle Mute on {0}, Toggle Deafen on {1} and Toggle Overlay on {2}. To set a key without a keyboard, choose Record Keybind in Discord, open Quick access and press the matching tile: Scarlett presses its key for Discord to record. Scarlett can't see whether you're muted or deafened. A opens Discord.</value>
+    <comment>Settings → In game, Discord keys row: {0} {1} {2} are key names such as F18</comment>
+  </data>
+  <data name="FrameLimitNeedsAmdDriver" xml:space="preserve">
+    <value>Not available: Scarlett’s frame rate limit is the one in AMD Software, and this graphics driver doesn’t have it. A game’s own frame rate setting still works.</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available when the graphics driver has no frame rate limit (FrameLimitAvailability)</comment>
+  </data>
+  <data name="FrameLimitNeedsPerformanceControl" xml:space="preserve">
+    <value>Not available: Scarlett keeps the frame rate limit with its performance controls, which it has on ROG Ally and Legion Go models. A game’s own frame rate setting still works.</value>
+    <comment>GameMenuSurface.cs — in-game menu, Performance tab: why the Frame rate limit row shows Not available where Scarlett has no power control (living-room PC, unknown handheld)</comment>
+  </data>
+  <data name="FrameTimeGraph" xml:space="preserve">
+    <value>Frame time</value>
+    <comment>OverlaySettingsRows.cs</comment>
+  </data>
+  <data name="FrameTimeGraphDescription" xml:space="preserve">
+    <value>The game's frame times over the last two seconds, as a line: a spike is a stutter. Compact and Full only.</value>
+    <comment>OverlaySettingsRows.cs</comment>
   </data>
 </root>

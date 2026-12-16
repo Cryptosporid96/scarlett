@@ -5,8 +5,8 @@ namespace Scarlett.Services.Power
 {
     /// <summary>
     /// The watts each power level stands for on this device (Silent, Performance, Turbo: the in-game menu's "silent",
-    /// "perf" and "turbo"): its own levels where it has them (<see cref="IPowerLevels"/>, a Legion Go's or an original Ally's), Scarlett's
-    /// fixed 13 / 17 / 25 W everywhere else. The one place Scarlett asks, so nothing outside the device takes the fixed
+    /// "perf" and "turbo"): its own levels where it has them (<see cref="IPowerLevels"/>, a Legion Go's or an Ally's), Scarlett's
+    /// fixed 13 / 17 / 25 W on a device without (one Scarlett has no power control for). The one place Scarlett asks, so nothing outside the device takes the fixed
     /// ones for granted. The in-game menu and the Command Center widget read the device's from Command Center's state
     /// ("levels", <see cref="State"/>).
     /// </summary>

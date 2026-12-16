@@ -5,12 +5,13 @@ using System.Collections.Generic;
 namespace Scarlett.Services.Devices
 {
     /// <summary>
-    /// The power levels on an Ally whose ASUS modes aren't Scarlett's fixed 13 / 17 / 25 W (<see cref="AllyModel.HasOwnLevels"/>:
-    /// the original Ally's 10 / 15 / 25 W). One preset, ASUS's own watts for this model; each level can be set apart in
-    /// Settings → Performance (rules: <see cref="PowerLevelRules"/>). Through LevelWatts the in-game menu, the widget and
-    /// the profiles set to a level follow these watts; the first start with them keeps the levels already chosen, so a
-    /// profile on Silent goes from 13 W to 10 W and one in Manual stays as it is (PowerService.MigrateLevels). The limit
-    /// is written as any other (AllyPower). Kept in ScarlettSettingsData.PowerLevelWatts. UI thread.
+    /// The power levels on every Ally, a newer one Scarlett doesn't know yet included. One preset, ASUS's watts for this
+    /// model (<see cref="AllyModel.SilentWatts"/>…: the original Ally's 10 / 15 / 25 W, the others' 13 / 17 / 25 W, held
+    /// inside the model's range, so the Xbox Ally's Turbo is 20 W); each level can be set apart in Settings → Performance
+    /// (rules: <see cref="PowerLevelRules"/>). Through LevelWatts the in-game menu, the widget and the profiles set to a
+    /// level follow these watts. The first start with them keeps the levels already chosen (PowerService.MigrateLevels):
+    /// on an original Ally a profile on Silent goes from 13 W to 10 W, on the others nothing moves; one in Manual stays as
+    /// it is. The limit is written as any other (AllyPower). Kept in ScarlettSettingsData.PowerLevelWatts. UI thread.
     /// </summary>
     internal sealed class AllyPowerLevels : IPowerLevels
     {
