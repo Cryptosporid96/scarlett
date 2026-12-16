@@ -115,6 +115,11 @@ namespace Scarlett.Surfaces
                 {
                     "temp" => L10n.Get("AddsTemperaturesNextToCpuAndGpu"),
                     FrameTimeGraph.ItemId => L10n.Get("FrameTimeGraphDescription"),
+                    "framelimit" => L10n.Get("OverlayFrameLimitDescription"),
+                    "clock" => L10n.Get("OverlayClockSpeedDescription"),
+                    "power" => L10n.Get("OverlayPowerLimitDescription"),
+                    "vram" => L10n.Get("OverlayVideoMemoryDescription"),
+                    "frozen" => L10n.Get("OverlayFrozenGamesDescription"),
                     _ => null,
                 },
                 IsOn = () => OverlayService.ItemsFor(style).Contains(item.Id),
