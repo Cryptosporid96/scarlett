@@ -366,6 +366,11 @@ namespace Scarlett.Models
         /// </summary>
         public bool QuickAccessReplacesGameBar { get; set; }
         /// <summary>
+        /// The first press of a Discord mute, deafen or overlay tile has said which key it presses and that Discord reacts
+        /// only once that key is set there (GameMenuSurface.MenuPressDiscordKey); presses after that go straight through.
+        /// </summary>
+        public bool DiscordKeysExplained { get; set; }
+        /// <summary>
         /// The order of the menu's tabs as the player arranged it (Settings → In game → Arrange tabs), by key: a built-in
         /// tab's entry ID ("game", "system") or a plugin tab's ("pluginid/tabid"). A plugin tab's key stays while its
         /// plugin is off or removed, so it comes back in its place. Null: Scarlett's own order, plugin tabs after

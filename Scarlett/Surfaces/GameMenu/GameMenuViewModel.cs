@@ -99,8 +99,8 @@ namespace Scarlett.Surfaces
         /// The Discord tiles (docs/discord-integration.md, phase 1), offered to add while Discord is installed, under their
         /// own heading. Discord: A brings Discord's window up, starting Discord if it isn't running or is in the tray.
         /// Discord mute, Discord deafen and Discord overlay: A presses the key the player set in Discord for that keybind
-        /// (DiscordRules), once the card has closed; Scarlett can't see whether Discord is muted, so these tiles say so
-        /// rather than show a state. The overlay is drawn over the game in front, so its tile isn't offered over Home.
+        /// (DiscordRules), once the card has closed; Scarlett can't see whether Discord is muted, so these tiles name the
+        /// key they press rather than show a state. The overlay is drawn over the game in front, so its tile isn't offered over Home.
         /// </summary>
         public const string DiscordTile = "discord", DiscordMuteTile = "discordmute", DiscordDeafenTile = "discorddeaf",
             DiscordOverlayTile = "discordov";

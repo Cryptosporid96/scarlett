@@ -17,23 +17,27 @@ namespace Scarlett.Surfaces
     /// what it was beside is in front again (BackToFrontThen): Discord's keybinds act wherever the focus is, and with the
     /// card gone the press also reaches Discord's own "Record keybind" when Discord is what the card was over, which is how
     /// a player without a keyboard sets the keys. Discord doesn't say whether it is muted, so the tiles show what A does,
-    /// with a note that the state isn't shown.
+    /// with a note naming the key each presses.
     /// </summary>
     internal sealed partial class GameMenuSurface
     {
         /// <summary>A Discord tile, by its ID.</summary>
         private QuickTileSpec DiscordTileSpec(string id) => id switch
         {
-            GameMenuViewModel.DiscordTile => new("", "Discord", _ => L10n.Get("Open"), (L10n.Get("Open"), null), Toggle: MenuOpenDiscord),
-            GameMenuViewModel.DiscordMuteTile => new("", L10n.Get("DiscordMute"), _ => L10n.Get("DiscordMuteOrUnmute"),
-                (L10n.Get("DiscordMuteOrUnmute"), null), Toggle: () => MenuPressDiscordKey("discord mute", DiscordRules.MuteKey),
-                Note: _ => L10n.Get("DiscordStateNotShown")),
-            GameMenuViewModel.DiscordDeafenTile => new("", L10n.Get("DiscordDeafen"), _ => L10n.Get("DiscordDeafenOrUndeafen"),
-                (L10n.Get("DiscordDeafenOrUndeafen"), null), Toggle: () => MenuPressDiscordKey("discord deafen", DiscordRules.DeafenKey),
-                Note: _ => L10n.Get("DiscordStateNotShown")),
-            _ => new("", L10n.Get("DiscordOverlay"), _ => L10n.Get("DiscordShowOrHide"), (L10n.Get("DiscordShowOrHide"), null),
-                Toggle: () => MenuPressDiscordKey("discord overlay", DiscordRules.OverlayKey)),
+            GameMenuViewModel.DiscordTile => new("\uE8F2", "Discord", _ => L10n.Get("Open"), (L10n.Get("Open"), null), Toggle: MenuOpenDiscord),
+            GameMenuViewModel.DiscordMuteTile => new("\uE720", L10n.Get("DiscordMute"), _ => L10n.Get("DiscordMuteOrUnmute"),
+                (L10n.Get("DiscordMuteOrUnmute"), null), Toggle: () => MenuPressDiscordKey("discord mute", L10n.Get("DiscordMute"), DiscordRules.MuteKey),
+                Note: _ => DiscordKeyNote(DiscordRules.MuteKey)),
+            GameMenuViewModel.DiscordDeafenTile => new("\uE7F6", L10n.Get("DiscordDeafen"), _ => L10n.Get("DiscordDeafenOrUndeafen"),
+                (L10n.Get("DiscordDeafenOrUndeafen"), null), Toggle: () => MenuPressDiscordKey("discord deafen", L10n.Get("DiscordDeafen"), DiscordRules.DeafenKey),
+                Note: _ => DiscordKeyNote(DiscordRules.DeafenKey)),
+            _ => new("\uE7F4", L10n.Get("DiscordOverlay"), _ => L10n.Get("DiscordShowOrHide"), (L10n.Get("DiscordShowOrHide"), null),
+                Toggle: () => MenuPressDiscordKey("discord overlay", L10n.Get("DiscordOverlay"), DiscordRules.OverlayKey),
+                Note: _ => DiscordKeyNote(DiscordRules.OverlayKey)),
         };
+
+        /// <summary>The note under a key tile's value: which key it presses, the one to set in Discord ("Uses F18 in Discord").</summary>
+        private static string DiscordKeyNote(ushort key) => L10n.Format("DiscordKeyNote", DiscordRules.KeyName(key));
 
         // Which press of the Discord tile is waiting for Discord's window (MenuOpenDiscord); a newer press or the card
         // closing drops an older wait.
@@ -78,16 +82,31 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The Discord mute, deafen and overlay tiles: the card closes and <paramref name="key"/> is pressed once what it
-        /// was beside is in front again (BackToFrontThen). With Discord not running nothing would hear it: the card stays
-        /// and says so.
+        /// The Discord mute, deafen and overlay tiles (DiscordRules.Press): the card closes and <paramref name="key"/> is
+        /// pressed once what it was beside is in front again (BackToFrontThen). Where that can't do anything the card
+        /// stays and says why, since a press that reaches nothing looks the same as one Discord ignored: Discord not
+        /// running; the first press ever, which says which key to set in Discord (its keybinds can't be read, so Scarlett
+        /// can't tell whether they are set); and a game running as administrator, which Windows doesn't let Scarlett
+        /// press keys into.
         /// </summary>
-        private void MenuPressDiscordKey(string why, ushort key)
+        private void MenuPressDiscordKey(string why, string tile, ushort key)
         {
-            if (!DiscordClient.Running)
+            var settings = SettingsStore.Data;
+            var step = DiscordRules.Press(DiscordClient.Running, settings.DiscordKeysExplained, DiscordClient.RefusesKeys(_menuHwnd));
+            DebugLogger.Log($"[Discord] {why}: {step}");
+            switch (step)
             {
-                ShowToast(L10n.Get("DiscordNotRunning"));
-                return;
+                case DiscordRules.PressStep.NotRunning:
+                    ShowToast(L10n.Get("DiscordNotRunning"));
+                    return;
+                case DiscordRules.PressStep.Explain:
+                    settings.DiscordKeysExplained = true;
+                    SettingsStore.Save();
+                    ShowToast(L10n.Format("DiscordKeyFirstPress", tile, DiscordRules.KeyName(key)));
+                    return;
+                case DiscordRules.PressStep.Blocked:
+                    ShowToast(L10n.Get("DiscordKeysRefused"), NoticeKind.Error);
+                    return;
             }
             BackToFrontThen(why, needsFront: false, () => DiscordClient.Press(key));
         }

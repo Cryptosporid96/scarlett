@@ -9656,8 +9656,14 @@
   <data name="DiscordShowOrHide" xml:space="preserve">
     <value>Tampilkan atau sembunyikan</value>
   </data>
-  <data name="DiscordStateNotShown" xml:space="preserve">
-    <value>Statusnya tidak terlihat</value>
+  <data name="DiscordKeyNote" xml:space="preserve">
+    <value>Memakai {0} di Discord</value>
+  </data>
+  <data name="DiscordKeyFirstPress" xml:space="preserve">
+    <value>{0} menekan {1}. Discord hanya bereaksi setelah {1} diatur sebagai pintasan itu di Discord: Pengaturan → Dalam Game → Tombol Discord menjelaskan caranya. Tekan petak lagi untuk memakainya.</value>
+  </data>
+  <data name="DiscordKeysRefused" xml:space="preserve">
+    <value>Game ini berjalan sebagai administrator, jadi Windows tidak mengizinkan Scarlett menekan tombol Discord di atasnya.</value>
   </data>
   <data name="DiscordOpening" xml:space="preserve">
     <value>Membuka Discord…</value>

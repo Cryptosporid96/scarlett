@@ -42,6 +42,43 @@ namespace Scarlett.Services
 
         private const long ToolWindow = 0x80, Transparent = 0x20, NoActivate = 0x08000000;
 
+        /// <summary>
+        /// The scan code a keyboard's own F13–F24 key sends (set 1, as Windows reports it), sent with the key's code so
+        /// that the press looks like a real key to whatever reads it: Discord's Record Keybind and its keybinds may go by
+        /// either. 0 for a key outside that range.
+        /// </summary>
+        public static ushort ScanCode(ushort key) => key switch
+        {
+            >= 0x7C and <= 0x86 => (ushort)(0x64 + (key - 0x7C)), // F13 0x64 … F23 0x6E
+            0x87 => 0x76,                                           // F24
+            _ => 0,
+        };
+
+        /// <summary>What a Discord mute, deafen or overlay tile does when pressed (Press).</summary>
+        public enum PressStep
+        {
+            /// <summary>Discord isn't running: nothing would hear the key. The card stays and says so.</summary>
+            NotRunning,
+            /// <summary>
+            /// The first press ever: the card stays and says which key the tile presses and that Discord reacts to it only
+            /// once it is set there. Discord's keybinds can't be read, so this is the one time Scarlett can say it where
+            /// the player is looking; the next press goes through.
+            /// </summary>
+            Explain,
+            /// <summary>
+            /// What the card is over runs as administrator and Scarlett doesn't: Windows drops keys Scarlett presses
+            /// there (and Discord, unless it too runs as administrator, doesn't see them). The card stays and says so.
+            /// </summary>
+            Blocked,
+            /// <summary>The card closes and the key is pressed once what it was over is in front again.</summary>
+            Press,
+        }
+
+        /// <summary>The step for a press, from whether Discord runs, whether the first-press note was shown, and whether
+        /// what the card is over refuses Scarlett's keys.</summary>
+        public static PressStep Press(bool running, bool explained, bool blocked) =>
+            !running ? PressStep.NotRunning : !explained ? PressStep.Explain : blocked ? PressStep.Blocked : PressStep.Press;
+
         /// <summary>"F18" for 0x81: a function key's name, as Discord's keybind settings show it.</summary>
         public static string KeyName(ushort key) => key is >= 0x70 and <= 0x87 ? "F" + (key - 0x6F) : $"0x{key:X2}";
 

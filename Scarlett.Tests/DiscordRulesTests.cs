@@ -27,6 +27,32 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void KeysCarryTheScanCodesOfAKeyboardsOwnF13ToF24()
+        {
+            Assert.Equal(0x69, DiscordRules.ScanCode(DiscordRules.MuteKey));
+            Assert.Equal(0x6A, DiscordRules.ScanCode(DiscordRules.DeafenKey));
+            Assert.Equal(0x6B, DiscordRules.ScanCode(DiscordRules.OverlayKey));
+            Assert.Equal(0x64, DiscordRules.ScanCode(0x7C)); // F13
+            Assert.Equal(0x6E, DiscordRules.ScanCode(0x86)); // F23
+            Assert.Equal(0x76, DiscordRules.ScanCode(0x87)); // F24 is out of the run
+            Assert.Equal(0, DiscordRules.ScanCode(0x41));
+        }
+
+        [Theory]
+        // Discord not running wins: nothing would hear the key, whatever else holds.
+        [InlineData(false, false, false, nameof(DiscordRules.PressStep.NotRunning))]
+        [InlineData(false, true, true, nameof(DiscordRules.PressStep.NotRunning))]
+        // The first press ever says which key to set in Discord instead of pressing it, even over a game that refuses keys.
+        [InlineData(true, false, false, nameof(DiscordRules.PressStep.Explain))]
+        [InlineData(true, false, true, nameof(DiscordRules.PressStep.Explain))]
+        // After that: a game running as administrator is said, anything else is pressed.
+        [InlineData(true, true, true, nameof(DiscordRules.PressStep.Blocked))]
+        [InlineData(true, true, false, nameof(DiscordRules.PressStep.Press))]
+        // The step by name: the enum is internal, and a theory's parameters must be public.
+        public void APressSaysWhyWhenItCouldReachNothing(bool running, bool explained, bool blocked, string step) =>
+            Assert.Equal(step, DiscordRules.Press(running, explained, blocked).ToString());
+
+        [Fact]
         public void TheNewestAppFolderIsFoundByVersionNotByName()
         {
             // An update leaves the old folder until Discord's next start; "1.0.10000" sorts before "1.0.9188" as text.
