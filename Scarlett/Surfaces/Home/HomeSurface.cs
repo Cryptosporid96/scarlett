@@ -887,7 +887,10 @@ namespace Scarlett.Surfaces
             FrameProbe.Mark();
             UiSound.Play(ElementSoundKind.Focus);
             long t = FrameProbe.Stamp();
-            UpdateHero();
+            // The footer is updated just below: the hero's Game preset button coming or going leaves it to that.
+            _footerFollows = true;
+            try { UpdateHero(); }
+            finally { _footerFollows = false; }
             FrameProbe.AddWorkSince("hero", t);
             t = FrameProbe.Stamp();
             _host.UpdateFooter();
@@ -1008,8 +1011,10 @@ namespace Scarlett.Surfaces
             _heroFriendLine = activity != null;
             HeroFriendActivity.Visibility = _heroFriendLine && !_heroLinesHidden ? Visibility.Visible : Visibility.Collapsed;
             HeroMeta.Text = text;
+            // The button first: the stats then place the achievements pill beside it as it is for this game (it steps
+            // aside while the button shows), the one place that decides the pill on a move.
+            UpdatePresetButton(statsFollow: true);
             ShowHeroStats(g);
-            UpdatePresetButton();
         }
 
         /// <summary>
