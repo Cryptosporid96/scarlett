@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The Game Bar widget in Spanish.** Scarlett's Game Bar widget shows its text in Spanish when Spanish is Windows'
+  first language. Contributed by [Cryptosporid96](https://github.com/Cryptosporid96)
+  ([#291](https://github.com/Eltarras/scarlett/pull/291)).
+
 - **Quick Resume no longer sends Scarlett into a crash loop on resume.** Coming back to Scarlett rebuilds Home, and
   each tile's art fades in a moment after it is made. That reveal could still be pending from the Home before and
   changed the art's visibility away from Scarlett's own window thread, which crashed the compositor: Scarlett closed,
