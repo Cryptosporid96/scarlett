@@ -11,7 +11,7 @@ namespace Scarlett.Surfaces
     /// The headings the edit panel beside the Command Center board lists the tiles to add under, in the order it shows
     /// them (<see cref="CommandCenterBoard.PanelGroups"/>).
     /// </summary>
-    internal enum TileCategory { Performance, Display, Graphics, Overlay, Connections, System }
+    internal enum TileCategory { Performance, Display, Graphics, Overlay, Connections, System, Discord }
 
     /// <summary>
     /// A quick tile as the catalogue (<see cref="GameMenuEntries.Tiles"/>) has it: its ID, whether it holds a value with a

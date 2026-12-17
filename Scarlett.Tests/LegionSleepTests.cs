@@ -223,7 +223,8 @@ namespace Scarlett.Tests
                 Assert.Null(button.HasXboxButton);           // listens first, as for a model it doesn't know
                 Assert.InRange(button.HintInset, 0.02, 0.3);
                 Assert.InRange(button.HintRoundDiameter ?? 0, 0.03, 0.08);
-                Assert.Equal("EnhancedSleepExperimentalNote", button.NoteKey);
+                // Experimental on the original Legion Go and the Go S; the Legion Go 2 is fully supported.
+                Assert.Equal(model.IsExperimental ? "EnhancedSleepExperimentalNote" : null, button.NoteKey);
                 Assert.Equal("EnhancedSleepNeedsApprovalHandheld", button.NeedsApprovalKey);
                 Assert.Equal("SetUpEnhancedSleepDescriptionHandheld", button.SetUpDescriptionKey);
             }

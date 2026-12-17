@@ -30,7 +30,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>A switch for each source the library takes games from (library.sources).</summary>
-        private static PadRow[] SourceRows()
+        private PadRow[] SourceRows()
         {
             var d = SettingsStore.Data;
             PadRow SourceToggle(string name) => new()
@@ -52,6 +52,8 @@ namespace Scarlett.Surfaces
                 rows.Add(SourceToggle(name));
                 // GOG's own option follows its switch: its games can start through Galaxy instead (GogGalaxy).
                 if (name == "GOG") rows.Add(LaunchViaGogRow());
+                // Steam's: the account it is signed in to, when it remembers two or more (SteamAccountSwitch).
+                if (name == "Steam" && SteamAccountRow() is { } account) rows.Add(account);
             }
             return [.. rows];
         }
@@ -73,6 +75,77 @@ namespace Scarlett.Surfaces
                 IsOn = () => d.LaunchGogViaGalaxy,
                 Adjust = _ => { d.LaunchGogViaGalaxy = !d.LaunchGogViaGalaxy; Saved(nameof(d.LaunchGogViaGalaxy)); },
             };
+        }
+
+        /// <summary>A Steam account switch is running from this row.</summary>
+        private bool _switchingSteam;
+
+        /// <summary>
+        /// Steam's account (an indented option of the Steam source): the one it is signed in to, picked from those it
+        /// remembers with Remember me. Picking another closes Steam and starts it again signed in to it, after asking when
+        /// a Steam game would end with it. Only where Steam remembers two accounts or more.
+        /// </summary>
+        private PadRow? SteamAccountRow()
+        {
+            if (!ExperimentalFeatures.IsOn(ExperimentalFeature.SteamAccountPerGame)) return null;
+            var all = SteamAccountSwitch.Accounts();
+            if (all.Count < 2) return null;
+            var usable = all.Where(a => a.Remembered).ToList();
+            if (usable.Count == 0) return null;
+            return new()
+            {
+                Label = L10n.Get("SteamSignsInAs"), Glyph = "\uE77B", Indent = true,
+                Detail = L10n.Get("SteamAccountSettingsDescription"),
+                Note = () => usable.Count < all.Count ? L10n.Get("SteamAccountSomeNotRemembered") : null,
+                Options = usable.Select(a => a.Shown).ToList(),
+                ChoiceList = true,
+                Selected = () => SteamAccountSwitch.Current() is { } current ? usable.FindIndex(a => a.SteamId == current.SteamId) : -1,
+                Choose = i => SwitchSteam(usable[i]),
+                Busy = () => _switchingSteam,
+            };
+        }
+
+        private void SwitchSteam(SteamAccount account)
+        {
+            if (_switchingSteam) return;
+            if (SteamAccountSwitch.GameInTheWay() is { } inTheWay)
+            {
+                if (inTheWay.Game == null)
+                {
+                    Host.ShowToast(L10n.Format("Close0FirstToSwitchSteam", inTheWay.Name), NoticeKind.Error);
+                    return;
+                }
+                Host.Confirm(PanelSide.Full, L10n.Format("Close0AndSwitchSteamTo1", inTheWay.Name, account.Shown), L10n.Get("CloseAndSwitch"), async () =>
+                {
+                    if (await SteamAccountSwitch.CloseAsync(inTheWay.Game)) RunSteamSwitch(account);
+                    else Host.ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", inTheWay.Name), NoticeKind.Error);
+                });
+                return;
+            }
+            RunSteamSwitch(account);
+        }
+
+        private async void RunSteamSwitch(SteamAccount account)
+        {
+            _switchingSteam = true;
+            Settings.Refresh();
+            Host.ShowToast(L10n.Format("SigningInToSteamAs0", account.Shown), NoticeKind.Working);
+            try
+            {
+                await SteamAccountSwitch.SwitchAsync(account);
+                Host.ShowToast(L10n.Format("SteamSignedInAs0", account.Shown));
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[SteamAccount] switch from Settings failed: {ex.Message}");
+                Host.ShowToast(ex is InvalidOperationException ? ex.Message : L10n.Format("CouldntSwitchSteam0", ex.Message), NoticeKind.Error);
+                if (ex is SteamSignInNeededException) SteamAccountSwitch.ShowSteam();
+            }
+            finally
+            {
+                _switchingSteam = false;
+                Settings.Refresh();
+            }
         }
 
         /// <summary>Adding a game, an app or emulated games (library.add).</summary>

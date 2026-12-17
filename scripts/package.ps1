@@ -4,7 +4,8 @@
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\package.ps1 [-Platform x64]
 #
-# Needs Windows with the .NET 9 SDK and Visual Studio (or Build Tools) with the UWP workload.
+# Needs Windows with the .NET 9 SDK and Visual Studio (or Build Tools) with the UWP workload and, for the frame
+# limiter library, the C++ build tools and a Windows SDK.
 # Signing uses a self-signed code-signing certificate "CN=ScarlettDev" (the Publisher in both manifests)
 # from your user certificate store; it is created on first run. Keep it: back it up with
 #   Export-PfxCertificate -Cert Cert:\CurrentUser\My\<thumbprint> -FilePath ScarlettDev.pfx -Password (Read-Host -AsSecureString)
@@ -23,13 +24,21 @@ $version = $manifest.Package.Identity.Version
 if ($widgetManifest.Package.Identity.Version -ne $version) {
     throw "Version mismatch: app $version, widget $($widgetManifest.Package.Identity.Version). Keep both manifests on the same version."
 }
+# Version scheme (the in-app update check reads the tags; Scarlett/Services/UpdateCheck.Releases.cs):
+#   stable release      package X.Y.Z.0, tag vX.Y.Z, a full GitHub release (the Stable channel only sees these)
+#   experimental build  package X.Y.Z.N with N from 1 up, tag vX.Y.Z.N, published as a GitHub *pre-release*
+# Experimental builds are numbered under the next stable release: after 0.2.8 (0.2.8.0) come 0.2.8.1, 0.2.8.2 and so
+# on, and 0.2.9 (0.2.9.0) is higher than all of them, so it updates over them. Windows can't install an older version,
+# so someone who goes back to Stable keeps their experimental build until a higher stable release is out.
 $packageVersion = [version]$version
-if ($packageVersion.Revision -ne 0) {
-    throw "Public releases use a package version ending in .0 (for example 0.2.0.0 for tag v0.2.0)."
-}
-$short = $packageVersion.ToString(3)
+$experimental = $packageVersion.Revision -ne 0
+$short = if ($experimental) { $packageVersion.ToString(4) } else { $packageVersion.ToString(3) }
 $arch = $Platform.ToLower()
-Write-Host "==> Scarlett $short ($Platform)"
+if ($experimental) {
+    Write-Host "==> Scarlett $short ($Platform), an experimental build: publish it as a GitHub pre-release tagged v$short"
+} else {
+    Write-Host "==> Scarlett $short ($Platform)"
+}
 
 # ── Tools ───────────────────────────────────────────────────────────────────
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -68,6 +77,24 @@ function Invoke-Build([string]$project, [string]$packageDir, [string[]]$extra) {
         "/p:AppxPackageDir=$packageDir\") + $extra
     & $msbuild @msbuildArgs
     if ($LASTEXITCODE -ne 0) { throw "Build failed: $project" }
+}
+
+# ── Frame limiter library (native, x64 only) ────────────────────────────────
+# Built before the app, which packs it when it is there (Scarlett.csproj). An ARM64 release has none.
+if ($Platform -eq 'x64') {
+    Write-Host '==> Building the frame limiter library'
+    & $msbuild (Join-Path $root 'ScarlettLimiter\ScarlettLimiter.vcxproj') '/m' '/v:minimal' '/nologo' '/p:Configuration=Release' '/p:Platform=x64'
+    if ($LASTEXITCODE -ne 0) { throw 'Build failed: ScarlettLimiter\ScarlettLimiter.vcxproj (needs the C++ build tools and a Windows SDK)' }
+    $limiter = Join-Path $root 'ScarlettLimiter\bin\x64\Release\ScarlettLimiter64.dll'
+    # Signed with the release certificate too: the copy Scarlett loads into a game lives outside the package.
+    $signtool = Get-ChildItem (Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin\*\x64\signtool.exe') -ErrorAction SilentlyContinue |
+        Sort-Object FullName | Select-Object -Last 1
+    if ($signtool) {
+        & $signtool.FullName sign /sha1 $cert.Thumbprint /s My /fd SHA256 $limiter
+        if ($LASTEXITCODE -ne 0) { throw 'Signing the frame limiter library failed' }
+    } else {
+        Write-Warning 'signtool.exe not found: the frame limiter library is packed unsigned.'
+    }
 }
 
 # ── App ─────────────────────────────────────────────────────────────────────

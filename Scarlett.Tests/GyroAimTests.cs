@@ -347,6 +347,39 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TheRawReportsStickIsMeasuredTheSameWay()
+        {
+            Assert.Equal(0, GyroAim.RawStickMagnitude(0, 0));
+            Assert.Equal(1, GyroAim.RawStickMagnitude(-1, 0));
+            Assert.Equal(1, GyroAim.RawStickMagnitude(1, 1));                 // capped
+            Assert.Equal(0.5, GyroAim.RawStickMagnitude(0.3, -0.4), 6);
+            Assert.Equal(0, GyroAim.RawStickMagnitude(double.NaN, 0));
+        }
+
+        [Fact]
+        public void PauseGyroReadsTheControllerEvenWhenAlwaysOn()
+        {
+            // With the game in front the stick is only in the raw reports (XInput reads nothing on the Ally and the Go),
+            // so Pause needs them decoded even with no hold button; Use both needs nothing.
+            Assert.True(GyroAim.NeedsController(Settings(g => { g.HoldButton = GamepadInputId.Nothing; g.WithStick = GyroStickMode.Pause; })));
+            Assert.False(GyroAim.NeedsController(Settings(g => { g.HoldButton = GamepadInputId.Nothing; g.WithStick = GyroStickMode.Both; })));
+            Assert.True(GyroAim.NeedsController(Settings(g => g.WithStick = GyroStickMode.Both))); // LT
+        }
+
+        [Fact]
+        public void TheStickFromTheRawReportsPausesGyroWhileXInputReadsNothing()
+        {
+            var stick = new StickPrecedence();
+            double xinput = GyroAim.StickMagnitude(0, 0);                       // a game in front: XInput reads a centred stick
+            double Pushed(double rx, double ry) => Math.Max(xinput, GyroAim.RawStickMagnitude(rx, ry));
+            Assert.Equal(1, stick.Strength(Pushed(0, 0), 10.0, GyroStickMode.Pause));
+            Assert.Equal(0, stick.Strength(Pushed(0.6, 0), 10.01, GyroStickMode.Pause)); // the stick turns the view: gyro stops
+            Assert.Equal(0, stick.Strength(Pushed(0, 0), 10.02, GyroStickMode.Pause));   // let go: a moment before it comes back
+            Assert.Equal(1, stick.Strength(Pushed(0, 0), 10.5, GyroStickMode.Pause));
+            Assert.Equal(1, stick.Pauses);
+        }
+
+        [Fact]
         public void PushingTheStickPausesGyroAtOnce()
         {
             var stick = new StickPrecedence();
@@ -453,6 +486,133 @@ namespace Scarlett.Tests
             var s = Settings(g => g.HoldButton = GamepadInputId.LB);
             Assert.True(GyroAim.Moving(s, GyroAim.PressedMask(0x0100, 0, 0), lb));
             Assert.False(GyroAim.Moving(s, GyroAim.PressedMask(0x0200, 0, 0), lb));
+        }
+
+        // ── Both triggers held ──────────────────────────────────────────
+        // With a game in front XInput gives Scarlett nothing, and the gamepad's raw reports put both triggers on one axis
+        // (LT minus RT). A Legion Go's controller also has a bit per trigger in its own report (SeparateTriggers).
+
+        /// <summary>
+        /// What gyro aiming sees held at one moment of a game: the triggers' travel (0–1) through the shared axis, the
+        /// buttons, and, where the device reports them on their own, each trigger as its own bit.
+        /// </summary>
+        private static uint HeldInGame(double lt, double rt, ushort buttons = 0, SeparateTriggers? own = null, long now = 1000)
+        {
+            var (left, right) = SeparateTriggers.FromSharedAxis(lt - rt);
+            uint pressed = GyroAim.PressedMask(buttons, left, right);
+            if (own != null)
+            {
+                own.Report(lt > 0.05, rt > 0.05, now);
+                pressed |= own.PressedMask(now);
+            }
+            return pressed;
+        }
+
+        private static uint MaskOf(GamepadInputId hold) => hold switch
+        {
+            GamepadInputId.LT => GyroAim.LeftTriggerBit,
+            GamepadInputId.RT => GyroAim.RightTriggerBit,
+            GamepadInputId.LB => 0x0100,
+            GamepadInputId.RB => 0x0200,
+            _ => 0,
+        };
+
+        [Fact]
+        public void TheSharedAxisReadsBothTriggersAsNeither()
+        {
+            // The cause: LT held, then RT pulled as well, reads the same as nothing held.
+            Assert.Equal((0.0, 0.0), SeparateTriggers.FromSharedAxis(1 - 1));
+            Assert.Equal(0u, HeldInGame(1, 1));
+            Assert.False(GyroAim.Moving(Settings(), HeldInGame(1, 1), GyroAim.LeftTriggerBit));
+            // Each alone reads right.
+            Assert.Equal(GyroAim.LeftTriggerBit, HeldInGame(1, 0));
+            Assert.Equal(GyroAim.RightTriggerBit, HeldInGame(0, 1));
+        }
+
+        [Fact]
+        public void HoldingLtKeepsAimingWhileRtIsPulledAndLetGo()
+        {
+            var own = new SeparateTriggers();
+            var s = Settings(); // LT
+            uint mask = GyroAim.LeftTriggerBit;
+            long t = 1000;
+            bool At(double lt, double rt) => GyroAim.Moving(s, HeldInGame(lt, rt, own: own, now: t += 10), mask);
+            Assert.False(At(0, 0));
+            Assert.True(At(1, 0));      // aim
+            Assert.True(At(1, 0.5));    // drawing the bow
+            Assert.True(At(1, 1));      // drawn: both held
+            Assert.True(At(0.7, 1));    // LT eased off a little, still held
+            Assert.True(At(1, 0));      // loosed: RT let go
+            Assert.True(At(1, 1));      // drawn again
+            Assert.False(At(0, 1));     // stopped aiming with RT still held
+            Assert.False(At(0, 0));     // both let go
+        }
+
+        [Fact]
+        public void PullingRtFirstThenLtAimsOnlyWhileLtIsHeld()
+        {
+            var own = new SeparateTriggers();
+            var s = Settings();
+            long t = 1000;
+            bool At(double lt, double rt) => GyroAim.Moving(s, HeldInGame(lt, rt, own: own, now: t += 10), GyroAim.LeftTriggerBit);
+            Assert.False(At(0, 1));
+            Assert.True(At(1, 1));
+            Assert.False(At(0, 1));
+            Assert.True(At(1, 1));
+            Assert.False(At(0, 0));     // both let go together
+        }
+
+        [Fact]
+        public void HoldingRtKeepsAimingWhileLtIsPulled()
+        {
+            var own = new SeparateTriggers();
+            var s = Settings(g => g.HoldButton = GamepadInputId.RT);
+            long t = 1000;
+            bool At(double lt, double rt) => GyroAim.Moving(s, HeldInGame(lt, rt, own: own, now: t += 10), GyroAim.RightTriggerBit);
+            Assert.True(At(0, 1));
+            Assert.True(At(1, 1));
+            Assert.True(At(0, 1));
+            Assert.False(At(1, 0));
+            Assert.False(At(0, 0));
+        }
+
+        [Theory]
+        [InlineData(GamepadInputId.LB)]
+        [InlineData(GamepadInputId.RB)]
+        public void ABumperKeepsAimingWhateverTheTriggersDo(GamepadInputId hold)
+        {
+            var s = Settings(g => g.HoldButton = hold);
+            ushort bumper = (ushort)MaskOf(hold);
+            foreach (var own in new[] { null, new SeparateTriggers() })
+            {
+                foreach (var (lt, rt) in new[] { (0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0) })
+                {
+                    Assert.True(GyroAim.Moving(s, HeldInGame(lt, rt, bumper, own), MaskOf(hold)));
+                    Assert.False(GyroAim.Moving(s, HeldInGame(lt, rt, 0, own), MaskOf(hold)));
+                }
+            }
+        }
+
+        [Fact]
+        public void AlwaysOnAimsWhateverIsHeld()
+        {
+            var s = Settings(g => g.HoldButton = GamepadInputId.Nothing);
+            Assert.True(GyroAim.Moving(s, HeldInGame(1, 1), 0));
+            Assert.True(GyroAim.Moving(s, HeldInGame(0, 0), 0));
+        }
+
+        [Fact]
+        public void SeparateTriggersGoStaleAndCanBeForgotten()
+        {
+            var own = new SeparateTriggers();
+            Assert.Equal(0u, own.PressedMask(1000));                       // nothing reported yet
+            own.Report(true, true, 1000);
+            Assert.Equal(GyroAim.LeftTriggerBit | GyroAim.RightTriggerBit, own.PressedMask(1000 + SeparateTriggers.FreshMs));
+            Assert.Equal(0u, own.PressedMask(1001 + SeparateTriggers.FreshMs)); // the controller went quiet
+            own.Report(true, false, 2000);
+            Assert.Equal(GyroAim.LeftTriggerBit, own.PressedMask(2000));
+            own.Forget();
+            Assert.Equal(0u, own.PressedMask(2000));
         }
 
         [Fact]

@@ -355,6 +355,9 @@ namespace Scarlett.Layout
         /// </summary>
         public static bool IsHomeRow(string surface, string? items) => surface == "home" && (items == null || items == HomeRowFeed);
 
+        /// <summary>The Home row's tile alignment; bottom keeps the row's existing baseline.</summary>
+        public const string TileAlignBottom = "bottom", TileAlignTop = "top";
+
         /// <summary>
         /// Whether a node is a region the renderer draws itself and whose bound actions only run when something presses
         /// them through the layout: a <c>button</c>, a <c>list</c>, or a <c>carousel</c> drawn from its tile (not Home's
@@ -490,10 +493,11 @@ namespace Scarlett.Layout
             // A row of tiles that scrolls across. On Home, on "home.games", it is Home's own row (IsHomeRow), drawn by Home's
             // own code with Home's own actions and the built-in tile: the values in Availability. Anywhere else it is drawn
             // by the renderer on any feed of items (FeedItems), a "tile" from JSON each (its root gives its "width"),
-            // "spacing" apart, with only the tiles in view built and the Home row's scrolling ease. "focusScale" is the row's.
+            // "spacing" apart, with only the tiles in view built and the Home row's scrolling ease. "focusScale" and
+            // "tileAlign" is available only on Home's own row.
             Node("carousel", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template), P("focusScale", PropertyKind.Number),
-                    P("spacing", PropertyKind.Number)),
+                    P("spacing", PropertyKind.Number), W("tileAlign", TileAlignBottom, TileAlignTop)),
                 Steps, Buttons) with
             {
                 Availability = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal)
@@ -501,7 +505,7 @@ namespace Scarlett.Layout
                     ["home"] = new Dictionary<string, string?>(StringComparer.Ordinal)
                     {
                         ["items"] = "home.games", ["selected"] = "home.selected", ["previous"] = "home.previous", ["next"] = "home.next",
-                        ["activate"] = "home.open", ["x"] = "home.close", ["y"] = "home.suspend", ["tile"] = "home-tile",
+                        ["activate"] = "home.open", ["x"] = "home.close", ["y"] = "home.suspend", ["tile"] = "home-tile", ["tileAlign"] = null,
                     },
                 },
             },
@@ -614,7 +618,7 @@ namespace Scarlett.Layout
         private static readonly string[] GamePageFeeds =
         {
             "gamepage.title", "gamepage.copies", "gamepage.copy", "gamepage.main-button", "gamepage.actions", "gamepage.zone",
-            "gamepage.action", "gamepage.media", "gamepage.media.selected",
+            "gamepage.action", "gamepage.performance", "gamepage.performance.selected", "gamepage.media", "gamepage.media.selected",
         };
 
         // The game page's actions and, in the media viewer, which of them are Required there.
@@ -732,13 +736,15 @@ namespace Scarlett.Layout
                 Part("friends.spotlight")),
 
             // The game page. Its rows take the cursor: the buttons (Play and the gamepage.action buttons, or Pause and
-            // Cancel while the download shows in their place), the screenshots and trailers, and the description. The
+            // Cancel while the download shows in their place), the Performance strip (the game's preset as tiles, on
+            // gamepage.performance.tile; a layout may leave it out), the screenshots and trailers, and the description. The
             // loading screen is a surface of its own ("launch"), drawn inside the page's gamepage.launch.
             Surface("game-page", GamePageFeeds, GamePageActions(viewer: false),
                 Part("gamepage.art"), Part("gamepage.back"), Part("gamepage.title"),
                 Part("gamepage.buttons", true, "gamepage.primary", "gamepage.store", "gamepage.options", "gamepage.download.pause",
                     "gamepage.download.cancel", "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
                 Part("gamepage.download"), Part("gamepage.launch"),
+                Part("gamepage.performance", true, "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
                 Part("gamepage.media", true, "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down", "gamepage.media.select",
                     "gamepage.media.previous", "gamepage.media.next"),
                 Part("gamepage.description", true, "gamepage.up", "gamepage.down")),

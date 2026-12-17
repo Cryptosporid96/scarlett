@@ -12,6 +12,10 @@ on:
     secrets:
       DISCORD_RELEASE_WEBHOOK:
         required: true
+      # Optional: where experimental builds (GitHub pre-releases) are posted. Without it they aren't posted at all;
+      # they never go to the main announcements.
+      DISCORD_PRERELEASE_WEBHOOK:
+        required: false
 
 permissions:
   contents: read
@@ -26,12 +30,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           DISCORD_RELEASE_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
+          DISCORD_PRERELEASE_WEBHOOK: ${{ secrets.DISCORD_PRERELEASE_WEBHOOK }}
         run: |
           set -euo pipefail
-          if [[ -z "$DISCORD_RELEASE_WEBHOOK" ]]; then
-            echo "::error::Set the DISCORD_RELEASE_WEBHOOK repository secret."
-            exit 1
-          fi
           export RELEASE_FILE="$GITHUB_EVENT_PATH"
           if [[ -n "$RELEASE_TAG" ]]; then
             RELEASE_FILE="$RUNNER_TEMP/discord-release.json"
@@ -45,7 +46,19 @@ jobs:
             const release = event.release ?? event;
             if (release.draft || !release.published_at) throw new Error('Release is not published');
 
-            const endpoint = new URL(process.env.DISCORD_RELEASE_WEBHOOK);
+            // Experimental builds are GitHub pre-releases: never in the main announcements. They go to the
+            // DISCORD_PRERELEASE_WEBHOOK channel when that secret is set, and are skipped otherwise.
+            const webhook = release.prerelease ? process.env.DISCORD_PRERELEASE_WEBHOOK : process.env.DISCORD_RELEASE_WEBHOOK;
+            if (!webhook) {
+              if (release.prerelease) {
+                console.log('Pre-release (experimental build): no DISCORD_PRERELEASE_WEBHOOK secret, so not posted.');
+                process.exit(0);
+              }
+              console.error('::error::Set the DISCORD_RELEASE_WEBHOOK repository secret.');
+              process.exit(1);
+            }
+
+            const endpoint = new URL(webhook);
             if (endpoint.origin !== 'https://discord.com' ||
                 !/^\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/.test(endpoint.pathname) ||
                 endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
@@ -63,7 +76,8 @@ jobs:
               allowed_mentions: { parse: [] },
               embeds: [{
                 title, url: release.html_url, description,
-                color: 0x49bd77, footer: { text: release.prerelease ? 'Scarlett prerelease' : 'Scarlett release' }
+                color: release.prerelease ? 0xe3a33b : 0x49bd77,
+                footer: { text: release.prerelease ? 'Scarlett experimental build' : 'Scarlett release' }
               }]
             };
             let options = {

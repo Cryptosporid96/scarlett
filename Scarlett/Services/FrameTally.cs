@@ -182,6 +182,26 @@ namespace Scarlett.Services
             return count >= atLeast && sum > 0 ? (1000 * count / sum, count) : null;
         }
 
+        /// <summary>
+        /// Which graphics events the process presented through in the last <see cref="Recent"/>: what Scarlett's frame
+        /// limiter goes by (it limits DirectX 10–12 games only), without touching the game.
+        /// </summary>
+        public (bool Dxgi, bool D3D9, bool Kernel) SourcesOf(int pid, long now)
+        {
+            bool dxgi = false, d3d9 = false, kernel = false;
+            foreach (var (key, stream) in _streams)
+            {
+                if (key.Pid != pid || RecentCount(stream, now) == 0) continue;
+                switch (key.Source)
+                {
+                    case FrameSource.Dxgi: dxgi = true; break;
+                    case FrameSource.D3D9: d3d9 = true; break;
+                    case FrameSource.Kernel: kernel = true; break;
+                }
+            }
+            return (dxgi, d3d9, kernel);
+        }
+
         /// <summary>The processes with at least one frame in the last <see cref="Recent"/>.</summary>
         public IReadOnlyList<int> Processes(long now)
         {

@@ -17,8 +17,8 @@ namespace Scarlett.Surfaces
     /// <summary>What the page's main button does for the copy picked (its label follows).</summary>
     internal enum GamePageButton { NotAvailable, Play, Open, Resume, Install, InstallWithGamePass, Buy, GetForFree }
 
-    /// <summary>The page's rows, top to bottom: the buttons, the screenshots and trailers, the description.</summary>
-    internal enum GamePageZone { Actions, Media, About }
+    /// <summary>The page's rows, top to bottom: the buttons, the Performance strip, the screenshots and trailers, the description.</summary>
+    internal enum GamePageZone { Actions, Performance, Media, About }
 
     /// <summary>A screenshot or trailer on the page: its thumbnail, and what the viewer shows.</summary>
     internal sealed record GamePageMedia(bool Video, string Thumb, string Url);
@@ -39,7 +39,8 @@ namespace Scarlett.Surfaces
     /// The game page's model: the title it shows, every way to have it (installed and owned copies when you own it anywhere,
     /// otherwise each store that sells it, cheapest first, and Game Pass) with the copy picked kept across a rebuild, the
     /// main button for that copy, the buttons in their order (the main button, then those registered on <c>gamepage.action</c>
-    /// that show for the copy picked; no main button while it downloads), the cursor on
+    /// that show for the copy picked; no main button while it downloads), the Performance strip's tiles with the one picked
+    /// (the view works out which show, GamePerformanceStrip), the cursor on
     /// the page, and the screenshots and trailers with the one picked (which the media viewer shares). The cursor moves
     /// between the rows as the page's layout names it (<see cref="GamePageLayout.Focus"/>). The art, the chips, the status
     /// line and the loading screen are the view's (GamePageSurface) and the shell's. After every action and every call that
@@ -51,7 +52,8 @@ namespace Scarlett.Surfaces
         // Data feeds
         public const string TitleFeed = "gamepage.title", CopiesFeed = "gamepage.copies", CopyFeed = "gamepage.copy",
             MainButtonFeed = "gamepage.main-button", ActionsFeed = "gamepage.actions", ZoneFeed = "gamepage.zone",
-            ActionFeed = "gamepage.action", MediaFeed = "gamepage.media", MediaSelectedFeed = "gamepage.media.selected";
+            ActionFeed = "gamepage.action", PerformanceFeed = "gamepage.performance", PerformanceSelectedFeed = "gamepage.performance.selected",
+            MediaFeed = "gamepage.media", MediaSelectedFeed = "gamepage.media.selected";
 
         // The buttons, as ActionsFeed lists them: each is also an action.
         public const string Primary = "gamepage.primary", ChooseStore = "gamepage.store", Options = "gamepage.options",
@@ -68,8 +70,11 @@ namespace Scarlett.Surfaces
             Up = "gamepage.up", Down = "gamepage.down", SelectCopy = "gamepage.copy.select", SelectMedia = "gamepage.media.select",
             PreviousMedia = "gamepage.media.previous", NextMedia = "gamepage.media.next";
 
-        /// <summary>The description's focus ID; a screenshot's or trailer's is <see cref="MediaFocusPrefix"/> and its place.</summary>
-        public const string AboutFocusId = "gamepage.about", MediaFocusPrefix = "gamepage.media:";
+        /// <summary>
+        /// The description's focus ID; a screenshot's or trailer's is <see cref="MediaFocusPrefix"/> and its place, a tile
+        /// of the Performance strip's <see cref="PerformanceFocusPrefix"/> and its ID.
+        /// </summary>
+        public const string AboutFocusId = "gamepage.about", MediaFocusPrefix = "gamepage.media:", PerformanceFocusPrefix = "gamepage.performance:";
 
         private readonly Func<IEnumerable<LibraryEntry>> _entries;
         private readonly Func<Game, bool> _suspended;
@@ -84,6 +89,8 @@ namespace Scarlett.Surfaces
         /// <summary>The buttons last worked out, and the state they were for: asked again only when the state changes or the page is built.</summary>
         private Shown? _shown;
         private IReadOnlyList<GamePageMedia> _media = Array.Empty<GamePageMedia>();
+        /// <summary>The Performance strip's tiles as the view last gave them (<see cref="ShowPerformance"/>), with what A on each does.</summary>
+        private IReadOnlyList<(string Id, Action Press)> _performance = Array.Empty<(string, Action)>();
 
         /// <param name="entries">The library's titles, to find the page's title again when the library changes.</param>
         /// <param name="suspended">The game is in Quick Resume.</param>
@@ -95,7 +102,8 @@ namespace Scarlett.Surfaces
         /// </param>
         /// <param name="layout">
         /// The page's layout, whose regions (the buttons, the media, the description) and named moves say where Up and
-        /// Down go between the rows; the media's row counts only while there is media.
+        /// Down go between the rows; the media's row counts only while there is media, the Performance strip's only while
+        /// it has tiles.
         /// </param>
         public GamePageViewModel(Func<IEnumerable<LibraryEntry>> entries, Func<Game, bool> suspended, Func<StoreItem, bool> downloading,
             Func<bool> launching, Action primary, Func<GamePageState, IReadOnlyList<(string Id, Action Press)>> buttons, LayoutPlan layout)
@@ -106,7 +114,7 @@ namespace Scarlett.Surfaces
             _launching = launching;
             _primary = primary;
             _buttons = buttons;
-            _rows = GamePageLayout.Focus(layout, () => _media.Count > 0);
+            _rows = GamePageLayout.Focus(layout, () => _media.Count > 0, () => _performance.Count > 0);
 
             AddFeed(TitleFeed, () => Title);
             AddFeed(CopiesFeed, () => Copies);
@@ -115,21 +123,29 @@ namespace Scarlett.Surfaces
             AddFeed(ActionsFeed, () => Actions);
             AddFeed(ZoneFeed, () => Zone);
             AddFeed(ActionFeed, () => Column);
+            AddFeed(PerformanceFeed, () => Performance);
+            AddFeed(PerformanceSelectedFeed, () => PerformanceIndex);
             AddFeed(MediaFeed, () => Media);
             AddFeed(MediaSelectedFeed, () => MediaIndex);
 
             foreach (var button in new[] { Primary, ChooseStore, Options, PauseDownload, CancelDownload })
                 Act(button, _ => Press(button));
-            Act(Activate, _ => Column < Actions.Count && Press(Actions[Column]));
+            Act(Activate, _ => Zone switch
+            {
+                GamePageZone.Performance => PressTile(),
+                _ => Column < Actions.Count && Press(Actions[Column]),
+            });
             Act(Previous, _ => Zone switch
             {
                 GamePageZone.Actions when Column > 0 => Set(() => Column--),
+                GamePageZone.Performance when PerformanceIndex > 0 => Set(() => PerformanceIndex--),
                 GamePageZone.Media => StepMedia(-1),
                 _ => false,
             });
             Act(Next, _ => Zone switch
             {
                 GamePageZone.Actions when Column < Actions.Count - 1 => Set(() => Column++),
+                GamePageZone.Performance when PerformanceIndex < _performance.Count - 1 => Set(() => PerformanceIndex++),
                 GamePageZone.Media => StepMedia(+1),
                 _ => false,
             });
@@ -203,6 +219,15 @@ namespace Scarlett.Surfaces
         /// <summary>The button picked, from the left.</summary>
         public int Column { get; private set; }
 
+        /// <summary>The Performance strip's tiles, left to right, by their IDs (none: the strip isn't shown).</summary>
+        public IReadOnlyList<string> Performance => _performance.Select(t => t.Id).ToArray();
+
+        /// <summary>The strip's tile picked, from the left.</summary>
+        public int PerformanceIndex { get; private set; }
+
+        /// <summary>The ID of the strip's tile picked, or null with no strip.</summary>
+        public string? PerformanceTile => PerformanceIndex < _performance.Count ? _performance[PerformanceIndex].Id : null;
+
         public IReadOnlyList<GamePageMedia> Media => _media;
 
         /// <summary>The screenshot or trailer picked; it stays where it was (in range) when another game's page opens.</summary>
@@ -212,6 +237,7 @@ namespace Scarlett.Surfaces
         public string? FocusId => !IsOpen ? null : Zone switch
         {
             GamePageZone.Actions => Column < Actions.Count ? Actions[Column] : null,
+            GamePageZone.Performance => PerformanceTile is string tile ? PerformanceFocusPrefix + tile : null,
             GamePageZone.Media => MediaFocusPrefix + MediaIndex,
             _ => AboutFocusId,
         };
@@ -230,6 +256,7 @@ namespace Scarlett.Surfaces
             Product = product;
             Zone = GamePageZone.Actions;
             Column = 0;
+            PerformanceIndex = 0;
             Rebuild(preferred);
             Tell(before);
         }
@@ -324,6 +351,24 @@ namespace Scarlett.Surfaces
             Tell(before);
         }
 
+        /// <summary>
+        /// The Performance strip's tiles, as the view worked them out (GamePerformanceStrip.Tiles), with what A on each
+        /// does: the tile picked stays the same one when it is still there, otherwise in range; with none, a cursor on the
+        /// strip goes back to the buttons.
+        /// </summary>
+        public void ShowPerformance(IReadOnlyList<(string Id, Action Press)> tiles)
+        {
+            var before = Note();
+            string? picked = PerformanceTile;
+            _performance = tiles;
+            int at = -1;
+            for (int i = 0; i < tiles.Count && picked != null; i++)
+                if (tiles[i].Id == picked) at = i;
+            PerformanceIndex = at >= 0 ? at : Math.Clamp(PerformanceIndex, 0, Math.Max(0, tiles.Count - 1));
+            if (tiles.Count == 0 && Zone == GamePageZone.Performance) Zone = GamePageZone.Actions;
+            Tell(before);
+        }
+
         /// <summary>The buttons changed (a download started or ended): the one picked stays in range.</summary>
         public void KeepColumnInRange()
         {
@@ -383,6 +428,14 @@ namespace Scarlett.Surfaces
             return true;
         }
 
+        /// <summary>A on the strip: the tile picked does what it does.</summary>
+        private bool PressTile()
+        {
+            if (PerformanceIndex >= _performance.Count) return false;
+            _performance[PerformanceIndex].Press();
+            return true;
+        }
+
         private bool StepMedia(int delta)
         {
             int index = MediaIndex + delta;
@@ -410,6 +463,7 @@ namespace Scarlett.Surfaces
 
         private static string RegionOf(GamePageZone zone) => zone switch
         {
+            GamePageZone.Performance => GamePageLayout.PerformanceRegion,
             GamePageZone.Media => GamePageLayout.MediaRegion,
             GamePageZone.About => GamePageLayout.AboutRegion,
             _ => GamePageLayout.ButtonsRegion,
@@ -418,6 +472,7 @@ namespace Scarlett.Surfaces
         private static GamePageZone? ZoneOf(string region) => region switch
         {
             GamePageLayout.ButtonsRegion => GamePageZone.Actions,
+            GamePageLayout.PerformanceRegion => GamePageZone.Performance,
             GamePageLayout.MediaRegion => GamePageZone.Media,
             GamePageLayout.AboutRegion => GamePageZone.About,
             _ => null,
@@ -435,7 +490,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>The feeds' values before a change, to compare with after it; null when nothing listens, so nothing is noted.</summary>
         private sealed record Values(string Title, IReadOnlyList<GameCopy> Copies, int Copy, GamePageButton MainButton, IReadOnlyList<string> Actions,
-            GamePageZone Zone, int Column, IReadOnlyList<GamePageMedia> Media, int MediaIndex);
+            GamePageZone Zone, int Column, IReadOnlyList<string> Performance, int PerformanceIndex, IReadOnlyList<GamePageMedia> Media, int MediaIndex);
 
         /// <summary>A change is being noted: a call made inside it (Open's Rebuild, an action's redraw) is part of it, and announces nothing itself.</summary>
         private bool _noting;
@@ -444,12 +499,13 @@ namespace Scarlett.Surfaces
         {
             if (!HasFeedListeners || _noting) return null;
             _noting = true;
-            return new Values(Title, Copies, CopyIndex, MainButton, Actions, Zone, Column, Media, MediaIndex);
+            return new Values(Title, Copies, CopyIndex, MainButton, Actions, Zone, Column, Performance, PerformanceIndex, Media, MediaIndex);
         }
 
         /// <summary>
         /// Announces each feed whose value differs from <paramref name="before"/>, once, now that the model is consistent.
-        /// The copies, the buttons and the media are compared by what they list, as a rebuild makes new lists of the same.
+        /// The copies, the buttons, the strip's tiles and the media are compared by what they list, as a rebuild makes new
+        /// lists of the same.
         /// </summary>
         private void Tell(Values? before)
         {
@@ -462,6 +518,8 @@ namespace Scarlett.Surfaces
             if (!before.Actions.SequenceEqual(Actions)) Announce(ActionsFeed);
             if (before.Zone != Zone) Announce(ZoneFeed);
             if (before.Column != Column) Announce(ActionFeed);
+            if (!before.Performance.SequenceEqual(Performance)) Announce(PerformanceFeed);
+            if (before.PerformanceIndex != PerformanceIndex) Announce(PerformanceSelectedFeed);
             if (!before.Media.SequenceEqual(Media)) Announce(MediaFeed);
             if (before.MediaIndex != MediaIndex) Announce(MediaSelectedFeed);
         }

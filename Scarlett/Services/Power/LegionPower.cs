@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using Scarlett.Services.Devices;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -28,6 +29,9 @@ namespace Scarlett.Services.Power
     /// doesn't read back is written again, then Custom mode is left for one of Lenovo's modes and entered again; if the
     /// firmware still doesn't take it, Lenovo's mode nearest at or below the limit stays in force, the player is told
     /// (<see cref="PowerService.LimitNotApplied"/>), and it is tried again some minutes later or when something changes.
+    /// The firmware's range is read again before a read-back is judged, at each 5-point battery step and after a wake: a
+    /// Go 2 at about 20 % battery read 25 / 25 / 30 W for every limit. A limit outside the range as it is now is held at
+    /// its nearest edge, and the Power card says so (a restriction, not a fault: no recovery, no mode change).
     /// Experimental: checked read-only on a Go 2, no write made by the author on any Legion Go.
     /// </summary>
     internal sealed class LegionPower : IPowerBackend
@@ -44,6 +48,25 @@ namespace Scarlett.Services.Power
         /// </summary>
         private (uint Min, uint Max, uint Step)? _range;
         private PowerSource? _rangeSource;
+        /// <summary>When the range was last read (firmware queue).</summary>
+        private DateTime _rangeReadAt;
+        /// <summary>A range held for a restricted limit is read again this long after the last read, at the next write.</summary>
+        private static readonly TimeSpan RestrictedReread = TimeSpan.FromSeconds(60);
+        /// <summary>
+        /// The widest range the firmware has stated on each power source since Scarlett started: its usual one. A limit is
+        /// called restricted only when the range as it is now holds it somewhere else than this one would, so a limit that
+        /// is simply past the firmware's usual range (40 W asked where it allows 35) is fitted without a word, as before.
+        /// Firmware queue.
+        /// </summary>
+        private readonly Dictionary<PowerSource, (uint Min, uint Max, uint Step)> _usualRange = new();
+        /// <summary>The limit written is held lower or higher than asked, at the edge of the firmware's range.</summary>
+        private volatile bool _restricted;
+        /// <summary>The held limit a restriction was last said for (PowerService); 0: none.</summary>
+        private volatile int _restrictedSaid;
+        /// <summary>The battery level at the last write, to see a 5-point step (firmware queue).</summary>
+        private int? _batterySeen;
+        /// <summary>The device woke: the next write reads the firmware's range again (firmware queue).</summary>
+        private bool _rereadNext;
         /// <summary>The limits Scarlett writes (its range narrowed by the firmware's), as the last read left it: read on any thread.</summary>
         private volatile Tuple<int, int>? _limitRange;
         /// <summary>The lowest limit (<see cref="Lowest"/>) that <see cref="_limitRange"/> was worked out with. Firmware queue only.</summary>
@@ -133,6 +156,9 @@ namespace Scarlett.Services.Power
         /// limit is asked for until its own read-back, whatever became of the write. True through the older helper, which
         /// gives no read-back to go by.
         /// </summary>
+        /// <summary>The Go 2's write is in force about 0.9 s after the call and its frame rate moves over about 2 s more.</summary>
+        public double FrameResponseSeconds => DynamicPower.DefaultResponseSeconds;
+
         public bool LimitConfirmed => _preview || !LegionLink.Ready || (_last is { } wanted && wanted == _readBack);
 
         // The limit a read-back last showed in the firmware, while it was still the one wanted (Write); null: none, or
@@ -213,6 +239,8 @@ namespace Scarlett.Services.Power
                     {
                         Thread.Sleep(3000);
                         _recovery.Urgent("the checks paused (sleep)");
+                        // The firmware may state another range after sleep: read with the next write, whichever it is.
+                        _rereadNext = true;
                         // Another limit asked for during the wait is queued behind this one: left to it.
                         if (!ReferenceEquals(_last, target)) return;
                         Write(target, verify: !changed);
@@ -232,6 +260,7 @@ namespace Scarlett.Services.Power
             _unconfirmed.Forget();
             // No limit is wanted: a refusal of the last one no longer stands, and its fallback mode gives way below.
             _recovery.Reset();
+            ForgetRestriction();
             PowerService.SetLimitNotApplied(null, announce: false);
             if (_preview) DebugLogger.Log("[Lenovo] preview: would leave Custom mode");
             else if (LegionLink.Ready)
@@ -249,6 +278,7 @@ namespace Scarlett.Services.Power
         {
             _modeBefore = null;
             _recovery.Reset();
+            ForgetRestriction();
             PowerService.SetLimitNotApplied(null, announce: false);
             // The handoff may have renewed or removed the helper.
             if (!_preview) LegionLink.Refresh("device control changed");
@@ -325,27 +355,49 @@ namespace Scarlett.Services.Power
             DebugLogger.Log($"[Lenovo] a limit takes {took:0.00} s from the request to the helper's read-back");
         }
 
-        /// <summary>Read the firmware's range and modes again when the power source changed (or they weren't read yet).</summary>
-        private void ReadCaps(PowerSource source)
+        /// <summary>
+        /// Read the firmware's range and modes again when the power source changed (or they weren't read yet), or with
+        /// <paramref name="force"/> also on the same source: the firmware was seen to change what it takes by itself at low
+        /// battery. True when the range is known afterwards. A forced read that gets no range keeps the one read before.
+        /// Firmware queue.
+        /// </summary>
+        private bool ReadCaps(PowerSource source, bool force = false)
         {
-            if (_rangeSource == source && _range != null)
+            bool known = _rangeSource == source && _range != null;
+            if (known && !force)
             {
                 // The link changed since (the handoff renewed the helper): the lowest limit may have too.
                 if (Lowest != _limitRangeLowest) SetLimitRange();
-                return;
+                return true;
             }
             var caps = LegionHelperProtocol.Values(LegionLink.Call("caps"));
             uint? min = LegionHelperProtocol.Number(caps, "splmin"), max = LegionHelperProtocol.Number(caps, "splmax");
-            _range = min is uint lo && max is uint hi ? (lo, hi, 1u) : null;
+            (uint Min, uint Max, uint Step)? read = min is uint lo && max is uint hi ? (lo, hi, 1u) : null;
+            _rangeReadAt = DateTime.UtcNow;
+            // No answer this time: the range read before still stands.
+            if (known && read == null) return false;
+            var before = _range;
+            _range = read;
+            if (read is { } got)
+                _usualRange[source] = _usualRange.TryGetValue(source, out var usual) ? (Math.Min(usual.Min, got.Min), Math.Max(usual.Max, got.Max), 1u) : got;
             _rangeSource = _range == null ? null : source;
             SetLimitRange();
             int? Mode(string name) => LegionHelperProtocol.Number(caps, name) is uint w and > 0 ? (int)w : null;
             var presets = _model.PresetsFrom(Mode("quiet"), Mode("balanced"), Mode("performance"));
             _firmwarePresets = ReferenceEquals(presets, _model.Presets) ? null : presets;
+            if (known)
+            {
+                // Read again on the same source: said only when it differs.
+                if (!Nullable.Equals(before, _range) && before is { } was && _range is { } now)
+                    DebugLogger.Log($"[Lenovo] the firmware's range for the sustained limit {PowerService.SourceName(source)} changed: "
+                        + $"{was.Min}–{was.Max} → {now.Min}–{now.Max} W");
+                return true;
+            }
             DebugLogger.Log($"[Lenovo] firmware range for the sustained limit {PowerService.SourceName(source)}: "
                 + (_range is { } r ? $"{r.Min}–{r.Max} W" : "unknown")
                 + $"; Lenovo's modes: {string.Join(", ", Array.ConvertAll(Presets, p => $"{p.Name} {p.Watts} W"))}"
                 + (_firmwarePresets == null ? " (this model's table)" : " (from the firmware)"));
+            return _range != null;
         }
 
         /// <summary>The limits Scarlett writes, from its range and the firmware's as last read. Runs on the firmware queue.</summary>
@@ -356,16 +408,25 @@ namespace Scarlett.Services.Power
             _limitRange = Tuple.Create(LegionModel.Clamp(lowest, lowest, _maxWatts, _range), LegionModel.Clamp(_maxWatts, lowest, _maxWatts, _range));
         }
 
-        /// <summary>Put a limit in force (<see cref="Write(int, PowerSource, bool)"/>). Runs on the firmware queue.</summary>
+        /// <summary>Put a limit in force (<see cref="Write(int, PowerSource, bool, bool)"/>). Runs on the firmware queue.</summary>
         private void Write(Target target, bool verify) => Write(target.Watts, target.Source, verify);
 
         /// <summary>
         /// Write the limit (Custom mode first), or with <paramref name="verify"/> only when the firmware no longer has it, and
-        /// act on what the read-back says (<see cref="LegionLimitRecovery"/>). Runs on the firmware queue.
+        /// act on what the read-back says (<see cref="LegionLimitRecovery"/>). <paramref name="again"/>: the write that
+        /// follows a range found changed, once. Runs on the firmware queue.
         /// </summary>
-        private void Write(int watts, PowerSource source, bool verify)
+        private void Write(int watts, PowerSource source, bool verify, bool again = false)
         {
-            ReadCaps(source);
+            // The firmware's range is read again at each 5-point battery step, after a wake, and every minute while a limit
+            // is held at its edge (it may widen again).
+            int? battery = BatteryPercent();
+            bool stepped = LegionLimitRecovery.BatteryStep(_batterySeen, battery);
+            if (battery != null) _batterySeen = battery;
+            bool force = stepped || _rereadNext || (_restricted && DateTime.UtcNow - _rangeReadAt >= RestrictedReread);
+            _rereadNext = false;
+            ReadCaps(source, force);
+            if (stepped) _recovery.Urgent("the battery level changed");
             var wanted = Wanted(watts);
             int target = wanted.Target;
             if (target != watts && !verify) DebugLogger.Log($"[Lenovo] {watts} W is outside the firmware's range {PowerService.SourceName(source)}: writing {target} W");
@@ -374,18 +435,37 @@ namespace Scarlett.Services.Power
             // Every write of a recovery takes the limit wanted at that moment; null once none is wanted any more.
             var result = _recovery.Put(target, wanted.Fallback, verify, rangeKnown: _range != null,
                 newest: () => PowerService.ScarlettControl && _last is { } last ? ((int Target, uint Fallback)?)Wanted(last.Watts) : null,
-                restartHelper: LegionLink.Kind == LegionLinkKind.Helper ? new Func<bool>(LegionLink.RestartHelper) : null);
+                restartHelper: LegionLink.Kind == LegionLinkKind.Helper ? new Func<bool>(LegionLink.RestartHelper) : null,
+                rereadRange: () =>
+                {
+                    // True only when the range differs: a limit the player moved meanwhile is not a range that changed.
+                    var before = _range;
+                    ReadCaps(source, force: true);
+                    return !Nullable.Equals(before, _range);
+                });
             if (result.Wrote) _unconfirmed.Sent(watts, answered: result.Answered);
+            // The range changed under the limit: the limit fitted to it goes out now, not at the next check.
+            if (result.RangeMoved && !again)
+            {
+                Write(watts, source, verify: false, again: true);
+                return;
+            }
             // For a way of control (LimitConfirmed): only a limit the firmware has is judged by the frame rate. The
             // read-back is about the limit this call wrote last (result.Target), which confirms the limit wanted now
             // only if that is still the same one: a newer limit asked for meanwhile waits for its own read-back.
             _readBack = result.Outcome == LimitOutcome.Held && _last is { } still && still.Source == source
                 && Wanted(still.Watts).Target == result.Target ? still : null;
-            var followUp = LegionLimitRecovery.FollowUp(result, wanted: PowerService.ScarlettControl && _last != null);
+            // What was asked for before the firmware's range was applied: the newest limit when the result is about it.
+            int asked = _last is { } l && Wanted(l.Watts).Target == result.Target ? l.Watts : watts;
+            // Where the firmware's usual range on this source would hold it: only a difference from that is a restriction.
+            int usual = LegionModel.Clamp(asked, Lowest, _maxWatts, _usualRange.TryGetValue(source, out var wide) ? wide : _range);
+            var followUp = LegionLimitRecovery.FollowUp(result, wanted: PowerService.ScarlettControl && _last != null, usual: usual);
             if (followUp.Forget)
             {
                 // Power was given back, or control changed, while the recovery ran: that limit no longer stands.
                 _recovery.Reset();
+                _restricted = false;
+                _restrictedSaid = 0;
                 ClearNotApplied();
                 DebugLogger.Log("[Lenovo] no limit is wanted any more: the recovery stops");
                 return;
@@ -398,7 +478,21 @@ namespace Scarlett.Services.Power
             if (followUp.Applied) PowerService.MarkApplied();
             // Also when no mode was switched: a fan choice owed since Scarlett took control (_fanAgain) is written here.
             if (result.Outcome == LimitOutcome.Held) FanAgain(followUp.FanAgain, followUp.FanWhy);
-            if (followUp.Cleared) ClearNotApplied();
+            if (followUp.Restricted)
+            {
+                // Held at the edge of a range narrower than the firmware's usual one: said on the Power card, and announced
+                // once per held value.
+                _restricted = true;
+                PowerService.SetLimitNotApplied(new LimitRefusal(asked, (int?)result.Spl, (int?)result.Sppt, (int?)result.Fppt, Mode: null,
+                    Held: result.Target, RangeMin: (int?)_range?.Min, RangeMax: (int?)_range?.Max),
+                    announce: _restrictedSaid != result.Target);
+                _restrictedSaid = result.Target;
+            }
+            if (followUp.Cleared)
+            {
+                ClearNotApplied();
+                ForgetRestriction();
+            }
             if (followUp.Refused)
                 PowerService.SetLimitNotApplied(new LimitRefusal(result.Target, (int?)result.Spl, (int?)result.Sppt, (int?)result.Fppt,
                     result.FallbackMode is uint mode ? LegionPowerLevelRules.ModeName(mode) : null), result.Announce);
@@ -422,6 +516,24 @@ namespace Scarlett.Services.Power
 
         /// <summary>The limit is in force (or none is wanted): the Power card's notice goes.</summary>
         private static void ClearNotApplied() => PowerService.SetLimitNotApplied(null, announce: false);
+
+        /// <summary>No limit is held at the edge of the firmware's range any more. Any thread: plain writes of volatile fields.</summary>
+        private void ForgetRestriction()
+        {
+            _restricted = false;
+            _restrictedSaid = 0;
+        }
+
+        /// <summary>The battery's charge in percent, or null without a battery or when it can't be read.</summary>
+        private static int? BatteryPercent()
+        {
+            try
+            {
+                if (Windows.System.Power.PowerManager.BatteryStatus == Windows.System.Power.BatteryStatus.NotPresent) return null;
+                return Windows.System.Power.PowerManager.RemainingChargePercent;
+            }
+            catch { return null; }
+        }
 
         /// <summary>
         /// Write the fan choice made on this device again, now that Custom mode is in force: after Scarlett took control,

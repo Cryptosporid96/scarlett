@@ -41,9 +41,18 @@ namespace Scarlett.Services
         public static readonly (string Id, string Key)[] Styles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "OverlayRow"), ("compact", "Compact"), ("full", "Full") };
         public static readonly (string Id, string Key)[] Positions = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom-right", "BottomRight") };
         public static readonly (string Id, string Key)[] Sizes = { ("S", "Small"), ("M", "Medium"), ("L", "Large") };
-        /// <summary>Everything an overlay can show. "temp" adds temperatures to CPU and GPU.</summary>
+        /// <summary>
+        /// Everything an overlay can show. "temp" adds temperatures to CPU and GPU, "clock" the CPU's clock speed;
+        /// "frametime" is a graph (FrameTimeGraph), drawn by Compact and Full only (<see cref="ItemOffered"/>). Items
+        /// added after a player's Full list was first saved are put in it once (OverlayItemRules.AddedToFull).
+        /// </summary>
         public static readonly (string Id, string Key)[] Catalog =
-            { ("fps", "Fps"), ("cpu", "Cpu"), ("gpu", "Gpu"), ("temp", "Temperatures"), ("apu", "ApuPower"), ("draw", "TotalDraw"), ("ram", "Ram"), ("bat", "Battery"), ("fan", "Fan") };
+        {
+            ("fps", "Fps"), (FrameTimeGraph.ItemId, "FrameTimeGraph"), ("framelimit", "FrameRateLimit"), ("preset", "GamePreset"),
+            ("cpu", "Cpu"), ("gpu", "Gpu"), ("temp", "Temperatures"), ("clock", "OverlayClockSpeed"),
+            ("power", "OverlayPowerLimit"), ("apu", "ApuPower"), ("draw", "TotalDraw"),
+            ("ram", "Ram"), ("vram", "VideoMemory"), ("bat", "Battery"), ("fan", "Fan"), ("frozen", "OverlayFrozenGames"),
+        };
 
         public static string Label(this (string Id, string Key)[] list, string id)
         {
@@ -61,11 +70,23 @@ namespace Scarlett.Services
                 d.OverlayStyleItems["minimal"] = new() { "fps" };
                 d.OverlayStyleItems["row"] = new(d.OverlayItems);
                 d.OverlayStyleItems["compact"] = new(d.OverlayItems);
-                d.OverlayStyleItems["full"] = Catalog.Select(c => c.Id).ToList();
+                // Everything but the frame time graph, which is off until chosen.
+                d.OverlayStyleItems["full"] = Catalog.Select(c => c.Id).Where(id => id != FrameTimeGraph.ItemId).ToList();
             }
             if (!d.OverlayStyleItems.TryGetValue(style, out var items)) d.OverlayStyleItems[style] = items = new() { "fps" };
             return items;
         }
+
+        /// <summary>
+        /// Whether a style can show an item: the frame time graph needs Compact's or Full's room, and is on the
+        /// Experimental channel only (ExperimentalFeature.FrameTimeOverlay). On Stable it is neither offered nor drawn,
+        /// but stays in a style's saved items (it is kept in <see cref="Catalog"/> so <see cref="Toggle"/> keeps it).
+        /// </summary>
+        public static bool ItemOffered(string style, string item) => item != FrameTimeGraph.ItemId
+            || (ExperimentalFeatures.IsOn(ExperimentalFeature.FrameTimeOverlay) && FrameTimeGraph.DrawnIn(style));
+
+        /// <summary>Whether the frame time graph is drawn in this style now.</summary>
+        private static bool GraphIn(string style) => ItemOffered(style, FrameTimeGraph.ItemId) && ItemsFor(style).Contains(FrameTimeGraph.ItemId);
 
         /// <summary>Show or hide one item in a style (kept in catalog order).</summary>
         public static void Toggle(string style, string item)
@@ -84,6 +105,16 @@ namespace Scarlett.Services
             {
                 if (!SettingsStore.Data.OverlayItems.Contains("fps")) SettingsStore.Data.OverlayItems.Insert(0, "fps");
                 SettingsStore.Data.OverlayFpsAdded = true;
+                SettingsStore.Save();
+            }
+            // Full shows everything: the items added since a player's Full list was saved are put in it, once (taken
+            // out again later, they stay out). A list not saved yet is seeded with the whole catalogue anyway.
+            if (!SettingsStore.Data.OverlayFullItemsAdded)
+            {
+                var d = SettingsStore.Data;
+                if (d.OverlayStyleItems.TryGetValue("full", out var full))
+                    d.OverlayStyleItems["full"] = OverlayItemRules.WithAdded(full, OverlayItemRules.AddedToFull, Catalog.Select(c => c.Id).ToList());
+                d.OverlayFullItemsAdded = true;
                 SettingsStore.Save();
             }
             // The theme's values as they are now (a theme's start-up values are in place by now), and again whenever the
@@ -264,10 +295,12 @@ namespace Scarlett.Services
                 // Held on a safe start (SafeStart): no pill and no frame counter. The window and its thread stay, as they
                 // carry the screen, wake and device notices that Quick Resume and sleep need.
                 bool on = !SafeStart.Active && d.OverlayStyle is "minimal" or "row" or "compact" or "full";
-                bool counting = on && ItemsFor(d.OverlayStyle).Contains("fps");
+                bool counting = on && (ItemsFor(d.OverlayStyle).Contains("fps") || GraphIn(d.OverlayStyle));
                 FpsService.Ensure(counting);
                 // Whether the frame rate limit acts on the game, from the frames already counted (nothing new read).
                 Power.FrameLimitCheck.Look(counting);
+                // Scarlett's frame limiter, only while on and waiting for a game's first frames or its library's report.
+                FrameLimiter.GameLimiter.Look();
                 // Not over a sleep screen: a click or touch on it takes Scarlett out of the foreground, and the overlay then
                 // lit up download mode's dark screen (a Legion Go 2, where the dark screen is all that turns the panel off).
                 bool want = on && !_hiddenForMenu && !ScarlettInFront() && !Sleep.SleepCoordinator.Active;
@@ -277,14 +310,15 @@ namespace Scarlett.Services
                     return;
                 }
                 var m = CommandCenterBridge.Metrics.Latest();
+                var x = OverlayExtras.Read(ItemsFor(d.OverlayStyle), d.OverlayStyle == "full");
                 // The pill changes only when what it says does. A tick with nothing new in it leaves the last bitmap up:
                 // a layered window keeps its surface until the next UpdateLayeredWindow, so skipping the draw is free.
                 // Forced after a setting (or the sidebar, or the strip) moves — see Changed.
-                string key = ContentKey(d, m);
+                string key = ContentKey(d, m, x);
                 if (force || !_shown || key != _lastKey)
                 {
                     _lastKey = key;
-                    using var bmp = Render(d, m);
+                    using var bmp = Render(d, m, x);
                     Present(bmp, d.OverlayPos);
                     if (!_shown) { ShowWindow(_hwnd, 4 /*SW_SHOWNOACTIVATE*/); _shown = true; }
                 }
@@ -323,7 +357,7 @@ namespace Scarlett.Services
         /// whose key equals the last one's has nothing new to say and skips the repaint (see <see cref="Tick"/>);
         /// it reads the same sources <see cref="Render"/> does, so nothing drawn can drift out of it.
         /// </summary>
-        private static string ContentKey(ScarlettSettingsData d, JsonObject m)
+        private static string ContentKey(ScarlettSettingsData d, JsonObject m, OverlayExtras.Snapshot x)
         {
             var look = _look;
             var f = FpsService.Current();
@@ -335,7 +369,9 @@ namespace Scarlett.Services
                 look.Dim.ToArgb().ToString(), look.Callout.ToArgb().ToString(),
                 LosslessScaling.FrameGenNow.ToString(),
                 m.ToJsonString(),
-                f is { } x ? FpsText(x) + "/" + x.Low + "/" + x.FrameMs.ToString("0.0") + "/" + x.App : "-");
+                x.ToString(),
+                f is { } fr ? FpsText(fr) + "/" + fr.Low + "/" + fr.FrameMs.ToString("0.0") + "/" + fr.App : "-",
+                GraphIn(d.OverlayStyle) ? FrameTimeGraph.Stamp(FpsService.CurrentFrameTimes()) : "");
         }
 
         // ── Content ─────────────────────────────────────────────────────
@@ -356,11 +392,20 @@ namespace Scarlett.Services
 
         private static volatile Look _look = new();
 
+        // The frame time graph's painter: drawn on the overlay's thread only, its buffers kept between draws.
+        private static readonly FrameTimeGraphPainter Graph = new();
+
         private static readonly Color Blue = GdiPalette.From(Palette.Hud.Blue), Pink = GdiPalette.From(Palette.Hud.Pink),
             Orange = GdiPalette.From(Palette.Hud.Orange), Purple = GdiPalette.From(Palette.Hud.Purple), Slate = GdiPalette.From(Palette.Hud.Slate);
 
         private static string? Num(JsonObject m, string key, string format, string unit) =>
             m[key] is JsonValue v && v.TryGetValue<double>(out var d) ? d.ToString(format) + unit : null;
+
+        /// <summary>The whole device's draw: "14.2 W", "≈14.2 W" where it is an estimate (APU + rest of the device, DeviceDraw).</summary>
+        private static string? DrawShown(JsonObject m, string unit) =>
+            m["draw"] is JsonValue v && v.TryGetValue<double>(out var d)
+                ? Power.PowerService.DrawNumber(d, m["drawEst"] is JsonValue e && e.TryGetValue<bool>(out var est) && est) + unit
+                : null;
 
         private static string Battery(JsonObject m)
         {
@@ -386,22 +431,65 @@ namespace Scarlett.Services
         private static string FpsText((int Fps, int Low, double FrameMs, string App) f) =>
             LosslessRate(f.Fps) is string shown ? $"{f.Fps}/{shown}" : f.Fps.ToString();
 
-        /// <summary>(label, value, colour) for each chosen item, in catalog order.</summary>
-        private static List<(string L, string V, Color C)> Items(List<string> chosen, JsonObject m, Look look)
+        /// <summary>A time in minutes as Scarlett's power tile says it: "3 h 05", "40 min".</summary>
+        private static string HoursText(int minutes)
         {
-            bool temps = chosen.Contains("temp");
-            string Load(string load, string temp) =>
-                (Num(m, load, "0", "%") ?? "—") + (temps && Num(m, temp, "0", "°") is string t ? " " + t : "");
+            var (h, min) = OverlayItemRules.HoursMinutes(minutes);
+            return h > 0 ? L10n.Format("PowerWayHours01", h, min.ToString("00")) : L10n.Format("PowerWayMinutes0", min);
+        }
+
+        private static string GhzText(double ghz) => ghz.ToString("0.0") + " GHz";
+
+        /// <summary>"60 FPS", "Off", or null while the limit isn't known.</summary>
+        private static string? FrameLimitText(int? fps) => fps is not int f ? null : f > 0 ? f + " FPS" : L10n.Get("Off");
+
+        /// <summary>Video memory in use, with what the graphics has when <paramref name="total"/> ("3.1 / 4 GB"); null without a reading.</summary>
+        private static string? VramText(OverlayExtras.Snapshot x, bool total) =>
+            x.VramGb is not double used ? null
+            : total && x.VramTotalGb is double all ? $"{used:0.0} / {all:0.#} GB" : $"{used:0.0} GB";
+
+        /// <summary>The limit in force with the way's target, on one line for Row and Compact: "13 W → 45 FPS", "13 W → 3 h 05".</summary>
+        private static string? PowerShort(OverlayExtras.PowerLine? p)
+        {
+            if (p == null) return null;
+            string watts = p.Applied > 0 ? p.Applied + " W" : "—";
+            // The arrow: a target, not a reading.
+            if (p.Target is int fps) return watts + " → " + fps + " FPS";
+            if (p.Left is int left) return watts + " → " + HoursText(left);
+            return watts;
+        }
+
+        /// <summary>The line under the limit in Full, or null (OverlayItemRules.Status).</summary>
+        private static string? PowerStatusText(OverlayExtras.PowerLine? p) => p?.Status switch
+        {
+            OverlayItemRules.PowerStatus.CantReach => L10n.Format("OverlayCantReach0Gives1", p.Target ?? 0, p.Reach ?? 0),
+            OverlayItemRules.PowerStatus.NoFrames => L10n.Get("OverlayNoFramesLimitHeld"),
+            OverlayItemRules.PowerStatus.CantLast => L10n.Format("OverlayCantLast0W", p.Applied > 0 ? p.Applied : p.Floor),
+            _ => null,
+        };
+
+        /// <summary>(label, value, colour) for each chosen item, in catalog order.</summary>
+        private static List<(string L, string V, Color C)> Items(List<string> chosen, JsonObject m, Look look, OverlayExtras.Snapshot x)
+        {
+            bool temps = chosen.Contains("temp"), clock = chosen.Contains("clock");
+            string Load(string load, string temp, double? ghz = null) =>
+                (Num(m, load, "0", "%") ?? "—") + (temps && Num(m, temp, "0", "°") is string t ? " " + t : "") + (ghz is double g ? " " + GhzText(g) : "");
             var list = new List<(string, string, Color)>();
             foreach (var id in chosen)
             {
                 switch (id)
                 {
                     case "fps": list.Add(("FPS", FpsService.Current() is { } f ? FpsText(f) : "—", look.Accent)); break;
-                    case "cpu": list.Add(("CPU", Load("cpu", "cpuT"), Blue)); break;
+                    case "framelimit": list.Add(("CAP", FrameLimitText(x.FrameLimit) ?? "—", look.Accent)); break;
+                    case "preset": list.Add(("PRESET", x.Preset is bool on ? L10n.Get(on ? "On" : "Off") : "—", look.Accent)); break;
+                    case "cpu": list.Add(("CPU", Load("cpu", "cpuT", clock ? x.CpuGhz : null), Blue)); break;
+                    case "power": list.Add(("TDP", PowerShort(x.Power) ?? "—", look.Callout)); break;
+                    case "vram": list.Add(("VRAM", VramText(x, total: false) ?? "—", Purple)); break;
+                    // Only while Quick Resume holds a game frozen.
+                    case "frozen": if (x.Frozen > 0) list.Add(("FROZEN", x.Frozen.ToString(), Slate)); break;
                     case "gpu": list.Add(("GPU", Load("gpu", "gpuT"), Pink)); break;
                     case "apu": list.Add(("APU", Num(m, "apu", "0.0", " W") ?? "—", look.Callout)); break;
-                    case "draw": list.Add(("TOTAL", Num(m, "draw", "0.0", " W") ?? "—", Orange)); break;
+                    case "draw": list.Add(("TOTAL", DrawShown(m, " W") ?? "—", Orange)); break;
                     case "ram": list.Add(("RAM", Num(m, "ram", "0.0", " GB") ?? "—", Purple)); break;
                     case "bat": list.Add(("BAT", Battery(m), look.Accent)); break;
                     case "fan": list.Add(("FAN", Num(m, "fan", "0", "") ?? "—", Slate)); break;
@@ -410,7 +498,7 @@ namespace Scarlett.Services
             return list;
         }
 
-        private static Bitmap Render(ScarlettSettingsData d, JsonObject m)
+        private static Bitmap Render(ScarlettSettingsData d, JsonObject m, OverlayExtras.Snapshot extra)
         {
             float scale = GetDpiForSystem() / 96f * (d.OverlaySize == "S" ? 0.85f : d.OverlaySize == "L" ? 1.25f : 1f);
             var look = _look;
@@ -423,6 +511,12 @@ namespace Scarlett.Services
 
             float pad = 8 * scale, gap = 14 * scale, row = 18 * scale;
             var chosen = ItemsFor(d.OverlayStyle);
+            // The frame time graph (Compact and Full only), with the game's last two seconds of frames; none to draw
+            // until at least two are counted.
+            var times = GraphIn(d.OverlayStyle) ? FpsService.CurrentFrameTimes() : null;
+            bool graph = times is { Count: >= 2 };
+            void DrawGraph(Graphics g, RectangleF area) =>
+                Graph.Draw(g, area, times!, label, look.Accent, look.Dim, scale, "FRAME TIME");
             var draws = new List<Action<Graphics>>();
             float w, h;
 
@@ -432,7 +526,7 @@ namespace Scarlett.Services
                 {
                     // Just the values, in each item's colour; FPS as "60 FPS".
                     var parts = new List<(string T, Font F, Color C, float Dy)>();
-                    foreach (var (l, v, c) in Items(chosen, m, look))
+                    foreach (var (l, v, c) in Items(chosen, m, look, extra))
                     {
                         if (l == "FPS")
                         {
@@ -446,7 +540,7 @@ namespace Scarlett.Services
                     {
                         // Only FPS chosen and nothing to count yet: show power, APU / total.
                         parts.Add((Num(m, "apu", "0.0", "") ?? "—", value, look.Callout, 0));
-                        parts.Add((" / " + (Num(m, "draw", "0.0", " W") ?? "—"), value, look.Text, 0));
+                        parts.Add((" / " + (DrawShown(m, " W") ?? "—"), value, look.Text, 0));
                     }
                     var placed = new List<(string T, Font F, Color C, float Dy, float X)>();
                     float x = pad;
@@ -457,7 +551,7 @@ namespace Scarlett.Services
                 }
                 case "row":
                 {
-                    var items = Items(chosen, m, look);
+                    var items = Items(chosen, m, look, extra);
                     float x = pad;
                     var layout = new List<(string L, string V, Color C, float X, float LW)>();
                     foreach (var (l, v, c) in items)
@@ -479,18 +573,23 @@ namespace Scarlett.Services
                 }
                 case "compact":
                 {
-                    var items = Items(chosen, m, look);
+                    var items = Items(chosen, m, look, extra);
                     float lw = items.Count == 0 ? 0 : items.Max(i => Measure(i.L, label).Width) + 12 * scale;
                     float vw = items.Count == 0 ? 0 : items.Max(i => Measure(i.V, value).Width);
-                    w = Math.Max(pad * 2 + lw + vw, 40 * scale); h = pad * 2 + Math.Max(1, items.Count) * row;
+                    float graphH = 38 * scale;
+                    float listH = (graph && items.Count == 0 ? 0 : Math.Max(1, items.Count)) * row;
+                    w = Math.Max(pad * 2 + lw + vw, (graph ? 140 : 40) * scale);
+                    h = pad * 2 + listH + (graph ? (listH > 0 ? 4 * scale : 0) + graphH : 0);
+                    float cw = w;
                     draws.Add(g =>
                     {
                         for (int i = 0; i < items.Count; i++)
                         {
                             Text(g, items[i].L, label, items[i].C, pad, pad + i * row + 3.5f * scale);
-                            float vx = pad + lw + vw - Measure(items[i].V, value).Width;
+                            float vx = cw - pad - Measure(items[i].V, value).Width;
                             Text(g, items[i].V, value, look.Text, vx, pad + i * row);
                         }
+                        if (graph) DrawGraph(g, new RectangleF(pad, pad + listH + (listH > 0 ? 4 * scale : 0), cw - pad * 2, graphH));
                     });
                     break;
                 }
@@ -502,6 +601,7 @@ namespace Scarlett.Services
                     // Headline: the frame rate, or APU watts when there's no frame rate (if chosen).
                     string? apu = fps is { } fv ? fv.Fps.ToString() : Has("apu") || Has("fps") ? Num(m, "apu", "0.0", "") ?? "—" : null;
                     string unit = fps is { } fu ? "FPS   1% low " + fu.Low + " · " + fu.FrameMs.ToString("0.0") + " ms" : "W  APU";
+                    // A row with no label is a line of its own under the one before, in the group's colour ("Can't reach 45 FPS").
                     var groups = new List<(string T, Color C, List<(string K, string V)> Rows)>();
                     void Group(string title, Color c, params (bool Show, string K, string V)[] rows)
                     {
@@ -511,14 +611,48 @@ namespace Scarlett.Services
                     // Lossless Scaling's frame generation: what it puts on screen, under the game's rate in the headline.
                     string? lsShown = fps is { } fl ? LosslessRate(fl.Fps) : null;
                     Group("LOSSLESS SCALING", look.Accent, (lsShown != null, L10n.Get("OverlayOnScreen"), $"{lsShown} FPS · {LosslessScaling.FrameGenNow}×"));
-                    Group("CPU", Blue, (Has("cpu"), L10n.Get("Load"), Num(m, "cpu", "0", "%") ?? "—"), (Has("cpu") && temps, L10n.Get("Temp"), Num(m, "cpuT", "0", " °C") ?? "—"));
+                    // What the game's frames are held to: its Game preset and the frame rate limit (and whether it acts).
+                    string? cap = FrameLimitText(extra.FrameLimit);
+                    Group("GAME", look.Accent,
+                        (extra.Preset != null, L10n.Get("GamePreset"), L10n.Get(extra.Preset == true ? "On" : "Off")),
+                        (cap != null, L10n.Get("FrameRateLimit"), cap ?? ""),
+                        (cap != null && extra.NotLimiting, "", L10n.Get("FrameLimitNotLimiting")));
+                    Group("CPU", Blue, (Has("cpu"), L10n.Get("Load"), Num(m, "cpu", "0", "%") ?? "—"), (Has("cpu") && temps, L10n.Get("Temp"), Num(m, "cpuT", "0", " °C") ?? "—"),
+                        (Has("cpu") && Has("clock"), L10n.Get("OverlayClock"), extra.CpuGhz is double ghz ? GhzText(ghz) : "—"));
                     Group("GPU", Pink, (Has("gpu"), L10n.Get("Load"), Num(m, "gpu", "0", "%") ?? "—"), (Has("gpu") && temps, L10n.Get("Temp"), Num(m, "gpuT", "0", " °C") ?? "—"));
-                    Group("POWER", look.Callout, (Has("apu"), "APU", Num(m, "apu", "0.0", " W") ?? "—"), (Has("draw"), L10n.Get("TotalDraw"), Num(m, "draw", "0.0", " W") ?? "—"), (Has("bat"), L10n.Get("BatteryLevel"), Battery(m)));
-                    Group("SYSTEM", Purple, (Has("ram"), "RAM", (Num(m, "ram", "0.0", "") ?? "—") + " / " + (Num(m, "ramTotal", "0", " GB") ?? "—")), (Has("fan"), L10n.Get("Fan"), Num(m, "fan", "0", " RPM") ?? "—"));
-                    w = 220 * scale;
+                    // The power limit while Scarlett controls it: Dynamic's target or Battery life's time, the limit in
+                    // force, and the line the in-game menu's Power tile has under it.
+                    var p = extra.Power;
+                    string? way = p?.Way switch { Power.PowerWays.DynamicId => L10n.Get("OverlayDynamicTarget"), Power.PowerWays.BatteryId => L10n.Get("OverlayBatteryLifeTarget"), _ => null };
+                    string wayValue = p?.Target is int target ? target + " FPS" : p?.Left is int left ? L10n.Format("PowerWayLeft0", HoursText(left)) : "—";
+                    string? status = PowerStatusText(p);
+                    // Battery life against what the battery says now (Windows' estimate at the current draw).
+                    string? estimate = p?.Way == Power.PowerWays.BatteryId && m["leftMin"] is JsonValue lv && lv.TryGetValue<int>(out var leftMin) ? HoursText(leftMin) : null;
+                    Group("POWER", look.Callout,
+                        (way != null, way ?? "", wayValue),
+                        (p != null, L10n.Get("OverlayLimit"), p is { Applied: > 0 } ? p.Applied + " W" : "—"),
+                        (status != null, "", status ?? ""),
+                        (estimate != null, L10n.Get("OverlayBatteryEstimate"), estimate ?? ""),
+                        (Has("apu"), "APU", Num(m, "apu", "0.0", " W") ?? "—"), (Has("draw"), L10n.Get("TotalDraw"), DrawShown(m, " W") ?? "—"), (Has("bat"), L10n.Get("BatteryLevel"), Battery(m)));
+                    string? rpm = Num(m, "fan", "0", " RPM");
+                    Group("SYSTEM", Purple, (Has("ram"), "RAM", (Num(m, "ram", "0.0", "") ?? "—") + " / " + (Num(m, "ramTotal", "0", " GB") ?? "—")),
+                        (Has("vram"), "VRAM", VramText(extra, total: true) ?? "—"),
+                        // The fan's speed, and its mode where the device has fan profiles (a mode alone where no speed is read).
+                        (Has("fan") && (rpm != null || extra.FanMode == null), L10n.Get("Fan"), rpm ?? "—"),
+                        (extra.FanMode != null, L10n.Get("FanMode"), extra.FanMode ?? ""),
+                        (extra.Frozen > 0, L10n.Get("OverlayFrozenGames"), extra.Frozen.ToString()));
+                    // As wide as the longest line needs, and never narrower than before.
+                    float rowGap = 12 * scale;
+                    float widest = groups.SelectMany(gr => gr.Rows).Select(r => r.K.Length == 0 ? Measure(r.V, value).Width
+                        : Measure(r.K, value).Width + rowGap + Measure(r.V, value).Width).DefaultIfEmpty(0).Max();
                     var bigSize = apu == null ? SizeF.Empty : Measure(apu, big);
-                    float y0 = apu == null ? pad : pad + bigSize.Height + 6 * scale;
+                    if (apu != null) widest = Math.Max(widest, bigSize.Width + 4 * scale + Measure(unit, label).Width);
+                    w = Math.Max(220 * scale, widest + pad * 2);
+                    float graphH = 44 * scale;
+                    float top = apu == null ? pad : pad + bigSize.Height + 6 * scale;
+                    float y0 = graph ? top + graphH + 8 * scale : top;
                     h = y0 + groups.Sum(gr => row * (gr.Rows.Count + 1) + 4 * scale) + pad;
+                    if (graph && groups.Count == 0) h -= 8 * scale;
                     draws.Add(g =>
                     {
                         if (apu != null)
@@ -526,6 +660,7 @@ namespace Scarlett.Services
                             Text(g, apu, big, fps != null ? look.Accent : look.Callout, pad, pad);
                             Text(g, unit, label, look.Dim, pad + bigSize.Width + 4 * scale, pad + bigSize.Height - 16 * scale);
                         }
+                        if (graph) DrawGraph(g, new RectangleF(pad, top, w - pad * 2, graphH));
                         float y = y0;
                         foreach (var gr in groups)
                         {
@@ -533,8 +668,12 @@ namespace Scarlett.Services
                             y += row;
                             foreach (var (k, v) in gr.Rows)
                             {
-                                Text(g, k, value, look.Dim, pad, y);
-                                Text(g, v, value, look.Text, w - pad - Measure(v, value).Width, y);
+                                if (k.Length == 0) Text(g, v, value, gr.C, pad, y);
+                                else
+                                {
+                                    Text(g, k, value, look.Dim, pad, y);
+                                    Text(g, v, value, look.Text, w - pad - Measure(v, value).Width, y);
+                                }
                                 y += row;
                             }
                             y += 4 * scale;

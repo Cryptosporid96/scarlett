@@ -95,6 +95,15 @@ namespace Scarlett.Surfaces
         /// act on what is in front, so they aren't offered over Home.
         /// </summary>
         public const string MicrophoneTile = "mic", KeyboardTile = "keyboard", RecordTile = "record";
+        /// <summary>
+        /// The Discord tiles (docs/discord-integration.md, phase 1), offered to add while Discord is installed, under their
+        /// own heading. Discord: A brings Discord's window up, starting Discord if it isn't running or is in the tray.
+        /// Discord mute, Discord deafen and Discord overlay: A presses the key the player set in Discord for that keybind
+        /// (DiscordRules), once the card has closed; Scarlett can't see whether Discord is muted, so these tiles name the
+        /// key they press rather than show a state. The overlay is drawn over the game in front, so its tile isn't offered over Home.
+        /// </summary>
+        public const string DiscordTile = "discord", DiscordMuteTile = "discordmute", DiscordDeafenTile = "discorddeaf",
+            DiscordOverlayTile = "discordov";
 
         private readonly Func<IEnumerable<SuspendedGame>> _suspended;
         private readonly Func<JsonObject?> _state;
@@ -496,6 +505,12 @@ namespace Scarlett.Surfaces
         /// </summary>
         public bool ReadsCapture => Quick && OnBoardOrOffered(RecordTile);
 
+        /// <summary>
+        /// Whether Discord is installed is looked at (DiscordClient.Installed, a few folder reads), for the Discord tiles:
+        /// only on the card, and only while one of them is on its board or the board is being edited.
+        /// </summary>
+        public bool ReadsDiscord => Card && (Editing || Board.Any(t => t.Id is DiscordTile or DiscordMuteTile or DiscordDeafenTile or DiscordOverlayTile));
+
         private bool OnBoardOrOffered(string id) => Editing || Board.Any(t => t.Id == id);
 
         /// <summary>Start editing the board: only on the card's Command Center tab. Nothing is picked up.</summary>
@@ -726,7 +741,7 @@ namespace Scarlett.Surfaces
     /// <param name="Fsr4">The graphics driver has FSR 4.1 upscaling.</param>
     /// <param name="FrameGen">The graphics driver has frame generation (AFMF).</param>
     /// <param name="FrameLimit">The graphics driver has a frame rate limit (or Command Center hasn't reported yet).</param>
-    /// <param name="GamePreset">A library game is in front that can have its own settings (Game preset): Scarlett controls performance.</param>
+    /// <param name="GamePreset">A library game is in front that can have its own settings (Game preset): presets are in force here (GamePresets.InForceHere).</param>
     /// <param name="DesktopControls">There is an app or game in front that desktop controls can be turned on or off for.</param>
     /// <param name="CpuBoost">Command Center reports CPU boost (or hasn't reported yet).</param>
     /// <param name="FanMode">The device's fans can be set (Handheld.Thermal).</param>
@@ -737,10 +752,11 @@ namespace Scarlett.Surfaces
     /// <param name="OtherController">Another controller is connected, and the device has built-in controls Scarlett can switch off for it.</param>
     /// <param name="Microphone">Windows has a default recording device (or Command Center hasn't reported yet).</param>
     /// <param name="Capture">Windows' own recorder can be used: its captures aren't turned off (GameCapture.Available).</param>
+    /// <param name="Discord">The player's Discord app is installed (DiscordClient.Installed).</param>
     internal sealed record GameMenuDevice(bool Power, bool LivingRoom, bool Brightness, bool Rsr, bool Fsr4, bool FrameGen,
         bool FrameLimit = false, bool GamePreset = false, bool DesktopControls = false, bool CpuBoost = false, bool FanMode = false,
         bool Lossless = false, bool LibraryGame = false, bool Wifi = false, bool Bluetooth = false, bool OtherController = false,
-        bool Microphone = false, bool Capture = false);
+        bool Microphone = false, bool Capture = false, bool Discord = false);
 
     /// <summary>
     /// Where the menu is open (<see cref="GameMenuViewModel.Context"/>), whether over a library game, whether over a
@@ -864,9 +880,9 @@ namespace Scarlett.Surfaces
             Tile(GameMenuViewModel.RsrTile, TileCategory.Graphics, 400, c => c.Device.Rsr && !c.Device.LivingRoom),
             Tile(GameMenuViewModel.Fsr4Tile, TileCategory.Graphics, 500, c => c.Device.Fsr4 && !c.Device.LivingRoom),
             Tile(GameMenuViewModel.FrameGenTile, TileCategory.Graphics, 600, c => c.Device.FrameGen && !c.Device.LivingRoom),
-            // The card's Command Center tab only. The frame rate limit is one of the full menu's Performance rows, there
-            // only where Scarlett controls the power.
-            Tile(GameMenuViewModel.FrameLimitTile, TileCategory.Performance, 700, c => c.Card && c.Device.Power && c.Device.FrameLimit),
+            // The card's Command Center tab only. The frame rate limit is one of the full menu's Performance rows, wherever
+            // the driver has one (on a PC without power control too: it follows Game preset there as well).
+            Tile(GameMenuViewModel.FrameLimitTile, TileCategory.Performance, 700, c => c.Card && c.Device.FrameLimit),
             // The player's own Lossless Scaling, beside a library game only (it acts on the game in front).
             Tile(GameMenuViewModel.LosslessTile, TileCategory.Graphics, 800, c => c.Beside && c.Device.Lossless && c.Device.LibraryGame, size: TileSize.Wide),
             // Desktop controls are about what is in front: not over Home.
@@ -895,6 +911,12 @@ namespace Scarlett.Surfaces
             // where Windows' captures are on.
             Tile(GameMenuViewModel.KeyboardTile, TileCategory.System, 2400, c => c.Beside),
             Tile(GameMenuViewModel.RecordTile, TileCategory.System, 2500, c => c.Beside && c.Device.Capture),
+            // On the card only, when added, while Discord is installed: Discord itself and its mute and deafen keybinds
+            // wherever the card is; its overlay beside a game or app only, which it is drawn over.
+            Tile(GameMenuViewModel.DiscordTile, TileCategory.Discord, 2600, c => c.Card && c.Device.Discord),
+            Tile(GameMenuViewModel.DiscordMuteTile, TileCategory.Discord, 2700, c => c.Card && c.Device.Discord),
+            Tile(GameMenuViewModel.DiscordDeafenTile, TileCategory.Discord, 2800, c => c.Card && c.Device.Discord),
+            Tile(GameMenuViewModel.DiscordOverlayTile, TileCategory.Discord, 2900, c => c.Beside && c.Device.Discord),
         };
 
         private static GameMenuEntry<GameMenuTile, GameMenuTileContext> Tile(string id, TileCategory category, int order, Func<GameMenuTileContext, bool>? visible = null,
@@ -924,9 +946,10 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The Game preset switch at the top of the card's Command Center tab, above the board and not one of its tiles:
-        /// beside a library game (Quick access, not over Home), where Scarlett controls the device's performance.
+        /// beside a library game (Quick access, not over Home), where presets are in force (<see cref="GameMenuDevice.GamePreset"/>:
+        /// Scarlett controls performance, or the PC has no power control and a preset holds its display and frame rate limit).
         /// </summary>
-        public static bool ShowsPresetSwitch(GameMenuTileContext context) => context.Beside && context.Device.Power && context.Device.GamePreset;
+        public static bool ShowsPresetSwitch(GameMenuTileContext context) => context.Beside && context.Device.GamePreset;
     }
 
     /// <summary>

@@ -223,15 +223,19 @@ namespace Scarlett.Services
                 {
                     if (!PowerService.Supported) break;
                     var src = (string?)c["src"] == "plugged" ? PowerSource.Plugged : PowerSource.Battery;
-                    if (DynamicPowerControl.SetWay(ProfileGame(c), src, PowerWays.Parse((string?)c["way"])) is string why)
+                    var profile = ProfileGame(c);
+                    if (DynamicPowerControl.SetWay(profile, src, PowerWays.Parse((string?)c["way"])) is string why)
                         _lastError = PowerService.Oem(L10n.Get(why));
+                    else PowerChosen(profile, src);
                     break;
                 }
                 case "dynFps": // Dynamic's frame rate target for a profile ("scope", "src" as for "way")
                 {
                     if (!PowerService.Supported) break;
                     var src = (string?)c["src"] == "plugged" ? PowerSource.Plugged : PowerSource.Battery;
-                    DynamicPowerControl.SetFpsTarget(ProfileGame(c), src, (int?)c["fps"] ?? 0);
+                    var profile = ProfileGame(c);
+                    DynamicPowerControl.SetFpsTarget(profile, src, (int?)c["fps"] ?? 0);
+                    PowerChosen(profile, src);
                     break;
                 }
                 case "batteryLeft": // Battery life: how many minutes from now the battery should last
@@ -367,6 +371,16 @@ namespace Scarlett.Services
         private static Game? ProfileGame(JsonObject c) =>
             (string?)c["scope"] == "game" && PowerService.ForegroundGame is Game g && GamePresets.IsOn(g) ? g : null;
 
+        /// <summary>
+        /// A way or Dynamic target was just chosen for a profile: the game's own (its preset's power there no longer
+        /// follows the normal settings), or the normal one (presets that follow it take it: GamePresets).
+        /// </summary>
+        private static void PowerChosen(Game? game, PowerSource source)
+        {
+            if (game != null) GamePresets.OwnPower(game, source);
+            else GamePresets.NormalPowerChanged();
+        }
+
         /// <summary>What the player is told after the frame counter's setup (null when it waits for a sign-out: the caller says that its own way).</summary>
         internal static string? FpsSetupMessage(FpsSetupResult result) => result switch
         {
@@ -381,13 +395,18 @@ namespace Scarlett.Services
             var g = AmdGraphics.Read();
             static JsonObject F(AmdGraphics.Feature f) => new() { ["sup"] = f.Supported, ["on"] = f.On, ["sharp"] = f.Sharpness, ["min"] = f.Min, ["max"] = f.Max };
             var l = g.FrameLimit;
+            // While Scarlett's own limiter paces the game in front the driver's limit is off: the limit shown is the library's.
+            var limiter = FrameLimiter.GameLimiter.Front;
+            var (on, fps) = FrameLimiter.LimitWriters.Shown(l.On, l.Fps, FrameLimiter.GameLimiter.On, limiter);
             return new JsonObject
             {
                 ["rsr"] = F(g.Rsr), ["fsr4"] = F(g.Fsr4), ["framegen"] = F(g.FrameGen), ["sharpen"] = F(g.Sharpening),
                 // "on" and "fps" are the limit that applies now (the running game's, or the default); "def" is the default.
-                ["frtc"] = new JsonObject { ["sup"] = l.Supported, ["on"] = l.On, ["fps"] = l.Fps, ["min"] = l.Min, ["max"] = l.Max, ["def"] = FrameLimit.Default(l) },
-                // The running game presents over that limit: it isn't in exclusive full screen, where the limit acts (FrameLimitCheck).
+                ["frtc"] = new JsonObject { ["sup"] = l.Supported, ["on"] = on, ["fps"] = fps, ["min"] = l.Min, ["max"] = l.Max, ["def"] = FrameLimit.Default(l) },
+                // The running game presents over that limit: the limit in force doesn't act on it (FrameLimitCheck).
                 ["frtcNl"] = FrameLimitCheck.NotLimiting,
+                // Why Scarlett's own limiter isn't in the game in front ("sac", "ac", "no"), or null (FrameLimitLines).
+                ["frtcLim"] = FrameLimiter.GameLimiter.On ? FrameLimiter.FrameLimitLines.Code(limiter) : null,
             };
         }
 
@@ -556,7 +575,7 @@ namespace Scarlett.Services
             switch (name)
             {
                 case "gamebar": Keys.Send(Keys.Win, 0x47 /* G */); break;
-                case "taskview": Keys.Send(Keys.Win, 0x09 /* Tab */); break;
+                case "taskview": DesktopControlsService.TaskViewSent(); Keys.Send(Keys.Win, 0x09 /* Tab */); break;
                 case "screenshot": Keys.Send(Keys.Win, Keys.Alt, Keys.PrintScreen); break;
                 case "record": Keys.Send(Keys.Win, Keys.Alt, 0x47 /* G */); break;
                 // Game Bar's start / stop recording, for the window in front (Quick access's Record tile). "record" above
@@ -588,13 +607,27 @@ namespace Scarlett.Services
         internal static string? PreviewDisplayMode(IntPtr window, int w, int h, int hz, out Func<bool, string?>? finish) =>
             Display.Preview(window, w, h, hz, out finish);
 
-        /// <summary>The built-in screen's display mode as Windows keeps it (a game's own full-screen mode doesn't change it): what a game preset holds.</summary>
+        /// <summary>
+        /// The display mode Windows keeps (a game's own full-screen mode doesn't change it): what a game preset holds. The
+        /// built-in screen's; on a living-room PC the display Scarlett is on.
+        /// </summary>
         internal static (int W, int H, int Hz) SavedDisplayMode() => Display.Saved();
 
         /// <summary>The main display's refresh rate now (Hz, 0 when it can't be read): one display call.</summary>
         internal static int CurrentRefreshHz() => Display.CurrentHz();
 
-        /// <summary>Change the built-in screen's display mode, as the "display" command does (0 keeps a value). Returns an error, or null.</summary>
+        /// <summary>
+        /// Every mode the display a game preset's mode is written to lists (SetDisplayMode's: the built-in screen, on a
+        /// living-room PC the display Scarlett is on), at least 800 wide: width, height, refresh rate. Empty when it can't
+        /// be read. Any thread.
+        /// </summary>
+        internal static List<(int W, int H, int Hz)> DisplayModes() => Display.Modes();
+
+        /// <summary>
+        /// Change the display mode, as the "display" command does (0 keeps a value): the built-in screen's, or on a
+        /// living-room PC the display Scarlett is on (only for a game preset's mode, one the player confirmed there).
+        /// Returns an error, or null.
+        /// </summary>
         internal static string? SetDisplayMode(int w, int h, int hz) => Display.Set(w, h, hz);
 
         /// <summary>
@@ -691,6 +724,8 @@ namespace Scarlett.Services
                         ["accent"] = Appearance.Accent,
                         ["highlight"] = Appearance.Highlight,
                         ["scarlett"] = PowerService.ScarlettControl,
+                        // Game presets are put in force here (GamePresets.InForceHere): also on a PC without power control.
+                        ["presets"] = GamePresets.InForceHere,
                         ["owner"] = control.Owner.Name, // what has the device when Scarlett doesn't
                         // The other control apps that run (beside the one in control, or under Scarlett control).
                         ["also"] = new JsonArray(control.AlsoRunning.Select(app => (JsonNode)JsonValue.Create(app.Name)!).ToArray()),
@@ -779,15 +814,22 @@ namespace Scarlett.Services
                         var read = Read();
                         _last = read.ToJsonString();
                         _lastAt = DateTime.UtcNow;
-                        _lastDraw = new Draw(_lastAt, (double?)read["draw"], (double?)read["apu"]);
+                        _lastDraw = new Draw(_lastAt, _readDraw, (double?)read["apu"], read["drawEst"] != null ? (double?)read["draw"] : null);
                     }
                     return (JsonObject)JsonNode.Parse(_last)!;
                 }
             }
 
-            /// <summary>What the whole device and the APU drew at a reading, and when.</summary>
-            internal sealed record Draw(DateTime At, double? Device, double? Apu);
+            /// <summary>
+            /// What the whole device and the APU drew at a reading, and when. Device is the battery's own reading (Battery
+            /// life learns the rest of the device from it); Estimate the total shown instead, where there is one (DeviceDraw).
+            /// </summary>
+            internal sealed record Draw(DateTime At, double? Device, double? Apu, double? Estimate = null);
             private static volatile Draw? _lastDraw;
+            /// <summary>The total the overlay and the menus show (under <see cref="Gate"/>).</summary>
+            private static readonly DeviceDraw ShownDraw = new();
+            /// <summary>The battery's reading at the last <see cref="Read"/>, as read (under <see cref="Gate"/>).</summary>
+            private static double? _readDraw;
 
             /// <summary>
             /// The draw figures of the last readings taken (null: none yet), without reading anything or waiting for a
@@ -806,8 +848,16 @@ namespace Scarlett.Services
                 var o = new JsonObject();
                 o["cpu"] = CpuPercent();
                 o["gpu"] = GpuPercent();
-                o["apu"] = ApuWatts();
-                o["draw"] = PowerService.SystemDrawWatts is double d ? Math.Round(d, 1) : null;
+                double? apu = ApuWatts();
+                o["apu"] = apu;
+                _readDraw = PowerService.SystemDrawWatts is double d ? Math.Round(d, 1) : null;
+                // The total shown: APU now + the rest of the device where that has been learned (drawEst), else the battery's reading.
+                if (ShownDraw.Take(DateTime.UtcNow, _readDraw, apu) is { } shown)
+                {
+                    o["draw"] = Math.Round(shown.Watts, 1);
+                    if (shown.Estimated) o["drawEst"] = true;
+                }
+                else o["draw"] = null;
                 var mem = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
                 if (GlobalMemoryStatusEx(ref mem))
                 {
@@ -930,28 +980,48 @@ namespace Scarlett.Services
                 return (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency, modes, rates);
             }
 
+            public static List<(int W, int H, int Hz)> Modes()
+            {
+                string? device = DeviceName(IntPtr.Zero);
+                var modes = new List<(int W, int H, int Hz)>();
+                for (int i = 0; ; i++)
+                {
+                    var m = NewMode();
+                    if (!EnumDisplaySettings(device, i, ref m)) break;
+                    if (m.dmBitsPerPel == 32 && m.dmPelsWidth >= 800 && m.dmPelsHeight > 0 && m.dmDisplayFrequency > 0)
+                        modes.Add((m.dmPelsWidth, m.dmPelsHeight, m.dmDisplayFrequency));
+                }
+                return modes.Distinct().ToList();
+            }
+
             public static int CurrentHz()
             {
                 var dm = NewMode();
                 return EnumDisplaySettings(null, -1 /* ENUM_CURRENT_SETTINGS */, ref dm) && dm.dmPelsHeight > 0 ? dm.dmDisplayFrequency : 0;
             }
 
-            /// <summary>The mode Windows keeps in the registry for the main display (the current one where that can't be read); zeros when neither can.</summary>
+            /// <summary>
+            /// The mode Windows keeps in the registry for the main display, on a living-room PC the one Scarlett is on (the
+            /// current one where that can't be read); zeros when neither can.
+            /// </summary>
             public static (int W, int H, int Hz) Saved()
             {
+                string? device = DeviceName(IntPtr.Zero);
                 var dm = NewMode();
-                if (EnumDisplaySettings(null, -2 /* ENUM_REGISTRY_SETTINGS */, ref dm) && dm.dmPelsHeight > 0) return (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency);
+                if (EnumDisplaySettings(device, -2 /* ENUM_REGISTRY_SETTINGS */, ref dm) && dm.dmPelsHeight > 0) return (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency);
                 dm = NewMode();
-                return EnumDisplaySettings(null, -1 /* ENUM_CURRENT_SETTINGS */, ref dm) && dm.dmPelsHeight > 0 ? (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency) : (0, 0, 0);
+                return EnumDisplaySettings(device, -1 /* ENUM_CURRENT_SETTINGS */, ref dm) && dm.dmPelsHeight > 0 ? (dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency) : (0, 0, 0);
             }
 
             /// <summary>Change resolution and/or refresh rate (0 keeps the current value). Returns an error or null.</summary>
             public static string? Set(int w, int h, int hz)
             {
-                // Handhelds only: a living-room PC goes through Preview so an unconfirmed mode reverts.
+                // A living-room PC's menu goes through Preview so an unconfirmed mode reverts; this is for a game preset's
+                // mode there, one the player confirmed on the display Scarlett is on (DeviceName: null on a handheld).
+                string? device = DeviceName(IntPtr.Zero);
                 var dm = NewMode();
-                if (!EnumDisplaySettings(null, -1, ref dm)) return "Couldn’t read the current display mode";
-                int result = ChangeMode(null, ref dm, w, h, hz, 0x01 /* CDS_UPDATEREGISTRY */);
+                if (!EnumDisplaySettings(device, -1, ref dm)) return "Couldn’t read the current display mode";
+                int result = ChangeMode(device, ref dm, w, h, hz, 0x01 /* CDS_UPDATEREGISTRY */);
                 return result == 0 ? null : $"The display didn't accept {w}x{h} @ {hz} Hz ({result})";
             }
 
@@ -1046,9 +1116,9 @@ namespace Scarlett.Services
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFOEX info);
         }
 
-        // ── Keys (Game Bar capture shortcuts) ───────────────────────────
+        // ── Keys (Game Bar capture shortcuts, Discord's keybinds: DiscordClient.Press) ──
 
-        private static class Keys
+        internal static class Keys
         {
             public const ushort Win = 0x5B, Alt = 0x12, PrintScreen = 0x2C;
 
@@ -1058,6 +1128,21 @@ namespace Scarlett.Services
                 foreach (var k in keys) inputs.Add(Key(k, false));
                 foreach (var k in keys.Reverse()) inputs.Add(Key(k, true));
                 SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
+            }
+
+            /// <summary>
+            /// Press and let go of <paramref name="vk"/> as a keyboard's own key does, carrying its scan code as well
+            /// (Send leaves it 0). False when Windows took neither (SendInput's count; a press into a program running as
+            /// administrator is dropped without this saying so).
+            /// </summary>
+            public static bool SendWithScanCode(ushort vk, ushort scan)
+            {
+                var inputs = new[]
+                {
+                    new INPUT { type = 1, U = new InputUnion { ki = new KEYBDINPUT { wVk = vk, wScan = scan } } },
+                    new INPUT { type = 1, U = new InputUnion { ki = new KEYBDINPUT { wVk = vk, wScan = scan, dwFlags = 0x0002 } } },
+                };
+                return SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>()) == inputs.Length;
             }
 
             private static INPUT Key(ushort vk, bool up) => new()

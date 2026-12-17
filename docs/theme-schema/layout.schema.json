@@ -851,6 +851,12 @@
               "spacing": {
                 "$ref": "#/definitions/number"
               },
+              "tileAlign": {
+                "enum": [
+                  "bottom",
+                  "top"
+                ]
+              },
               "previous": {
                 "$ref": "#/definitions/action"
               },
@@ -900,6 +906,7 @@
                 "tile",
                 "focusScale",
                 "spacing",
+                "tileAlign",
                 "previous",
                 "next",
                 "activate",
@@ -1765,6 +1772,8 @@
         "gamepage.actions",
         "gamepage.zone",
         "gamepage.action",
+        "gamepage.performance",
+        "gamepage.performance.selected",
         "gamepage.media",
         "gamepage.media.selected",
         "launch.stage",
@@ -1831,6 +1840,8 @@
         "On friends.",
         "On friends.",
         "On friends.",
+        "On game-page, media-viewer.",
+        "On game-page, media-viewer.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
         "On game-page, media-viewer.",
@@ -2094,6 +2105,7 @@
         "gamepage.buttons",
         "gamepage.download",
         "gamepage.launch",
+        "gamepage.performance",
         "gamepage.media",
         "gamepage.description",
         "mediaviewer.stage",
@@ -2144,6 +2156,7 @@
         "On friends.",
         "On friends.",
         "On friends.",
+        "On game-page.",
         "On game-page.",
         "On game-page.",
         "On game-page.",

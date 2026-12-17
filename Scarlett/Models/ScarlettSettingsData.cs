@@ -202,12 +202,19 @@ namespace Scarlett.Models
         public Dictionary<string, string> GameNames { get; set; } = new();
         /// <summary>Extra command-line arguments entered in Scarlett, keyed by game.</summary>
         public Dictionary<string, string> GameLaunchOptions { get; set; } = new();
+        /// <summary>The Steam account (64-bit Steam ID) a Steam game starts with, keyed by game; none: whichever is signed in.</summary>
+        public Dictionary<string, string> GameSteamAccounts { get; set; } = new();
         /// <summary>Games and apps you hid (by game key): not on Home or in the Library, only under Library → Hidden.</summary>
         public List<string> HiddenGames { get; set; } = new();
         /// <summary>Show a message and a dot on Settings when a new version is out.</summary>
         public bool UpdateNotify { get; set; } = true;
         /// <summary>Opt-in: install new versions without asking, once you're back on Home with no game running.</summary>
         public bool AutoUpdate { get; set; }
+        /// <summary>
+        /// The update channel: null for Stable (the default), "experimental" for Experimental, which also turns on the
+        /// features in ExperimentalFeatures. Their own settings are kept either way.
+        /// </summary>
+        public string? UpdateChannel { get; set; }
         /// <summary>When Settings → Updates and about → Drivers last checked the maker's catalog and Windows Update (UTC); once a day.</summary>
         public System.DateTime? DriversCheckedAt { get; set; }
         /// <summary>Drivers already announced with a toast (DriverPackage.Key), so each is mentioned once.</summary>
@@ -292,6 +299,12 @@ namespace Scarlett.Models
         /// </summary>
         public int? DefaultFrameLimit { get; set; }
         /// <summary>
+        /// Scarlett's own frame limiter, on unless turned off (settings saved without it read as on): a library of
+        /// Scarlett's loaded into the game in front, so the limit acts in any window mode, never into games with
+        /// anti-cheat (Services.FrameLimiter.GameLimiter). A value the player saved is kept.
+        /// </summary>
+        public bool OwnFrameLimiter { get; set; } = Services.FrameLimiter.LimiterDecision.OnByDefault;
+        /// <summary>
         /// Left by a development build of 0.2.6 in which Dynamic put its frame rate target over the driver's frame rate
         /// limit: whether the driver's limit was on before that, and its rate. Read to put the player's own limit back
         /// (FrameLimit.PutBackAfterOldCap) and cleared once the driver reads as that limit; nothing sets them any more.
@@ -340,6 +353,11 @@ namespace Scarlett.Models
         public Dictionary<string, List<string>> OverlayStyleItems { get; set; } = new();
         /// <summary>Set once "fps" has been added to an older OverlayItems list.</summary>
         public bool OverlayFpsAdded { get; set; }
+        /// <summary>
+        /// Set once the items added after 0.2.8 (frame rate limit, Game preset, clock speed, power limit, video memory,
+        /// frozen games) have been put in the Full style's saved list (OverlayService.Start). Missing in older settings: false.
+        /// </summary>
+        public bool OverlayFullItemsAdded { get; set; }
         /// <summary>The frame counter's one-time admin setup has run (it applies after the next sign-in).</summary>
         public bool FpsSetupDone { get; set; }
         /// <summary>The Command Center button opens Scarlett's full-screen menu while a game is running.</summary>
@@ -358,6 +376,11 @@ namespace Scarlett.Models
         /// puts everything back.
         /// </summary>
         public bool QuickAccessReplacesGameBar { get; set; }
+        /// <summary>
+        /// The first press of a Discord mute, deafen or overlay tile has said which key it presses and that Discord reacts
+        /// only once that key is set there (GameMenuSurface.MenuPressDiscordKey); presses after that go straight through.
+        /// </summary>
+        public bool DiscordKeysExplained { get; set; }
         /// <summary>
         /// The order of the menu's tabs as the player arranged it (Settings → In game → Arrange tabs), by key: a built-in
         /// tab's entry ID ("game", "system") or a plugin tab's ("pluginid/tabid"). A plugin tab's key stays while its
@@ -414,7 +437,7 @@ namespace Scarlett.Models
         public Dictionary<string, int> LastManualWatts { get; set; } = new();
         /// <summary>
         /// The power level each profile was set to (same keys as ManualPower; "silent", "perf" or "turbo"), on a device with
-        /// power levels of its own (a Legion Go's): the profile follows the level's watts when the levels change. Null
+        /// power levels of its own (a Legion Go's, an Ally's): the profile follows the level's watts when the levels change. Null
         /// until the first start on such a device has recorded the levels already chosen (PowerService.MigrateLevels).
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -422,7 +445,7 @@ namespace Scarlett.Models
         /// <summary>A Legion Go's power levels: "lenovo" (the watts of Lenovo's own modes; also when missing) or "asus" (13 / 17 / 25 W).</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? PowerLevelPreset { get; set; }
-        /// <summary>A Legion Go's power levels set apart from their preset (level id → watts); a level missing follows the preset.</summary>
+        /// <summary>The device's power levels set apart from their preset (level id → watts; a Legion Go's, an Ally's); a level missing follows the preset.</summary>
         public Dictionary<string, int> PowerLevelWatts { get; set; } = new();
         /// <summary>CPU boost turned off from Scarlett: the power plans Scarlett switches to get boost off too, until it's turned on or control is handed back.</summary>
         public bool CpuBoostOff { get; set; }

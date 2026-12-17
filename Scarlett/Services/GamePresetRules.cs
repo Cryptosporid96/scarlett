@@ -67,9 +67,17 @@ namespace Scarlett.Services
         public static int? FrameLimit(GamePreset? preset) => preset is { On: true } p ? p.FrameLimit : null;
 
         /// <summary>
+        /// Whether presets are put in force on this device (the <c>control</c> of <see cref="Wanted"/>). Where Scarlett
+        /// controls performance, while it has the controls (another app holding them has the power limits, and a preset
+        /// would fight it). Where it has no power control at all (a living-room PC, a handheld it doesn't know), always: a
+        /// preset there holds only what that PC has, the display mode and, where the driver has one, the frame rate limit.
+        /// </summary>
+        public static bool InForceHere(bool powerSupported, bool scarlettControl) => !powerSupported || scarlettControl;
+
+        /// <summary>
         /// Whose preset should be in force: the running game's (<paramref name="gameKey"/>, null when none runs) when its
-        /// preset is on and Scarlett controls performance here (<paramref name="control"/>), as the power limits need;
-        /// otherwise none (null), and the normal settings apply.
+        /// preset is on and presets are in force here (<paramref name="control"/>: <see cref="InForceHere"/>); otherwise
+        /// none (null), and the normal settings apply.
         /// </summary>
         public static string? Wanted(bool control, string? gameKey, GamePreset? preset) =>
             control && !string.IsNullOrEmpty(gameKey) && preset is { On: true } ? gameKey : null;
@@ -232,9 +240,11 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Asks for <paramref name="key"/>'s settings. Returns true when the caller has to start the worker (none is
-        /// looping); it then calls <see cref="TakeNext"/> until that returns false.
+        /// looping); it then calls <see cref="TakeNext"/> until that returns false. <paramref name="again"/>: written even
+        /// when it is what the device has, or is on its way (the preset in force was edited from Home, so what is in force
+        /// isn't it any more); after a write under way, once more.
         /// </summary>
-        public bool Request(string? key, TJob job)
+        public bool Request(string? key, TJob job, bool again = false)
         {
             if (_pending && _pendingKey == key)
             {
@@ -244,7 +254,7 @@ namespace Scarlett.Services
             // What the device has once the write under way (or the last one) is finished.
             bool known = _running || _doneKnown;
             string? reached = _running ? _runningKey : _done;
-            if (known && reached == key)
+            if (!again && known && reached == key)
             {
                 // Already there, or on its way: whatever was waiting is older than this, so it goes.
                 _pending = false;

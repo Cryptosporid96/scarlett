@@ -42,7 +42,13 @@ namespace Scarlett.Services.Power
 
         /// <summary>How this device's limits are written: null on a device Scarlett has no power control for.</summary>
         internal static IPowerBackend? Backend => DetectedBackend.Value;
-        private static readonly Lazy<IPowerBackend?> DetectedBackend = new(() => (IPowerBackend?)AllyPower.Detect() ?? LegionPower.Detect());
+        private static readonly Lazy<IPowerBackend?> DetectedBackend = new(() =>
+        {
+            IPowerBackend? found = (IPowerBackend?)AllyPower.Detect() ?? LegionPower.Detect();
+            // Dynamic waits as long as this device takes to show a new limit in the frame rate.
+            if (found != null) DynamicPower.DeviceResponseSeconds = found.FrameResponseSeconds;
+            return found;
+        });
         private static readonly (string Name, int Watts)[] AllyPresets = { ("Silent", 13), ("Performance", 17), ("Turbo", 25) };
         /// <summary>The maker's own modes and the limit each stands for (the Ally's where there is no power control).</summary>
         public static (string Name, int Watts)[] Presets => Backend?.Presets ?? AllyPresets;
@@ -247,6 +253,7 @@ namespace Scarlett.Services.Power
             QuickResume.Changed += () => dispatcher.TryEnqueue(() => { SelectRunningGame(); OnForegroundChanged(); });
             RefreshGameCatalog();
             FrameLimit.Start();
+            FrameLimiter.GameLimiter.Start(dispatcher); // does nothing while its switch is off
             if (!HardwareSupported) return;
             _timer = dispatcher.CreateTimer();
             _timer.Interval = TimeSpan.FromSeconds(2);
@@ -275,9 +282,10 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
-        /// The first start on a device with power levels of its own (LevelWatts.Device, a Legion Go's): the profiles set to
-        /// one of Scarlett's fixed levels before (13 / 17 / 25 W, not Manual) keep that level, so they follow its watts on
-        /// this device. Once; after that every limit chosen records its level (RecordLevel).
+        /// The first start on a device with power levels of its own (LevelWatts.Device, a Legion Go's or an Ally's):
+        /// the profiles set to one of Scarlett's fixed levels before (13 / 17 / 25 W, not Manual) keep that level, so they
+        /// follow its watts on this device (an original Ally's Silent: 13 W becomes 10 W; on the other Allys nothing
+        /// moves); Manual and other watts stay as saved (PowerLevelRules.KeptLevel). Once; after that every limit chosen records its level (RecordLevel).
         /// </summary>
         private static void MigrateLevels()
         {
@@ -287,7 +295,7 @@ namespace Scarlett.Services.Power
             void Take(string? gameKey, PowerSource source, int watts)
             {
                 string key = ProfileKey(gameKey, source);
-                if (!d.ManualPower.Contains(key) && LevelWatts.FixedLevelAt(watts) is { } level) levels[key] = level;
+                if (Devices.PowerLevelRules.KeptLevel(watts, d.ManualPower.Contains(key), LevelWatts.FixedWatts) is { } level) levels[key] = level;
             }
             Take(null, PowerSource.Battery, d.DefaultWattsBattery);
             Take(null, PowerSource.Plugged, d.DefaultWattsPlugged);
@@ -298,7 +306,7 @@ namespace Scarlett.Services.Power
             }
             d.PowerLevelOf = levels;
             SettingsStore.Save();
-            DebugLogger.Log($"[Power] this device has power levels of its own: {levels.Count} profile(s) keep the level chosen before");
+            DebugLogger.Log($"[Power] this device has power levels of its own (Silent {LevelWatts.Of("silent")} W, Performance {LevelWatts.Of("perf")} W, Turbo {LevelWatts.Of("turbo")} W): {levels.Count} profile(s) keep the level chosen before");
         }
 
         /// <summary>True when Scarlett owns power (custom watts); false when it only switches Armoury Crate's modes.</summary>
@@ -634,6 +642,27 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>
+        /// A game preset copied to another game (GamePresets.CopyFrom): the copy's profiles take the power levels, Manual
+        /// marks and last manual limits <paramref name="from"/>'s have, for both power sources. Saved by the caller.
+        /// </summary>
+        internal static void CopyProfile(Game from, Game to)
+        {
+            var d = SettingsStore.Data;
+            foreach (var s in new[] { PowerSource.Battery, PowerSource.Plugged })
+            {
+                string source = ProfileKey(from.Key, s), target = ProfileKey(to.Key, s);
+                if (d.PowerLevelOf is { } levels)
+                {
+                    if (levels.TryGetValue(source, out var level)) levels[target] = level;
+                    else levels.Remove(target);
+                }
+                if (d.ManualPower.Contains(source)) { if (!d.ManualPower.Contains(target)) d.ManualPower.Add(target); }
+                else d.ManualPower.Remove(target);
+                if (d.LastManualWatts.TryGetValue(source, out var last)) d.LastManualWatts[target] = last;
+            }
+        }
+
+        /// <summary>
         /// The power level the limit in force stands for: the one its profile was set to, else the one at its watts. Null
         /// for Manual, Windows (0), or a device without levels of its own (the backend then just writes the watts).
         /// </summary>
@@ -719,9 +748,10 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// The game's own limit for a power source, kept in its Game preset (-1: the default there). A limit for a game whose
-        /// preset is off turns it on. The frame rate limit that applies now may be another after that.
+        /// preset is off turns it on. The frame rate limit that applies now may be another after that. Without
+        /// <paramref name="apply"/> it is only saved (a preset edited from Home while its game isn't in force).
         /// </summary>
-        public static void SetGameWatts(Game g, PowerSource s, int watts)
+        public static void SetGameWatts(Game g, PowerSource s, int watts, bool apply = true)
         {
             // The player's own change, held back in a theme preview (docs/theme-packages.md, section 4); what Scarlett
             // applies by itself (Reapply) goes on.
@@ -738,6 +768,7 @@ namespace Scarlett.Services.Power
             }
             // A limit chosen by hand puts the profile back to Manual at that limit (a new preset copied the default's way).
             DynamicPowerControl.ToManual(g, s);
+            if (!apply) return;
             Reapply();
             FrameLimit.Apply();
         }
@@ -751,6 +782,7 @@ namespace Scarlett.Services.Power
             SettingsStore.Save();
             // A limit chosen by hand puts the profile back to Manual at that limit.
             DynamicPowerControl.ToManual(null, s);
+            GamePresets.NormalPowerChanged(); // presets whose power follows the normal settings follow it to Manual
             Reapply();
         }
 
@@ -766,14 +798,36 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// The whole device's draw as the power rows show it, beside the limit Scarlett applies when it controls power:
-        /// "Limit 13 W · device 21.4 W", else "21.4 W". Null without a reading (plugged in). UI thread.
+        /// "Limit 13 W · device 21.4 W", else "21.4 W" ("≈21.4" for an estimate). Null without a reading (plugged in). UI thread.
         /// </summary>
-        internal static string? DrawText(double? draw) =>
+        internal static string? DrawText(double? draw, bool estimated = false) =>
             draw is not double d ? null
-            : ScarlettControl && Supported && _applied > 0 ? L10n.Format("Limit0Device1", _applied, d.ToString("0.0"))
-            : $"{d:0.0} W";
+            : ScarlettControl && Supported && _applied > 0 ? L10n.Format("Limit0Device1", _applied, DrawNumber(d, estimated))
+            : $"{DrawNumber(d, estimated)} W";
 
-        /// <summary>Whole-device power draw from the battery sensor (only while on battery).</summary>
+        /// <summary><see cref="DrawText(double?, bool)"/> for <see cref="DeviceDrawEstimate"/>. UI thread.</summary>
+        internal static string? DeviceDrawText() => DeviceDrawEstimate is { } d ? DrawText(d.Watts, d.Estimated) : null;
+
+        /// <summary>A whole-device draw as shown: "14.2", or "≈14.2" where it is an estimate (APU + rest of the device).</summary>
+        internal static string DrawNumber(double watts, bool estimated) => (estimated ? "≈" : "") + watts.ToString("0.0");
+
+        /// <summary>
+        /// The whole device's draw as the overlay shows it: the estimate the shared metrics last worked out (APU now + the
+        /// rest of the device, see DeviceDraw) while they are being read (the overlay or the menu open, a way of control
+        /// running), else the battery's own reading. Null without a reading (plugged in). Any thread.
+        /// While the metrics are being read they took the battery's reading too, about a second ago: that one is shown
+        /// rather than asking the battery again, which the menu's rows did on the UI thread every second (a call into the
+        /// battery driver, up to a few ms at 7 W). The figure is the same (rounded to 0.1 W, as it is shown).
+        /// </summary>
+        internal static (double Watts, bool Estimated)? DeviceDrawEstimate =>
+            CommandCenterBridge.Metrics.LastDraw is { } last && DateTime.UtcNow - last.At <= EstimateFresh
+                ? last.Estimate is double e ? (e, true) : last.Device is double device ? (device, false) : null
+                : SystemDrawWatts is double raw ? (raw, false) : null;
+
+        /// <summary>How old the metrics' estimate may be for <see cref="DeviceDrawEstimate"/> (they are read about once a second while in use).</summary>
+        private static readonly TimeSpan EstimateFresh = TimeSpan.FromSeconds(3);
+
+        /// <summary>Whole-device power draw from the battery sensor (only while on battery). The raw reading: see <see cref="DeviceDrawEstimate"/> for what is shown.</summary>
         public static double? SystemDrawWatts
         {
             get
@@ -1011,9 +1065,9 @@ namespace Scarlett.Services.Power
             string? level = LevelFor(ForegroundGame, source, target);
             // A suspended game no longer owns its per-game limit. Keep the handheld at idle power while
             // Scarlett is in front, and go back to the normal profile when another app takes the screen. Not on a device
-            // with power levels of its own: there the level chosen over Home is what the player sees (the Legion's power
-            // button takes its colour from it), so it applies over Home too.
-            if (ForegroundGame == null && GameSession.IsForeground(App.MainHwnd) && QuickResume.HasSuspendedGames && LevelWatts.Device == null)
+            // whose power levels hold over Home (IPowerLevels.HoldsOverHome): there the level chosen over Home is what the
+            // player sees (the Legion's power button takes its colour from it), so it applies over Home too.
+            if (ForegroundGame == null && GameSession.IsForeground(App.MainHwnd) && QuickResume.HasSuspendedGames && LevelWatts.Device is not { HoldsOverHome: true })
             {
                 target = StandardMinWatts;
                 level = null;
@@ -1085,7 +1139,10 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static LimitVerdict? LimitNotHolding { get; private set; }
 
-        /// <summary>The firmware isn't taking the limit (a Legion Go after a resume from hibernate): for the Power card. Null while it does.</summary>
+        /// <summary>
+        /// The firmware isn't taking the limit (a Legion Go after a resume from hibernate), or holds it at the edge of a range
+        /// it narrowed by itself (<see cref="LimitRefusal.Restricted"/>): for the Power card. Null while it takes the limit.
+        /// </summary>
         internal static LimitRefusal? LimitNotApplied { get; private set; }
 
         /// <summary>
@@ -1094,7 +1151,10 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static bool LimitUncertain => Backend?.LimitUncertain ?? false;
 
-        /// <summary>The limit was found not applied, once per episode (UI thread): for a notification.</summary>
+        /// <summary>
+        /// The limit was found not applied, once per episode, or held lower or higher after the firmware's range changed,
+        /// once per held value (UI thread): for a notification.
+        /// </summary>
         internal static event Action<LimitRefusal>? LimitRefused;
 
         /// <summary>The finding last handed to <see cref="SetLimitNotApplied"/>, before the UI thread has taken it. Under <see cref="RefusalGate"/>.</summary>
@@ -1104,9 +1164,10 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// The backend's finding, from any thread: null when the limit is applied again or no longer wanted. Taken on the
         /// UI thread, as the limit check's verdicts are, in the order the findings were handed in; the same finding again
-        /// changes nothing unless it is to be announced. Only a finding that appears, goes, or names another mode is logged
-        /// and raises <see cref="Changed"/>: one that differs only in watts or in the limits read replaces it quietly, since
-        /// a limit can move every 2 s and everything listening would redraw at each move.
+        /// changes nothing unless it is to be announced. Only a finding that appears, goes, names another mode or another
+        /// held limit (which also covers a restriction turning into a refusal and back) is logged and raises
+        /// <see cref="Changed"/>: one that differs only in watts, the range or the limits read replaces it quietly, since a
+        /// limit can move every 2 s and everything listening would redraw at each move.
         /// </summary>
         internal static void SetLimitNotApplied(LimitRefusal? refusal, bool announce)
         {
@@ -1114,13 +1175,15 @@ namespace Scarlett.Services.Power
             {
                 var had = LimitNotApplied;
                 LimitNotApplied = refusal;
-                bool changed = (had == null) != (refusal == null) || (had != null && refusal != null && had.Mode != refusal.Mode);
+                bool changed = (had == null) != (refusal == null)
+                    || (had != null && refusal != null && (had.Mode != refusal.Mode || had.Held != refusal.Held));
                 if (changed)
                 {
-                    DebugLogger.Log(refusal is { } r
-                        ? $"[Power] the {r.Watts} W limit is not applied: the firmware reads {r.Sustained?.ToString() ?? "?"}/{r.SlowBoost?.ToString() ?? "?"}/{r.FastBoost?.ToString() ?? "?"} W, "
-                            + (r.Mode != null ? $"the maker's {r.Mode} mode is in force" : "the maker's mode couldn't be set either")
-                        : "[Power] the limit is applied again");
+                    DebugLogger.Log(refusal is not { } r ? "[Power] the limit is applied again"
+                        : r.Restricted
+                            ? $"[Power] the {r.Watts} W limit is held at {r.Held} W: the firmware allows {r.RangeMin?.ToString() ?? "?"}–{r.RangeMax?.ToString() ?? "?"} W now"
+                            : $"[Power] the {r.Watts} W limit is not applied: the firmware reads {r.Sustained?.ToString() ?? "?"}/{r.SlowBoost?.ToString() ?? "?"}/{r.FastBoost?.ToString() ?? "?"} W, "
+                                + (r.Mode != null ? $"the maker's {r.Mode} mode is in force" : "the maker's mode couldn't be set either"));
                     Changed?.Invoke();
                 }
                 if (announce && refusal != null) LimitRefused?.Invoke(refusal);

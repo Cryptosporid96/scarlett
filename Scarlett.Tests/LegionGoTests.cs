@@ -43,8 +43,8 @@ namespace Scarlett.Tests
         [Fact]
         public void ExperimentalProfilesUseTheSameModels()
         {
-            Assert.Equal("legion-go-2", ExperimentalHandheld.Match("LENOVO", "LENOVO", "83N0")?.Id);
-            Assert.Equal("legion-go", ExperimentalHandheld.Match("LENOVO", "LENOVO", "", "N3CN40WW")?.Id);
+            Assert.Equal("legion-go-2", LegionHandheld.Match("LENOVO", "LENOVO", "83N0")?.Id);
+            Assert.Equal("legion-go", LegionHandheld.Match("LENOVO", "LENOVO", "", "N3CN40WW")?.Id);
         }
 
         [Fact]
@@ -206,6 +206,33 @@ namespace Scarlett.Tests
             var report = Go2Report();
             report[at] = value;
             Assert.Equal(expected, LegionButtons.Decode(LegionControllerKind.Detachable, report)?.ToString());
+        }
+
+        [Theory]
+        [InlineData(0x00, false, false)]
+        [InlineData(0x04, true, false)]
+        [InlineData(0x01, false, true)]
+        [InlineData(0x05, true, true)]
+        [InlineData(0xFA, false, false)] // A, B, X, Y and the bumpers share the byte
+        public void ReadsEachTriggerOnItsOwn(byte face, bool left, bool right)
+        {
+            var go = GoReport(0x00);
+            go[19] = face;
+            Assert.Equal((left, right), LegionButtons.DecodeTriggers(LegionControllerKind.Detachable, go));
+            var go2 = Go2Report();
+            go2[17] = face;
+            Assert.Equal((left, right), LegionButtons.DecodeTriggers(LegionControllerKind.Detachable, go2));
+        }
+
+        [Fact]
+        public void ReadsNoTriggersFromOtherReports()
+        {
+            Assert.Equal((false, false), LegionButtons.DecodeTriggers(LegionControllerKind.Detachable, Go2Report()));
+            Assert.Null(LegionButtons.DecodeTriggers(LegionControllerKind.Detachable, GoReport(0x00, kind: 0x01)));
+            Assert.Null(LegionButtons.DecodeTriggers(LegionControllerKind.BuiltIn, new byte[33]));
+            var reply = new byte[64];
+            new byte[] { 0x04, 0x00, 0x05, 0x02, 0x00, 0x03 }.CopyTo(reply, 0);
+            Assert.Null(LegionButtons.DecodeTriggers(LegionControllerKind.Detachable, reply));
         }
 
         [Fact]

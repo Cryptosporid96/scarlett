@@ -43,6 +43,7 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("CheckForUpdates"), Glyph = "", Value = () => UpdateCheck.StatusText,
                     Detail = L10n.Get("CheckForUpdatesDescription"),
                     Invoke = Shell.CheckForUpdate },
+                ChannelRow(),
                 .. DriverRows(),
                 new() { Label = L10n.Get("InstallUpdatesAutomatically"), Glyph = "",
                     Detail = L10n.Get("InstallUpdatesAutomaticallyDescription"),
@@ -51,8 +52,47 @@ namespace Scarlett.Surfaces
                     Detail = L10n.Get("UpdateMessagesDescription"),
                     IsOn = () => d.UpdateNotify, Adjust = _ => { d.UpdateNotify = !d.UpdateNotify; Saved(nameof(d.UpdateNotify)); } },
                 new() { Label = L10n.Get("WhatSNew"), Glyph = "", Detail = L10n.Get("OpenTheReleaseNotesOnGitHub"),
-                    Invoke = () => Host.OpenUri(UpdateCheck.ReleasesPage) },
+                    Invoke = () => Host.OpenUri(ExperimentalFeatures.Channel == UpdateChannel.Experimental
+                        ? UpdateCheck.AllReleasesPage : UpdateCheck.ReleasesPage) },
             ];
+        }
+
+        /// <summary>
+        /// Stable or Experimental: which releases the update check offers, and whether the features in
+        /// <see cref="ExperimentalFeatures"/> are on. A change rebuilds Settings (gated rows come and go) and checks again.
+        /// </summary>
+        private PadRow ChannelRow()
+        {
+            var d = SettingsStore.Data;
+            UpdateChannel[] channels = [UpdateChannel.Stable, UpdateChannel.Experimental];
+            static string Describe(UpdateChannel channel) =>
+                L10n.Get(channel == UpdateChannel.Experimental ? "UpdateChannelExperimentalDescription" : "UpdateChannelStableDescription");
+            UIElement Preview(UpdateChannel channel) => new StackPanel
+            {
+                Spacing = 10,
+                Children =
+                {
+                    new TextBlock { Text = Describe(channel), FontSize = TypeRamp.Body, TextWrapping = TextWrapping.WrapWholeWords, Foreground = new SolidColorBrush(Palette.Text) },
+                    new TextBlock { Text = L10n.Get("UpdateChannelKeepsBuild"), FontSize = TypeRamp.Body, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Foreground = new SolidColorBrush(Palette.Text) },
+                },
+            };
+            return new()
+            {
+                Label = L10n.Get("UpdateChannel"), Glyph = "\uE8AB",
+                Detail = $"{Describe(ExperimentalFeatures.Channel)} {L10n.Get("UpdateChannelKeepsBuild")}",
+                Options = [L10n.Get("UpdateChannelStable"), L10n.Get("UpdateChannelExperimental")],
+                Selected = () => Array.IndexOf(channels, ExperimentalFeatures.Channel),
+                PreviewOption = i => Preview(channels[i]),
+                Choose = i =>
+                {
+                    d.UpdateChannel = ExperimentalFeatures.Saved(channels[i]);
+                    Saved(nameof(d.UpdateChannel));
+                    DebugLogger.Log($"[Update] channel: {channels[i]}");
+                    // The shell checks GitHub again on the new channel (ShellPage.Settings.cs); the rows the
+                    // channel gates come and go.
+                    Settings.Rebuild();
+                },
+            };
         }
 
         /// <summary>The recent log and repairing Scarlett, for when something goes wrong (updates.troubleshooting).</summary>

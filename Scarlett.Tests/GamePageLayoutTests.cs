@@ -11,7 +11,9 @@ namespace Scarlett.Tests
     /// Holds Scarlett Default's game page layout to today's game page: the numbers ShellPage.xaml had before the page was
     /// drawn from the layout, in the same order, with every part and the hints placed once, the regions the page's code
     /// reads by ID, the moves between its rows that its code made, and no problems; and the last-resort arrangement to the
-    /// same. The model's own tests walk the rows through this layout too (GamePageViewModelTests).
+    /// same. The model's own tests walk the rows through this layout too (GamePageViewModelTests). The Performance strip
+    /// came later: it sits over the old details grid, and a layout without it (a theme's own game page) still passes, with
+    /// the rows moving as before.
     /// </summary>
     public sealed class GamePageLayoutTests
     {
@@ -71,9 +73,16 @@ namespace Scarlett.Tests
             Assert.Equal(new PlanPlacement { AlignX = PlanAlignX.Left, AlignY = PlanAlignY.Bottom, Margin = new PlanThickness(72, 0, 72, 76), Width = 660 },
                 Child(root, 5, "part", GamePageLayout.Launch).Placement);
 
-            // The old GpDetails grid: at the bottom, 72 in, 56 from the right and the bottom; a 460-pixel column and the rest, 40 apart.
-            var details = Child(root, 6, "grid");
-            Assert.Equal(new PlanPlacement { AlignY = PlanAlignY.Bottom, Margin = new PlanThickness(72, 0, 56, 56) }, details.Placement);
+            // At the bottom, 72 in, 56 from the right and the bottom: the Performance strip over the old GpDetails grid, 14 apart.
+            var bottom = Child(root, 6, "stack");
+            Assert.Equal(new PlanPlacement { AlignY = PlanAlignY.Bottom, Margin = new PlanThickness(72, 0, 56, 56) }, bottom.Placement);
+            Assert.Equal(14.0, bottom.Spacing);
+            Assert.Null(bottom.Orientation);
+            Assert.Equal(2, bottom.Children.Count);
+            Assert.Equal(PlanPlacement.None, Child(bottom, 0, "part", GamePageLayout.Performance).Placement);
+            // The old GpDetails grid: a 460-pixel column and the rest, 40 apart.
+            var details = Child(bottom, 1, "grid");
+            Assert.Equal(PlanPlacement.None, details.Placement);
             Assert.Equal(new[] { new PlanLength(PlanLengthKind.Pixels, 460), new PlanLength(PlanLengthKind.Star, 1) }, details.Columns);
             Assert.Null(details.Rows);
             Assert.Equal(40.0, details.ColumnSpacing);
@@ -85,7 +94,8 @@ namespace Scarlett.Tests
                 Child(root, 7, GamePageLayout.Hints).Placement);
 
             // Nothing else sets a stack's values, a padding or a "when": the parts keep their own spacings in the XAML.
-            Assert.All(root.DescendantsAndSelf(), n => Assert.True(n.Orientation == null && n.Spacing == null && n.When == null && n.Padding == null));
+            Assert.All(root.DescendantsAndSelf().Where(n => n != bottom),
+                n => Assert.True(n.Orientation == null && n.Spacing == null && n.When == null && n.Padding == null));
         }
 
         [Fact]
@@ -94,21 +104,30 @@ namespace Scarlett.Tests
             var plan = DefaultGamePage();
             Assert.Equal(GamePageLayout.ButtonsRegion, plan.FocusStart);
             Assert.Empty(plan.FocusEnter);
-            Assert.Equal(new[] { ("buttons", GamePageLayout.Buttons), ("about", GamePageLayout.Description), ("media", GamePageLayout.Media) },
+            Assert.Equal(new[]
+                {
+                    ("buttons", GamePageLayout.Buttons), ("performance", GamePageLayout.Performance), ("about", GamePageLayout.Description),
+                    ("media", GamePageLayout.Media),
+                },
                 plan.Regions.Select(r => (r.Id!, r.Name!)));
             var regions = plan.Regions.ToDictionary(r => r.Id!);
             Assert.Equal(new[] { "down" }, regions["buttons"].Moves.Keys);
-            Assert.Equal(new[] { "media", "about" }, HomeLayoutTests.Targets(regions["buttons"].Moves["down"]));
+            Assert.Equal(new[] { "performance", "media", "about" }, HomeLayoutTests.Targets(regions["buttons"].Moves["down"]));
+            Assert.Equal(new[] { "down", "up" }, regions["performance"].Moves.Keys.OrderBy(k => k, StringComparer.Ordinal));
+            Assert.Equal(new[] { "buttons" }, HomeLayoutTests.Targets(regions["performance"].Moves["up"]));
+            Assert.Equal(new[] { "media", "about" }, HomeLayoutTests.Targets(regions["performance"].Moves["down"]));
             Assert.Equal(new[] { "up" }, regions["about"].Moves.Keys);
-            Assert.Equal(new[] { "media", "buttons" }, HomeLayoutTests.Targets(regions["about"].Moves["up"]));
+            Assert.Equal(new[] { "media", "performance", "buttons" }, HomeLayoutTests.Targets(regions["about"].Moves["up"]));
             Assert.Equal(new[] { "down", "up" }, regions["media"].Moves.Keys.OrderBy(k => k, StringComparer.Ordinal));
-            Assert.Equal(new[] { "buttons" }, HomeLayoutTests.Targets(regions["media"].Moves["up"]));
+            Assert.Equal(new[] { "performance", "buttons" }, HomeLayoutTests.Targets(regions["media"].Moves["up"]));
             Assert.Equal(new[] { "about" }, HomeLayoutTests.Targets(regions["media"].Moves["down"]));
 
             // The buttons carry the page's buttons (the gamepage.action ones among them); the media its stepping.
             Assert.Contains("gamepage.primary", regions["buttons"].Carries);
             Assert.Contains("gamepage.download.cancel", regions["buttons"].Carries);
             Assert.Contains("gamepage.media.next", regions["media"].Carries);
+            Assert.Contains("gamepage.activate", regions["performance"].Carries);
+            Assert.Contains("gamepage.next", regions["performance"].Carries);
         }
 
         /// <summary>
@@ -116,6 +135,7 @@ namespace Scarlett.Tests
         /// (gamepage.up and gamepage.down): Down from the buttons to the media, or the description when there is none; Down
         /// from the media to the description; Up from the description to the media, or the buttons when there is none; Up
         /// from the media to the buttons. Nothing else leaves a row: Left and Right step inside it, and B closes the page.
+        /// So they still move without the Performance strip (a game it doesn't show for, or a layout without it).
         /// </summary>
         [Theory]
         [InlineData(true, "buttons", "down", "media")]
@@ -137,6 +157,94 @@ namespace Scarlett.Tests
                 foreach (var other in new[] { "left", "right", "back" })
                     Assert.Null(GamePageLayout.Next(graph, from, other));
             }
+        }
+
+        /// <summary>
+        /// With the Performance strip showing, it is the row between the buttons and the rest: Down from the buttons, Up
+        /// from the media (or from the description without media), and Down from it to the media or the description.
+        /// </summary>
+        [Theory]
+        [InlineData(true, "buttons", "down", "performance")]
+        [InlineData(false, "buttons", "down", "performance")]
+        [InlineData(true, "performance", "up", "buttons")]
+        [InlineData(true, "performance", "down", "media")]
+        [InlineData(false, "performance", "down", "about")]
+        [InlineData(true, "media", "up", "performance")]
+        [InlineData(true, "media", "down", "about")]
+        [InlineData(true, "about", "up", "media")]
+        [InlineData(false, "about", "up", "performance")]
+        [InlineData(true, "about", "down", null)]
+        public void ThePerformanceStripIsTheRowUnderTheButtons(bool media, string from, string move, string? to)
+        {
+            foreach (var plan in new[] { DefaultGamePage(), GamePageLayout.LastResort() })
+            {
+                var graph = GamePageLayout.Focus(plan, () => media, () => true);
+                Assert.Equal(to, GamePageLayout.Next(graph, from, move));
+                foreach (var other in new[] { "left", "right", "back" })
+                    Assert.Null(GamePageLayout.Next(graph, from, other));
+            }
+        }
+
+        /// <summary>Scarlett Default's game page as it was before the Performance strip: what a theme's own game page may still be.</summary>
+        private const string GamePageWithoutStrip = """
+            { "surface": "game-page", "variants": { "default": { "type": "layer", "focus": { "start": "buttons" }, "children": [
+              { "type": "part", "name": "gamepage.art" },
+              { "type": "part", "name": "gamepage.back", "align": "topLeft", "margin": [56, 26, 0, 0] },
+              { "type": "part", "name": "gamepage.title", "align": "topLeft", "margin": [72, 100, 0, 0], "width": 680 },
+              { "type": "part", "name": "gamepage.buttons", "id": "buttons", "align": "topLeft", "margin": [72, 352, 0, 0], "down": ["media", "about"] },
+              { "type": "part", "name": "gamepage.download", "align": "topLeft", "margin": [72, 340, 0, 0], "width": 580 },
+              { "type": "part", "name": "gamepage.launch", "align": "bottomLeft", "margin": [72, 0, 72, 76], "width": 660 },
+              { "type": "grid", "alignY": "bottom", "margin": [72, 0, 56, 56], "columns": [460, "*"], "columnSpacing": 40, "children": [
+                { "type": "part", "name": "gamepage.description", "id": "about", "up": ["media", "buttons"] },
+                { "type": "part", "name": "gamepage.media", "id": "media", "column": 1, "alignY": "bottom", "up": "buttons", "down": "about" } ] },
+              { "type": "hints", "align": "bottomRight", "margin": [0, 0, 56, 16] } ] } } }
+            """;
+
+        /// <summary>A theme with its own game page: Scarlett Default's as it was before the strip, or that with the strip placed twice.</summary>
+        private static SurfaceLayoutResult ThemeGamePage(string layout)
+        {
+            var theme = new MemoryPackageFiles(new Dictionary<string, string>
+            {
+                ["manifest.json"] = """{ "schemaVersion": 1, "kind": "theme", "apiVersion": 1, "id": "example.oldpage", "name": "Old page", "version": "1.0.0", "theme": "theme.json" }""",
+                ["theme.json"] = """{ "apiVersion": 1, "layouts": { "game-page": "layouts/game-page.json" } }""",
+                ["layouts/game-page.json"] = layout,
+            });
+            return GamePageLayout.Build(theme, id => id == ThemeLoader.DefaultId ? Find(id) : null);
+        }
+
+        [Fact]
+        public void AGamePageWithoutThePerformanceStripStillPassesAndHasNoStrip()
+        {
+            var result = ThemeGamePage(GamePageWithoutStrip);
+            Assert.Empty(result.Problems.Where(p => p.IsError).Select(p => p.ToString()));
+            var plan = result.Plan!;
+            // The theme's own (Scarlett Default's inherited would be "scarlett.default/layouts/game-page.json").
+            Assert.Equal("layouts/game-page.json", plan.File);
+            Assert.False(GamePageLayout.PlacesPerformance(plan));
+            Assert.True(GamePageLayout.PlacesPerformance(DefaultGamePage()));
+            Assert.Equal(0, GamePageLayout.Placed(plan)[GamePageLayout.Performance]);
+            // The strip would show if it were there: without it the rows move as before.
+            foreach (var media in new[] { true, false })
+            {
+                var graph = GamePageLayout.Focus(plan, () => media, () => true);
+                Assert.Equal(media ? "media" : "about", GamePageLayout.Next(graph, "buttons", "down"));
+                Assert.Equal(media ? "media" : "buttons", GamePageLayout.Next(graph, "about", "up"));
+                Assert.Null(GamePageLayout.Next(graph, "buttons", "up"));
+            }
+        }
+
+        [Fact]
+        public void ThePerformanceStripPlacedTwiceOrUnderAnotherIdCantBeUsed()
+        {
+            string strip = """{ "type": "part", "name": "gamepage.performance", "id": "performance" },""";
+            var twice = ThemeGamePage(GamePageWithoutStrip.Replace("""{ "type": "part", "name": "gamepage.art" },""",
+                """{ "type": "part", "name": "gamepage.art" },""" + strip + strip, StringComparison.Ordinal));
+            Assert.Null(twice.Plan);
+            Assert.Contains(twice.Problems, p => p.IsError && p.Message.Contains("performance", StringComparison.Ordinal));
+            var renamed = ThemeGamePage(GamePageWithoutStrip.Replace("""{ "type": "part", "name": "gamepage.art" },""",
+                """{ "type": "part", "name": "gamepage.art" },{ "type": "part", "name": "gamepage.performance", "id": "tiles" },""", StringComparison.Ordinal));
+            Assert.Null(renamed.Plan);
+            Assert.Contains(renamed.Problems, p => p.IsError && p.Message.Contains("\"performance\"", StringComparison.Ordinal));
         }
 
         [Fact]
@@ -231,7 +339,7 @@ namespace Scarlett.Tests
         {
             var page = LayoutCatalog.Surfaces[GamePageLayout.Surface];
             Assert.Equal(GamePageLayout.Parts.OrderBy(p => p, StringComparer.Ordinal), page.Parts.Keys.OrderBy(p => p, StringComparer.Ordinal));
-            Assert.Equal(new[] { GamePageLayout.Buttons, GamePageLayout.Description, GamePageLayout.Media },
+            Assert.Equal(new[] { GamePageLayout.Buttons, GamePageLayout.Description, GamePageLayout.Media, GamePageLayout.Performance },
                 page.Parts.Values.Where(p => p.TakesCursor).Select(p => p.Name).OrderBy(p => p, StringComparer.Ordinal));
             Assert.All(page.Parts.Values, p => Assert.False(p.Later));
             // The loading screen's feeds and actions are its own surface's now.

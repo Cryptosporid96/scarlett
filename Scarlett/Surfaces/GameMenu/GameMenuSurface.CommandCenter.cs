@@ -208,7 +208,7 @@ namespace Scarlett.Surfaces
                 GameMenuViewModel.ResolutionTile => new("", L10n.Get("Resolution"), MenuResolutionLabel, ("1920 × 1080", null), Toggle: MenuPickResolution),
                 GameMenuViewModel.RsrSharpnessTile => new("", L10n.Get("RSRSharpness"), _ => MenuRsrSharpnessLabel(), ("80%", 0.8),
                     Fraction: _ => MenuRsrSharpness() ?? 0, Enabled: _ => AmdGraphics.Shown().Rsr.On, Grab: MenuStepRsrSharpness),
-                GameMenuViewModel.PowerDrawTile => new("", L10n.Get("PowerDrawNow"), st => Num(Obj(st, "m"), "draw") is double draw ? $"{draw:0.0} W" : "—", ("14.2 W", null)),
+                GameMenuViewModel.PowerDrawTile => new("", L10n.Get("PowerDrawNow"), st => MenuDraw(Obj(st, "m")) is string draw ? $"{draw} W" : "—", ("14.2 W", null)),
                 GameMenuViewModel.CpuBoostTile => new("", L10n.Get("CpuBoost"), st => Bool(Obj(st, "sys"), "boost") is bool b ? OnOff(b) : "—", (OnOff(true), null),
                     Enabled: st => Bool(Obj(st, "sys"), "boost") != null, Toggle: MenuToggleCpuBoost),
                 GameMenuViewModel.FanModeTile => new("", L10n.Get("FanMode"), st => L10n.Get(Services.Devices.Handheld.Current.Thermal?.KeyFor(Str(Obj(st, "sys"), "fanMode")) ?? FanProfiles.KeyFor(Str(Obj(st, "sys"), "fanMode"))), (L10n.Get("Automatic"), null),
@@ -223,6 +223,8 @@ namespace Scarlett.Surfaces
                 GameMenuViewModel.BuiltInControlsTile => new("\uE7FC", L10n.Get("BuiltInControls"), _ => OnOff(!ExternalControllerSwitch.BuiltInOff), (OnOff(false), null),
                     Toggle: ExternalControllerSwitch.Toggle),
                 GameMenuViewModel.MicrophoneTile or GameMenuViewModel.KeyboardTile or GameMenuViewModel.RecordTile => ActionTileSpec(id),
+                GameMenuViewModel.DiscordTile or GameMenuViewModel.DiscordMuteTile or GameMenuViewModel.DiscordDeafenTile
+                    or GameMenuViewModel.DiscordOverlayTile => DiscordTileSpec(id),
                 _ => null,
             };
         }
@@ -771,6 +773,7 @@ namespace Scarlett.Surfaces
             TileCategory.Graphics => "Graphics",
             TileCategory.Overlay => "Overlay",
             TileCategory.Connections => "Connections",
+            TileCategory.Discord => "Discord",
             _ => "System",
         });
 

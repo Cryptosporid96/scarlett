@@ -25,6 +25,16 @@ namespace Scarlett.Services.Library
     public sealed record ArtChoice(string Label, string ThumbUrl, string Url, bool CropToFill = false);
 
     /// <summary>
+    /// What became of SteamGridDB in an artwork search: asked, not asked (no API key), or asked without an answer (the key
+    /// was turned down, or the site couldn't be reached or was busy). The picker says so, so SteamGridDB isn't left out
+    /// without a word.
+    /// </summary>
+    public enum SgdbSearchState { Searched, NoKey, KeyRejected, Unreachable }
+
+    /// <summary>The artwork picker's choices, and whether SteamGridDB was among the places asked.</summary>
+    public sealed record ArtChoices(List<ArtChoice> Choices, SgdbSearchState Sgdb);
+
+    /// <summary>
     /// Finds and caches art: cover (600x900, library), landscape (920x430, home cards), hero (wide banner)
     /// logo (transparent title art), square (1:1 tiles for the Square Home themes) and an app's bare icon (256x256, clear).
     /// Picks override the defaults. Rectangle tiles prefer official Steam headers and matching SteamGridDB grids.
@@ -68,6 +78,9 @@ namespace Scarlett.Services.Library
         private static readonly RequestPacer SgdbPacer = new(TimeSpan.FromMilliseconds(334));
         // SteamGridDB heroes downloaded as a game's banner since the app started (for the hero fill's log).
         private static int _sgdbHeroes;
+        // SteamGridDB answers that turned the key down (401/403), and requests that got no answer (an error status other
+        // than "not found", or no connection), since the app started: the picker compares them before and after its search.
+        private static int _sgdbKeyRejections, _sgdbFailures;
         private static readonly ConcurrentDictionary<int, string?> SteamIdsForSgdb = new();
         private static readonly ConcurrentDictionary<string, Lazy<Task<string?>>> SteamTitleMatches = new();
         private static readonly ConcurrentDictionary<string, Lazy<Task<Dictionary<string, string>?>>> XboxImages = new();
@@ -277,19 +290,31 @@ namespace Scarlett.Services.Library
             }))).Value;
         }
 
-        /// <summary>Official store, SteamGridDB and local LaunchBox choices for a game or an explicit artwork search.</summary>
-        public static async Task<List<ArtChoice>> GetChoicesAsync(Game game, ArtKind kind, string? search = null)
+        /// <summary>
+        /// Official store, SteamGridDB and local LaunchBox choices for a game or an explicit artwork search, and what became
+        /// of SteamGridDB: it is asked only with the player's own API key, and a key turned down or a site that didn't
+        /// answer is reported rather than leaving the other sources to look like everything there is.
+        /// </summary>
+        public static async Task<ArtChoices> GetChoicesAsync(Game game, ArtKind kind, string? search = null)
         {
             var xbox = XboxChoiceAsync(game, kind, search);
             var steam = SteamChoiceAsync(game, kind, search);
             var launchBox = LaunchBoxChoicesAsync(kind, search ?? game.MatchName);
-            var community = ApiKey == null ? Task.FromResult(new List<ArtChoice>())
+            bool hasKey = ApiKey != null;
+            int rejectedBefore = Volatile.Read(ref _sgdbKeyRejections), failedBefore = Volatile.Read(ref _sgdbFailures);
+            var community = !hasKey ? Task.FromResult(new List<ArtChoice>())
                 : search == null ? SgdbPickerChoicesAsync(game, kind) : SgdbSearchChoicesAsync(search, kind);
             var choices = await community;
+            // Counted over the search's own time, so a background banner fill's request can count too: it asks the same
+            // site with the same key, so what it met holds for this search as well.
+            var sgdb = !hasKey ? SgdbSearchState.NoKey
+                : Volatile.Read(ref _sgdbKeyRejections) != rejectedBefore ? SgdbSearchState.KeyRejected
+                : Volatile.Read(ref _sgdbFailures) != failedBefore && choices.Count == 0 ? SgdbSearchState.Unreachable
+                : SgdbSearchState.Searched;
             choices.AddRange(await launchBox);
             if (await steam is { } steamChoice) choices.Insert(0, steamChoice);
             if (await xbox is { } xboxChoice) choices.Insert(kind == ArtKind.Landscape ? choices.Count : 0, xboxChoice);
-            return choices.DistinctBy(choice => choice.Url).ToList();
+            return new ArtChoices(choices.DistinctBy(choice => choice.Url).ToList(), sgdb);
         }
 
         /// <summary>
@@ -1158,7 +1183,16 @@ namespace Scarlett.Services.Library
                     }
                     // "Not found" is an answer; anything else (too many requests, a server error) isn't.
                     if (res.StatusCode != System.Net.HttpStatusCode.NotFound) RequestFailed();
-                    DebugLogger.Log($"[Art] SGDB {(int)res.StatusCode} for {url}");
+                    if (res.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+                    {
+                        Interlocked.Increment(ref _sgdbKeyRejections);
+                        DebugLogger.Log($"[Art] SGDB turned the API key down ({(int)res.StatusCode}) for {url}");
+                    }
+                    else
+                    {
+                        if (res.StatusCode != System.Net.HttpStatusCode.NotFound) Interlocked.Increment(ref _sgdbFailures);
+                        DebugLogger.Log($"[Art] SGDB {(int)res.StatusCode} for {url}");
+                    }
                     return null;
                 }
                 return JsonDocument.Parse(await res.Content.ReadAsStringAsync());
@@ -1166,6 +1200,7 @@ namespace Scarlett.Services.Library
             catch (Exception ex)
             {
                 RequestFailed();
+                Interlocked.Increment(ref _sgdbFailures);
                 DebugLogger.Log($"[Art] SGDB request failed: {ex.Message}");
                 return null;
             }

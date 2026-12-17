@@ -35,18 +35,18 @@ namespace Scarlett.Controls
         private readonly Dictionary<double, ScalarKeyFrameAnimation> _eases = new();
         private Vector4KeyFrameAnimation? _follow;
         private (double Tile, double Scroll, double Ring) _followSpeeds;
-        private float _left = float.NaN, _bottomEdge = float.NaN, _scale = float.NaN, _lead = float.NaN;
+        private float _left = float.NaN, _scale = float.NaN, _lead = float.NaN;
 
         /// <summary>One tile's numbers: how far it has grown, its two sizes, and where the tiles before it put it.</summary>
         internal sealed class Part
         {
             internal required CompositionPropertySet Set;
             internal required Visual Visual;
-            internal readonly float[] Shape = { float.NaN, float.NaN, float.NaN, float.NaN, float.NaN, float.NaN, float.NaN };
+            internal readonly float[] Shape = { float.NaN, float.NaN, float.NaN, float.NaN, float.NaN, float.NaN, float.NaN, float.NaN, float.NaN };
             internal float Laid = float.NaN;
         }
 
-        private static readonly string[] ShapeNames = { "cw", "dw", "ch", "dh", "gap", "ox", "lift" };
+        private static readonly string[] ShapeNames = { "cw", "dw", "ch", "dh", "gap", "ox", "lift", "anchor", "top" };
 
         /// <param name="canvas">What holds the tiles: scrolling moves it.</param>
         internal HomeRowMotion(UIElement canvas)
@@ -55,14 +55,15 @@ namespace Scarlett.Controls
             var visual = ElementCompositionPreview.GetElementVisual(canvas);
             _compositor = visual.Compositor;
             _row = _compositor.CreatePropertySet();
-            foreach (var name in new[] { "scroll", "left", "bottom", "lead" }) _row.InsertScalar(name, 0);
+            foreach (var name in new[] { "scroll", "left", "lead" }) _row.InsertScalar(name, 0);
             _row.InsertScalar("scale", 1);
 
             visual.StartAnimation("Translation", Expression("Vector3(-row.scroll, 0, 0)"));
             _first = Expression("row.left + me.gap");
             _next = Expression("prev.x + prev.cw + prev.dw * prev.f + me.gap");
             // A cartridge's drawing reaches past its outline by a share of its width (ox) and sits above the baseline (lift).
-            _place = Expression("Vector3(me.x - me.ox * " + Width + ", row.bottom - " + Height + " - me.lift - me.ox * " + Width + ", 0)");
+            _place = Expression("Vector3(me.x - me.ox * " + Width + ", me.anchor - (1 - me.top) * " + Height
+                + " + (2 * me.top - 1) * (me.lift + me.ox * " + Width + "), 0)");
             _size = Expression("Vector2(" + WholeWidth + ", " + WholeHeight + ")");
             _right = Expression(WholeWidth);
             _bottom = Expression(WholeHeight);
@@ -79,11 +80,10 @@ namespace Scarlett.Controls
             return expression;
         }
 
-        /// <summary>The row's own measures: where it starts, the tiles' baseline, and screen pixels per effective pixel.</summary>
-        internal void Frame(double left, double bottom, double scale)
+        /// <summary>The row's own measures: where it starts, and screen pixels per effective pixel.</summary>
+        internal void Frame(double left, double scale)
         {
             Set(_row, "left", ref _left, left);
-            Set(_row, "bottom", ref _bottomEdge, bottom);
             Set(_row, "scale", ref _scale, scale);
         }
 
@@ -164,11 +164,12 @@ namespace Scarlett.Controls
 
         /// <summary>
         /// A tile's size at rest and how much it grows, the gap before it, and for a cartridge how far its drawing
-        /// reaches past its outline (as a share of its width) and how far it sits above the baseline.
+        /// reaches past its outline (as a share of its width), how far it sits from its anchor, and which edge is anchored.
         /// </summary>
-        internal void Shape(Part part, double width, double grows, double height, double growsTall, double gap, double overhang, double lift)
+        internal void Shape(Part part, double width, double grows, double height, double growsTall, double gap, double overhang, double lift,
+            double anchor, bool topAligned)
         {
-            Span<double> values = stackalloc double[] { width, grows, height, growsTall, gap, overhang, lift };
+            Span<double> values = stackalloc double[] { width, grows, height, growsTall, gap, overhang, lift, anchor, topAligned ? 1 : 0 };
             for (int i = 0; i < values.Length; i++) Set(part.Set, ShapeNames[i], ref part.Shape[i], values[i]);
         }
 

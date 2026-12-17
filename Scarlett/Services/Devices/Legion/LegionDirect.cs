@@ -154,7 +154,9 @@ namespace Scarlett.Services.Devices
             var speeds = parts.Select(p => int.Parse(p, CultureInfo.InvariantCulture)).ToArray();
             if (!LegionFanTable.Allowed(speeds, floor)) return "error bad request";
             if (Mode() != LenovoFirmware.ModeCustom) return "error not in Custom mode";
+            // GoPilot's 52 bytes first (the Go S takes them), else the same zero-padded to 64 (all the Go 2 takes).
             var outcome = LenovoWmi.SetFanTable(LegionFanTable.Bytes(speeds));
+            if (outcome != LenovoWmi.Outcome.Ok) outcome = LenovoWmi.SetFanTable(LegionFanTable.Bytes(speeds, LegionFanTable.PaddedLength));
             return outcome == LenovoWmi.Outcome.Ok ? $"ok fantable to {words[1]}" : $"error fan table not written ({outcome})";
         }
 

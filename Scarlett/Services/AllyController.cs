@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using Scarlett.Services.Devices;
 
 namespace Scarlett.Services
 {
@@ -11,7 +12,8 @@ namespace Scarlett.Services
     /// Writes button mappings to the Ally's controller chip (USB 0B05:1B4C on the Ally X and the Xbox Allys, 0B05:1ABE
     /// on the original ROG Ally), the way Armoury Crate does.
     /// Protocol from the Linux hid-asus Ally driver: feature report 0x5A on the vendor collection (usage page 0xFF31,
-    /// usage 0x76), command 0x02 = set mapping for one button pair. Each button gets one output: a controller button,
+    /// usage 0x76), command 0x02 = set mapping for one button pair, written in the gamepad mode (command 0x01) the way
+    /// G-Helper, Handheld Daemon and the Linux driver do (see Devices.AllyChipWrites). Each button gets one output: a controller button,
     /// or a keyboard key. Scarlett has the back buttons type keys, and the other buttons only while a Secondary-function
     /// paddle is held (SecondarySilence; Handheld Daemon maps A to Enter the same way, unverified by Scarlett on a
     /// device). The chip's second "macro" slot does nothing on this model (tested).
@@ -66,8 +68,13 @@ namespace Scarlett.Services
 
         public static bool CanType(int vk) => KeyCodes.ContainsKey(vk);
 
-        private static readonly Dictionary<byte, (byte Type, byte Code, byte Type2, byte Code2)> _written = new();
+        private static readonly Dictionary<byte, AllyChipWrites.PairMapping> _written = new();
         private static readonly object _lock = new();
+        /// <summary>
+        /// The gamepad mode was sent since the chip last came up (see <see cref="AllyChipWrites"/>): false at start, after
+        /// the chip re-enumerates or goes missing, and after a wake (<see cref="ForgetMode"/>).
+        /// </summary>
+        private static bool _modeSet;
 
         /// <summary>
         /// What a button sends: a controller output (or Nothing), or else a key the chip types (0: none). Callers give
@@ -85,21 +92,38 @@ namespace Scarlett.Services
             {
                 if (force) { _written.Clear(); _writtenTriggers = null; ForgetFeel(); }
                 using var h = OpenConfig();
-                if (h == null) return false;
+                // Gone: it may come back reset, in its own mode.
+                if (h == null) { _modeSet = false; return false; }
                 if (!Ready(h)) { DebugLogger.Log("[Ally] controller never answered ready"); return false; }
+                var wanted = new List<KeyValuePair<byte, AllyChipWrites.PairMapping>>(Pairs.Length);
+                if (outputFor != null)
+                    foreach (var (pair, first, second) in Pairs)
+                    {
+                        var a = Encode(first, outputFor(first));
+                        var b = Encode(second, outputFor(second));
+                        wanted.Add(new(pair, new AllyChipWrites.PairMapping(a.Type, a.Code, b.Type, b.Code)));
+                    }
+                // The mode only goes with a mapping of Scarlett's: with outputFor null another app has the buttons.
+                var plan = AllyChipWrites.For(_modeSet || outputFor == null, _written, wanted);
+                if (plan.SetMode)
+                {
+                    // Once per time the chip comes up, refused or not: a chip that refuses it isn't asked at every write.
+                    // The Linux driver sends the trigger and stick settings again after a mode change too.
+                    _modeSet = true;
+                    _written.Clear(); _writtenTriggers = null; ForgetFeel();
+                    bool taken = WriteGamepadMode(h);
+                    DebugLogger.Log(taken ? "[Ally] gamepad mode set before the mapping" : $"[Ally] gamepad mode before the mapping failed: {Marshal.GetLastWin32Error()}");
+                }
                 if (triggers != null) WriteTriggers(h, triggers.Clamped());
                 if (feel != null) WriteFeel(h, feel);
                 if (outputFor == null) return true;
-                foreach (var (pair, first, second) in Pairs)
+                foreach (var pair in plan.Pairs)
                 {
-                    var a = Encode(first, outputFor(first));
-                    var b = Encode(second, outputFor(second));
-                    var want = (a.Type, a.Code, b.Type, b.Code);
-                    if (_written.TryGetValue(pair, out var had) && had == want) continue;
+                    var want = wanted.Find(w => w.Key == pair).Value;
                     var buf = new byte[ReportLength];
                     buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdSetMapping; buf[3] = pair; buf[4] = 0x2C;
-                    Entry(buf, 5, a.Type, a.Code);     // first remap (16: first macro, unused)
-                    Entry(buf, 27, b.Type, b.Code);    // second remap (38: second macro, unused)
+                    Entry(buf, 5, want.Type, want.Code);     // first remap (16: first macro, unused)
+                    Entry(buf, 27, want.Type2, want.Code2);  // second remap (38: second macro, unused)
                     if (HidD_SetFeature(h, buf, buf.Length)) _written[pair] = want;
                     else DebugLogger.Log($"[Ally] mapping pair {pair} failed: {Marshal.GetLastWin32Error()}");
                 }
@@ -206,7 +230,7 @@ namespace Scarlett.Services
                 }
                 System.Threading.Thread.Sleep(100);
             }
-            _written.Clear(); _writtenTriggers = null; ForgetFeel();
+            _written.Clear(); _writtenTriggers = null; ForgetFeel(); _modeSet = false;
             return true;
         }
 
@@ -230,16 +254,31 @@ namespace Scarlett.Services
             {
                 using var h = OpenConfig();
                 if (h == null || !Ready(h)) return false;
-                var buf = new byte[ReportLength];
-                buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdSetMode; buf[3] = 1; buf[4] = ModeGamepad;
-                if (!HidD_SetFeature(h, buf, buf.Length))
+                if (!WriteGamepadMode(h))
                 {
                     DebugLogger.Log($"[Ally] gamepad mode failed: {Marshal.GetLastWin32Error()}");
                     return false;
                 }
-                _written.Clear(); _writtenTriggers = null; ForgetFeel();
+                _written.Clear(); _writtenTriggers = null; ForgetFeel(); _modeSet = true;
                 return true;
             }
+        }
+
+        /// <summary>Command 0x01 with mode 1 (gamepad), on a handle the caller has open and ready. True when the chip took it.</summary>
+        private static bool WriteGamepadMode(SafeFileHandle h)
+        {
+            var buf = new byte[ReportLength];
+            buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdSetMode; buf[3] = 1; buf[4] = ModeGamepad;
+            return HidD_SetFeature(h, buf, buf.Length);
+        }
+
+        /// <summary>
+        /// The chip may have come up again by itself (a wake): the next mapping write sets the gamepad mode first and
+        /// writes every pair (see <see cref="AllyChipWrites"/>).
+        /// </summary>
+        public static void ForgetMode()
+        {
+            lock (_lock) _modeSet = false;
         }
 
         /// <summary>

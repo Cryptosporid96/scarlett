@@ -11,7 +11,7 @@
 
 <p align="center">
   A console-style launcher for Windows handhelds and living-room PCs.<br>
-  Built for the ROG Ally family and the Lenovo Legion Go (experimental). Free and open source (MIT).
+  Built for the ROG Ally family and the Lenovo Legion Go 2 (original Legion Go and Go S: experimental). Free and open source (MIT).
 </p>
 
 <p align="center">
@@ -29,8 +29,8 @@ Install games from multiple stores in one place, switch between games without st
 handheld to sleep with almost no battery drain, and change how it all looks with a theme.
 [Visit the Scarlett website for ROG Ally setup and compatibility](https://eltarras.github.io/scarlett/).
 
-> Scarlett is in early preview, developed and tested on a ROG Xbox Ally X and a Legion Go 2. Legion Go support is
-> still marked experimental, and the original Legion Go and the Legion Go S are not yet confirmed on a device.
+> Scarlett is in early preview, developed and tested on a ROG Xbox Ally X and a Legion Go 2. The Legion Go 2 is fully
+> supported; the original Legion Go and the Legion Go S are still experimental, not yet confirmed on a device.
 > See the [changelog](CHANGELOG.md) for released and upcoming changes.
 
 ## Features
@@ -149,14 +149,17 @@ controller remapping, video memory, driver updates, Enhanced sleep with download
 device's own picture in setup and Controller settings. Scarlett is developed and tested on a ROG Xbox Ally X; the
 ROG Xbox Ally X20's buttons follow owners' reports, not a device.
 
+**Lenovo Legion Go 2** (83N0, 83N1): Scarlett control, power levels and per-game limits, the fan's Automatic and
+Full speed, the charge limit, Legion L, Legion R and the back buttons, Enhanced sleep and the controller settings,
+all used on a Legion Go 2. The Legion Go line-up's features are listed below.
+
 ### Experimental support
 
-**Lenovo Legion Go** (83E1), **Legion Go 2** (83N0, 83N1) and **Legion Go S** (83L3, 83N6, 83Q2, 83Q3).
+**Lenovo Legion Go** (83E1) and **Legion Go S** (83L3, 83N6, 83Q2, 83Q3).
 
 > [!WARNING]
 > Legion Go support follows the firmware interface that open-source tools already use on these devices. It is
-> developed on a **Legion Go 2**, where Scarlett control, the power limits, Legion L and Legion R have been used on
-> the device; much of the rest, and everything on the **original Legion Go** and the **Legion Go S**, has **not been
+> developed on a **Legion Go 2**; everything on the **original Legion Go** and the **Legion Go S** has **not been
 > confirmed on real hardware yet**. Legion Space stays in charge unless you choose Scarlett control, and you can
 > switch back at any time in **Settings → Performance**. If you own one,
 > [your test results are wanted](CONTRIBUTING.md#lenovo-legion-go-owners-what-we-need): reply on the
@@ -165,7 +168,7 @@ ROG Xbox Ally X20's buttons follow owners' reports, not a device.
 What is there (each item says what has been tried):
 What is there, untested:
 
-- **Recognition.** Setup names the model and marks it experimental. All three models are also in setup's
+- **Recognition.** Setup names the model, and marks the original Legion Go and the Legion Go S experimental. All three models are also in setup's
   device list and under **Settings → System → Device profile**, so you can pick yours if it isn't recognized. Picking a model
   only changes what Scarlett shows: power limits and the Legion buttons need the device to be recognized.
 - **Per-game power limits**, with separate limits on battery and plugged in, from 7 W (5 W on a Legion Go 2
@@ -298,6 +301,12 @@ and choose **Check for updates** to download and install it. To have Scarlett in
 Scarlett verifies the installer from GitHub and opens setup to update the app and widget in place.
 You can also run the installer from a newer release directly.
 
+**Update channel** (Settings → Updates and about): **Stable**, the default, gets new features once they've been
+tried. **Experimental** gets new features early, which may break: it also installs experimental builds (GitHub
+pre-releases, versions like 0.2.8.1) and turns on the features the [changelog](CHANGELOG.md) lists under
+"Experimental channel". On Stable those features are hidden, with their settings kept. Windows can't install an
+older version, so going back to Stable keeps your experimental build until a newer stable release is out.
+
 ### Uninstall
 
 If download mode turns the screen off on your device, remove that set-up first: **Settings → Sleep →
@@ -342,6 +351,18 @@ For remote development, configure an SSH host named `ally` or set `ALLY_HOST`. R
 3. Every release must be signed with the same `CN=ScarlettDev` certificate so Windows can upgrade existing
    installations in place. The workflow reads it from the `SIGNING_PFX_BASE64` and `SIGNING_PFX_PASSWORD`
    repository secrets. Never commit the `.pfx`.
+
+**Experimental builds** go to the Experimental update channel only. They are numbered under the next stable release:
+after 0.2.8 (package `0.2.8.0`, tag `v0.2.8`) come `0.2.8.1`, `0.2.8.2` and so on (package `0.2.8.N`, tag
+`v0.2.8.N`), and 0.2.9 is higher than all of them, so it updates over them. Set the four-part version in both
+manifests, then tag it (`git tag -a v0.2.8.1 -m "Scarlett 0.2.8.1 (experimental)"`): the Release workflow publishes it
+as a GitHub **pre-release**, never marked latest, with the changelog's `## 0.2.8.1 (date)` section as its notes, or
+`## Unreleased` without one. Publishing by hand, use `gh release create v0.2.8.1 <installer> --prerelease`. The
+in-app check on Stable reads `releases/latest`, which never includes a pre-release; the Experimental channel reads
+every release and takes the highest version. The Discord release notes workflow skips pre-releases, or posts them
+to a separate channel when the `DISCORD_PRERELEASE_WEBHOOK` secret is set. Features that are only on in the
+Experimental channel are listed in `Scarlett/Services/ExperimentalFeatures.cs`; one graduates to Stable by leaving
+that list.
 
 To build an installer locally instead, run `powershell -ExecutionPolicy Bypass -File scripts\package.ps1` on Windows.
 It signs with the `CN=ScarlettDev` certificate from your user certificate store (and creates one on first run, so

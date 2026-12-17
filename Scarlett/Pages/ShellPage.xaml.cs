@@ -213,7 +213,7 @@ namespace Scarlett.Pages
                     {
                         [GamePageLayout.Art] = GpArtLayer, [GamePageLayout.Back] = GpBack, [GamePageLayout.Title] = GpTitleBlock,
                         [GamePageLayout.Buttons] = GpActions, [GamePageLayout.Download] = GpDownload, [GamePageLayout.Launch] = GpLaunch,
-                        [GamePageLayout.Description] = GpAbout, [GamePageLayout.Media] = GpMediaBlock,
+                        [GamePageLayout.Performance] = GpPerformance, [GamePageLayout.Description] = GpAbout, [GamePageLayout.Media] = GpMediaBlock,
                     },
                     Smart = new Dictionary<string, FrameworkElement> { [GamePageLayout.Hints] = GpHints },
                     Dispatcher = DispatcherQueue,
@@ -233,7 +233,7 @@ namespace Scarlett.Pages
                 GpPrimaryGlyph = GpPrimaryGlyph, GpPrimaryGlyphText = GpPrimaryGlyphText, GpPrimaryText = GpPrimaryText,
                 GpStore = GpStore, GpStoreIcon = GpStoreIcon, GpStoreText = GpStoreText, GpMore = GpMore, GpDownload = GpDownload,
                 GpDlTitle = GpDlTitle, GpDlDetail = GpDlDetail, GpDlBar = GpDlBar, GpDlPause = GpDlPause, GpDlPauseText = GpDlPauseText,
-                GpDlCancel = GpDlCancel, GpLaunch = GpLaunch, GpAbout = GpAbout, GpMediaBlock = GpMediaBlock, GpDescFrame = GpDescFrame,
+                GpDlCancel = GpDlCancel, GpLaunch = GpLaunch, GpPerformance = GpPerformance, GpAbout = GpAbout, GpMediaBlock = GpMediaBlock, GpDescFrame = GpDescFrame,
                 GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
                 MediaViewer = MediaViewer, MediaImage = MediaImage, MediaVideoHost = MediaVideoHost,
             }, gamePage?.Plan ?? GamePageLayout.LastResort());
@@ -254,7 +254,7 @@ namespace Scarlett.Pages
                 GpPromptCard = GpPromptCard, GpPromptOwner = GpPromptOwner, GpPromptTitle = GpPromptTitle,
                 GpPromptText = GpPromptText, GpPromptButtons = GpPromptButtons, GpHint = GpHint,
             });
-            _resume = new ResumeTransition(this, _gamePage, Root);
+            _resume = new ResumeTransition(this, _gamePage, _homeFeed, Root);
             Action ownedChanged = () => _gamePage.Refresh();
             Lifetime.On(() => _libraryFeed.OwnedChanged += ownedChanged, () => _libraryFeed.OwnedChanged -= ownedChanged, "LibraryFeed.OwnedChanged");
             _livingRoom = new LivingRoomPanels(this, _homeFeed, _libraryFeed);
@@ -272,7 +272,8 @@ namespace Scarlett.Pages
                 Root = Root, HomeView = HomeView, HeroHost = HeroHost, HeroA = HeroA, HeroB = HeroB, DockScrim = DockScrim,
                 HeroPanel = heroPanel, HeroSourcePill = HeroSourcePill, HeroSource = HeroSource, HeroLogoBox = HeroLogoBox,
                 HeroLogo = HeroLogo, HeroTitle = HeroTitle, HeroMeta = HeroMeta, HeroFriendActivity = HeroFriendActivity,
-                PlayButton = PlayButton, PlayLabel = PlayLabel, OptionsButton = OptionsButton, HeroStats = HeroStats, QrDock = QrDock,
+                PlayButton = PlayButton, PlayLabel = PlayLabel, OptionsButton = OptionsButton,
+                PresetButton = PresetButton, PresetButtonText = PresetButtonText, HeroStats = HeroStats, QrDock = QrDock,
                 QrDockInfo = QrDockInfo, QrDockScroll = QrDockScroll, QrDockList = QrDockList, QrDockFade = QrDockFade,
                 QrStripRow = QrStripRow, QrStrip = QrStrip, JumpLabel = JumpLabel, RowHost = RowHost, RowClip = RowClip,
                 RowCanvas = RowCanvas, RowLabels = RowLabels, RowRing = RowRing, EmptyText = EmptyText,
@@ -413,13 +414,13 @@ namespace Scarlett.Pages
             Lifetime.On(() => QuickResume.Changed += quickResumeChanged, () => QuickResume.Changed -= quickResumeChanged, "QuickResume.Changed");
             Action powerChanged = () => DispatcherQueue.TryEnqueue(_homeSurface.RefreshQuickResume);
             Lifetime.On(() => PowerService.Changed += powerChanged, () => PowerService.Changed -= powerChanged, "PowerService.Changed");
-            // The firmware doesn't take the power limit (a Legion Go after a resume from hibernate): said once per episode.
+            // The firmware doesn't take the power limit (a Legion Go after a resume from hibernate), said once per episode,
+            // or holds it at the edge of a range it narrowed by itself, said once per held value.
             Action<LimitRefusal> limitRefused = refusal =>
             {
-                string text = refusal.Mode != null
-                    ? L10n.Format("LimitNotAppliedToast01", refusal.Watts, refusal.Mode)
-                    : L10n.Format("LimitNotAppliedToast0", refusal.Watts);
-                DispatcherQueue.TryEnqueue(() => ShowToast(text, NoticeKind.Error));
+                var (key, values, kind) = LimitNoticeRules.Toast(refusal);
+                string text = L10n.Format(key, values);
+                DispatcherQueue.TryEnqueue(() => ShowToast(text, kind));
             };
             Lifetime.On(() => PowerService.LimitRefused += limitRefused, () => PowerService.LimitRefused -= limitRefused, "PowerService.LimitRefused");
             if (first) Services.Downloads.DownloadManager.Init(DispatcherQueue);

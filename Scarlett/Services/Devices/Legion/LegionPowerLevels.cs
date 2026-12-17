@@ -39,7 +39,7 @@ namespace Scarlett.Services.Devices
         public string[] Presets => LegionPowerLevelRules.Presets;
         public string Preset => SavedPreset;
         public string PresetKey(string preset) => preset == LegionPowerLevelRules.Asus ? "PowerLevelsAsus" : "PowerLevelsLenovo";
-        public string DescriptionKey => "LegionPowerLevelsDescription";
+        public string DescriptionKey => _model.IsExperimental ? "LegionPowerLevelsDescription" : "LegionPowerLevelsSupportedDescription";
 
         public int? Watts(string level)
         {
@@ -100,6 +100,9 @@ namespace Scarlett.Services.Devices
             DebugLogger.Log($"[Legion] power levels back to {SavedPreset}: {Describe()}");
             PowerService.Reapply();
         }
+
+        /// <summary>The power button takes its colour from the level: it stays in force over Home with games frozen.</summary>
+        public bool HoldsOverHome => true;
 
         /// <summary>Every level runs in Custom at its watts: nothing to say under a level's row.</summary>
         public string? LevelNoteKey(string level) => null;

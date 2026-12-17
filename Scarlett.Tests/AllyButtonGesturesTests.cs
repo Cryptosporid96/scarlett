@@ -144,7 +144,8 @@ namespace Scarlett.Tests
         // ── The ROG Xbox Ally X20: the Armoury Crate button's codes are a hold of Command Center ──
 
         private static AllyButtonGestures X20() =>
-            new(AllyButtonGestures.CommandCenterHoldsByArmouryCrateCode(AllyModel.XboxAllyX20Board));
+            new(AllyButtonGestures.CommandCenterHoldsByArmouryCrateCode(AllyModel.XboxAllyX20Board),
+                AllyButtonGestures.ActionButtonByOwnCodes(AllyModel.XboxAllyX20Board));
 
         [Theory]
         [InlineData("RC74X", true)]   // ROG Xbox Ally X20
@@ -229,6 +230,89 @@ namespace Scarlett.Tests
             Assert.Null(gestures.Key(F22, up: false, 1300, AllHold));
         }
 
+        // ── The ROG Xbox Ally X20: the right-hand (Action / Library) button's own codes ──
+
+        private const byte ActionPress = AllyButtonGestures.X20ActionPress, ActionHold = AllyButtonGestures.X20ActionHold;
+
+        [Theory]
+        [InlineData("RC74X", true)]   // ROG Xbox Ally X20
+        [InlineData("RC73X", false)]  // ROG Xbox Ally X
+        [InlineData("RC73Y", false)]  // ROG Xbox Ally
+        [InlineData("RC72L", false)]  // ROG Ally X
+        [InlineData("RC71L", false)]  // ROG Ally
+        [InlineData("RC75Z", false)]  // an Ally Scarlett doesn't know
+        [InlineData(null, false)]     // not an Ally
+        public void OnlyTheX20HasTheActionButtonsOwnCodes(string? board, bool expected) =>
+            Assert.Equal(expected, AllyButtonGestures.ActionButtonByOwnCodes(board));
+
+        [Fact]
+        public void OnTheX20TheActionButtonsPressIsALibraryPress()
+        {
+            var gestures = X20();
+            // A tap with or without any hold shortcut; the zero that follows 1 ms later is nothing.
+            Assert.Equal(new Gesture(Kind.Tap, Library), gestures.Report(ActionPress, 1000, AllHold));
+            Assert.Null(gestures.Report(0, 1001, AllHold));
+            Assert.Equal(new Gesture(Kind.Tap, Library), gestures.Report(ActionPress, 1200, None));
+        }
+
+        [Fact]
+        public void OnStableTheX20sActionButtonDoesNothing()
+        {
+            // The Experimental channel's gate (ExperimentalFeature.X20ActionButton), asked at each press: off, the codes
+            // are unmapped taps, as before they were known; on again, they are the Library button at once.
+            bool allowed = false;
+            var gestures = new AllyButtonGestures(AllyButtonGestures.CommandCenterHoldsByArmouryCrateCode("RC74X"), actionButtonByOwnCodes: true)
+            {
+                ActionButtonAllowed = () => allowed,
+            };
+            Assert.Equal(new Gesture(Kind.Tap, ActionPress), gestures.Report(ActionPress, 1000, AllHold));
+            Assert.Equal(new Gesture(Kind.Tap, ActionHold), gestures.Report(ActionHold, 2000, AllHold));
+            allowed = true;
+            Assert.Equal(new Gesture(Kind.Tap, Library), gestures.Report(ActionPress, 3000, AllHold));
+        }
+
+        [Fact]
+        public void OnTheX20TheActionButtonsHoldIsALibraryHold()
+        {
+            var gestures = X20();
+            // No hold shortcut on Library (or Scarlett isn't in control): nothing, and not a press either.
+            Assert.Null(gestures.Report(ActionHold, 1000, None));
+            Assert.Null(gestures.Report(ActionHold, 1100, code => code == CommandCenter));
+            // With one: a hold of the Library button, raised once however it arrives (its code, F22) and repeats.
+            Assert.Equal(new Gesture(Kind.Hold, Library), gestures.Report(ActionHold, 3000, AllHold));
+            Assert.Null(gestures.Key(F22, up: false, 3100, AllHold));
+            Assert.Null(gestures.Report(ActionHold, 3900, AllHold));
+            // A quiet second lets the next hold count.
+            Assert.Equal(new Gesture(Kind.Hold, Library), gestures.Report(ActionHold, 4900, AllHold));
+            // Command Center's hold is its own.
+            Assert.Equal(new Gesture(Kind.Hold, CommandCenter), gestures.Report(Ac, 5000, AllHold));
+        }
+
+        [Fact]
+        public void OnTheX20APressRightAfterTheActionButtonsHoldIsItsLetGo()
+        {
+            var gestures = X20();
+            Assert.Equal(new Gesture(Kind.Hold, Library), gestures.Report(ActionHold, 1000, AllHold));
+            Assert.Null(gestures.Report(ActionPress, 1600, AllHold));
+            // After the hold's quiet second, a press is a press again.
+            Assert.Equal(new Gesture(Kind.Tap, Library), gestures.Report(ActionPress, 2700, AllHold));
+            // A press with no hold before it is never swallowed.
+            Assert.Equal(new Gesture(Kind.Tap, Library), X20().Report(ActionPress, 1000, AllHold));
+        }
+
+        [Fact]
+        public void OnAnOlderAllyTheX20sActionCodesAreNotTheLibraryButton()
+        {
+            foreach (var board in new[] { "RC71L", "RC72L", "RC73Y", "RC73X" })
+            {
+                var gestures = new AllyButtonGestures(AllyButtonGestures.CommandCenterHoldsByArmouryCrateCode(board),
+                    AllyButtonGestures.ActionButtonByOwnCodes(board));
+                // Passed on as they are, as before: no slot takes them there.
+                Assert.Equal(new Gesture(Kind.Tap, ActionPress), gestures.Report(ActionPress, 1000, AllHold));
+                Assert.Equal(new Gesture(Kind.Tap, ActionHold), gestures.Report(ActionHold, 2000, AllHold));
+            }
+        }
+
         [Fact]
         public void OnAnOlderAllyTheArmouryCrateCodesStayThatButtons()
         {
@@ -247,9 +331,9 @@ namespace Scarlett.Tests
         [Fact]
         public void OnlyTheCodesScarlettHasAMeaningForAreKnown()
         {
-            foreach (byte code in new byte[] { 0, Ac, LongPress, LongPressEnd, Library, CommandCenter, 165 })
+            foreach (byte code in new byte[] { 0, Ac, LongPress, LongPressEnd, Library, CommandCenter, 165, ActionPress, ActionHold })
                 Assert.True(AllyButtonGestures.IsKnownCode(code));
-            foreach (byte code in new byte[] { 1, 55, 57, 146, 148, 164, 169, 255 })
+            foreach (byte code in new byte[] { 1, 55, 57, 146, 148, 159, 161, 163, 169, 255 })
                 Assert.False(AllyButtonGestures.IsKnownCode(code));
         }
 

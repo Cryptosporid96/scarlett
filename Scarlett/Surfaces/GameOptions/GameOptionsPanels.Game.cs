@@ -14,7 +14,7 @@ using System.Linq;
 
 namespace Scarlett.Surfaces
 {
-    // What ≡ Options' rows open for the game itself: uninstalling, its name, hiding it, its power limits and launch options.
+    // What ≡ Options' rows open for the game itself: uninstalling, its name, hiding it and launch options.
     internal sealed partial class GameOptionsPanels
     {
         /// <summary>The game being uninstalled now, if any.</summary>
@@ -121,47 +121,50 @@ namespace Scarlett.Surfaces
             _host.ShowToast(after == before ? L10n.Get("NameUnchanged") : GameNames.IsRenamed(copies[0]) ? L10n.Format("RenamedTo0", after) : L10n.Format("BackTo0", after));
         }
 
-        /// <summary>A game's power limits: one for battery, one for plugged in. Left/right changes, A resets to default.</summary>
-        private void OpenGamePower(Game g)
+        /// <summary>The account a Steam game starts with, as ≡ Options shows it: its name, or "Any account".</summary>
+        private static string SteamAccountName(Game g) =>
+            SteamAccountSwitch.ChosenFor(g) is string id
+                ? SteamAccountSwitch.Accounts().FirstOrDefault(a => a.SteamId == id)?.Shown ?? L10n.Get("SteamAccountForgottenShort")
+                : L10n.Get("SteamAccountAny");
+
+        /// <summary>
+        /// The Steam account a game starts with: any (whichever Steam is signed in to), or one Steam remembers. One not
+        /// saved with Remember me can't be picked, and says why. Steam switches as the game starts (SteamAccountSwitch).
+        /// </summary>
+        private void OpenSteamAccount(Game g)
         {
-            PadRow Row(PowerSource source) => new()
+            var options = (PadPanel)_host.TopPanel!;
+            var chosen = SteamAccountSwitch.ChosenFor(g);
+            var p = new PadPanel(PanelSide.Right, L10n.Get("SteamAccount"), g.Name, 440);
+            void Pick(string? id)
             {
-                Label = source == PowerSource.Battery ? L10n.Get("OnBattery") : L10n.Get("PluggedIn"),
-                Detail = PowerService.Source == source ? L10n.Get("AppliesRightNow") : null,
-                Glyph = source == PowerSource.Battery ? "\uE859" : "\uE83E",
-                Value = () => PowerService.GameWatts(g, source) is int w && w >= 0
-                    ? PowerService.Describe(w)
-                    : L10n.Format("Default0", PowerService.Describe(PowerService.DefaultWatts(source))),
-                Adjust = dir => { PowerService.SetGameWatts(g, source, PowerService.StepGame(PowerService.GameWatts(g, source), dir)); _homeSurface.UpdateHeroMeta(); },
-                Invoke = () => { PowerService.SetGameWatts(g, source, -1); _homeSurface.UpdateHeroMeta(); },
-            };
-            if (!PowerService.ScarlettControl)
-            {
-                // Armoury Crate ignores outside changes, so per-game limits only work with Scarlett's own control.
-                var ac = new PadPanel(PanelSide.Right, L10n.Get("Performance"), g.Name, 440);
-                ac.List.SetRows(new[]
-                {
-                    new PadRow { Label = PowerService.Oem(L10n.Get("ArmouryCrateIsControllingPerformance")), Enabled = false,
-                        Detail = PowerService.Oem(L10n.Get("ArmouryCrateIsControllingPerformanceDescription")) },
-                    new PadRow { Label = L10n.Get("UseScarlettPerformanceControl"), Glyph = "\uE945",
-                        Detail = PowerService.Oem(L10n.Get("UseScarlettPerformanceControlDescription")),
-                        Invoke = () => { _host.ClosePanel(); _controlSwitch.TogglePowerControl(); } },
-                    new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : L10n.Get("DashPluggedIn") },
-                }, 1);
-                ac.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
-                _host.OpenPanel(ac);
-                return;
+                if (ThemePreview.Holds(PreviewGate.SaveSetting)) return;
+                SteamAccountSwitch.Choose(g, id);
+                p.Back?.Invoke();
+                options.List.RefreshValues();
             }
-            var p = new PadPanel(PanelSide.Right, L10n.Get("PowerLimits"), g.Name, 440);
-            p.List.SetRows(new[]
+            const string Ticked = "\uE73E";
+            var rows = new List<PadRow>
             {
-                Row(PowerSource.Battery),
-                Row(PowerSource.Plugged),
-                PadRow.Section(L10n.Get("HowItWorks")),
-                new PadRow { Label = PowerService.Oem(L10n.Get("ScarlettSetsTheseExactLimitsWhile")), Enabled = false },
-                new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.DrawText(PowerService.SystemDrawWatts) ?? L10n.Get("DashPluggedIn") },
-            }, PowerService.Source == PowerSource.Battery ? 0 : 1);
-            p.SetHints(("←", "→"), ("A", L10n.Get("UseDefault")), ("B", L10n.Get("Back")));
+                new() { Label = L10n.Get("SteamAccountAny"), Detail = L10n.Get("SteamAccountAnyDescription"),
+                    Glyph = chosen == null ? Ticked : "\uE716", Invoke = () => Pick(null) },
+            };
+            var accounts = SteamAccountSwitch.Accounts();
+            foreach (var account in accounts)
+            {
+                bool usable = account.Remembered;
+                rows.Add(new PadRow
+                {
+                    Label = account.Shown,
+                    Detail = usable ? account.AccountName : L10n.Get("SteamAccountNotRemembered"),
+                    Glyph = account.SteamId == chosen ? Ticked : "\uE77B",
+                    Enabled = usable,
+                    Invoke = () => Pick(account.SteamId),
+                });
+            }
+            int selected = chosen == null ? 0 : Math.Max(0, accounts.ToList().FindIndex(a => a.SteamId == chosen) + 1);
+            p.List.SetRows(rows, selected);
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
             _host.OpenPanel(p);
         }
 

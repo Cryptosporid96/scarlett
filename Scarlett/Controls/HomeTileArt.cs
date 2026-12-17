@@ -19,6 +19,8 @@ namespace Scarlett.Controls
         private readonly Compositor _compositor;
         private readonly RectangleClip _clip;
 
+        internal UIElement Host => _host;
+
         internal HomeTileArt(UIElement host, double cornerRadius)
         {
             _host = host;

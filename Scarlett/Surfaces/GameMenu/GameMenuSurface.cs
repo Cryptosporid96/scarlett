@@ -2019,8 +2019,13 @@ namespace Scarlett.Surfaces
 
             void Finish(bool keep)
             {
-                if (finish?.Invoke(keep) is { } failure) ShowToast(failure, NoticeKind.Error);
+                bool done = finish != null;
+                if (finish?.Invoke(keep) is { } failure) { ShowToast(failure, NoticeKind.Error); done = false; }
                 finish = null;
+                // A mode the player kept goes into the game's preset while one is in force (over Home, into the normal
+                // settings it puts back), as the "display" command does on a handheld (GamePresets.Keep).
+                if (done && keep)
+                    GamePresets.Keep((w > 0 && h > 0 ? PresetPart.Resolution : PresetPart.None) | (hz > 0 ? PresetPart.RefreshRate : PresetPart.None), forGame: !_menuHome);
                 if (_menuOpen) ResizeMenuAfterDisplayChange();
                 RefreshMenuState();
             }
@@ -2191,7 +2196,8 @@ namespace Scarlett.Surfaces
         /// What the device and the state say about the quick tiles (GameMenuViewModel.TilesFor). The graphics driver is only
         /// asked where its tiles can show: a living-room PC may have any graphics card. Windows' game captures likewise
         /// (two registry reads): only where the Record tile can show (GameMenuViewModel.ReadsCapture), so not for the
-        /// full menu's Game tab, the card over Home, or a board the tile isn't on.
+        /// full menu's Game tab, the card over Home, or a board the tile isn't on. Discord's install the same way, for its
+        /// tiles (GameMenuViewModel.ReadsDiscord).
         /// </summary>
         private GameMenuDevice MenuTileDevice(JsonObject? st)
         {
@@ -2199,7 +2205,8 @@ namespace Scarlett.Surfaces
             return StateTileDevice(new GameMenuDevice(PowerService.Supported, DeviceProfile.IsLivingRoom, Brightness: true,
                 amd?.Rsr.Supported == true, amd?.Fsr4.Supported == true, amd?.FrameGen.Supported == true,
                 FanMode: Services.Devices.Handheld.Current.Thermal?.Available == true, Lossless: LosslessScaling.Installed,
-                Capture: _model.ReadsCapture && GameCapture.Available), st);
+                Capture: _model.ReadsCapture && GameCapture.Available, Discord: ExperimentalFeatures.IsOn(ExperimentalFeature.DiscordTiles)
+                    && _model.ReadsDiscord && DiscordClient.Installed), st);
         }
 
         /// <summary>
@@ -2212,7 +2219,7 @@ namespace Scarlett.Surfaces
         {
             Brightness = BrightnessTile(st),
             FrameLimit = st == null || MenuFrameLimitSupported(st),
-            GamePreset = st == null ? _menuGame != null : Obj(st, "game") != null && Bool(st, "scarlett") != false,
+            GamePreset = st == null ? _menuGame != null && GamePresets.InForceHere : Obj(st, "game") != null && Bool(st, "presets") != false,
             DesktopControls = st == null ? DesktopControlsService.LastApp != null : Obj(st, "desk") != null,
             CpuBoost = st == null || Bool(Obj(st, "sys"), "boost") != null,
             LibraryGame = _menuGame != null,
@@ -2231,11 +2238,14 @@ namespace Scarlett.Surfaces
             : CommandCenterBoard.Shown(_model.Board, device, _menuTileContext).Select(t => t.Id).ToList();
 
         /// <summary>
-        /// "Now drawing 14.2 W" under the power rows' description, while there is a reading (PowerService.SystemDrawWatts,
-        /// on battery), as the state read off the UI thread has it.
+        /// "Now drawing 14.2 W" under the power rows' description, while there is a reading (on battery), as the state read
+        /// off the UI thread has it: "≈14.2" where the total is an estimate (APU + rest of the device, DeviceDraw).
         /// </summary>
-        private string? MenuDrawLine() =>
-            Num(Obj(_menuState, "m"), "draw") is double draw ? L10n.Format("NowDrawing0", $"{draw:0.0}") : null;
+        private string? MenuDrawLine() => MenuDraw(Obj(_menuState, "m")) is string draw ? L10n.Format("NowDrawing0", draw) : null;
+
+        /// <summary>The whole device's draw in the state's metrics: "14.2", "≈14.2" for an estimate; null without a reading.</summary>
+        private static string? MenuDraw(JsonObject? m) =>
+            Num(m, "draw") is double draw ? PowerService.DrawNumber(draw, Bool(m, "drawEst") == true) : null;
 
         // ── Power mode on LT / RT ───────────────────────────────────────
 
@@ -2297,9 +2307,10 @@ namespace Scarlett.Surfaces
                 return L10n.Format("PowerWayCantLast0W", applied > 0 ? applied : (int)(Num(st, "minW") ?? PowerService.MinWatts));
             // The way runs but reads no frame from the game: say why the limit stands still.
             if (applied > 0 && Bool(Obj(st, "dyn"), "quiet") == true) return L10n.Format("PowerWayNoFrames0W", applied);
-            // More watts don't bring the game to the target: the limit is held at the lowest that gives what it can do.
-            if (applied > 0 && way == PowerWays.DynamicId && Num(Obj(st, "dyn"), "reach") != null && Num(Obj(st, "dyn"), "fps") is double target)
-                return L10n.Format("PowerWayCantReach0Fps1W", (int)target, applied);
+            // More watts don't bring the game to the target: the limit is held at the lowest that gives what it can do,
+            // and the line names what the game gives there (a ten-second average).
+            if (applied > 0 && way == PowerWays.DynamicId && Num(Obj(st, "dyn"), "reach") is double gives && Num(Obj(st, "dyn"), "fps") is double target)
+                return L10n.Format("PowerWayCantReach0FpsGives1Holding2W", (int)target, (int)gives, applied);
             return applied > 0 ? L10n.Format("PowerWayNow0W", applied) : "";
         }
 
@@ -4680,6 +4691,37 @@ namespace Scarlett.Surfaces
             JsonObject? St() => _menuState;
             string OnOff(bool on) => L10n.Get(on ? "On" : "Off");
             var noteColor = narrow ? Palette.TextTertiary : MenuMuted;
+            // The frame rate limit where Scarlett can't offer it (FrameLimitAvailability): a dimmed row saying so, with why
+            // as its description (shown when it's lit) and, in the sidebar, which has no descriptions, as a note under it.
+            // Before the menu's state is read, the driver is asked as the AMD card asks it.
+            void FrameLimitUnavailable(StackPanel body, bool performanceControl)
+            {
+                var st = St();
+                bool driver = st != null ? MenuFrameLimitSupported(st) : AmdGraphics.Shown().FrameLimit.Supported;
+                if (FrameLimitAvailability.ReasonKey(FrameLimitAvailability.Why(driver, performanceControl)) is not { } key) return;
+                string why = L10n.Get(key);
+                Row(body, RowKind.Dropdown, L10n.Get("FrameRateLimit"), _ => L10n.Get("NotAvailable"), null, null, why, enabled: _ => false);
+                if (narrow) Note(body, why, noteColor);
+            }
+
+            // The frame rate limit: with Game preset on it is the game's own, otherwise the default (FrameLimit). Where
+            // Scarlett controls performance it is in the card of the power limits, because it follows the game the same
+            // way; on a PC without power control, in the screen's card with the preset's switch. Where the graphics driver
+            // doesn't have one, a dimmed row says so (FrameLimitUnavailable). Full screen it is a dropdown; in a sidebar
+            // Left / Right step it.
+            void FrameLimitRow(StackPanel body)
+            {
+                var st0 = St();
+                if (st0 != null && !MenuFrameLimitSupported(st0)) FrameLimitUnavailable(body, performanceControl: true);
+                else
+                    Row(body, RowKind.Dropdown, L10n.Get("FrameRateLimit"), st => MenuFrameLimitLabel(MenuFrameLimit(st)), narrow ? null : MenuPickFrameLimit, !narrow ? null : dir =>
+                    {
+                        var st = St(); if (st == null || !MenuFrameLimitSupported(st)) return;
+                        int cur = MenuFrameLimit(st);
+                        int next = Step(MenuFrameLimitSteps(st, cur), cur, dir);
+                        if (next != cur) MenuSetFrameLimit(next);
+                    }, L10n.Get("FrameRateLimitDescription"), MenuFrameLimitSupported, extra: () => MenuFrameLimitNote(St()));
+            }
 
             if (tab == MenuTab.Performance)
             {
@@ -4708,20 +4750,6 @@ namespace Scarlett.Surfaces
                                     : x.Key == "FanFullSpeed" ? "FanFullSpeedShort" : x.Key)).ToArray());
                         }
                     }
-                    // The frame rate limit, in the card of the power limits because it follows the game the same way: with Game
-                    // preset on it is the game's own, otherwise the default (FrameLimit). Hidden where the graphics driver
-                    // doesn't have one. Full screen it is a dropdown; in a sidebar Left / Right step it.
-                    void FrameLimitRow(StackPanel body)
-                    {
-                        if (st0 == null || MenuFrameLimitSupported(st0))
-                            Row(body, RowKind.Dropdown, L10n.Get("FrameRateLimit"), st => MenuFrameLimitLabel(MenuFrameLimit(st)), narrow ? null : MenuPickFrameLimit, !narrow ? null : dir =>
-                            {
-                                var st = St(); if (st == null || !MenuFrameLimitSupported(st)) return;
-                                int cur = MenuFrameLimit(st);
-                                int next = Step(MenuFrameLimitSteps(st, cur), cur, dir);
-                                if (next != cur) MenuSetFrameLimit(next);
-                            }, L10n.Get("FrameRateLimitDescription"), MenuFrameLimitSupported, extra: () => MenuFrameLimitNote(St()));
-                    }
                     AddCard(_menuHome ? L10n.Get("PowerCard") : L10n.Get(PowerService.Source == PowerSource.Plugged ? "PowerPluggedIn" : "PowerOnBattery"), body =>
                     {
                         bool hasGame = !_menuHome && (st0 == null || Obj(st0, "game") != null);
@@ -4730,15 +4758,14 @@ namespace Scarlett.Surfaces
                             Note(body, PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance")), noteColor, TypeRamp.Body, 0);
                             return;
                         }
-                        // The firmware doesn't take the limit at all (PowerService.LimitNotApplied): said first, and instead of the
-                        // draw check's note. Otherwise the limit written isn't held (PowerService.LimitNotHolding): said first,
-                        // while it stands.
-                        static string Reads(int? read) => read?.ToString() ?? "?";
+                        // The firmware doesn't take the limit at all, or holds it at the edge of a range it narrowed by itself
+                        // (PowerService.LimitNotApplied, worded by LimitNoticeRules): said first, and instead of the draw check's
+                        // note. Otherwise the limit written isn't held (PowerService.LimitNotHolding): said first, while it stands.
                         if (PowerService.LimitNotApplied is { } refused)
-                            Note(body, refused.Mode != null
-                                ? L10n.Format("LimitNotAppliedMode01", refused.Watts, refused.Mode)
-                                : L10n.Format("LimitNotApplied0123", refused.Watts, Reads(refused.Sustained), Reads(refused.SlowBoost), Reads(refused.FastBoost)),
-                                noteColor, TypeRamp.Body, 0);
+                        {
+                            var (key, values) = LimitNoticeRules.Card(refused);
+                            Note(body, L10n.Format(key, values), noteColor, TypeRamp.Body, 0);
+                        }
                         else if (PowerService.LimitNotHolding is { } notHolding)
                             Note(body, L10n.Format(notHolding.Kind == DrawKind.Apu ? "LimitNotHoldingApu01" : "LimitNotHoldingDevice01",
                                 notHolding.Limit, notHolding.Average.ToString("0.0")), noteColor, TypeRamp.Body, 0);
@@ -4755,7 +4782,7 @@ namespace Scarlett.Surfaces
                                     L10n.Get("OutsideGamesAndForGamesWithoutLimit"), extra: MenuDrawLine,
                                     fraction: narrow ? null : _ => Share(PowerService.DefaultWatts(source)));
                             FrameLimitRow(body);
-                            Row(body, RowKind.Readout, L10n.Get("PowerDrawNow"), _ => PowerService.DrawText(PowerService.SystemDrawWatts) ?? "—", null, null,
+                            Row(body, RowKind.Readout, L10n.Get("PowerDrawNow"), _ => PowerService.DeviceDrawText() ?? "—", null, null,
                                 L10n.Get("PowerDrawNowDescription"));
                         }
                         else
@@ -4790,15 +4817,21 @@ namespace Scarlett.Surfaces
                             FrameLimitRow(body);
                             // What the device draws now, while there is a reading (full screen; over a game the card has tiles on this tab instead).
                             if (!narrow)
-                                Readout(body, L10n.Get("PowerDrawNow"), st => PowerService.DrawText(Num(Obj(st, "m"), "draw")), hideEmpty: true);
+                                Readout(body, L10n.Get("PowerDrawNow"), st => PowerService.DrawText(Num(Obj(st, "m"), "draw"), Bool(Obj(st, "m"), "drawEst") == true), hideEmpty: true);
                         }
                         if (narrow) DeviceRows(body);
                     });
                     if (!narrow && scarlett) AddCard(L10n.Get("Device"), DeviceRows);
                 }
                 // The screen and the graphics driver's upscaling and frame generation (a Display tab of their own before).
+                // On a PC without power control there is no power card: Game preset's switch leads the screen's card, over
+                // the display mode and the frame rate limit it keeps there (GamePresets.InForceHere).
+                bool pcPreset = !PowerService.Supported;
                 AddCard(L10n.Get("Screen"), body =>
                 {
+                    if (pcPreset && !_menuHome && (St() is not { } stp || Obj(stp, "game") != null))
+                        Row(body, RowKind.Switch, L10n.Get("GamePreset"), st => OnOff(MenuPresetOn(st)), null, _ => MenuToggleGamePreset(),
+                            L10n.Format("GamePresetPcDescription0", MenuPresetGameName(St())), on: MenuPresetOn);
                     List<int> Rates(JsonObject st) => (Obj(st, "disp")?["rates"] as JsonArray)?.Select(x => x?.GetValue<int>() ?? 0).Where(x => x > 0).ToList() ?? new();
                     Row(body, RowKind.Dropdown, L10n.Get("Resolution"), MenuResolutionLabel, MenuPickResolution, null, L10n.Get("LowerResolutionsRunFasterAndUseLessPower"));
                     Row(body, RowKind.Dropdown, L10n.Get("RefreshRate"), st => Num(Obj(st, "disp"), "hz") is double hz ? $"{hz:0} Hz" : "—", () =>
@@ -4813,6 +4846,7 @@ namespace Scarlett.Surfaces
                     if (!DeviceProfile.IsLivingRoom)
                         Row(body, RowKind.Slider, L10n.Get("Brightness"), st => MenuBrightness(st) is double b ? $"{b:0}%" : "—", null, MenuStepBrightness,
                             enabled: st => MenuBrightness(st) != null, fraction: st => MenuBrightness(st) / 100);
+                    if (pcPreset) FrameLimitRow(body);
                 });
                 // A living-room PC may have any graphics card.
                 if (!DeviceProfile.IsLivingRoom)

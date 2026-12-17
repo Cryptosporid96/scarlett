@@ -37,7 +37,7 @@ namespace Scarlett.Services.Devices
         IControllerConfig? ControllerConfig { get; }
         /// <summary>The device's extra front buttons, as far as Scarlett handles them.</summary>
         IDeviceButtons? DeviceButtons { get; }
-        /// <summary>Power levels of the device's own (a Legion Go's); null where they are Scarlett's fixed 13 / 17 / 25 W.</summary>
+        /// <summary>Power levels of the device's own (a Legion Go's, an Ally's); null where they are Scarlett's fixed 13 / 17 / 25 W.</summary>
         IPowerLevels? PowerLevels { get; }
     }
 }

@@ -66,7 +66,7 @@ namespace Scarlett.Surfaces
                 {
                     Label = label, Glyph = "", OpensPage = true,
                     Detail = L10n.Format("ChooseWhatThe0OverlayShows", label.ToLowerInvariant()),
-                    Value = () => Summary(OverlayService.ItemsFor(id)),
+                    Value = () => Summary(OverlayService.ItemsFor(id).Where(item => OverlayService.ItemOffered(id, item)).ToList()),
                     Invoke = () => OpenOverlayItemsPage(id, label),
                 });
             }
@@ -108,10 +108,20 @@ namespace Scarlett.Surfaces
         private void OpenOverlayItemsPage(string style, string label)
         {
             var panel = new PadPanel(PanelSide.Full, L10n.Get("Overlay"), label, settingsRows: true);
-            panel.List.SetRows(OverlayService.Catalog.Select(item => new PadRow
+            panel.List.SetRows(OverlayService.Catalog.Where(item => OverlayService.ItemOffered(style, item.Id)).Select(item => new PadRow
             {
                 Label = L10n.Get(item.Key),
-                Detail = item.Id == "temp" ? L10n.Get("AddsTemperaturesNextToCpuAndGpu") : null,
+                Detail = item.Id switch
+                {
+                    "temp" => L10n.Get("AddsTemperaturesNextToCpuAndGpu"),
+                    FrameTimeGraph.ItemId => L10n.Get("FrameTimeGraphDescription"),
+                    "framelimit" => L10n.Get("OverlayFrameLimitDescription"),
+                    "clock" => L10n.Get("OverlayClockSpeedDescription"),
+                    "power" => L10n.Get("OverlayPowerLimitDescription"),
+                    "vram" => L10n.Get("OverlayVideoMemoryDescription"),
+                    "frozen" => L10n.Get("OverlayFrozenGamesDescription"),
+                    _ => null,
+                },
                 IsOn = () => OverlayService.ItemsFor(style).Contains(item.Id),
                 Adjust = _ => OverlayService.Toggle(style, item.Id),
             }).ToList());

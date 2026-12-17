@@ -609,14 +609,15 @@ A row of tiles that scrolls across, with the ring sliding to the pick. No childr
 of two things, told apart by where it is and what it draws.
 
 **Home's own row**: a carousel on Home whose `items` is `home.games` or left out. It is drawn by Home's own code, with
-its motion, its growing tile and its Quick Resume group, and each property can only have the value below; the others
+its motion, its growing tile and its Quick Resume group. The properties below take only their listed values; the others
 (`focusScale`, `spacing`, `menu`) aren't available on it yet.
 
-| Property | Kind | Only value |
+| Property | Kind | Values |
 | --- | --- | --- |
 | `items` | feed | `home.games` |
 | `selected` | feed | `home.selected` |
 | `tile` | template | `home-tile` |
+| `tileAlign` | word | `bottom` (default), `top` |
 | `previous`, `next` | action | `home.previous`, `home.next` |
 | `activate` | action | `home.open` |
 | `x` | action | `home.close` |
@@ -625,6 +626,12 @@ its motion, its growing tile and its Quick Resume group, and each property can o
 Each property may be left out and the row is drawn the same, but the reachability check (section 7) counts only the
 actions a region names: leave out `previous`, `next`, `activate` or `x` and Home's Required actions must be carried by
 another region the cursor reaches. The same holds for the other smart primitives below.
+With `tileAlign: "bottom"` (or left out), tiles keep their bottom edge at the row's baseline and the focused tile grows
+upward. `tileAlign: "top"` anchors both resting and focused built-in Home tiles to the row's top edge, so the focused
+tile grows downward. Both modes keep the common vertical carousel anchor unchanged when Quick Resume running/suspended
+badges appear or disappear. The Quick Resume badge has inset clearance, stays within the compact tile's width and
+truncates an overlong localized status label; the focus ring and glow track the resting or expanded outline on the
+selected side of the tile.
 
 **A drawn carousel**: any other carousel, on any surface. Scarlett draws it from your template on a feed of items.
 
@@ -854,7 +861,7 @@ cover the open tab's edges. Parts and smart primitives may be inside the `tabPan
 | `home.hero.title` | the logo, or the name | no | |
 | `home.hero.meta` | the state line | no | |
 | `home.hero.friends` | friends who play it | no | |
-| `home.hero.buttons` | Play (or Resume) and Options | yes | `home.open`, `home.close`, `home.suspend`, `home.library` |
+| `home.hero.buttons` | Play (or Resume), Options, and Game preset while the game's preset is on | yes | `home.open`, `home.close`, `home.suspend`, `home.library` |
 | `home.hero.stats` | time played and achievements | no | |
 | `home.quickResume.strip` | Quick Resume's cards above the row (shows only when the setting puts it there) | yes | as the panel |
 | `home.jumpLabel` | the label over the row | no | |
@@ -1011,12 +1018,13 @@ What its code needs: every part placed exactly once; `friends.list` with the ID 
 | `gamepage.buttons` | Play and the other buttons | yes | `gamepage.primary`, `.store`, `.options`, `.download.pause`, `.download.cancel`, `.activate`, `.previous`, `.next`, `.up`, `.down` |
 | `gamepage.download` | the download, with Pause and Cancel, in the buttons' place | no | |
 | `gamepage.launch` | where the loading screen goes (its own surface, `launch`) | no | |
+| `gamepage.performance` | the Performance strip: the game's preset as small tiles (optional) | yes | `gamepage.activate`, `.previous`, `.next`, `.up`, `.down` |
 | `gamepage.media` | screenshots and trailers | yes | `gamepage.previous`, `.next`, `.up`, `.down`, `.media.select`, `.media.previous`, `.media.next` |
 | `gamepage.description` | the description | yes | `gamepage.up`, `gamepage.down` |
 
 Smart primitives: `hints` (the page's own hint bar). Feeds: `gamepage.title`, `gamepage.copies`, `gamepage.copy`,
-`gamepage.main-button`, `gamepage.actions`, `gamepage.zone`, `gamepage.action`, `gamepage.media`,
-`gamepage.media.selected`.
+`gamepage.main-button`, `gamepage.actions`, `gamepage.zone`, `gamepage.action`, `gamepage.performance`,
+`gamepage.performance.selected`, `gamepage.media`, `gamepage.media.selected`.
 
 | Action | Argument | Required |
 | --- | --- | --- |
@@ -1027,9 +1035,13 @@ Smart primitives: `hints` (the page's own hint bar). Feeds: `gamepage.title`, `g
 | `gamepage.copy.select`, `gamepage.media.select` | place | no |
 | `gamepage.media.previous`, `gamepage.media.next` | | yes (with media) |
 
-What its code needs: every part and the `hints` placed exactly once; `gamepage.buttons` with the ID `buttons`,
-`gamepage.media` `media` and `gamepage.description` `about`; and `"start": "buttons"`. The page's own Up and Down
-between its rows follow the layout's named moves.
+What its code needs: every part and the `hints` placed exactly once, but `gamepage.performance`, which a layout may
+leave out (then the page shows no strip) and otherwise places once; `gamepage.buttons` with the ID `buttons`,
+`gamepage.performance` `performance`, `gamepage.media` `media` and `gamepage.description` `about`; and
+`"start": "buttons"`. The page's own Up and Down between its rows follow the layout's named moves: Scarlett Default's
+go from the buttons down to `performance`, then `media`, then `about`, each skipped while it doesn't show (the strip
+shows only for a game of the library where game presets are in force). To add the strip to your own game page, place
+it as a region with the ID `performance` and name it first in the buttons' `down` and last but one in the others' `up`.
 
 ### Media viewer (`media-viewer`, `layouts/media-viewer.json`)
 
@@ -1153,7 +1165,7 @@ and have no parts, but nothing draws a layout for them: they take tokens only.
 | `library` | `main` (cover grid, the start), `search`, `rail` |
 | `game-pass`, `store` | `main` (shelves, the start), `search` |
 | `friends` | `main` (the list, the start) |
-| `game-page` | `buttons` (the start), `media`, `about` |
+| `game-page` | `buttons` (the start), `media`, `about`; `performance` when it places the Performance strip |
 | `media-viewer` | `stage` (the start) |
 | `launch` | `prompt` (the start) |
 | `settings` | `rail` (the start), `page`, `hub` |

@@ -35,7 +35,7 @@ namespace Scarlett.Services.Devices
         private const long RetryMs = 30_000;
         private string? _heldLogged;
 
-        public string? NoteKey => "BackButtonsControllerNote";
+        public string? NoteKey => LegionModel.CurrentIsExperimental ? "BackButtonsControllerNote" : "BackButtonsControllerSupportedNote";
 
         public void Start()
         {
